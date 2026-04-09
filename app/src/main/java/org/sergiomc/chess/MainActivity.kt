@@ -2,6 +2,7 @@ package org.sergiomc.chess
 
 import android.util.Patterns
 import android.os.Bundle
+import android.content.Intent
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import androidx.activity.ComponentActivity
@@ -192,6 +193,10 @@ class MainActivity : ComponentActivity() {
                         AppScreen.Home -> HomeScreen(
                             modifier = Modifier.padding(innerPadding),
                             username = loggedUsername,
+                            onCreateGameClick = {
+                                val intent = Intent(this@MainActivity, ChessActivity::class.java)
+                                startActivity(intent)
+                            },
                             onLogoutClick = {
                                 auth.signOut()
                                 loggedUsername = ""
@@ -515,6 +520,7 @@ private fun CreateUserDialog(
 fun HomeScreen(
     username: String,
     modifier: Modifier = Modifier,
+    onCreateGameClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -536,7 +542,7 @@ fun HomeScreen(
         ) {
             Button(
                 onClick = {
-                    // Placeholder para futura lógica de crear partida.
+                    onCreateGameClick()
                 },
                 modifier = Modifier.fillMaxWidth(0.85f)
             ) {
