@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // --- GAMES ---
+    match /games/{gameId} {
+      allow read: if isSignedIn();
+
+      // Cliente puede crear partida con campos básicos.
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+          'gameCode', 'status', 'turn', 'voteRound', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'active'
+        && (request.resource.data.turn == 'white' || request.resource.data.turn == 'black')
+        && request.resource.data.voteRound is int;
+
+      // Cliente NO debe actualizar estado crítico (fen/turn/resultados)
+      // eso lo hace backend (Cloud Functions con Admin SDK).
+      allow update, delete: if false;
+
+      // --- MEMBERS ---
+      match /members/{uid} {
+        allow read: if isSignedIn();
+
+        // Un usuario solo puede crear/editar su propio membership
+        allow create, update: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['team', 'joinedAt'])
+          && (request.resource.data.team == 'white'
+              || request.resource.data.team == 'black'
+              || request.resource.data.team == 'spectator');
+
+        // Evita borrado desde cliente
+        allow delete: if false;
+      }
+
+      // --- VOTES ---
+      match /votes/{uid} {
+        allow read: if isSignedIn();
+
+        // Un usuario solo vota en su propio doc
+        allow create, update: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['round', 'team', 'move', 'createdAt'])
+          && request.resource.data.round is int
+          && (request.resource.data.team == 'white' || request.resource.data.team == 'black')
+          && request.resource.data.move is string
+          && request.resource.data.move.size() >= 2
+          && request.resource.data.move.size() <= 12;
+
+        // El borrado de votos mejor desde backend
+        allow delete: if false;
+      }
+
+      // --- MOVES (histórico confirmado) ---
+      match /moves/{moveNo} {
+        allow read: if isSignedIn();
+        // Solo backend escribe movimientos ya resueltos
+        allow write: if false;
+      }
+    }
+  }
+}
