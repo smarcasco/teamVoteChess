@@ -2,6 +2,8 @@ package org.sergiomc.chess
 
 import android.util.Patterns
 import android.os.Bundle
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -20,9 +22,12 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,33 +44,135 @@ private enum class AppScreen {
     Home
 }
 
+private enum class AuthFlow {
+    Login,
+    Register,
+    Anonymous
+}
+
+private fun mapAuthErrorMessage(exception: Exception?, flow: AuthFlow): String {
+    val errorCode = (exception as? FirebaseAuthException)?.errorCode
+
+    return when (errorCode) {
+        "ERROR_INVALID_EMAIL" -> "El correo no tiene un formato valido."
+        "ERROR_USER_NOT_FOUND" -> "No existe ninguna cuenta con ese correo."
+        "ERROR_WRONG_PASSWORD" -> "La contrasena es incorrecta."
+        "ERROR_USER_DISABLED" -> "Esta cuenta esta desactivada."
+        "ERROR_EMAIL_ALREADY_IN_USE" -> "Ya existe una cuenta registrada con ese correo."
+        "ERROR_WEAK_PASSWORD" -> "La contrasena es demasiado debil. Usa al menos 6 caracteres."
+        "ERROR_TOO_MANY_REQUESTS" -> "Has hecho demasiados intentos. Espera un momento e intentalo otra vez."
+        "ERROR_NETWORK_REQUEST_FAILED" -> "No hay conexion a internet. Revisa tu red e intentalo de nuevo."
+        "ERROR_OPERATION_NOT_ALLOWED" -> when (flow) {
+            AuthFlow.Login, AuthFlow.Register ->
+                "El acceso con correo y contrasena no esta habilitado en Firebase. Activalo en Authentication > Sign-in method."
+            AuthFlow.Anonymous ->
+                "El acceso anonimo no esta habilitado en Firebase. Activalo en Authentication > Sign-in method."
+        }
+        else -> when (flow) {
+            AuthFlow.Login -> "No se pudo iniciar sesion. Intentalo de nuevo."
+            AuthFlow.Register -> "No se pudo crear la cuenta. Intentalo de nuevo."
+            AuthFlow.Anonymous -> "No se pudo acceder como anonimo. Intentalo de nuevo."
+        }
+    }
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             TeamVoteChessTheme {
-                var currentScreen by remember { mutableStateOf(AppScreen.Login) }
-                var loggedUsername by remember { mutableStateOf("") }
+                val auth = remember { FirebaseAuth.getInstance() }
+                var currentScreen by remember {
+                    mutableStateOf(
+                        if (auth.currentUser != null) AppScreen.Home else AppScreen.Login
+                    )
+                }
+                var loggedUsername by remember {
+                    mutableStateOf(auth.currentUser?.email.orEmpty())
+                }
+                var authErrorMessage by remember { mutableStateOf<String?>(null) }
+                val snackbarHostState = remember { SnackbarHostState() }
 
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                LaunchedEffect(authErrorMessage) {
+                    val message = authErrorMessage
+                    if (!message.isNullOrBlank()) {
+                        snackbarHostState.showSnackbar(message)
+                        authErrorMessage = null
+                    }
+                }
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+                ) { innerPadding ->
                     when (currentScreen) {
                         AppScreen.Login -> LoginScreen(
                             modifier = Modifier.padding(innerPadding),
-                            onLoginClick = { username ->
-                                loggedUsername = username.ifBlank { "Usuario" }
-                                currentScreen = AppScreen.Home
+                            onLoginClick = { email, password ->
+                                val normalizedEmail = email.trim()
+                                if (normalizedEmail.isBlank() || password.isBlank()) {
+                                    authErrorMessage = "Introduce correo y contrasena para iniciar sesion."
+                                } else {
+                                    auth.signInWithEmailAndPassword(normalizedEmail, password)
+                                        .addOnCompleteListener(this@MainActivity) { task ->
+                                            if (task.isSuccessful) {
+                                                authErrorMessage = null
+                                                loggedUsername = auth.currentUser?.email ?: normalizedEmail
+                                                currentScreen = AppScreen.Home
+                                            } else {
+                                                authErrorMessage = mapAuthErrorMessage(
+                                                    task.exception,
+                                                    AuthFlow.Login
+                                                )
+                                            }
+                                        }
+                                }
                             },
                             onAnonymousClick = {
-                                loggedUsername = "Anónimo"
-                                currentScreen = AppScreen.Home
-                            }
+                                auth.signInAnonymously()
+                                    .addOnCompleteListener(this@MainActivity) { task ->
+                                        if (task.isSuccessful) {
+                                            authErrorMessage = null
+                                            loggedUsername = "Anónimo"
+                                            currentScreen = AppScreen.Home
+                                        } else {
+                                            authErrorMessage = mapAuthErrorMessage(
+                                                task.exception,
+                                                AuthFlow.Anonymous
+                                            )
+                                        }
+                                    }
+                            },
+                            onCreateUserClick = { email, registerPassword, name, lastName, _ ->
+                                val normalizedEmail = email.trim()
+                                auth.createUserWithEmailAndPassword(normalizedEmail, registerPassword)
+                                    .addOnCompleteListener(this@MainActivity) { task ->
+                                        if (task.isSuccessful) {
+                                            authErrorMessage = null
+                                            val fullName = listOf(name.trim(), lastName.trim())
+                                                .filter { it.isNotBlank() }
+                                                .joinToString(" ")
+                                            loggedUsername = fullName.ifBlank {
+                                                auth.currentUser?.email ?: normalizedEmail
+                                            }
+                                            currentScreen = AppScreen.Home
+                                        } else {
+                                            authErrorMessage = mapAuthErrorMessage(
+                                                task.exception,
+                                                AuthFlow.Register
+                                            )
+                                        }
+                                    }
+                            },
+                            onClearError = { authErrorMessage = null }
                         )
 
                         AppScreen.Home -> HomeScreen(
                             modifier = Modifier.padding(innerPadding),
                             username = loggedUsername,
                             onLogoutClick = {
+                                auth.signOut()
                                 loggedUsername = ""
                                 currentScreen = AppScreen.Login
                             }
@@ -80,21 +187,25 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
-    onLoginClick: (String) -> Unit = {},
+    onLoginClick: (String, String) -> Unit = { _, _ -> },
     onAnonymousClick: () -> Unit = {},
-    onCreateUserClick: (String, String, String, String) -> Unit = { _, _, _, _ -> }
+    onCreateUserClick: (String, String, String, String, String) -> Unit = { _, _, _, _, _ -> },
+    onClearError: () -> Unit = {}
 ) {
-    var username by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showCreateUserDialog by remember { mutableStateOf(false) }
     var registerEmail by remember { mutableStateOf("") }
+    var registerPassword by remember { mutableStateOf("") }
     var registerName by remember { mutableStateOf("") }
     var registerLastName by remember { mutableStateOf("") }
     val languages = listOf("Español", "Inglés")
     var selectedLanguage by remember { mutableStateOf(languages.first()) }
     var languageExpanded by remember { mutableStateOf(false) }
-    var showEmailError by remember { mutableStateOf(false) }
+    var showValidationErrors by remember { mutableStateOf(false) }
     val isEmailValid = Patterns.EMAIL_ADDRESS.matcher(registerEmail.trim()).matches()
+    val isRegisterPasswordValid = registerPassword.length >= 6
+    val canCreateUser = isEmailValid && isRegisterPasswordValid
 
     Column(
         modifier = modifier
@@ -103,15 +214,21 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center
     ) {
         OutlinedTextField(
-            value = username,
-            onValueChange = { username = it },
-            label = { Text("Usuario") },
+            value = email,
+            onValueChange = {
+                email = it
+                onClearError()
+            },
+            label = { Text("Correo electrónico") },
             modifier = Modifier.fillMaxWidth()
         )
 
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it },
+            onValueChange = {
+                password = it
+                onClearError()
+            },
             label = { Text("Password") },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier
@@ -121,7 +238,7 @@ fun LoginScreen(
 
         Button(
             onClick = {
-                onLoginClick(username)
+                onLoginClick(email, password)
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -144,7 +261,8 @@ fun LoginScreen(
         Button(
             onClick = {
                 showCreateUserDialog = true
-                showEmailError = false
+                showValidationErrors = false
+                onClearError()
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -153,10 +271,13 @@ fun LoginScreen(
             Text("Crear usuario")
         }
 
+
         if (showCreateUserDialog) {
             CreateUserDialog(
                 email = registerEmail,
                 onEmailChange = { registerEmail = it },
+                password = registerPassword,
+                onPasswordChange = { registerPassword = it },
                 name = registerName,
                 onNameChange = { registerName = it },
                 lastName = registerLastName,
@@ -168,16 +289,23 @@ fun LoginScreen(
                 languages = languages,
                 onDismiss = { showCreateUserDialog = false },
                 onConfirm = {
-                    if (isEmailValid) {
-                        onCreateUserClick(registerEmail, registerName, registerLastName, selectedLanguage)
+                    if (canCreateUser) {
+                        onCreateUserClick(
+                            registerEmail,
+                            registerPassword,
+                            registerName,
+                            registerLastName,
+                            selectedLanguage
+                        )
                         showCreateUserDialog = false
                     } else {
-                        showEmailError = true
+                        showValidationErrors = true
                     }
-                }
-                ,
+                },
                 isEmailValid = isEmailValid,
-                showEmailError = showEmailError
+                isPasswordValid = isRegisterPasswordValid,
+                showValidationErrors = showValidationErrors,
+                canCreateUser = canCreateUser
             )
         }
     }
@@ -188,6 +316,8 @@ fun LoginScreen(
 private fun CreateUserDialog(
     email: String,
     onEmailChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
     name: String,
     onNameChange: (String) -> Unit,
     lastName: String,
@@ -200,7 +330,9 @@ private fun CreateUserDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
     isEmailValid: Boolean,
-    showEmailError: Boolean
+    isPasswordValid: Boolean,
+    showValidationErrors: Boolean,
+    canCreateUser: Boolean
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -211,13 +343,29 @@ private fun CreateUserDialog(
                     value = email,
                     onValueChange = onEmailChange,
                     label = { Text("Correo electrónico") },
-                    isError = showEmailError && !isEmailValid,
+                    isError = showValidationErrors && !isEmailValid,
                     supportingText = {
-                        if (showEmailError && !isEmailValid) {
+                        if (showValidationErrors && !isEmailValid) {
                             Text("Introduce un correo válido")
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = onPasswordChange,
+                    label = { Text("Password") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    isError = showValidationErrors && !isPasswordValid,
+                    supportingText = {
+                        if (showValidationErrors && !isPasswordValid) {
+                            Text("La contraseña debe tener al menos 6 caracteres")
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
                 )
 
                 OutlinedTextField(
@@ -274,7 +422,7 @@ private fun CreateUserDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = isEmailValid) {
+            TextButton(onClick = onConfirm, enabled = canCreateUser) {
                 Text("Crear usuario")
             }
         },
