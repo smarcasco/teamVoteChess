@@ -4,14 +4,34 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
+
+private enum class AppScreen {
+    Login,
+    Home
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,11 +39,32 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             TeamVoteChessTheme {
+                var currentScreen by remember { mutableStateOf(AppScreen.Login) }
+                var loggedUsername by remember { mutableStateOf("") }
+
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    when (currentScreen) {
+                        AppScreen.Login -> LoginScreen(
+                            modifier = Modifier.padding(innerPadding),
+                            onLoginClick = { username ->
+                                loggedUsername = username.ifBlank { "Usuario" }
+                                currentScreen = AppScreen.Home
+                            },
+                            onAnonymousClick = {
+                                loggedUsername = "Anónimo"
+                                currentScreen = AppScreen.Home
+                            }
+                        )
+
+                        AppScreen.Home -> HomeScreen(
+                            modifier = Modifier.padding(innerPadding),
+                            username = loggedUsername,
+                            onLogoutClick = {
+                                loggedUsername = ""
+                                currentScreen = AppScreen.Login
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -31,17 +72,153 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
+fun LoginScreen(
+    modifier: Modifier = Modifier,
+    onLoginClick: (String) -> Unit = {},
+    onAnonymousClick: () -> Unit = {}
+) {
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+
+    Column(
         modifier = modifier
-    )
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        OutlinedTextField(
+            value = username,
+            onValueChange = { username = it },
+            label = { Text("Usuario") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Password") },
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        )
+
+        Button(
+            onClick = {
+                onLoginClick(username)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 20.dp)
+        ) {
+            Text("Logarse")
+        }
+
+        Button(
+            onClick = {
+                onAnonymousClick()
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        ) {
+            Text("Acceso Anónimo")
+        }
+    }
+}
+
+@Composable
+fun HomeScreen(
+    username: String,
+    modifier: Modifier = Modifier,
+    onLogoutClick: () -> Unit = {}
+) {
+    var showLogoutDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp)
+    ) {
+        Text(
+            text = "Usuario logado: $username",
+            style = MaterialTheme.typography.labelSmall
+        )
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Button(
+                onClick = {
+                    // Placeholder para futura lógica de crear partida.
+                },
+                modifier = Modifier.fillMaxWidth(0.85f)
+            ) {
+                Text("Crear Partida")
+            }
+
+            Button(
+                onClick = {
+                    // Placeholder para futura lógica de buscar partida.
+                },
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .padding(top = 12.dp)
+            ) {
+                Text("Buscar Partida")
+            }
+
+            Button(
+                onClick = {
+                    showLogoutDialog = true
+                },
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .padding(top = 20.dp)
+            ) {
+                Text("Cerrar sesión")
+            }
+        }
+
+        if (showLogoutDialog) {
+            AlertDialog(
+                onDismissRequest = { showLogoutDialog = false },
+                title = { Text("Cerrar sesión") },
+                text = { Text("¿Quieres cerrar sesión?") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showLogoutDialog = false
+                            onLogoutClick()
+                        }
+                    ) {
+                        Text("Cerrar sesión")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showLogoutDialog = false }) {
+                        Text("Cancelar")
+                    }
+                }
+            )
+        }
+    }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun GreetingPreview() {
+fun LoginScreenPreview() {
     TeamVoteChessTheme {
-        Greeting("Android")
+        LoginScreen()
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HomeScreenPreview() {
+    TeamVoteChessTheme {
+        HomeScreen(username = "Sergio")
     }
 }
