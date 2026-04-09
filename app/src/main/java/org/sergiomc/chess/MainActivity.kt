@@ -7,6 +7,8 @@ import android.content.Context
 import androidx.core.content.edit
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.functions.FirebaseFunctionsException
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -117,6 +119,18 @@ private fun isWrongPasswordError(exception: Exception?): Boolean {
         code == "ERROR_INVALID_CREDENTIAL"
 }
 
+private fun mapJoinGameErrorMessage(exception: Exception?, language: AppLanguage): String {
+    val errorCode = (exception as? FirebaseFunctionsException)?.code
+    return when (errorCode) {
+        FirebaseFunctionsException.Code.INVALID_ARGUMENT -> UiText.joinGameInvalidCode(language)
+        FirebaseFunctionsException.Code.NOT_FOUND -> UiText.joinGameNotFound(language)
+        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> UiText.joinGameClosed(language)
+        FirebaseFunctionsException.Code.PERMISSION_DENIED,
+        FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.joinGameAuthRequired(language)
+        else -> UiText.joinGameError(language)
+    }
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,6 +139,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             TeamVoteChessTheme {
                 val auth = remember { FirebaseAuth.getInstance() }
+                val functions = remember { FirebaseFunctions.getInstance("europe-west1") }
                 var appLanguage by remember { mutableStateOf(getLastLanguage(this@MainActivity)) }
                 var currentScreen by remember {
                     mutableStateOf(
@@ -137,6 +152,8 @@ class MainActivity : ComponentActivity() {
                 var authErrorMessage by remember { mutableStateOf<String?>(null) }
                 var showRecoverPasswordDialog by remember { mutableStateOf(false) }
                 var recoverPasswordEmail by remember { mutableStateOf("") }
+                var isCreatingGame by remember { mutableStateOf(false) }
+                var isJoiningGame by remember { mutableStateOf(false) }
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 LaunchedEffect(authErrorMessage) {
@@ -250,10 +267,78 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.padding(innerPadding),
                             uiLanguage = appLanguage,
                             username = loggedUsername,
+                            isCreatingGame = isCreatingGame,
+                            isJoiningGame = isJoiningGame,
                             onCreateGameClick = {
-                                val intent = Intent(this@MainActivity, ChessActivity::class.java)
-                                intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
-                                startActivity(intent)
+                                if (isCreatingGame || isJoiningGame) return@HomeScreen
+                                isCreatingGame = true
+                                functions
+                                    .getHttpsCallable("createGame")
+                                    .call(mapOf("team" to "white"))
+                                    .addOnSuccessListener(this@MainActivity) { result ->
+                                        isCreatingGame = false
+                                        val data = result.data as? Map<*, *>
+                                        val gameId = data?.get("gameId") as? String
+                                        val gameCode = data?.get("gameCode") as? String
+
+                                        if (gameId.isNullOrBlank()) {
+                                            authErrorMessage = UiText.createGameError(appLanguage)
+                                            return@addOnSuccessListener
+                                        }
+
+                                        val intent = Intent(this@MainActivity, ChessActivity::class.java)
+                                        intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
+                                        intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
+                                        intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, "white")
+                                        if (!gameCode.isNullOrBlank()) {
+                                            intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
+                                        }
+                                        startActivity(intent)
+                                    }
+                                    .addOnFailureListener(this@MainActivity) {
+                                        isCreatingGame = false
+                                        authErrorMessage = UiText.createGameError(appLanguage)
+                                    }
+                            },
+                            onFindGameClick = { rawCode, requestedTeam ->
+                                if (isCreatingGame || isJoiningGame) return@HomeScreen
+                                val gameCode = rawCode.trim().uppercase()
+                                val team = requestedTeam.lowercase()
+                                if (gameCode.isBlank()) {
+                                    authErrorMessage = UiText.joinGameNeedCode(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                isJoiningGame = true
+                                functions
+                                    .getHttpsCallable("joinGameByCode")
+                                    .call(
+                                        mapOf(
+                                            "gameCode" to gameCode,
+                                            "team" to team
+                                        )
+                                    )
+                                    .addOnSuccessListener(this@MainActivity) { result ->
+                                        isJoiningGame = false
+                                        val data = result.data as? Map<*, *>
+                                        val gameId = data?.get("gameId") as? String
+
+                                        if (gameId.isNullOrBlank()) {
+                                            authErrorMessage = UiText.joinGameError(appLanguage)
+                                            return@addOnSuccessListener
+                                        }
+
+                                        val intent = Intent(this@MainActivity, ChessActivity::class.java)
+                                        intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
+                                        intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
+                                        intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
+                                        intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, team)
+                                        startActivity(intent)
+                                    }
+                                    .addOnFailureListener(this@MainActivity) { exception ->
+                                        isJoiningGame = false
+                                        authErrorMessage = mapJoinGameErrorMessage(exception, appLanguage)
+                                    }
                             },
                             onLogoutClick = {
                                 auth.signOut()
@@ -621,15 +706,26 @@ private fun CreateUserDialog(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     username: String,
     modifier: Modifier = Modifier,
     uiLanguage: AppLanguage = AppLanguage.Spanish,
+    isCreatingGame: Boolean = false,
+    isJoiningGame: Boolean = false,
     onCreateGameClick: () -> Unit = {},
+    onFindGameClick: (String, String) -> Unit = { _, _ -> },
     onLogoutClick: () -> Unit = {}
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showFindGameDialog by remember { mutableStateOf(false) }
+    var gameCodeInput by remember { mutableStateOf("") }
+    val joinTeamOptions = listOf("spectator", "white", "black")
+    var selectedJoinTeam by remember { mutableStateOf(joinTeamOptions.first()) }
+    var joinTeamExpanded by remember { mutableStateOf(false) }
+    var showFindGameValidation by remember { mutableStateOf(false) }
+    val isBusy = isCreatingGame || isJoiningGame
 
     Column(
         modifier = modifier
@@ -650,26 +746,34 @@ fun HomeScreen(
                 onClick = {
                     onCreateGameClick()
                 },
+                enabled = !isBusy,
                 modifier = Modifier.fillMaxWidth(0.85f)
             ) {
-                Text(UiText.createGame(uiLanguage))
+                Text(
+                    if (isCreatingGame) UiText.creatingGame(uiLanguage)
+                    else UiText.createGame(uiLanguage)
+                )
             }
 
             Button(
                 onClick = {
-                    // Placeholder para futura lógica de buscar partida.
+                    showFindGameDialog = true
+                    showFindGameValidation = false
+                    joinTeamExpanded = false
                 },
+                enabled = !isBusy,
                 modifier = Modifier
                     .fillMaxWidth(0.85f)
                     .padding(top = 12.dp)
             ) {
-                Text(UiText.findGame(uiLanguage))
+                Text(if (isJoiningGame) UiText.joiningGame(uiLanguage) else UiText.findGame(uiLanguage))
             }
 
             Button(
                 onClick = {
                     showLogoutDialog = true
                 },
+                enabled = !isBusy,
                 modifier = Modifier
                     .fillMaxWidth(0.85f)
                     .padding(top = 20.dp)
@@ -695,6 +799,101 @@ fun HomeScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = { showLogoutDialog = false }) {
+                        Text(UiText.cancel(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (showFindGameDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!isJoiningGame) {
+                        showFindGameDialog = false
+                    }
+                },
+                title = { Text(UiText.findGame(uiLanguage)) },
+                text = {
+                    Column {
+                        OutlinedTextField(
+                            value = gameCodeInput,
+                            onValueChange = {
+                                gameCodeInput = it.uppercase()
+                                showFindGameValidation = false
+                            },
+                            label = { Text(UiText.gameCodeLabel(uiLanguage)) },
+                            isError = showFindGameValidation && gameCodeInput.trim().isBlank(),
+                            supportingText = {
+                                if (showFindGameValidation && gameCodeInput.trim().isBlank()) {
+                                    Text(UiText.joinGameNeedCode(uiLanguage))
+                                }
+                            },
+                            singleLine = true,
+                            enabled = !isJoiningGame,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        ExposedDropdownMenuBox(
+                            expanded = joinTeamExpanded,
+                            onExpandedChange = {
+                                if (!isJoiningGame) {
+                                    joinTeamExpanded = !joinTeamExpanded
+                                }
+                            },
+                            modifier = Modifier.padding(top = 12.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = UiText.teamName(uiLanguage, selectedJoinTeam),
+                                onValueChange = {},
+                                readOnly = true,
+                                enabled = !isJoiningGame,
+                                label = { Text(UiText.joinTeamLabel(uiLanguage)) },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = joinTeamExpanded)
+                                },
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth()
+                            )
+
+                            ExposedDropdownMenu(
+                                expanded = joinTeamExpanded,
+                                onDismissRequest = { joinTeamExpanded = false }
+                            ) {
+                                joinTeamOptions.forEach { team ->
+                                    DropdownMenuItem(
+                                        text = { Text(UiText.teamName(uiLanguage, team)) },
+                                        onClick = {
+                                            selectedJoinTeam = team
+                                            joinTeamExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            if (gameCodeInput.trim().isBlank()) {
+                                showFindGameValidation = true
+                                return@TextButton
+                            }
+
+                            showFindGameDialog = false
+                            onFindGameClick(gameCodeInput, selectedJoinTeam)
+                        },
+                        enabled = !isJoiningGame
+                    ) {
+                        Text(UiText.findGame(uiLanguage))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showFindGameDialog = false },
+                        enabled = !isJoiningGame
+                    ) {
                         Text(UiText.cancel(uiLanguage))
                     }
                 }

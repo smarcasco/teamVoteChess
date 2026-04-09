@@ -41,6 +41,12 @@ object UiText {
         "logged_user" to "Logged user: %s",
         "create_game" to "Create Game",
         "find_game" to "Find Game",
+        "joining_game" to "Joining game...",
+        "game_code_label" to "Game code",
+        "join_team_label" to "Team",
+        "team_white" to "White",
+        "team_black" to "Black",
+        "team_spectator" to "Spectator",
         "logout" to "Logout",
         "logout_question" to "Do you want to log out?",
         "recover_password_title" to "Recover Password",
@@ -72,12 +78,40 @@ object UiText {
         "exit" to "Exit",
         "settings" to "Settings",
         "board_settings" to "Board Settings",
+        "creating_game" to "Creating game...",
+        "online_game" to "Online game",
+        "game_code" to "Game code: %s",
         "piece_size" to "Piece size: %s sp",
         "white_pieces_color" to "White pieces color",
         "black_pieces_color" to "Black pieces color",
         "light_squares" to "Light squares",
         "dark_squares" to "Dark squares",
-        "close" to "Close"
+        "close" to "Close",
+        "create_game_error" to "Could not create game. Please try again.",
+        "join_game_need_code" to "Enter a game code.",
+        "join_game_invalid_code" to "Game code format is invalid.",
+        "join_game_not_found" to "Game not found.",
+        "join_game_closed" to "This game is no longer active.",
+        "join_game_auth_required" to "You must be signed in to join a game.",
+        "join_game_error" to "Could not join game. Please try again.",
+        "online_round" to "Round: %s",
+        "your_team" to "Your team: %s",
+        "last_move" to "Last move: %s",
+        "time_remaining" to "Time left: %s s",
+        "vote_wait_turn" to "It is not your team turn.",
+        "vote_spectator_blocked" to "Spectators cannot vote.",
+        "online_sync_error" to "Could not sync game state.",
+        "creator_controls" to "Creator controls",
+        "next_vote_duration" to "Next round duration: %s s",
+        "close_round" to "Close round",
+        "closing_round" to "Closing round...",
+        "close_round_not_ready" to "Voting is still open.",
+        "close_round_creator_only" to "Only the game creator can close the round.",
+        "close_round_error" to "Could not close round. Please try again.",
+        "round_closed_with_move" to "Round closed. Selected move: %s",
+        "round_closed_without_move" to "Round closed. No votes this round.",
+        "vote_submitted" to "Vote submitted: %s",
+        "vote_error" to "Could not submit vote. Please try again."
     )
 
     @Suppress("unused")
@@ -158,6 +192,23 @@ object UiText {
 
     fun findGame(uiLanguage: AppLanguage): String =
         t(uiLanguage, "find_game")
+
+    fun joiningGame(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "joining_game")
+
+    fun gameCodeLabel(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "game_code_label")
+
+    fun joinTeamLabel(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_team_label")
+
+    fun teamName(uiLanguage: AppLanguage, team: String): String {
+        return when (team.lowercase()) {
+            "white" -> t(uiLanguage, "team_white")
+            "black" -> t(uiLanguage, "team_black")
+            else -> t(uiLanguage, "team_spectator")
+        }
+    }
 
     fun logout(uiLanguage: AppLanguage): String =
         t(uiLanguage, "logout")
@@ -250,6 +301,15 @@ object UiText {
     fun boardSettings(uiLanguage: AppLanguage): String =
         t(uiLanguage, "board_settings")
 
+    fun creatingGame(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "creating_game")
+
+    fun onlineGame(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "online_game")
+
+    fun gameCode(uiLanguage: AppLanguage, code: String): String =
+        t(uiLanguage, "game_code", code)
+
     fun pieceSize(uiLanguage: AppLanguage, size: Int): String =
         t(uiLanguage, "piece_size", size)
 
@@ -267,6 +327,81 @@ object UiText {
 
     fun close(uiLanguage: AppLanguage): String =
         t(uiLanguage, "close")
+
+    fun createGameError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "create_game_error")
+
+    fun joinGameNeedCode(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_game_need_code")
+
+    fun joinGameInvalidCode(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_game_invalid_code")
+
+    fun joinGameNotFound(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_game_not_found")
+
+    fun joinGameClosed(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_game_closed")
+
+    fun joinGameAuthRequired(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_game_auth_required")
+
+    fun joinGameError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_game_error")
+
+    fun onlineRound(uiLanguage: AppLanguage, round: Int): String =
+        t(uiLanguage, "online_round", round)
+
+    fun yourTeam(uiLanguage: AppLanguage, team: String): String =
+        t(uiLanguage, "your_team", team)
+
+    fun lastMove(uiLanguage: AppLanguage, move: String): String =
+        t(uiLanguage, "last_move", move)
+
+    fun timeRemaining(uiLanguage: AppLanguage, seconds: Long): String =
+        t(uiLanguage, "time_remaining", seconds)
+
+    fun voteWaitTurn(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "vote_wait_turn")
+
+    fun voteSpectatorBlocked(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "vote_spectator_blocked")
+
+    fun onlineSyncError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "online_sync_error")
+
+    fun creatorControls(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "creator_controls")
+
+    fun nextVoteDuration(uiLanguage: AppLanguage, seconds: Int): String =
+        t(uiLanguage, "next_vote_duration", seconds)
+
+    fun closeRound(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "close_round")
+
+    fun closingRound(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "closing_round")
+
+    fun closeRoundNotReady(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "close_round_not_ready")
+
+    fun closeRoundCreatorOnly(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "close_round_creator_only")
+
+    fun closeRoundError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "close_round_error")
+
+    fun roundClosedWithMove(uiLanguage: AppLanguage, move: String): String =
+        t(uiLanguage, "round_closed_with_move", move)
+
+    fun roundClosedWithoutMove(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "round_closed_without_move")
+
+    fun voteSubmitted(uiLanguage: AppLanguage, move: String): String =
+        t(uiLanguage, "vote_submitted", move)
+
+    fun voteError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "vote_error")
 
     fun colorName(key: String, uiLanguage: AppLanguage): String {
         return t(uiLanguage, "color.$key")
