@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
 
 private enum class AppScreen {
@@ -57,6 +58,8 @@ private fun mapAuthErrorMessage(exception: Exception?, flow: AuthFlow): String {
         "ERROR_INVALID_EMAIL" -> "El correo no tiene un formato valido."
         "ERROR_USER_NOT_FOUND" -> "No existe ninguna cuenta con ese correo."
         "ERROR_WRONG_PASSWORD" -> "La contrasena es incorrecta."
+        "ERROR_INVALID_LOGIN_CREDENTIALS" -> "El correo o la contrasena no son correctos."
+        "ERROR_INVALID_CREDENTIAL" -> "El correo o la contrasena no son correctos."
         "ERROR_USER_DISABLED" -> "Esta cuenta esta desactivada."
         "ERROR_EMAIL_ALREADY_IN_USE" -> "Ya existe una cuenta registrada con ese correo."
         "ERROR_WEAK_PASSWORD" -> "La contrasena es demasiado debil. Usa al menos 6 caracteres."
@@ -76,6 +79,13 @@ private fun mapAuthErrorMessage(exception: Exception?, flow: AuthFlow): String {
     }
 }
 
+private fun isWrongPasswordError(exception: Exception?): Boolean {
+    val code = (exception as? FirebaseAuthException)?.errorCode
+    return code == "ERROR_WRONG_PASSWORD" ||
+        code == "ERROR_INVALID_LOGIN_CREDENTIALS" ||
+        code == "ERROR_INVALID_CREDENTIAL"
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,6 +102,8 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(auth.currentUser?.email.orEmpty())
                 }
                 var authErrorMessage by remember { mutableStateOf<String?>(null) }
+                var showRecoverPasswordDialog by remember { mutableStateOf(false) }
+                var recoverPasswordEmail by remember { mutableStateOf("") }
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 LaunchedEffect(authErrorMessage) {
@@ -121,10 +133,19 @@ class MainActivity : ComponentActivity() {
                                                 loggedUsername = auth.currentUser?.email ?: normalizedEmail
                                                 currentScreen = AppScreen.Home
                                             } else {
+                                                val loginException = task.exception
                                                 authErrorMessage = mapAuthErrorMessage(
-                                                    task.exception,
+                                                    loginException,
                                                     AuthFlow.Login
                                                 )
+
+                                                if (
+                                                    isWrongPasswordError(loginException) &&
+                                                    Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()
+                                                ) {
+                                                    recoverPasswordEmail = normalizedEmail
+                                                    showRecoverPasswordDialog = true
+                                                }
                                             }
                                         }
                                 }
@@ -175,6 +196,39 @@ class MainActivity : ComponentActivity() {
                                 auth.signOut()
                                 loggedUsername = ""
                                 currentScreen = AppScreen.Login
+                            }
+                        )
+                    }
+
+                    if (showRecoverPasswordDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showRecoverPasswordDialog = false },
+                            title = { Text("Recuperar contraseña") },
+                            text = { Text("¿Quieres recuperar la contraseña?") },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        showRecoverPasswordDialog = false
+                                        auth.sendPasswordResetEmail(recoverPasswordEmail)
+                                            .addOnCompleteListener(this@MainActivity) { resetTask ->
+                                                authErrorMessage = if (resetTask.isSuccessful) {
+                                                    "Te hemos enviado un correo para recuperar la contraseña."
+                                                } else {
+                                                    mapAuthErrorMessage(
+                                                        resetTask.exception,
+                                                        AuthFlow.Login
+                                                    )
+                                                }
+                                            }
+                                    }
+                                ) {
+                                    Text("Sí, recuperar")
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showRecoverPasswordDialog = false }) {
+                                    Text("Cancelar")
+                                }
                             }
                         )
                     }
@@ -288,6 +342,15 @@ fun LoginScreen(
                 onLanguageExpandedChange = { languageExpanded = it },
                 languages = languages,
                 onDismiss = { showCreateUserDialog = false },
+                onClear = {
+                    registerEmail = ""
+                    registerPassword = ""
+                    registerName = ""
+                    registerLastName = ""
+                    selectedLanguage = languages.first()
+                    languageExpanded = false
+                    showValidationErrors = false
+                },
                 onConfirm = {
                     if (canCreateUser) {
                         onCreateUserClick(
@@ -328,6 +391,7 @@ private fun CreateUserDialog(
     onLanguageExpandedChange: (Boolean) -> Unit,
     languages: List<String>,
     onDismiss: () -> Unit,
+    onClear: () -> Unit,
     onConfirm: () -> Unit,
     isEmailValid: Boolean,
     isPasswordValid: Boolean,
@@ -336,6 +400,10 @@ private fun CreateUserDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false
+        ),
         title = { Text("Registro de usuario") },
         text = {
             Column {
@@ -418,6 +486,15 @@ private fun CreateUserDialog(
                             )
                         }
                     }
+                }
+
+                TextButton(
+                    onClick = onClear,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(top = 8.dp)
+                ) {
+                    Text("Limpiar")
                 }
             }
         },
