@@ -36,12 +36,17 @@ import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
 
 class ChessActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_LANGUAGE_CODE = "extra_language_code"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val appLanguage = AppLanguage.fromCode(intent.getStringExtra(EXTRA_LANGUAGE_CODE))
         setContent {
             TeamVoteChessTheme {
-                ChessScreen()
+                ChessScreen(uiLanguage = appLanguage)
             }
         }
     }
@@ -53,38 +58,38 @@ private enum class PieceType { King, Queen, Rook, Bishop, Knight, Pawn }
 
 private data class Piece(val color: PieceColor, val type: PieceType)
 
-private data class ColorOption(val label: String, val color: Color)
+private data class ColorOption(val key: String, val color: Color)
 
 private val whitePieceOptions = listOf(
-    ColorOption("Blanco", Color.White),
-    ColorOption("Marfil", Color(0xFFFFF8E1)),
-    ColorOption("Dorado", Color(0xFFFFD54F)),
-    ColorOption("Gris", Color(0xFFE0E0E0))
+    ColorOption("white", Color.White),
+    ColorOption("ivory", Color(0xFFFFF8E1)),
+    ColorOption("gold", Color(0xFFFFD54F)),
+    ColorOption("gray", Color(0xFFE0E0E0))
 )
 
 private val blackPieceOptions = listOf(
-    ColorOption("Negro", Color.Black),
-    ColorOption("Gris", Color(0xFF424242)),
-    ColorOption("Azul", Color(0xFF1E3A5F)),
-    ColorOption("Marrón", Color(0xFF5D4037))
+    ColorOption("black", Color.Black),
+    ColorOption("dark_gray", Color(0xFF424242)),
+    ColorOption("blue", Color(0xFF1E3A5F)),
+    ColorOption("brown", Color(0xFF5D4037))
 )
 
 private val lightSquareOptions = listOf(
-    ColorOption("Clásico claro", Color(0xFFEEEED2)),
-    ColorOption("Arena", Color(0xFFF5DEB3)),
-    ColorOption("Azul claro", Color(0xFFDCEBFF)),
-    ColorOption("Gris claro", Color(0xFFE0E0E0))
+    ColorOption("classic_light", Color(0xFFEEEED2)),
+    ColorOption("sand", Color(0xFFF5DEB3)),
+    ColorOption("light_blue", Color(0xFFDCEBFF)),
+    ColorOption("light_gray", Color(0xFFE0E0E0))
 )
 
 private val darkSquareOptions = listOf(
-    ColorOption("Clásico oscuro", Color(0xFF769656)),
-    ColorOption("Marrón", Color(0xFFA1887F)),
-    ColorOption("Azul", Color(0xFF5C6F8F)),
-    ColorOption("Gris oscuro", Color(0xFF757575))
+    ColorOption("classic_dark", Color(0xFF769656)),
+    ColorOption("brown", Color(0xFFA1887F)),
+    ColorOption("blue", Color(0xFF5C6F8F)),
+    ColorOption("dark_gray", Color(0xFF757575))
 )
 
 @Composable
-private fun ChessScreen() {
+private fun ChessScreen(uiLanguage: AppLanguage) {
     var board by remember { mutableStateOf(initialBoard()) }
     var currentTurn by remember { mutableStateOf(PieceColor.White) }
     var selectedSquare by remember { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -116,7 +121,7 @@ private fun ChessScreen() {
             ) {
                 Text(
                     text = gameStatus.ifBlank {
-                        if (currentTurn == PieceColor.White) "Turno: Blancas" else "Turno: Negras"
+                        if (currentTurn == PieceColor.White) UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage)
                     },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -124,7 +129,7 @@ private fun ChessScreen() {
                 )
 
                 TextButton(onClick = { showSettingsDialog = true }) {
-                    Text("Ajustes")
+                    Text(UiText.settings(uiLanguage))
                 }
             }
 
@@ -165,8 +170,8 @@ private fun ChessScreen() {
                             currentTurn = nextTurn
 
                             gameStatus = when {
-                                isCheckmate(newBoard, nextTurn) -> "¡Jaque mate! ${if (nextTurn == PieceColor.White) "Negras ganan" else "Blancas ganan"}"
-                                isInCheck(newBoard, nextTurn) -> "¡Jaque!"
+                                isCheckmate(newBoard, nextTurn) -> UiText.checkmateWinner(uiLanguage, whiteWins = nextTurn != PieceColor.White)
+                                isInCheck(newBoard, nextTurn) -> UiText.check(uiLanguage)
                                 else -> ""
                             }
                         } else if (tappedPiece != null && tappedPiece.color == currentTurn) {
@@ -197,7 +202,7 @@ private fun ChessScreen() {
                         },
                         enabled = moveHistory.isNotEmpty()
                     ) {
-                        Text("Deshacer")
+                        Text(UiText.undo(uiLanguage))
                     }
 
                     Button(
@@ -210,7 +215,7 @@ private fun ChessScreen() {
                             gameStatus = ""
                         }
                     ) {
-                        Text("Reiniciar")
+                        Text(UiText.reset(uiLanguage))
                     }
                 }
             }
@@ -227,6 +232,7 @@ private fun ChessScreen() {
                     onLightSquareColorChange = { lightSquareColor = it },
                     darkSquareColor = darkSquareColor,
                     onDarkSquareColorChange = { darkSquareColor = it },
+                    uiLanguage = uiLanguage,
                     onDismiss = { showSettingsDialog = false }
                 )
             }
@@ -295,14 +301,15 @@ private fun SettingsDialog(
     onLightSquareColorChange: (Color) -> Unit,
     darkSquareColor: Color,
     onDarkSquareColorChange: (Color) -> Unit,
+    uiLanguage: AppLanguage,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ajustes del tablero") },
+        title = { Text(UiText.boardSettings(uiLanguage)) },
         text = {
             Column {
-                Text("Tamaño de las piezas: ${pieceSize.toInt()} sp")
+                Text(UiText.pieceSize(uiLanguage, pieceSize.toInt()))
                 Slider(
                     value = pieceSize,
                     onValueChange = onPieceSizeChange,
@@ -310,37 +317,41 @@ private fun SettingsDialog(
                 )
 
                 ColorSelector(
-                    title = "Color piezas blancas",
+                    title = UiText.whitePiecesColor(uiLanguage),
                     options = whitePieceOptions,
                     selectedColor = whitePieceColor,
-                    onColorSelected = onWhitePieceColorChange
+                    onColorSelected = onWhitePieceColorChange,
+                    uiLanguage = uiLanguage
                 )
 
                 ColorSelector(
-                    title = "Color piezas negras",
+                    title = UiText.blackPiecesColor(uiLanguage),
                     options = blackPieceOptions,
                     selectedColor = blackPieceColor,
-                    onColorSelected = onBlackPieceColorChange
+                    onColorSelected = onBlackPieceColorChange,
+                    uiLanguage = uiLanguage
                 )
 
                 ColorSelector(
-                    title = "Casillas claras",
+                    title = UiText.lightSquares(uiLanguage),
                     options = lightSquareOptions,
                     selectedColor = lightSquareColor,
-                    onColorSelected = onLightSquareColorChange
+                    onColorSelected = onLightSquareColorChange,
+                    uiLanguage = uiLanguage
                 )
 
                 ColorSelector(
-                    title = "Casillas oscuras",
+                    title = UiText.darkSquares(uiLanguage),
                     options = darkSquareOptions,
                     selectedColor = darkSquareColor,
-                    onColorSelected = onDarkSquareColorChange
+                    onColorSelected = onDarkSquareColorChange,
+                    uiLanguage = uiLanguage
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cerrar")
+                Text(UiText.close(uiLanguage))
             }
         }
     )
@@ -351,7 +362,8 @@ private fun ColorSelector(
     title: String,
     options: List<ColorOption>,
     selectedColor: Color,
-    onColorSelected: (Color) -> Unit
+    onColorSelected: (Color) -> Unit,
+    uiLanguage: AppLanguage
 ) {
     Column(modifier = Modifier.padding(top = 8.dp)) {
         Text(title, style = MaterialTheme.typography.bodyMedium)
@@ -373,7 +385,7 @@ private fun ColorSelector(
             }
         }
         Text(
-            text = options.firstOrNull { it.color == selectedColor }?.label.orEmpty(),
+            text = UiText.colorName(options.firstOrNull { it.color == selectedColor }?.key.orEmpty(), uiLanguage),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp)
         )

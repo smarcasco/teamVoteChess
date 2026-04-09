@@ -3,6 +3,7 @@ package org.sergiomc.chess
 import android.util.Patterns
 import android.os.Bundle
 import android.content.Intent
+import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import androidx.activity.ComponentActivity
@@ -52,30 +53,60 @@ private enum class AuthFlow {
     Anonymous
 }
 
-private fun mapAuthErrorMessage(exception: Exception?, flow: AuthFlow): String {
+private const val PREFS_NAME = "votechess_prefs"
+private const val KEY_LAST_LANGUAGE = "last_language"
+private const val KEY_USER_LANGUAGE_PREFIX = "user_language_"
+
+private fun saveLastLanguage(context: Context, language: AppLanguage) {
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .edit()
+        .putString(KEY_LAST_LANGUAGE, language.code)
+        .apply()
+}
+
+private fun getLastLanguage(context: Context): AppLanguage {
+    val code = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getString(KEY_LAST_LANGUAGE, AppLanguage.Spanish.code)
+    return AppLanguage.fromCode(code)
+}
+
+private fun saveLanguageForUser(context: Context, userKey: String, language: AppLanguage) {
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .edit()
+        .putString("$KEY_USER_LANGUAGE_PREFIX$userKey", language.code)
+        .apply()
+}
+
+private fun getLanguageForUser(context: Context, userKey: String): AppLanguage? {
+    val code = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getString("$KEY_USER_LANGUAGE_PREFIX$userKey", null)
+    return if (code == null) null else AppLanguage.fromCode(code)
+}
+
+private fun mapAuthErrorMessage(
+    exception: Exception?,
+    flow: AuthFlow,
+    language: AppLanguage
+): String {
     val errorCode = (exception as? FirebaseAuthException)?.errorCode
 
     return when (errorCode) {
-        "ERROR_INVALID_EMAIL" -> "El correo no tiene un formato valido."
-        "ERROR_USER_NOT_FOUND" -> "No existe ninguna cuenta con ese correo."
-        "ERROR_WRONG_PASSWORD" -> "La contrasena es incorrecta."
-        "ERROR_INVALID_LOGIN_CREDENTIALS" -> "El correo o la contrasena no son correctos."
-        "ERROR_INVALID_CREDENTIAL" -> "El correo o la contrasena no son correctos."
-        "ERROR_USER_DISABLED" -> "Esta cuenta esta desactivada."
-        "ERROR_EMAIL_ALREADY_IN_USE" -> "Ya existe una cuenta registrada con ese correo."
-        "ERROR_WEAK_PASSWORD" -> "La contrasena es demasiado debil. Usa al menos 6 caracteres."
-        "ERROR_TOO_MANY_REQUESTS" -> "Has hecho demasiados intentos. Espera un momento e intentalo otra vez."
-        "ERROR_NETWORK_REQUEST_FAILED" -> "No hay conexion a internet. Revisa tu red e intentalo de nuevo."
+        "ERROR_INVALID_EMAIL" -> UiText.authInvalidEmail(language)
+        "ERROR_USER_NOT_FOUND" -> UiText.authUserNotFound(language)
+        "ERROR_WRONG_PASSWORD", "ERROR_INVALID_LOGIN_CREDENTIALS", "ERROR_INVALID_CREDENTIAL" -> UiText.authWrongPassword(language)
+        "ERROR_USER_DISABLED" -> UiText.authUserDisabled(language)
+        "ERROR_EMAIL_ALREADY_IN_USE" -> UiText.authEmailInUse(language)
+        "ERROR_WEAK_PASSWORD" -> UiText.authWeakPassword(language)
+        "ERROR_TOO_MANY_REQUESTS" -> UiText.authTooManyRequests(language)
+        "ERROR_NETWORK_REQUEST_FAILED" -> UiText.authNetwork(language)
         "ERROR_OPERATION_NOT_ALLOWED" -> when (flow) {
-            AuthFlow.Login, AuthFlow.Register ->
-                "El acceso con correo y contrasena no esta habilitado en Firebase. Activalo en Authentication > Sign-in method."
-            AuthFlow.Anonymous ->
-                "El acceso anonimo no esta habilitado en Firebase. Activalo en Authentication > Sign-in method."
+            AuthFlow.Login, AuthFlow.Register -> UiText.authOperationNotAllowed(language, isAnonymous = false)
+            AuthFlow.Anonymous -> UiText.authOperationNotAllowed(language, isAnonymous = true)
         }
         else -> when (flow) {
-            AuthFlow.Login -> "No se pudo iniciar sesion. Intentalo de nuevo."
-            AuthFlow.Register -> "No se pudo crear la cuenta. Intentalo de nuevo."
-            AuthFlow.Anonymous -> "No se pudo acceder como anonimo. Intentalo de nuevo."
+            AuthFlow.Login -> UiText.authLoginDefault(language)
+            AuthFlow.Register -> UiText.authRegisterDefault(language)
+            AuthFlow.Anonymous -> UiText.authAnonymousDefault(language)
         }
     }
 }
@@ -94,6 +125,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             TeamVoteChessTheme {
                 val auth = remember { FirebaseAuth.getInstance() }
+                var appLanguage by remember { mutableStateOf(getLastLanguage(this@MainActivity)) }
                 var currentScreen by remember {
                     mutableStateOf(
                         if (auth.currentUser != null) AppScreen.Home else AppScreen.Login
@@ -115,6 +147,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                LaunchedEffect(Unit) {
+                    val currentEmail = auth.currentUser?.email
+                    if (!currentEmail.isNullOrBlank()) {
+                        val userLanguage = getLanguageForUser(this@MainActivity, currentEmail)
+                        if (userLanguage != null) {
+                            appLanguage = userLanguage
+                        }
+                    }
+                }
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
@@ -122,22 +164,31 @@ class MainActivity : ComponentActivity() {
                     when (currentScreen) {
                         AppScreen.Login -> LoginScreen(
                             modifier = Modifier.padding(innerPadding),
+                            uiLanguage = appLanguage,
+                            selectedLanguage = appLanguage,
+                            onLanguageChange = {
+                                appLanguage = it
+                                saveLastLanguage(this@MainActivity, it)
+                            },
                             onLoginClick = { email, password ->
                                 val normalizedEmail = email.trim()
                                 if (normalizedEmail.isBlank() || password.isBlank()) {
-                                    authErrorMessage = "Introduce correo y contrasena para iniciar sesion."
+                                    authErrorMessage = UiText.loginNeedFields(appLanguage)
                                 } else {
                                     auth.signInWithEmailAndPassword(normalizedEmail, password)
                                         .addOnCompleteListener(this@MainActivity) { task ->
                                             if (task.isSuccessful) {
                                                 authErrorMessage = null
+                                                saveLanguageForUser(this@MainActivity, normalizedEmail, appLanguage)
+                                                saveLastLanguage(this@MainActivity, appLanguage)
                                                 loggedUsername = auth.currentUser?.email ?: normalizedEmail
                                                 currentScreen = AppScreen.Home
                                             } else {
                                                 val loginException = task.exception
                                                 authErrorMessage = mapAuthErrorMessage(
                                                     loginException,
-                                                    AuthFlow.Login
+                                                    AuthFlow.Login,
+                                                    appLanguage
                                                 )
 
                                                 if (
@@ -156,22 +207,26 @@ class MainActivity : ComponentActivity() {
                                     .addOnCompleteListener(this@MainActivity) { task ->
                                         if (task.isSuccessful) {
                                             authErrorMessage = null
-                                            loggedUsername = "Anónimo"
+                                            loggedUsername = UiText.anonymousAccess(appLanguage)
                                             currentScreen = AppScreen.Home
                                         } else {
                                             authErrorMessage = mapAuthErrorMessage(
                                                 task.exception,
-                                                AuthFlow.Anonymous
+                                                AuthFlow.Anonymous,
+                                                appLanguage
                                             )
                                         }
                                     }
                             },
-                            onCreateUserClick = { email, registerPassword, name, lastName, _ ->
+                            onCreateUserClick = { email, registerPassword, name, lastName, registerLanguage ->
                                 val normalizedEmail = email.trim()
                                 auth.createUserWithEmailAndPassword(normalizedEmail, registerPassword)
                                     .addOnCompleteListener(this@MainActivity) { task ->
                                         if (task.isSuccessful) {
                                             authErrorMessage = null
+                                            appLanguage = registerLanguage
+                                            saveLanguageForUser(this@MainActivity, normalizedEmail, registerLanguage)
+                                            saveLastLanguage(this@MainActivity, registerLanguage)
                                             val fullName = listOf(name.trim(), lastName.trim())
                                                 .filter { it.isNotBlank() }
                                                 .joinToString(" ")
@@ -182,7 +237,8 @@ class MainActivity : ComponentActivity() {
                                         } else {
                                             authErrorMessage = mapAuthErrorMessage(
                                                 task.exception,
-                                                AuthFlow.Register
+                                                AuthFlow.Register,
+                                                appLanguage
                                             )
                                         }
                                     }
@@ -192,9 +248,11 @@ class MainActivity : ComponentActivity() {
 
                         AppScreen.Home -> HomeScreen(
                             modifier = Modifier.padding(innerPadding),
+                            uiLanguage = appLanguage,
                             username = loggedUsername,
                             onCreateGameClick = {
                                 val intent = Intent(this@MainActivity, ChessActivity::class.java)
+                                intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
                                 startActivity(intent)
                             },
                             onLogoutClick = {
@@ -208,8 +266,8 @@ class MainActivity : ComponentActivity() {
                     if (showRecoverPasswordDialog) {
                         AlertDialog(
                             onDismissRequest = { showRecoverPasswordDialog = false },
-                            title = { Text("Recuperar contraseña") },
-                            text = { Text("¿Quieres recuperar la contraseña?") },
+                            title = { Text(UiText.recoverPasswordTitle(appLanguage)) },
+                            text = { Text(UiText.recoverPasswordQuestion(appLanguage)) },
                             confirmButton = {
                                 TextButton(
                                     onClick = {
@@ -217,22 +275,23 @@ class MainActivity : ComponentActivity() {
                                         auth.sendPasswordResetEmail(recoverPasswordEmail)
                                             .addOnCompleteListener(this@MainActivity) { resetTask ->
                                                 authErrorMessage = if (resetTask.isSuccessful) {
-                                                    "Te hemos enviado un correo para recuperar la contraseña."
+                                                    UiText.recoverPasswordSent(appLanguage)
                                                 } else {
                                                     mapAuthErrorMessage(
                                                         resetTask.exception,
-                                                        AuthFlow.Login
+                                                        AuthFlow.Login,
+                                                        appLanguage
                                                     )
                                                 }
                                             }
                                     }
                                 ) {
-                                    Text("Sí, recuperar")
+                                    Text(UiText.recoverPasswordYes(appLanguage))
                                 }
                             },
                             dismissButton = {
                                 TextButton(onClick = { showRecoverPasswordDialog = false }) {
-                                    Text("Cancelar")
+                                    Text(UiText.cancel(appLanguage))
                                 }
                             }
                         )
@@ -243,12 +302,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
+    uiLanguage: AppLanguage = AppLanguage.Spanish,
+    selectedLanguage: AppLanguage = AppLanguage.Spanish,
+    onLanguageChange: (AppLanguage) -> Unit = {},
     onLoginClick: (String, String) -> Unit = { _, _ -> },
     onAnonymousClick: () -> Unit = {},
-    onCreateUserClick: (String, String, String, String, String) -> Unit = { _, _, _, _, _ -> },
+    onCreateUserClick: (String, String, String, String, AppLanguage) -> Unit = { _, _, _, _, _ -> },
     onClearError: () -> Unit = {}
 ) {
     var email by remember { mutableStateOf("") }
@@ -258,8 +321,9 @@ fun LoginScreen(
     var registerPassword by remember { mutableStateOf("") }
     var registerName by remember { mutableStateOf("") }
     var registerLastName by remember { mutableStateOf("") }
-    val languages = listOf("Español", "Inglés")
-    var selectedLanguage by remember { mutableStateOf(languages.first()) }
+    val languages = listOf(AppLanguage.Spanish, AppLanguage.English)
+    var registerLanguage by remember { mutableStateOf(selectedLanguage) }
+    var loginLanguageExpanded by remember { mutableStateOf(false) }
     var languageExpanded by remember { mutableStateOf(false) }
     var showValidationErrors by remember { mutableStateOf(false) }
     val isEmailValid = Patterns.EMAIL_ADDRESS.matcher(registerEmail.trim()).matches()
@@ -272,14 +336,50 @@ fun LoginScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
+        ExposedDropdownMenuBox(
+            expanded = loginLanguageExpanded,
+            onExpandedChange = { loginLanguageExpanded = !loginLanguageExpanded }
+        ) {
+            OutlinedTextField(
+                value = UiText.languageName(selectedLanguage, uiLanguage),
+                onValueChange = {},
+                readOnly = true,
+                label = { Text(UiText.language(uiLanguage)) },
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = loginLanguageExpanded)
+                },
+                modifier = Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .fillMaxWidth()
+            )
+
+            ExposedDropdownMenu(
+                expanded = loginLanguageExpanded,
+                onDismissRequest = { loginLanguageExpanded = false }
+            ) {
+                languages.forEach { language ->
+                    DropdownMenuItem(
+                        text = { Text(UiText.languageName(language, uiLanguage)) },
+                        onClick = {
+                            onLanguageChange(language)
+                            registerLanguage = language
+                            loginLanguageExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+
         OutlinedTextField(
             value = email,
             onValueChange = {
                 email = it
                 onClearError()
             },
-            label = { Text("Correo electrónico") },
-            modifier = Modifier.fillMaxWidth()
+            label = { Text(UiText.email(uiLanguage)) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
         )
 
         OutlinedTextField(
@@ -288,7 +388,7 @@ fun LoginScreen(
                 password = it
                 onClearError()
             },
-            label = { Text("Password") },
+            label = { Text(UiText.password(uiLanguage)) },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier
                 .fillMaxWidth()
@@ -303,7 +403,7 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .padding(top = 20.dp)
         ) {
-            Text("Logarse")
+            Text(UiText.login(uiLanguage))
         }
 
         Button(
@@ -314,7 +414,7 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .padding(top = 12.dp)
         ) {
-            Text("Acceso Anónimo")
+            Text(UiText.anonymousAccess(uiLanguage))
         }
 
         Button(
@@ -327,7 +427,7 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .padding(top = 12.dp)
         ) {
-            Text("Crear usuario")
+            Text(UiText.createUser(uiLanguage))
         }
 
 
@@ -341,18 +441,22 @@ fun LoginScreen(
                 onNameChange = { registerName = it },
                 lastName = registerLastName,
                 onLastNameChange = { registerLastName = it },
-                selectedLanguage = selectedLanguage,
-                onSelectedLanguageChange = { selectedLanguage = it },
+                selectedLanguage = registerLanguage,
+                onSelectedLanguageChange = {
+                    registerLanguage = it
+                    onLanguageChange(it)
+                },
                 isLanguageExpanded = languageExpanded,
                 onLanguageExpandedChange = { languageExpanded = it },
                 languages = languages,
+                uiLanguage = uiLanguage,
                 onDismiss = { showCreateUserDialog = false },
                 onClear = {
                     registerEmail = ""
                     registerPassword = ""
                     registerName = ""
                     registerLastName = ""
-                    selectedLanguage = languages.first()
+                    registerLanguage = selectedLanguage
                     languageExpanded = false
                     showValidationErrors = false
                 },
@@ -363,7 +467,7 @@ fun LoginScreen(
                             registerPassword,
                             registerName,
                             registerLastName,
-                            selectedLanguage
+                            registerLanguage
                         )
                         showCreateUserDialog = false
                     } else {
@@ -390,11 +494,12 @@ private fun CreateUserDialog(
     onNameChange: (String) -> Unit,
     lastName: String,
     onLastNameChange: (String) -> Unit,
-    selectedLanguage: String,
-    onSelectedLanguageChange: (String) -> Unit,
+    selectedLanguage: AppLanguage,
+    onSelectedLanguageChange: (AppLanguage) -> Unit,
     isLanguageExpanded: Boolean,
     onLanguageExpandedChange: (Boolean) -> Unit,
-    languages: List<String>,
+    languages: List<AppLanguage>,
+    uiLanguage: AppLanguage,
     onDismiss: () -> Unit,
     onClear: () -> Unit,
     onConfirm: () -> Unit,
@@ -409,17 +514,17 @@ private fun CreateUserDialog(
             dismissOnBackPress = false,
             dismissOnClickOutside = false
         ),
-        title = { Text("Registro de usuario") },
+        title = { Text(UiText.registerTitle(uiLanguage)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = email,
                     onValueChange = onEmailChange,
-                    label = { Text("Correo electrónico") },
+                    label = { Text(UiText.email(uiLanguage)) },
                     isError = showValidationErrors && !isEmailValid,
                     supportingText = {
                         if (showValidationErrors && !isEmailValid) {
-                            Text("Introduce un correo válido")
+                            Text(UiText.validEmail(uiLanguage))
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -428,12 +533,12 @@ private fun CreateUserDialog(
                 OutlinedTextField(
                     value = password,
                     onValueChange = onPasswordChange,
-                    label = { Text("Password") },
+                    label = { Text(UiText.password(uiLanguage)) },
                     visualTransformation = PasswordVisualTransformation(),
                     isError = showValidationErrors && !isPasswordValid,
                     supportingText = {
                         if (showValidationErrors && !isPasswordValid) {
-                            Text("La contraseña debe tener al menos 6 caracteres")
+                            Text(UiText.passwordLength(uiLanguage))
                         }
                     },
                     modifier = Modifier
@@ -444,7 +549,7 @@ private fun CreateUserDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = onNameChange,
-                    label = { Text("Nombre") },
+                    label = { Text(UiText.name(uiLanguage)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp)
@@ -453,7 +558,7 @@ private fun CreateUserDialog(
                 OutlinedTextField(
                     value = lastName,
                     onValueChange = onLastNameChange,
-                    label = { Text("Apellidos") },
+                    label = { Text(UiText.lastName(uiLanguage)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp)
@@ -465,10 +570,10 @@ private fun CreateUserDialog(
                     modifier = Modifier.padding(top = 12.dp)
                 ) {
                     OutlinedTextField(
-                        value = selectedLanguage,
+                        value = UiText.languageName(selectedLanguage, uiLanguage),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Idioma") },
+                        label = { Text(UiText.language(uiLanguage)) },
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = isLanguageExpanded)
                         },
@@ -483,7 +588,7 @@ private fun CreateUserDialog(
                     ) {
                         languages.forEach { language ->
                             DropdownMenuItem(
-                                text = { Text(language) },
+                                text = { Text(UiText.languageName(language, uiLanguage)) },
                                 onClick = {
                                     onSelectedLanguageChange(language)
                                     onLanguageExpandedChange(false)
@@ -499,18 +604,18 @@ private fun CreateUserDialog(
                         .align(Alignment.End)
                         .padding(top = 8.dp)
                 ) {
-                    Text("Limpiar")
+                    Text(UiText.clear(uiLanguage))
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = canCreateUser) {
-                Text("Crear usuario")
+                Text(UiText.createUser(uiLanguage))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(UiText.cancel(uiLanguage))
             }
         }
     )
@@ -520,6 +625,7 @@ private fun CreateUserDialog(
 fun HomeScreen(
     username: String,
     modifier: Modifier = Modifier,
+    uiLanguage: AppLanguage = AppLanguage.Spanish,
     onCreateGameClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
@@ -531,7 +637,7 @@ fun HomeScreen(
             .padding(24.dp)
     ) {
         Text(
-            text = "Usuario logado: $username",
+            text = UiText.loggedUser(uiLanguage, username),
             style = MaterialTheme.typography.labelSmall
         )
 
@@ -546,7 +652,7 @@ fun HomeScreen(
                 },
                 modifier = Modifier.fillMaxWidth(0.85f)
             ) {
-                Text("Crear Partida")
+                Text(UiText.createGame(uiLanguage))
             }
 
             Button(
@@ -557,7 +663,7 @@ fun HomeScreen(
                     .fillMaxWidth(0.85f)
                     .padding(top = 12.dp)
             ) {
-                Text("Buscar Partida")
+                Text(UiText.findGame(uiLanguage))
             }
 
             Button(
@@ -568,15 +674,15 @@ fun HomeScreen(
                     .fillMaxWidth(0.85f)
                     .padding(top = 20.dp)
             ) {
-                Text("Cerrar sesión")
+                Text(UiText.logout(uiLanguage))
             }
         }
 
         if (showLogoutDialog) {
             AlertDialog(
                 onDismissRequest = { showLogoutDialog = false },
-                title = { Text("Cerrar sesión") },
-                text = { Text("¿Quieres cerrar sesión?") },
+                title = { Text(UiText.logout(uiLanguage)) },
+                text = { Text(UiText.logoutQuestion(uiLanguage)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -584,12 +690,12 @@ fun HomeScreen(
                             onLogoutClick()
                         }
                     ) {
-                        Text("Cerrar sesión")
+                        Text(UiText.logout(uiLanguage))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showLogoutDialog = false }) {
-                        Text("Cancelar")
+                        Text(UiText.cancel(uiLanguage))
                     }
                 }
             )
