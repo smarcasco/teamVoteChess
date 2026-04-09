@@ -1,5 +1,6 @@
 package org.sergiomc.chess
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
@@ -42,6 +44,7 @@ class ChessActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UiText.init(applicationContext)
         enableEdgeToEdge()
         val appLanguage = AppLanguage.fromCode(intent.getStringExtra(EXTRA_LANGUAGE_CODE))
         setContent {
@@ -88,8 +91,63 @@ private val darkSquareOptions = listOf(
     ColorOption("dark_gray", Color(0xFF757575))
 )
 
+private const val CHESS_PREFS = "chess_board_prefs"
+private const val KEY_PIECE_SIZE = "piece_size"
+private const val KEY_WHITE_PIECE = "white_piece_color"
+private const val KEY_BLACK_PIECE = "black_piece_color"
+private const val KEY_LIGHT_SQUARE = "light_square_color"
+private const val KEY_DARK_SQUARE = "dark_square_color"
+
+private const val DEFAULT_WHITE_PIECE_KEY = "white"
+private const val DEFAULT_BLACK_PIECE_KEY = "black"
+private const val DEFAULT_LIGHT_SQUARE_KEY = "classic_light"
+private const val DEFAULT_DARK_SQUARE_KEY = "classic_dark"
+
+private data class BoardUiSettings(
+    val pieceSize: Float,
+    val whitePieceKey: String,
+    val blackPieceKey: String,
+    val lightSquareKey: String,
+    val darkSquareKey: String
+)
+
+private fun loadBoardUiSettings(context: Context): BoardUiSettings {
+    val prefs = context.getSharedPreferences(CHESS_PREFS, Context.MODE_PRIVATE)
+    return BoardUiSettings(
+        pieceSize = prefs.getFloat(KEY_PIECE_SIZE, 21f),
+        whitePieceKey = prefs.getString(KEY_WHITE_PIECE, DEFAULT_WHITE_PIECE_KEY) ?: DEFAULT_WHITE_PIECE_KEY,
+        blackPieceKey = prefs.getString(KEY_BLACK_PIECE, DEFAULT_BLACK_PIECE_KEY) ?: DEFAULT_BLACK_PIECE_KEY,
+        lightSquareKey = prefs.getString(KEY_LIGHT_SQUARE, DEFAULT_LIGHT_SQUARE_KEY) ?: DEFAULT_LIGHT_SQUARE_KEY,
+        darkSquareKey = prefs.getString(KEY_DARK_SQUARE, DEFAULT_DARK_SQUARE_KEY) ?: DEFAULT_DARK_SQUARE_KEY
+    )
+}
+
+private fun saveBoardUiSettings(context: Context, settings: BoardUiSettings) {
+    context.getSharedPreferences(CHESS_PREFS, Context.MODE_PRIVATE)
+        .edit()
+        .putFloat(KEY_PIECE_SIZE, settings.pieceSize)
+        .putString(KEY_WHITE_PIECE, settings.whitePieceKey)
+        .putString(KEY_BLACK_PIECE, settings.blackPieceKey)
+        .putString(KEY_LIGHT_SQUARE, settings.lightSquareKey)
+        .putString(KEY_DARK_SQUARE, settings.darkSquareKey)
+        .apply()
+}
+
+private fun colorForKey(options: List<ColorOption>, key: String, defaultKey: String): Color {
+    val matched = options.firstOrNull { it.key == key }
+    if (matched != null) return matched.color
+    return options.firstOrNull { it.key == defaultKey }?.color ?: options.first().color
+}
+
+private fun keyForColor(options: List<ColorOption>, color: Color, defaultKey: String): String {
+    return options.firstOrNull { it.color == color }?.key ?: defaultKey
+}
+
 @Composable
 private fun ChessScreen(uiLanguage: AppLanguage) {
+    val context = LocalContext.current
+    val initialSettings = remember { loadBoardUiSettings(context) }
+
     var board by remember { mutableStateOf(initialBoard()) }
     var currentTurn by remember { mutableStateOf(PieceColor.White) }
     var selectedSquare by remember { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -97,11 +155,38 @@ private fun ChessScreen(uiLanguage: AppLanguage) {
     var moveHistory by remember { mutableStateOf(emptyList<Pair<Pair<Int, Int>, Pair<Int, Int>>>()) }
     var gameStatus by remember { mutableStateOf("") }
     var showSettingsDialog by remember { mutableStateOf(false) }
-    var pieceSize by remember { mutableStateOf(21f) }
-    var whitePieceColor by remember { mutableStateOf(Color.White) }
-    var blackPieceColor by remember { mutableStateOf(Color.Black) }
-    var lightSquareColor by remember { mutableStateOf(Color(0xFFEEEED2)) }
-    var darkSquareColor by remember { mutableStateOf(Color(0xFF769656)) }
+    var pieceSize by remember { mutableStateOf(initialSettings.pieceSize) }
+    var whitePieceColor by remember {
+        mutableStateOf(colorForKey(whitePieceOptions, initialSettings.whitePieceKey, DEFAULT_WHITE_PIECE_KEY))
+    }
+    var blackPieceColor by remember {
+        mutableStateOf(colorForKey(blackPieceOptions, initialSettings.blackPieceKey, DEFAULT_BLACK_PIECE_KEY))
+    }
+    var lightSquareColor by remember {
+        mutableStateOf(colorForKey(lightSquareOptions, initialSettings.lightSquareKey, DEFAULT_LIGHT_SQUARE_KEY))
+    }
+    var darkSquareColor by remember {
+        mutableStateOf(colorForKey(darkSquareOptions, initialSettings.darkSquareKey, DEFAULT_DARK_SQUARE_KEY))
+    }
+
+    fun persistBoardSettings(
+        updatedPieceSize: Float = pieceSize,
+        updatedWhitePieceColor: Color = whitePieceColor,
+        updatedBlackPieceColor: Color = blackPieceColor,
+        updatedLightSquareColor: Color = lightSquareColor,
+        updatedDarkSquareColor: Color = darkSquareColor
+    ) {
+        saveBoardUiSettings(
+            context,
+            BoardUiSettings(
+                pieceSize = updatedPieceSize,
+                whitePieceKey = keyForColor(whitePieceOptions, updatedWhitePieceColor, DEFAULT_WHITE_PIECE_KEY),
+                blackPieceKey = keyForColor(blackPieceOptions, updatedBlackPieceColor, DEFAULT_BLACK_PIECE_KEY),
+                lightSquareKey = keyForColor(lightSquareOptions, updatedLightSquareColor, DEFAULT_LIGHT_SQUARE_KEY),
+                darkSquareKey = keyForColor(darkSquareOptions, updatedDarkSquareColor, DEFAULT_DARK_SQUARE_KEY)
+            )
+        )
+    }
 
     Scaffold { innerPadding ->
         Column(
@@ -223,15 +308,30 @@ private fun ChessScreen(uiLanguage: AppLanguage) {
             if (showSettingsDialog) {
                 SettingsDialog(
                     pieceSize = pieceSize,
-                    onPieceSizeChange = { pieceSize = it },
+                    onPieceSizeChange = {
+                        pieceSize = it
+                        persistBoardSettings(updatedPieceSize = it)
+                    },
                     whitePieceColor = whitePieceColor,
-                    onWhitePieceColorChange = { whitePieceColor = it },
+                    onWhitePieceColorChange = {
+                        whitePieceColor = it
+                        persistBoardSettings(updatedWhitePieceColor = it)
+                    },
                     blackPieceColor = blackPieceColor,
-                    onBlackPieceColorChange = { blackPieceColor = it },
+                    onBlackPieceColorChange = {
+                        blackPieceColor = it
+                        persistBoardSettings(updatedBlackPieceColor = it)
+                    },
                     lightSquareColor = lightSquareColor,
-                    onLightSquareColorChange = { lightSquareColor = it },
+                    onLightSquareColorChange = {
+                        lightSquareColor = it
+                        persistBoardSettings(updatedLightSquareColor = it)
+                    },
                     darkSquareColor = darkSquareColor,
-                    onDarkSquareColorChange = { darkSquareColor = it },
+                    onDarkSquareColorChange = {
+                        darkSquareColor = it
+                        persistBoardSettings(updatedDarkSquareColor = it)
+                    },
                     uiLanguage = uiLanguage,
                     onDismiss = { showSettingsDialog = false }
                 )

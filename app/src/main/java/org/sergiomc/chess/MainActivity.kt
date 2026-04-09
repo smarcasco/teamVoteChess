@@ -4,6 +4,7 @@ import android.util.Patterns
 import android.os.Bundle
 import android.content.Intent
 import android.content.Context
+import androidx.core.content.edit
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import androidx.activity.ComponentActivity
@@ -58,10 +59,9 @@ private const val KEY_LAST_LANGUAGE = "last_language"
 private const val KEY_USER_LANGUAGE_PREFIX = "user_language_"
 
 private fun saveLastLanguage(context: Context, language: AppLanguage) {
-    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        .edit()
-        .putString(KEY_LAST_LANGUAGE, language.code)
-        .apply()
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+        putString(KEY_LAST_LANGUAGE, language.code)
+    }
 }
 
 private fun getLastLanguage(context: Context): AppLanguage {
@@ -71,10 +71,9 @@ private fun getLastLanguage(context: Context): AppLanguage {
 }
 
 private fun saveLanguageForUser(context: Context, userKey: String, language: AppLanguage) {
-    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        .edit()
-        .putString("$KEY_USER_LANGUAGE_PREFIX$userKey", language.code)
-        .apply()
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+        putString("$KEY_USER_LANGUAGE_PREFIX$userKey", language.code)
+    }
 }
 
 private fun getLanguageForUser(context: Context, userKey: String): AppLanguage? {
@@ -121,6 +120,7 @@ private fun isWrongPasswordError(exception: Exception?): Boolean {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UiText.init(applicationContext)
         enableEdgeToEdge()
         setContent {
             TeamVoteChessTheme {
