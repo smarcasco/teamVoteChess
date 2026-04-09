@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +16,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
 
@@ -48,6 +53,36 @@ private enum class PieceType { King, Queen, Rook, Bishop, Knight, Pawn }
 
 private data class Piece(val color: PieceColor, val type: PieceType)
 
+private data class ColorOption(val label: String, val color: Color)
+
+private val whitePieceOptions = listOf(
+    ColorOption("Blanco", Color.White),
+    ColorOption("Marfil", Color(0xFFFFF8E1)),
+    ColorOption("Dorado", Color(0xFFFFD54F)),
+    ColorOption("Gris", Color(0xFFE0E0E0))
+)
+
+private val blackPieceOptions = listOf(
+    ColorOption("Negro", Color.Black),
+    ColorOption("Gris", Color(0xFF424242)),
+    ColorOption("Azul", Color(0xFF1E3A5F)),
+    ColorOption("Marrón", Color(0xFF5D4037))
+)
+
+private val lightSquareOptions = listOf(
+    ColorOption("Clásico claro", Color(0xFFEEEED2)),
+    ColorOption("Arena", Color(0xFFF5DEB3)),
+    ColorOption("Azul claro", Color(0xFFDCEBFF)),
+    ColorOption("Gris claro", Color(0xFFE0E0E0))
+)
+
+private val darkSquareOptions = listOf(
+    ColorOption("Clásico oscuro", Color(0xFF769656)),
+    ColorOption("Marrón", Color(0xFFA1887F)),
+    ColorOption("Azul", Color(0xFF5C6F8F)),
+    ColorOption("Gris oscuro", Color(0xFF757575))
+)
+
 @Composable
 private fun ChessScreen() {
     var board by remember { mutableStateOf(initialBoard()) }
@@ -56,6 +91,12 @@ private fun ChessScreen() {
     var validMoves by remember { mutableStateOf(emptySet<Pair<Int, Int>>()) }
     var moveHistory by remember { mutableStateOf(emptyList<Pair<Pair<Int, Int>, Pair<Int, Int>>>()) }
     var gameStatus by remember { mutableStateOf("") }
+    var showSettingsDialog by remember { mutableStateOf(false) }
+    var pieceSize by remember { mutableStateOf(21f) }
+    var whitePieceColor by remember { mutableStateOf(Color.White) }
+    var blackPieceColor by remember { mutableStateOf(Color.Black) }
+    var lightSquareColor by remember { mutableStateOf(Color(0xFFEEEED2)) }
+    var darkSquareColor by remember { mutableStateOf(Color(0xFF769656)) }
 
     Scaffold { innerPadding ->
         Column(
@@ -64,90 +105,130 @@ private fun ChessScreen() {
                 .padding(innerPadding)
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Top
         ) {
-            Text(
-                text = gameStatus.ifBlank {
-                    if (currentTurn == PieceColor.White) "Turno: Blancas" else "Turno: Negras"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
-
-            ChessBoard(
-                board = board,
-                selectedSquare = selectedSquare,
-                validMoves = validMoves,
-                onSquareClick = { row, col ->
-                    val tappedPiece = board[row][col]
-                    val selected = selectedSquare
-
-                    if (selected == null) {
-                        if (tappedPiece != null && tappedPiece.color == currentTurn) {
-                            selectedSquare = row to col
-                            validMoves = legalMovesForPiece(board, row, col).toSet()
-                        }
-                        return@ChessBoard
-                    }
-
-                    if ((row to col) in validMoves) {
-                        val newBoard = movePiece(board, selected, row to col)
-                        board = newBoard
-                        moveHistory = moveHistory + listOf(selected to (row to col))
-                        selectedSquare = null
-                        validMoves = emptySet()
-                        val nextTurn = if (currentTurn == PieceColor.White) PieceColor.Black else PieceColor.White
-                        currentTurn = nextTurn
-
-                        gameStatus = when {
-                            isCheckmate(newBoard, nextTurn) -> "¡Jaque mate! ${if (nextTurn == PieceColor.White) "Negras ganan" else "Blancas ganan"}"
-                            isInCheck(newBoard, nextTurn) -> "¡Jaque!"
-                            else -> ""
-                        }
-                    } else if (tappedPiece != null && tappedPiece.color == currentTurn) {
-                        selectedSquare = row to col
-                        validMoves = legalMovesForPiece(board, row, col).toSet()
-                    } else {
-                        selectedSquare = null
-                        validMoves = emptySet()
-                    }
-                }
-            )
-
             Row(
-                modifier = Modifier.padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Button(
-                    onClick = {
-                        if (moveHistory.isNotEmpty()) {
-                            val lastMove = moveHistory.last()
-                            moveHistory = moveHistory.dropLast(1)
-                            board = undoMove(board, lastMove.first, lastMove.second)
-                            currentTurn = if (currentTurn == PieceColor.White) PieceColor.Black else PieceColor.White
+                Text(
+                    text = gameStatus.ifBlank {
+                        if (currentTurn == PieceColor.White) "Turno: Blancas" else "Turno: Negras"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+
+                TextButton(onClick = { showSettingsDialog = true }) {
+                    Text("Ajustes")
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+
+                ChessBoard(
+                    board = board,
+                    selectedSquare = selectedSquare,
+                    validMoves = validMoves,
+                    pieceSize = pieceSize,
+                    whitePieceColor = whitePieceColor,
+                    blackPieceColor = blackPieceColor,
+                    lightSquareColor = lightSquareColor,
+                    darkSquareColor = darkSquareColor,
+                    onSquareClick = { row, col ->
+                        val tappedPiece = board[row][col]
+                        val selected = selectedSquare
+
+                        if (selected == null) {
+                            if (tappedPiece != null && tappedPiece.color == currentTurn) {
+                                selectedSquare = row to col
+                                validMoves = legalMovesForPiece(board, row, col).toSet()
+                            }
+                            return@ChessBoard
+                        }
+
+                        if ((row to col) in validMoves) {
+                            val newBoard = movePiece(board, selected, row to col)
+                            board = newBoard
+                            moveHistory = moveHistory + listOf(selected to (row to col))
                             selectedSquare = null
                             validMoves = emptySet()
+                            val nextTurn = if (currentTurn == PieceColor.White) PieceColor.Black else PieceColor.White
+                            currentTurn = nextTurn
+
+                            gameStatus = when {
+                                isCheckmate(newBoard, nextTurn) -> "¡Jaque mate! ${if (nextTurn == PieceColor.White) "Negras ganan" else "Blancas ganan"}"
+                                isInCheck(newBoard, nextTurn) -> "¡Jaque!"
+                                else -> ""
+                            }
+                        } else if (tappedPiece != null && tappedPiece.color == currentTurn) {
+                            selectedSquare = row to col
+                            validMoves = legalMovesForPiece(board, row, col).toSet()
+                        } else {
+                            selectedSquare = null
+                            validMoves = emptySet()
+                        }
+                    }
+                )
+
+                Row(
+                    modifier = Modifier.padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            if (moveHistory.isNotEmpty()) {
+                                val lastMove = moveHistory.last()
+                                moveHistory = moveHistory.dropLast(1)
+                                board = undoMove(board, lastMove.first, lastMove.second)
+                                currentTurn = if (currentTurn == PieceColor.White) PieceColor.Black else PieceColor.White
+                                selectedSquare = null
+                                validMoves = emptySet()
+                                gameStatus = ""
+                            }
+                        },
+                        enabled = moveHistory.isNotEmpty()
+                    ) {
+                        Text("Deshacer")
+                    }
+
+                    Button(
+                        onClick = {
+                            board = initialBoard()
+                            currentTurn = PieceColor.White
+                            selectedSquare = null
+                            validMoves = emptySet()
+                            moveHistory = emptyList()
                             gameStatus = ""
                         }
-                    },
-                    enabled = moveHistory.isNotEmpty()
-                ) {
-                    Text("Deshacer")
-                }
-
-                Button(
-                    onClick = {
-                        board = initialBoard()
-                        currentTurn = PieceColor.White
-                        selectedSquare = null
-                        validMoves = emptySet()
-                        moveHistory = emptyList()
-                        gameStatus = ""
+                    ) {
+                        Text("Reiniciar")
                     }
-                ) {
-                    Text("Reiniciar")
                 }
+            }
+
+            if (showSettingsDialog) {
+                SettingsDialog(
+                    pieceSize = pieceSize,
+                    onPieceSizeChange = { pieceSize = it },
+                    whitePieceColor = whitePieceColor,
+                    onWhitePieceColorChange = { whitePieceColor = it },
+                    blackPieceColor = blackPieceColor,
+                    onBlackPieceColorChange = { blackPieceColor = it },
+                    lightSquareColor = lightSquareColor,
+                    onLightSquareColorChange = { lightSquareColor = it },
+                    darkSquareColor = darkSquareColor,
+                    onDarkSquareColorChange = { darkSquareColor = it },
+                    onDismiss = { showSettingsDialog = false }
+                )
             }
         }
     }
@@ -158,10 +239,13 @@ private fun ChessBoard(
     board: Array<Array<Piece?>>,
     selectedSquare: Pair<Int, Int>?,
     validMoves: Set<Pair<Int, Int>>,
+    pieceSize: Float,
+    whitePieceColor: Color,
+    blackPieceColor: Color,
+    lightSquareColor: Color,
+    darkSquareColor: Color,
     onSquareClick: (Int, Int) -> Unit
 ) {
-    val lightSquare = Color(0xFFEEEED2)
-    val darkSquare = Color(0xFF769656)
     val selectedColor = Color(0xFFF4D35E)
     val validMoveColor = Color(0xFF4D96FF)
 
@@ -169,7 +253,7 @@ private fun ChessBoard(
         for (row in 0..7) {
             Row {
                 for (col in 0..7) {
-                    val baseColor = if ((row + col) % 2 == 0) lightSquare else darkSquare
+                    val baseColor = if ((row + col) % 2 == 0) lightSquareColor else darkSquareColor
                     val isSelected = selectedSquare == (row to col)
                     val isValidMove = (row to col) in validMoves
 
@@ -189,12 +273,110 @@ private fun ChessBoard(
                         Text(
                             text = pieceSymbol(board[row][col]),
                             fontWeight = FontWeight.Bold,
-                            color = if (board[row][col]?.color == PieceColor.White) Color.White else Color.Black
+                            fontSize = pieceSize.sp,
+                            color = if (board[row][col]?.color == PieceColor.White) whitePieceColor else blackPieceColor
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsDialog(
+    pieceSize: Float,
+    onPieceSizeChange: (Float) -> Unit,
+    whitePieceColor: Color,
+    onWhitePieceColorChange: (Color) -> Unit,
+    blackPieceColor: Color,
+    onBlackPieceColorChange: (Color) -> Unit,
+    lightSquareColor: Color,
+    onLightSquareColorChange: (Color) -> Unit,
+    darkSquareColor: Color,
+    onDarkSquareColorChange: (Color) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Ajustes del tablero") },
+        text = {
+            Column {
+                Text("Tamaño de las piezas: ${pieceSize.toInt()} sp")
+                Slider(
+                    value = pieceSize,
+                    onValueChange = onPieceSizeChange,
+                    valueRange = 16f..32f
+                )
+
+                ColorSelector(
+                    title = "Color piezas blancas",
+                    options = whitePieceOptions,
+                    selectedColor = whitePieceColor,
+                    onColorSelected = onWhitePieceColorChange
+                )
+
+                ColorSelector(
+                    title = "Color piezas negras",
+                    options = blackPieceOptions,
+                    selectedColor = blackPieceColor,
+                    onColorSelected = onBlackPieceColorChange
+                )
+
+                ColorSelector(
+                    title = "Casillas claras",
+                    options = lightSquareOptions,
+                    selectedColor = lightSquareColor,
+                    onColorSelected = onLightSquareColorChange
+                )
+
+                ColorSelector(
+                    title = "Casillas oscuras",
+                    options = darkSquareOptions,
+                    selectedColor = darkSquareColor,
+                    onColorSelected = onDarkSquareColorChange
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cerrar")
+            }
+        }
+    )
+}
+
+@Composable
+private fun ColorSelector(
+    title: String,
+    options: List<ColorOption>,
+    selectedColor: Color,
+    onColorSelected: (Color) -> Unit
+) {
+    Column(modifier = Modifier.padding(top = 8.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyMedium)
+        Row(
+            modifier = Modifier.padding(top = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            options.forEach { option ->
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .background(option.color)
+                        .border(
+                            width = if (option.color == selectedColor) 3.dp else 1.dp,
+                            color = if (option.color == selectedColor) Color.Black else Color.Gray
+                        )
+                        .clickable { onColorSelected(option.color) }
+                )
+            }
+        }
+        Text(
+            text = options.firstOrNull { it.color == selectedColor }?.label.orEmpty(),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 4.dp)
+        )
     }
 }
 
