@@ -1,5 +1,6 @@
 package org.sergiomc.chess
 
+import android.util.Patterns
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -92,6 +93,8 @@ fun LoginScreen(
     val languages = listOf("Español", "Inglés")
     var selectedLanguage by remember { mutableStateOf(languages.first()) }
     var languageExpanded by remember { mutableStateOf(false) }
+    var showEmailError by remember { mutableStateOf(false) }
+    val isEmailValid = Patterns.EMAIL_ADDRESS.matcher(registerEmail.trim()).matches()
 
     Column(
         modifier = modifier
@@ -141,6 +144,7 @@ fun LoginScreen(
         Button(
             onClick = {
                 showCreateUserDialog = true
+                showEmailError = false
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -164,9 +168,16 @@ fun LoginScreen(
                 languages = languages,
                 onDismiss = { showCreateUserDialog = false },
                 onConfirm = {
-                    onCreateUserClick(registerEmail, registerName, registerLastName, selectedLanguage)
-                    showCreateUserDialog = false
+                    if (isEmailValid) {
+                        onCreateUserClick(registerEmail, registerName, registerLastName, selectedLanguage)
+                        showCreateUserDialog = false
+                    } else {
+                        showEmailError = true
+                    }
                 }
+                ,
+                isEmailValid = isEmailValid,
+                showEmailError = showEmailError
             )
         }
     }
@@ -187,7 +198,9 @@ private fun CreateUserDialog(
     onLanguageExpandedChange: (Boolean) -> Unit,
     languages: List<String>,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: () -> Unit,
+    isEmailValid: Boolean,
+    showEmailError: Boolean
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -198,6 +211,12 @@ private fun CreateUserDialog(
                     value = email,
                     onValueChange = onEmailChange,
                     label = { Text("Correo electrónico") },
+                    isError = showEmailError && !isEmailValid,
+                    supportingText = {
+                        if (showEmailError && !isEmailValid) {
+                            Text("Introduce un correo válido")
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -255,7 +274,7 @@ private fun CreateUserDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(onClick = onConfirm, enabled = isEmailValid) {
                 Text("Crear usuario")
             }
         },
