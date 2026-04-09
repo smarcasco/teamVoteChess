@@ -49,7 +49,10 @@ class ChessActivity : ComponentActivity() {
         val appLanguage = AppLanguage.fromCode(intent.getStringExtra(EXTRA_LANGUAGE_CODE))
         setContent {
             TeamVoteChessTheme {
-                ChessScreen(uiLanguage = appLanguage)
+                ChessScreen(
+                    uiLanguage = appLanguage,
+                    onExit = { finish() }
+                )
             }
         }
     }
@@ -144,7 +147,10 @@ private fun keyForColor(options: List<ColorOption>, color: Color, defaultKey: St
 }
 
 @Composable
-private fun ChessScreen(uiLanguage: AppLanguage) {
+private fun ChessScreen(
+    uiLanguage: AppLanguage,
+    onExit: () -> Unit
+) {
     val context = LocalContext.current
     val initialSettings = remember { loadBoardUiSettings(context) }
 
@@ -292,15 +298,10 @@ private fun ChessScreen(uiLanguage: AppLanguage) {
 
                     Button(
                         onClick = {
-                            board = initialBoard()
-                            currentTurn = PieceColor.White
-                            selectedSquare = null
-                            validMoves = emptySet()
-                            moveHistory = emptyList()
-                            gameStatus = ""
+                            onExit()
                         }
                     ) {
-                        Text(UiText.reset(uiLanguage))
+                        Text(UiText.exit(uiLanguage))
                     }
                 }
             }

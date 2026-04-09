@@ -69,6 +69,7 @@ object UiText {
         "side_black" to "Black",
         "undo" to "Undo",
         "reset" to "Reset",
+        "exit" to "Exit",
         "settings" to "Settings",
         "board_settings" to "Board Settings",
         "piece_size" to "Piece size: %s sp",
@@ -239,6 +240,9 @@ object UiText {
 
     fun reset(uiLanguage: AppLanguage): String =
         t(uiLanguage, "reset")
+
+    fun exit(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "exit")
 
     fun settings(uiLanguage: AppLanguage): String =
         t(uiLanguage, "settings")
