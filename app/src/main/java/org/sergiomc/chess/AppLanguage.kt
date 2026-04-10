@@ -112,6 +112,7 @@ object UiText {
         "vote_spectator_blocked" to "Spectators cannot vote.",
         "online_sync_error" to "Could not sync game state.",
         "creator_controls" to "Creator controls",
+        "round_controls" to "Round controls",
         "members" to "Members",
         "members_title" to "Game Members",
         "members_white" to "White",
@@ -132,7 +133,12 @@ object UiText {
         "closing_round" to "Closing round...",
         "close_round_not_ready" to "Voting is still open.",
         "close_round_creator_only" to "Only the game creator can close the round.",
+        "close_round_closer_only" to "Only the assigned player for this team can close the round.",
+        "close_round_closer_missing" to "No player assigned yet to close this team round.",
         "close_round_error" to "Could not close round. Please try again.",
+        "game_finished_title" to "END OF GAME",
+        "game_finished_winner" to "%s team wins",
+        "game_finished_members" to "Winning team members:",
         "round_closed_with_move" to "Round closed. Selected move: %s",
         "round_closed_without_move" to "Round closed. No votes this round.",
         "vote_submitted" to "Vote submitted: %s",
@@ -437,6 +443,9 @@ object UiText {
     fun creatorControls(uiLanguage: AppLanguage): String =
         t(uiLanguage, "creator_controls")
 
+    fun roundControls(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "round_controls")
+
     fun members(uiLanguage: AppLanguage): String =
         t(uiLanguage, "members")
 
@@ -497,8 +506,23 @@ object UiText {
     fun closeRoundCreatorOnly(uiLanguage: AppLanguage): String =
         t(uiLanguage, "close_round_creator_only")
 
+    fun closeRoundCloserOnly(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "close_round_closer_only")
+
+    fun closeRoundCloserMissing(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "close_round_closer_missing")
+
     fun closeRoundError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "close_round_error")
+
+    fun gameFinishedTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "game_finished_title")
+
+    fun gameFinishedWinner(uiLanguage: AppLanguage, team: String): String =
+        t(uiLanguage, "game_finished_winner", team)
+
+    fun gameFinishedMembers(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "game_finished_members")
 
     fun roundClosedWithMove(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "round_closed_with_move", move)

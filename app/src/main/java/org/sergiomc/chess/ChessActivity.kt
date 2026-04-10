@@ -27,6 +27,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.People
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -279,10 +284,11 @@ private fun mapCloseRoundErrorMessage(exception: Exception?, uiLanguage: AppLang
         FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when {
             message.contains("both teams") -> UiText.startGameNeedTeams(uiLanguage)
             message.contains("still open") -> UiText.closeRoundNotReady(uiLanguage)
+            message.contains("no closer") -> UiText.closeRoundCloserMissing(uiLanguage)
             else -> UiText.closeRoundError(uiLanguage)
         }
         FirebaseFunctionsException.Code.PERMISSION_DENIED,
-        FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.closeRoundCreatorOnly(uiLanguage)
+        FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.closeRoundCloserOnly(uiLanguage)
         else -> UiText.closeRoundError(uiLanguage)
     }
 }
@@ -321,7 +327,11 @@ private fun ChessScreen(
     var onlineLastMove by remember { mutableStateOf<String?>(null) }
     var onlineDeadlineMs by remember { mutableStateOf<Long?>(null) }
     var secondsRemaining by remember { mutableStateOf<Long?>(null) }
-    var isCreator by remember { mutableStateOf(false) }
+    var whiteCloserUid by remember { mutableStateOf<String?>(null) }
+    var blackCloserUid by remember { mutableStateOf<String?>(null) }
+    var onlineWinnerTeam by remember { mutableStateOf<String?>(null) }
+    var showGameFinishedDialog by remember { mutableStateOf(false) }
+    var shownWinnerTeam by remember { mutableStateOf<String?>(null) }
     var playerTeam by remember { mutableStateOf(playerTeamExtra ?: "spectator") }
     var whiteMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var blackMemberUids by remember { mutableStateOf(emptyList<String>()) }
@@ -349,8 +359,11 @@ private fun ChessScreen(
             .toInt()
             .coerceIn(10, 120)
         onlineStatus = gameSnapshot.getString("status") ?: "active"
+        onlineWinnerTeam = gameSnapshot.getString("winnerTeam")
         onlineLastMove = gameSnapshot.getString("lastMove")
         onlineDeadlineMs = gameSnapshot.getTimestamp("voteDeadline")?.toDate()?.time
+        whiteCloserUid = gameSnapshot.getString("whiteCloserUid")
+        blackCloserUid = gameSnapshot.getString("blackCloserUid")
         val fenValue = gameSnapshot.getString("fen")
         if (!fenValue.isNullOrBlank()) {
             val syncedBoard = boardFromFen(fenValue)
@@ -362,15 +375,24 @@ private fun ChessScreen(
                 gameStatus = ""
             }
         }
-        val createdBy = gameSnapshot.getString("createdBy")
-        isCreator = !currentUid.isNullOrBlank() && createdBy == currentUid
     }
+
+    val currentCloserUid = if (onlineTurn == "black") blackCloserUid else whiteCloserUid
+    val canCloseCurrentTurn = !currentUid.isNullOrBlank() && currentUid == currentCloserUid
+    val winningMemberUids = if (onlineWinnerTeam == "black") blackMemberUids else whiteMemberUids
 
     LaunchedEffect(transientMessage) {
         val message = transientMessage
         if (!message.isNullOrBlank()) {
             snackbarHostState.showSnackbar(message)
             transientMessage = null
+        }
+    }
+
+    LaunchedEffect(onlineStatus, onlineWinnerTeam) {
+        if (onlineStatus == "finished" && !onlineWinnerTeam.isNullOrBlank() && shownWinnerTeam != onlineWinnerTeam) {
+            showGameFinishedDialog = true
+            shownWinnerTeam = onlineWinnerTeam
         }
     }
 
@@ -646,6 +668,12 @@ private fun ChessScreen(
                 Text(
                     text = if (isOnlineGame) {
                         when {
+                            onlineStatus == "finished" && !onlineWinnerTeam.isNullOrBlank() -> {
+                                UiText.gameFinishedWinner(
+                                    uiLanguage,
+                                    UiText.teamName(uiLanguage, onlineWinnerTeam.orEmpty())
+                                )
+                            }
                             onlineStatus != "active" -> UiText.joinGameClosed(uiLanguage)
                             onlineVoteRound == 0 -> UiText.gameNotStarted(uiLanguage)
                             onlineTurn == "black" -> UiText.turnBlack(uiLanguage)
@@ -661,13 +689,21 @@ private fun ChessScreen(
                     modifier = Modifier.weight(1f)
                 )
 
-                TextButton(onClick = { showSettingsDialog = true }) {
-                    Text(UiText.settings(uiLanguage))
+                IconButton(onClick = { showSettingsDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = UiText.settings(uiLanguage),
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
 
                 if (isOnlineGame) {
-                    TextButton(onClick = { showMembersDialog = true }) {
-                        Text(UiText.members(uiLanguage))
+                    IconButton(onClick = { showMembersDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.People,
+                            contentDescription = UiText.members(uiLanguage),
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
                 }
             }
@@ -805,7 +841,7 @@ private fun ChessScreen(
                     }
                 }
 
-                if (isOnlineGame && isCreator) {
+                if (isOnlineGame && canCloseCurrentTurn) {
                     val canStartGame = whiteMemberUids.isNotEmpty() && blackMemberUids.isNotEmpty()
                     Column(
                         modifier = Modifier
@@ -813,7 +849,7 @@ private fun ChessScreen(
                             .padding(top = 16.dp)
                     ) {
                         Text(
-                            text = UiText.creatorControls(uiLanguage),
+                            text = UiText.roundControls(uiLanguage),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -845,7 +881,7 @@ private fun ChessScreen(
                     }
                 }
 
-                if (isOnlineGame && !isCreator && onlineVoteRound == 0 && onlineStatus == "active") {
+                if (isOnlineGame && !canCloseCurrentTurn && onlineVoteRound == 0 && onlineStatus == "active") {
                     Button(
                         onClick = { refreshGameState() },
                         enabled = !isRefreshingGame,
@@ -942,6 +978,47 @@ private fun ChessScreen(
                     },
                     confirmButton = {
                         TextButton(onClick = { showMembersDialog = false }) {
+                            Text(UiText.close(uiLanguage))
+                        }
+                    }
+                )
+            }
+
+            if (showGameFinishedDialog && !onlineWinnerTeam.isNullOrBlank()) {
+                AlertDialog(
+                    onDismissRequest = { showGameFinishedDialog = false },
+                    title = { Text(UiText.gameFinishedTitle(uiLanguage)) },
+                    text = {
+                        Column {
+                            Text(
+                                text = UiText.gameFinishedWinner(
+                                    uiLanguage,
+                                    UiText.teamName(uiLanguage, onlineWinnerTeam.orEmpty())
+                                ),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = UiText.gameFinishedMembers(uiLanguage),
+                                modifier = Modifier.padding(top = 10.dp)
+                            )
+
+                            if (winningMemberUids.isEmpty()) {
+                                Text(
+                                    text = UiText.membersNone(uiLanguage),
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
+                            } else {
+                                winningMemberUids.forEach { uid ->
+                                    Text(
+                                        text = "- ${displayMemberName(uid, memberNamesByUid)}",
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showGameFinishedDialog = false }) {
                             Text(UiText.close(uiLanguage))
                         }
                     }
