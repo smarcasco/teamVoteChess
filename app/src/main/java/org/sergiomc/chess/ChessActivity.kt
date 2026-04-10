@@ -1,7 +1,9 @@
 package org.sergiomc.chess
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -229,12 +231,30 @@ private fun boardFromFen(fen: String): Array<Array<Piece?>>? {
 
 private fun mapSubmitVoteErrorMessage(exception: Exception?, uiLanguage: AppLanguage): String {
     val code = (exception as? FirebaseFunctionsException)?.code
+    val message = exception?.message?.lowercase().orEmpty()
     return when (code) {
-        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> UiText.voteWaitTurn(uiLanguage)
+        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when {
+            message.contains("spectator") -> UiText.voteSpectatorBlocked(uiLanguage)
+            message.contains("not your team turn") -> UiText.voteWaitTurn(uiLanguage)
+            else -> UiText.voteError(uiLanguage)
+        }
+        FirebaseFunctionsException.Code.NOT_FOUND -> UiText.joinGameNotFound(uiLanguage)
         FirebaseFunctionsException.Code.PERMISSION_DENIED,
         FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.joinGameAuthRequired(uiLanguage)
         else -> UiText.voteError(uiLanguage)
     }
+}
+
+private fun submitVoteDebugInfo(exception: Exception?): String {
+    val fe = exception as? FirebaseFunctionsException
+    val code = fe?.code?.name ?: "UNKNOWN"
+    val message = fe?.message ?: exception?.message ?: "no-message"
+    val details = fe?.details?.toString() ?: "no-details"
+    return "code=$code | msg=$message | details=$details"
+}
+
+private fun isDebuggableApp(context: Context): Boolean {
+    return (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 }
 
 private fun mapCloseRoundErrorMessage(exception: Exception?, uiLanguage: AppLanguage): String {
@@ -420,7 +440,12 @@ private fun ChessScreen(
             }
             .addOnFailureListener { exception ->
                 isSubmittingVote = false
-                transientMessage = mapSubmitVoteErrorMessage(exception, uiLanguage)
+                Log.e("VoteChess", "submitVote failed: ${submitVoteDebugInfo(exception)}", exception)
+                transientMessage = if (isDebuggableApp(context)) {
+                    "${mapSubmitVoteErrorMessage(exception, uiLanguage)} (${submitVoteDebugInfo(exception)})"
+                } else {
+                    mapSubmitVoteErrorMessage(exception, uiLanguage)
+                }
             }
     }
 

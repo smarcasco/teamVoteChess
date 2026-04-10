@@ -27,9 +27,14 @@ object UiText {
         "language_name.en" to "English",
         "email" to "Email",
         "password" to "Password",
+        "new_password" to "New password",
+        "new_password_hint" to "Leave blank to keep current password",
         "login" to "Login",
         "anonymous_access" to "Anonymous Access",
         "create_user" to "Create User",
+        "modify_user" to "Modify User",
+        "modify_user_title" to "Modify User",
+        "save_changes" to "Save Changes",
         "language" to "Language",
         "register_title" to "User Register",
         "valid_email" to "Please enter a valid email",
@@ -111,7 +116,10 @@ object UiText {
         "round_closed_with_move" to "Round closed. Selected move: %s",
         "round_closed_without_move" to "Round closed. No votes this round.",
         "vote_submitted" to "Vote submitted: %s",
-        "vote_error" to "Could not submit vote. Please try again."
+        "vote_error" to "Could not submit vote. Please try again.",
+        "user_update_success" to "User profile updated.",
+        "user_update_error" to "Could not update user profile. Please try again.",
+        "user_update_password_error" to "Could not change password. Sign in again and retry."
     )
 
     @Suppress("unused")
@@ -151,6 +159,12 @@ object UiText {
     fun password(uiLanguage: AppLanguage): String =
         t(uiLanguage, "password")
 
+    fun newPassword(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "new_password")
+
+    fun newPasswordHint(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "new_password_hint")
+
     fun login(uiLanguage: AppLanguage): String =
         t(uiLanguage, "login")
 
@@ -159,6 +173,15 @@ object UiText {
 
     fun createUser(uiLanguage: AppLanguage): String =
         t(uiLanguage, "create_user")
+
+    fun modifyUser(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "modify_user")
+
+    fun modifyUserTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "modify_user_title")
+
+    fun saveChanges(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "save_changes")
 
     fun language(uiLanguage: AppLanguage): String =
         t(uiLanguage, "language")
@@ -402,6 +425,15 @@ object UiText {
 
     fun voteError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "vote_error")
+
+    fun userUpdateSuccess(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "user_update_success")
+
+    fun userUpdateError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "user_update_error")
+
+    fun userUpdatePasswordError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "user_update_password_error")
 
     fun colorName(key: String, uiLanguage: AppLanguage): String {
         return t(uiLanguage, "color.$key")

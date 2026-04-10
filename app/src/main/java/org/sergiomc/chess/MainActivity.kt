@@ -9,6 +9,9 @@ import android.content.pm.ApplicationInfo
 import androidx.core.content.edit
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import androidx.activity.ComponentActivity
@@ -145,6 +148,61 @@ private fun isDebuggableApp(context: Context): Boolean {
     return (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 }
 
+private data class UserProfile(
+    val name: String,
+    val lastName: String,
+    val language: AppLanguage
+)
+
+private fun displayNameFor(profile: UserProfile, email: String): String {
+    val fullName = listOf(profile.name.trim(), profile.lastName.trim())
+        .filter { it.isNotBlank() }
+        .joinToString(" ")
+    return fullName.ifBlank { email }
+}
+
+private fun saveUserProfile(
+    firestore: FirebaseFirestore,
+    uid: String,
+    email: String,
+    profile: UserProfile,
+    onDone: (Boolean) -> Unit
+) {
+    firestore.collection("users").document(uid)
+        .set(
+            mapOf(
+                "email" to email,
+                "name" to profile.name.trim(),
+                "lastName" to profile.lastName.trim(),
+                "language" to profile.language.code,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        )
+        .addOnSuccessListener { onDone(true) }
+        .addOnFailureListener { onDone(false) }
+}
+
+private fun loadUserProfile(
+    firestore: FirebaseFirestore,
+    uid: String,
+    fallbackLanguage: AppLanguage,
+    onLoaded: (UserProfile) -> Unit
+) {
+    firestore.collection("users").document(uid).get()
+        .addOnSuccessListener { snap ->
+            onLoaded(
+                UserProfile(
+                    name = snap.getString("name").orEmpty(),
+                    lastName = snap.getString("lastName").orEmpty(),
+                    language = AppLanguage.fromCode(snap.getString("language") ?: fallbackLanguage.code)
+                )
+            )
+        }
+        .addOnFailureListener {
+            onLoaded(UserProfile("", "", fallbackLanguage))
+        }
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -153,6 +211,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             TeamVoteChessTheme {
                 val auth = remember { FirebaseAuth.getInstance() }
+                val firestore = remember { FirebaseFirestore.getInstance() }
                 val functions = remember { FirebaseFunctions.getInstance("europe-west1") }
                 var appLanguage by remember { mutableStateOf(getLastLanguage(this@MainActivity)) }
                 var currentScreen by remember {
@@ -163,11 +222,15 @@ class MainActivity : ComponentActivity() {
                 var loggedUsername by remember {
                     mutableStateOf(auth.currentUser?.email.orEmpty())
                 }
+                var loggedUserEmail by remember { mutableStateOf(auth.currentUser?.email.orEmpty()) }
+                var profileName by remember { mutableStateOf("") }
+                var profileLastName by remember { mutableStateOf("") }
                 var authErrorMessage by remember { mutableStateOf<String?>(null) }
                 var showRecoverPasswordDialog by remember { mutableStateOf(false) }
                 var recoverPasswordEmail by remember { mutableStateOf("") }
                 var isCreatingGame by remember { mutableStateOf(false) }
                 var isJoiningGame by remember { mutableStateOf(false) }
+                var isUpdatingUser by remember { mutableStateOf(false) }
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 LaunchedEffect(authErrorMessage) {
@@ -179,11 +242,27 @@ class MainActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(Unit) {
-                    val currentEmail = auth.currentUser?.email
+                    val currentUser = auth.currentUser
+                    val currentUid = currentUser?.uid
+                    val currentEmail = currentUser?.email
                     if (!currentEmail.isNullOrBlank()) {
+                        loggedUserEmail = currentEmail
                         val userLanguage = getLanguageForUser(this@MainActivity, currentEmail)
                         if (userLanguage != null) {
                             appLanguage = userLanguage
+                        }
+                    }
+
+                    if (!currentUid.isNullOrBlank()) {
+                        loadUserProfile(
+                            firestore = firestore,
+                            uid = currentUid,
+                            fallbackLanguage = appLanguage
+                        ) { profile ->
+                            profileName = profile.name
+                            profileLastName = profile.lastName
+                            appLanguage = profile.language
+                            loggedUsername = displayNameFor(profile, currentEmail.orEmpty())
                         }
                     }
                 }
@@ -212,7 +291,22 @@ class MainActivity : ComponentActivity() {
                                                 authErrorMessage = null
                                                 saveLanguageForUser(this@MainActivity, normalizedEmail, appLanguage)
                                                 saveLastLanguage(this@MainActivity, appLanguage)
-                                                loggedUsername = auth.currentUser?.email ?: normalizedEmail
+                                                loggedUserEmail = auth.currentUser?.email ?: normalizedEmail
+                                                val uid = auth.currentUser?.uid
+                                                if (!uid.isNullOrBlank()) {
+                                                    loadUserProfile(
+                                                        firestore = firestore,
+                                                        uid = uid,
+                                                        fallbackLanguage = appLanguage
+                                                    ) { profile ->
+                                                        profileName = profile.name
+                                                        profileLastName = profile.lastName
+                                                        appLanguage = profile.language
+                                                        loggedUsername = displayNameFor(profile, loggedUserEmail)
+                                                    }
+                                                } else {
+                                                    loggedUsername = loggedUserEmail
+                                                }
                                                 currentScreen = AppScreen.Home
                                             } else {
                                                 val loginException = task.exception
@@ -258,11 +352,30 @@ class MainActivity : ComponentActivity() {
                                             appLanguage = registerLanguage
                                             saveLanguageForUser(this@MainActivity, normalizedEmail, registerLanguage)
                                             saveLastLanguage(this@MainActivity, registerLanguage)
-                                            val fullName = listOf(name.trim(), lastName.trim())
-                                                .filter { it.isNotBlank() }
-                                                .joinToString(" ")
-                                            loggedUsername = fullName.ifBlank {
-                                                auth.currentUser?.email ?: normalizedEmail
+                                            loggedUserEmail = auth.currentUser?.email ?: normalizedEmail
+                                            val uid = auth.currentUser?.uid
+                                            val newProfile = UserProfile(name, lastName, registerLanguage)
+                                            profileName = name
+                                            profileLastName = lastName
+                                            loggedUsername = displayNameFor(newProfile, loggedUserEmail)
+
+                                            if (!uid.isNullOrBlank()) {
+                                                auth.currentUser?.updateProfile(
+                                                    UserProfileChangeRequest.Builder()
+                                                        .setDisplayName(loggedUsername)
+                                                        .build()
+                                                )
+                                                saveUserProfile(
+                                                    firestore = firestore,
+                                                    uid = uid,
+                                                    email = loggedUserEmail,
+                                                    profile = newProfile,
+                                                    onDone = { ok ->
+                                                        if (!ok) {
+                                                            Log.w("VoteChess", "Could not save profile during registration")
+                                                        }
+                                                    }
+                                                )
                                             }
                                             currentScreen = AppScreen.Home
                                         } else {
@@ -281,8 +394,13 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.padding(innerPadding),
                             uiLanguage = appLanguage,
                             username = loggedUsername,
+                            userEmail = loggedUserEmail,
+                            initialName = profileName,
+                            initialLastName = profileLastName,
+                            initialLanguage = appLanguage,
                             isCreatingGame = isCreatingGame,
                             isJoiningGame = isJoiningGame,
+                            isUpdatingUser = isUpdatingUser,
                             onCreateGameClick = {
                                 if (isCreatingGame || isJoiningGame) return@HomeScreen
                                 isCreatingGame = true
@@ -363,9 +481,82 @@ class MainActivity : ComponentActivity() {
                                         authErrorMessage = mapJoinGameErrorMessage(exception, appLanguage)
                                     }
                             },
+                            onUpdateUserClick = { name, lastName, language, newPassword ->
+                                val currentUser = auth.currentUser
+                                val uid = currentUser?.uid
+                                val email = currentUser?.email.orEmpty()
+
+                                if (uid.isNullOrBlank() || email.isBlank()) {
+                                    authErrorMessage = UiText.joinGameAuthRequired(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                if (newPassword.isNotBlank() && newPassword.length < 6) {
+                                    authErrorMessage = UiText.passwordLength(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                isUpdatingUser = true
+                                val updatedProfile = UserProfile(name, lastName, language)
+                                val displayName = displayNameFor(updatedProfile, email)
+
+                                saveUserProfile(
+                                    firestore = firestore,
+                                    uid = uid,
+                                    email = email,
+                                    profile = updatedProfile
+                                ) { saveOk ->
+                                    if (!saveOk) {
+                                        isUpdatingUser = false
+                                        authErrorMessage = UiText.userUpdateError(appLanguage)
+                                        return@saveUserProfile
+                                    }
+
+                                    currentUser.updateProfile(
+                                        UserProfileChangeRequest.Builder()
+                                            .setDisplayName(displayName)
+                                            .build()
+                                    ).addOnCompleteListener(this@MainActivity) { profileTask ->
+                                        if (!profileTask.isSuccessful) {
+                                            isUpdatingUser = false
+                                            authErrorMessage = UiText.userUpdateError(appLanguage)
+                                            return@addOnCompleteListener
+                                        }
+
+                                        val finish = {
+                                            profileName = name
+                                            profileLastName = lastName
+                                            appLanguage = language
+                                            loggedUserEmail = email
+                                            loggedUsername = displayName
+                                            saveLanguageForUser(this@MainActivity, email, language)
+                                            saveLastLanguage(this@MainActivity, language)
+                                            isUpdatingUser = false
+                                            authErrorMessage = UiText.userUpdateSuccess(language)
+                                        }
+
+                                        if (newPassword.isBlank()) {
+                                            finish()
+                                        } else {
+                                            currentUser.updatePassword(newPassword)
+                                                .addOnCompleteListener(this@MainActivity) { passTask ->
+                                                    if (!passTask.isSuccessful) {
+                                                        isUpdatingUser = false
+                                                        authErrorMessage = UiText.userUpdatePasswordError(appLanguage)
+                                                    } else {
+                                                        finish()
+                                                    }
+                                                }
+                                        }
+                                    }
+                                }
+                            },
                             onLogoutClick = {
                                 auth.signOut()
                                 loggedUsername = ""
+                                loggedUserEmail = ""
+                                profileName = ""
+                                profileLastName = ""
                                 currentScreen = AppScreen.Login
                             }
                         )
@@ -733,16 +924,23 @@ private fun CreateUserDialog(
 @Composable
 fun HomeScreen(
     username: String,
+    userEmail: String,
+    initialName: String,
+    initialLastName: String,
+    initialLanguage: AppLanguage,
     modifier: Modifier = Modifier,
     uiLanguage: AppLanguage = AppLanguage.Spanish,
     isCreatingGame: Boolean = false,
     isJoiningGame: Boolean = false,
+    isUpdatingUser: Boolean = false,
     onCreateGameClick: () -> Unit = {},
     onFindGameClick: (String, String) -> Unit = { _, _ -> },
+    onUpdateUserClick: (String, String, AppLanguage, String) -> Unit = { _, _, _, _ -> },
     onLogoutClick: () -> Unit = {}
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showFindGameDialog by remember { mutableStateOf(false) }
+    var showModifyUserDialog by remember { mutableStateOf(false) }
     var gameCodeInput by remember { mutableStateOf("") }
     val joinTeamOptions = listOf("spectator", "white", "black")
     var selectedJoinTeam by remember { mutableStateOf(joinTeamOptions.first()) }
@@ -794,12 +992,24 @@ fun HomeScreen(
 
             Button(
                 onClick = {
+                    showModifyUserDialog = true
+                },
+                enabled = !isBusy && !isUpdatingUser,
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .padding(top = 12.dp)
+            ) {
+                Text(UiText.modifyUser(uiLanguage))
+            }
+
+            Button(
+                onClick = {
                     showLogoutDialog = true
                 },
                 enabled = !isBusy,
                 modifier = Modifier
                     .fillMaxWidth(0.85f)
-                    .padding(top = 20.dp)
+                    .padding(top = 12.dp)
             ) {
                 Text(UiText.logout(uiLanguage))
             }
@@ -922,7 +1132,168 @@ fun HomeScreen(
                 }
             )
         }
+
+        if (showModifyUserDialog) {
+            ModifyUserDialog(
+                email = userEmail,
+                initialName = initialName,
+                initialLastName = initialLastName,
+                initialLanguage = initialLanguage,
+                uiLanguage = uiLanguage,
+                isSaving = isUpdatingUser,
+                onDismiss = {
+                    if (!isUpdatingUser) {
+                        showModifyUserDialog = false
+                    }
+                },
+                onConfirm = { name, lastName, language, newPassword ->
+                    onUpdateUserClick(name, lastName, language, newPassword)
+                    if (!isUpdatingUser) {
+                        showModifyUserDialog = false
+                    }
+                }
+            )
+        }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModifyUserDialog(
+    email: String,
+    initialName: String,
+    initialLastName: String,
+    initialLanguage: AppLanguage,
+    uiLanguage: AppLanguage,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String, String, AppLanguage, String) -> Unit
+) {
+    val languages = listOf(AppLanguage.Spanish, AppLanguage.English)
+    var name by remember { mutableStateOf(initialName) }
+    var lastName by remember { mutableStateOf(initialLastName) }
+    var language by remember { mutableStateOf(initialLanguage) }
+    var newPassword by remember { mutableStateOf("") }
+    var languageExpanded by remember { mutableStateOf(false) }
+    var showPasswordError by remember { mutableStateOf(false) }
+    val isPasswordValid = newPassword.isBlank() || newPassword.length >= 6
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(UiText.modifyUserTitle(uiLanguage)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = false,
+                    label = { Text(UiText.email(uiLanguage)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    enabled = !isSaving,
+                    label = { Text(UiText.name(uiLanguage)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+
+                OutlinedTextField(
+                    value = lastName,
+                    onValueChange = { lastName = it },
+                    enabled = !isSaving,
+                    label = { Text(UiText.lastName(uiLanguage)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+
+                ExposedDropdownMenuBox(
+                    expanded = languageExpanded,
+                    onExpandedChange = {
+                        if (!isSaving) {
+                            languageExpanded = !languageExpanded
+                        }
+                    },
+                    modifier = Modifier.padding(top = 12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = UiText.languageName(language, uiLanguage),
+                        onValueChange = {},
+                        readOnly = true,
+                        enabled = !isSaving,
+                        label = { Text(UiText.language(uiLanguage)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = languageExpanded)
+                        },
+                        modifier = Modifier
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = languageExpanded,
+                        onDismissRequest = { languageExpanded = false }
+                    ) {
+                        languages.forEach { item ->
+                            DropdownMenuItem(
+                                text = { Text(UiText.languageName(item, uiLanguage)) },
+                                onClick = {
+                                    language = item
+                                    languageExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = newPassword,
+                    onValueChange = {
+                        newPassword = it
+                        showPasswordError = false
+                    },
+                    enabled = !isSaving,
+                    label = { Text(UiText.newPassword(uiLanguage)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    isError = showPasswordError && !isPasswordValid,
+                    supportingText = {
+                        if (showPasswordError && !isPasswordValid) {
+                            Text(UiText.passwordLength(uiLanguage))
+                        } else {
+                            Text(UiText.newPasswordHint(uiLanguage))
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (!isPasswordValid) {
+                        showPasswordError = true
+                        return@TextButton
+                    }
+                    onConfirm(name, lastName, language, newPassword)
+                },
+                enabled = !isSaving
+            ) {
+                Text(UiText.saveChanges(uiLanguage))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isSaving) {
+                Text(UiText.cancel(uiLanguage))
+            }
+        }
+    )
 }
 
 @Preview(showBackground = true)
@@ -937,6 +1308,12 @@ fun LoginScreenPreview() {
 @Composable
 fun HomeScreenPreview() {
     TeamVoteChessTheme {
-        HomeScreen(username = "Sergio")
+        HomeScreen(
+            username = "Sergio",
+            userEmail = "sergio@example.com",
+            initialName = "Sergio",
+            initialLastName = "MC",
+            initialLanguage = AppLanguage.Spanish
+        )
     }
 }
