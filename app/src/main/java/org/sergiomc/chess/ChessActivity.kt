@@ -307,9 +307,9 @@ private fun ChessScreen(
     var showMembersDialog by remember { mutableStateOf(false) }
     var isSubmittingVote by remember { mutableStateOf(false) }
     var isClosingRound by remember { mutableStateOf(false) }
-    var closeRoundDurationSec by remember { mutableStateOf(30f) }
     var onlineTurn by remember { mutableStateOf("white") }
     var onlineVoteRound by remember { mutableStateOf(1) }
+    var onlineRoundDurationSec by remember { mutableStateOf(30) }
     var onlineStatus by remember { mutableStateOf("active") }
     var onlineLastMove by remember { mutableStateOf<String?>(null) }
     var onlineDeadlineMs by remember { mutableStateOf<Long?>(null) }
@@ -362,6 +362,9 @@ private fun ChessScreen(
 
                 onlineTurn = gameSnapshot.getString("turn") ?: "white"
                 onlineVoteRound = (gameSnapshot.getLong("voteRound") ?: 1L).toInt()
+                onlineRoundDurationSec = (gameSnapshot.getLong("voteDurationSec") ?: 30L)
+                    .toInt()
+                    .coerceIn(10, 120)
                 onlineStatus = gameSnapshot.getString("status") ?: "active"
                 onlineLastMove = gameSnapshot.getString("lastMove")
                 onlineDeadlineMs = gameSnapshot.getTimestamp("voteDeadline")?.toDate()?.time
@@ -501,13 +504,11 @@ private fun ChessScreen(
         if (gameId.isNullOrBlank() || isClosingRound) return
 
         isClosingRound = true
-        val nextVoteDurationSec = closeRoundDurationSec.toInt().coerceIn(10, 120)
         functions
             .getHttpsCallable("closeVoteRound")
             .call(
                 mapOf(
-                    "gameId" to gameId,
-                    "nextVoteDurationSec" to nextVoteDurationSec
+                    "gameId" to gameId
                 )
             )
             .addOnSuccessListener { result ->
@@ -562,6 +563,14 @@ private fun ChessScreen(
 
                 Text(
                     text = UiText.onlineRound(uiLanguage, onlineVoteRound),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                )
+
+                Text(
+                    text = UiText.roundDuration(uiLanguage, onlineRoundDurationSec),
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -764,23 +773,10 @@ private fun ChessScreen(
                             fontWeight = FontWeight.SemiBold
                         )
 
-                        Text(
-                            text = UiText.nextVoteDuration(uiLanguage, closeRoundDurationSec.toInt()),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
-
-                        Slider(
-                            value = closeRoundDurationSec,
-                            onValueChange = { closeRoundDurationSec = it },
-                            valueRange = 10f..120f,
-                            enabled = !isClosingRound && onlineStatus == "active"
-                        )
-
                         Button(
                             onClick = { closeVoteRound() },
                             enabled = !isClosingRound && onlineStatus == "active" && (secondsRemaining ?: 1L) <= 0L,
-                            modifier = Modifier.padding(top = 4.dp)
+                            modifier = Modifier.padding(top = 8.dp)
                         ) {
                             Text(
                                 if (isClosingRound) UiText.closingRound(uiLanguage)

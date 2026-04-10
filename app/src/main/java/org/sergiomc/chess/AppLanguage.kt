@@ -117,6 +117,7 @@ object UiText {
         "members_white" to "White",
         "members_black" to "Black",
         "members_none" to "No players",
+        "round_duration" to "Round duration: %s s",
         "next_vote_duration" to "Next round duration: %s s",
         "close_round" to "Close round",
         "closing_round" to "Closing round...",
@@ -441,6 +442,9 @@ object UiText {
 
     fun membersNone(uiLanguage: AppLanguage): String =
         t(uiLanguage, "members_none")
+
+    fun roundDuration(uiLanguage: AppLanguage, seconds: Int): String =
+        t(uiLanguage, "round_duration", seconds)
 
     fun nextVoteDuration(uiLanguage: AppLanguage, seconds: Int): String =
         t(uiLanguage, "next_vote_duration", seconds)

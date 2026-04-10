@@ -24,6 +24,7 @@ interface GameDoc {
   status: GameStatus;
   turn: "white" | "black";
   voteRound: number;
+  voteDurationSec: number;
   voteDeadline: Timestamp;
   createdBy: string;
   createdAt: FirebaseFirestore.FieldValue;
@@ -90,6 +91,12 @@ function normalizeVoteDurationSec(value: unknown): number {
   if (!Number.isFinite(n) || n < 10 || n > 120) {
     throw new HttpsError("invalid-argument", "voteDurationSec must be between 10 and 120.");
   }
+  return Math.floor(n);
+}
+
+function resolveStoredVoteDurationSec(value: unknown): number {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 10 || n > 120) return 30;
   return Math.floor(n);
 }
 
@@ -177,6 +184,7 @@ export const createGame = onCall(async (request) => {
     status: "active",
     turn: "white",
     voteRound: 1,
+    voteDurationSec,
     voteDeadline: deadline,
     createdBy: uid,
     createdAt: FieldValue.serverTimestamp(),
@@ -306,7 +314,6 @@ export const submitVote = onCall(async (request) => {
 export const closeVoteRound = onCall(async (request) => {
   const uid = requireAuthUid(request.auth?.uid);
   const gameId = String(request.data?.gameId ?? "").trim();
-  const voteDurationSec = normalizeVoteDurationSec(request.data?.nextVoteDurationSec);
 
   if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
 
@@ -321,8 +328,10 @@ export const closeVoteRound = onCall(async (request) => {
       voteDeadline: Timestamp;
       voteRound: number;
       turn: "white" | "black";
+      voteDurationSec?: number;
       fen: string | null;
     };
+    const voteDurationSec = resolveStoredVoteDurationSec(game.voteDurationSec);
 
     if (game.status !== "active") {
       throw new HttpsError("failed-precondition", "Game is not active.");

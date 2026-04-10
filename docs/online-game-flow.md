@@ -38,6 +38,7 @@ Campos relevantes:
 - `status` (`active`/`finished`)
 - `turn` (`white`/`black`)
 - `voteRound`
+- `voteDurationSec`
 - `voteDeadline`
 - `createdBy`
 - `lastMove`
@@ -73,13 +74,15 @@ Desde Home:
 
 1. Usuario pulsa `Crear partida`.
 2. Se abre selector de equipo inicial (`white` o `black`).
-3. App llama callable `createGame` con `team` elegido.
-4. Backend crea `games/{gameId}` con:
+3. Creador define `voteDurationSec` en el mismo modal de seleccion de color.
+4. App llama callable `createGame` con `team` y `voteDurationSec`.
+5. Backend crea `games/{gameId}` con:
    - `turn = white`
    - `voteRound = 1`
+   - `voteDurationSec` fijo para toda la partida
    - `fen = START_FEN`
-5. Backend crea `members/{uid}` del creador con el equipo elegido.
-6. App abre `ChessActivity` con `gameId`, `gameCode`, `playerTeam`.
+6. Backend crea `members/{uid}` del creador con el equipo elegido.
+7. App abre `ChessActivity` con `gameId`, `gameCode`, `playerTeam`.
 
 ### 2) Unirse por codigo
 
@@ -93,7 +96,7 @@ Desde Home:
 Con listeners en Firestore:
 
 - `games/{gameId}`:
-  - turno actual, ronda, estado, tiempo restante, ultimo movimiento, FEN.
+  - turno actual, ronda, estado, tiempo restante, duracion fija de ronda, ultimo movimiento, FEN.
 - `members/{currentUid}`:
   - equipo del jugador en vivo.
 - `members/*`:
@@ -125,7 +128,7 @@ Si todo ok, se guarda/actualiza voto en `votes/{uid}`.
 
 Solo creador, cuando vence tiempo:
 
-1. App llama `closeVoteRound` con duracion siguiente ronda.
+1. App llama `closeVoteRound`.
 2. Backend toma votos de ronda/equipo actual.
 3. Valida cada movimiento sobre `fen` actual con `chess.js`.
 4. Cuenta votos validos, resuelve empates aleatoriamente.
@@ -134,6 +137,8 @@ Solo creador, cuando vence tiempo:
    - `nextTurn`
 6. Guarda en `moves/{round}` y actualiza `games/{gameId}`.
 7. Limpia votos de la ronda.
+
+La duracion de ronda se mantiene fija usando `voteDurationSec` definido al crear partida; no se modifica en rondas siguientes.
 
 Si no hay votos validos, avanza ronda/turno sin mover.
 

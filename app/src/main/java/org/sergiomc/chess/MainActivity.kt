@@ -33,6 +33,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -404,12 +405,17 @@ class MainActivity : ComponentActivity() {
                             isJoiningGame = isJoiningGame,
                             isUpdatingUser = isUpdatingUser,
                             isChangingPassword = isChangingPassword,
-                            onCreateGameClick = { requestedTeam ->
+                            onCreateGameClick = { requestedTeam, voteDurationSec ->
                                 if (isCreatingGame || isJoiningGame) return@HomeScreen
                                 isCreatingGame = true
                                 functions
                                     .getHttpsCallable("createGame")
-                                    .call(mapOf("team" to requestedTeam))
+                                    .call(
+                                        mapOf(
+                                            "team" to requestedTeam,
+                                            "voteDurationSec" to voteDurationSec
+                                        )
+                                    )
                                     .addOnSuccessListener(this@MainActivity) { result ->
                                         isCreatingGame = false
                                         val data = result.data as? Map<*, *>
@@ -968,7 +974,7 @@ fun HomeScreen(
     isJoiningGame: Boolean = false,
     isUpdatingUser: Boolean = false,
     isChangingPassword: Boolean = false,
-    onCreateGameClick: (String) -> Unit = {},
+    onCreateGameClick: (String, Int) -> Unit = { _, _ -> },
     onFindGameClick: (String, String) -> Unit = { _, _ -> },
     onUpdateUserClick: (String, String, AppLanguage) -> Unit = { _, _, _ -> },
     onChangePasswordClick: (String, String, String) -> Unit = { _, _, _ -> },
@@ -983,6 +989,7 @@ fun HomeScreen(
     val joinTeamOptions = listOf("spectator", "white", "black")
     val createTeamOptions = listOf("white", "black")
     var selectedCreateTeam by remember { mutableStateOf(createTeamOptions.first()) }
+    var createVoteDurationSec by remember { mutableStateOf(30f) }
     var createTeamExpanded by remember { mutableStateOf(false) }
     var selectedJoinTeam by remember { mutableStateOf(joinTeamOptions.first()) }
     var joinTeamExpanded by remember { mutableStateOf(false) }
@@ -1008,6 +1015,7 @@ fun HomeScreen(
                 onClick = {
                     showCreateGameDialog = true
                     createTeamExpanded = false
+                    createVoteDurationSec = 30f
                 },
                 enabled = !isBusy,
                 modifier = Modifier.fillMaxWidth(0.85f)
@@ -1222,13 +1230,29 @@ fun HomeScreen(
                                 }
                             }
                         }
+
+                        Text(
+                            text = UiText.roundDuration(uiLanguage, createVoteDurationSec.toInt()),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 12.dp)
+                        )
+
+                        Slider(
+                            value = createVoteDurationSec,
+                            onValueChange = { createVoteDurationSec = it },
+                            valueRange = 10f..120f,
+                            enabled = !isCreatingGame
+                        )
                     }
                 },
                 confirmButton = {
                     TextButton(
                         onClick = {
                             showCreateGameDialog = false
-                            onCreateGameClick(selectedCreateTeam)
+                            onCreateGameClick(
+                                selectedCreateTeam,
+                                createVoteDurationSec.toInt().coerceIn(10, 120)
+                            )
                         },
                         enabled = !isCreatingGame
                     ) {
