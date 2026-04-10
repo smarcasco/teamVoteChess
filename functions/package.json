@@ -12,6 +12,7 @@
     "lint": "echo \"No lint configured\""
   },
   "dependencies": {
+    "chess.js": "^1.4.0",
     "firebase-admin": "^12.7.0",
     "firebase-functions": "^5.1.1"
   },

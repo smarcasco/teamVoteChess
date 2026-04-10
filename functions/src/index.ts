@@ -8,11 +8,13 @@ import {
   type DocumentReference,
 } from "firebase-admin/firestore";
 import { randomInt } from "node:crypto";
+import { Chess } from "chess.js";
 
 initializeApp();
 setGlobalOptions({ region: "europe-west1", maxInstances: 10 });
 
 const db = getFirestore();
+const START_FEN = new Chess().fen();
 
 type Team = "white" | "black" | "spectator";
 type GameStatus = "active" | "finished";
@@ -40,6 +42,12 @@ interface VoteDoc {
   team: "white" | "black";
   move: string;
   createdAt: FirebaseFirestore.FieldValue;
+}
+
+interface AppliedMove {
+  normalizedMove: string;
+  fenAfter: string;
+  nextTurn: "white" | "black";
 }
 
 function requireAuthUid(uid?: string): string {
@@ -98,6 +106,41 @@ function gameRef(gameId: string): DocumentReference {
   return db.collection("games").doc(gameId);
 }
 
+function applyMoveOnFen(fen: string, rawMove: string): AppliedMove | null {
+  const trimmed = rawMove.trim();
+  if (!trimmed) return null;
+
+  const chess = new Chess(fen);
+  let moveResult: ReturnType<Chess["move"]> | null = null;
+
+  const lan = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/i.exec(trimmed);
+  if (lan) {
+    moveResult = chess.move({
+      from: lan[1].toLowerCase(),
+      to: lan[2].toLowerCase(),
+      promotion: (lan[3]?.toLowerCase() as "q" | "r" | "b" | "n" | undefined),
+    });
+  }
+
+  if (!moveResult) {
+    try {
+      moveResult = chess.move(trimmed as Parameters<Chess["move"]>[0]);
+    } catch {
+      moveResult = null;
+    }
+  }
+
+  if (!moveResult) {
+    return null;
+  }
+
+  return {
+    normalizedMove: `${moveResult.from}${moveResult.to}${moveResult.promotion ?? ""}`,
+    fenAfter: chess.fen(),
+    nextTurn: chess.turn() === "w" ? "white" : "black",
+  };
+}
+
 export const createGame = onCall(async (request) => {
   const uid = requireAuthUid(request.auth?.uid);
   const requestedTeam = normalizeTeam(request.data?.team ?? "white");
@@ -139,7 +182,7 @@ export const createGame = onCall(async (request) => {
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
     lastMove: null,
-    fen: null,
+    fen: START_FEN,
   };
 
   const member: MemberDoc = {
@@ -288,6 +331,7 @@ export const closeVoteRound = onCall(async (request) => {
 
     const round = game.voteRound;
     const teamToPlay = game.turn;
+    const currentFen = game.fen?.trim() || START_FEN;
 
     const votesQuery = ref.collection("votes")
       .where("round", "==", round)
@@ -307,9 +351,35 @@ export const closeVoteRound = onCall(async (request) => {
     }
 
     const countByMove = new Map<string, number>();
+    const fenByMove = new Map<string, string>();
+    const nextTurnByMove = new Map<string, "white" | "black">();
+
     for (const d of votesSnap.docs) {
-      const move = String(d.get("move"));
-      countByMove.set(move, (countByMove.get(move) ?? 0) + 1);
+      const move = String(d.get("move") ?? "");
+      const applied = applyMoveOnFen(currentFen, move);
+      if (!applied) {
+        continue;
+      }
+
+      countByMove.set(applied.normalizedMove, (countByMove.get(applied.normalizedMove) ?? 0) + 1);
+      fenByMove.set(applied.normalizedMove, applied.fenAfter);
+      nextTurnByMove.set(applied.normalizedMove, applied.nextTurn);
+    }
+
+    if (countByMove.size === 0) {
+      const nextTurn: "white" | "black" = teamToPlay === "white" ? "black" : "white";
+      tx.update(ref, {
+        turn: nextTurn,
+        voteRound: round + 1,
+        voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      for (const d of votesSnap.docs) {
+        tx.delete(d.ref);
+      }
+
+      return { selectedMove: null, tieSize: 0, voteCount: votesSnap.size, maxVotes: 0 };
     }
 
     const maxVotes = Math.max(...Array.from(countByMove.values()));
@@ -319,10 +389,8 @@ export const closeVoteRound = onCall(async (request) => {
 
     const selectedMove = topMoves[randomInt(0, topMoves.length)];
 
-    // TODO: validar y aplicar movimiento real al FEN
-    const fenAfter = game.fen ?? null;
-
-    const nextTurn: "white" | "black" = teamToPlay === "white" ? "black" : "white";
+    const fenAfter = fenByMove.get(selectedMove) ?? currentFen;
+    const nextTurn = nextTurnByMove.get(selectedMove) ?? (teamToPlay === "white" ? "black" : "white");
 
     const moveRef = ref.collection("moves").doc(String(round));
     tx.set(moveRef, {

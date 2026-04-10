@@ -165,10 +165,6 @@ private fun keyForColor(options: List<ColorOption>, color: Color, defaultKey: St
     return options.firstOrNull { it.color == color }?.key ?: defaultKey
 }
 
-private fun teamFromPieceColor(color: PieceColor): String {
-    return if (color == PieceColor.White) "white" else "black"
-}
-
 private fun pieceColorFromTeam(team: String): PieceColor? {
     return when (team.lowercase()) {
         "white" -> PieceColor.White
@@ -185,6 +181,50 @@ private fun boardSquare(row: Int, col: Int): String {
 
 private fun encodeVoteMove(from: Pair<Int, Int>, to: Pair<Int, Int>): String {
     return boardSquare(from.first, from.second) + boardSquare(to.first, to.second)
+}
+
+private fun pieceFromFenChar(value: Char): Piece? {
+    val color = if (value.isUpperCase()) PieceColor.White else PieceColor.Black
+    val type = when (value.lowercaseChar()) {
+        'k' -> PieceType.King
+        'q' -> PieceType.Queen
+        'r' -> PieceType.Rook
+        'b' -> PieceType.Bishop
+        'n' -> PieceType.Knight
+        'p' -> PieceType.Pawn
+        else -> return null
+    }
+    return Piece(color, type)
+}
+
+private fun boardFromFen(fen: String): Array<Array<Piece?>>? {
+    val rows = fen.trim().split(" ").firstOrNull()?.split("/") ?: return null
+    if (rows.size != 8) return null
+
+    val board = Array(8) { arrayOfNulls<Piece>(8) }
+
+    for ((rowIndex, rowValue) in rows.withIndex()) {
+        var colIndex = 0
+
+        for (char in rowValue) {
+            if (char.isDigit()) {
+                val emptySquares = char.digitToInt()
+                if (emptySquares !in 1..8) return null
+                colIndex += emptySquares
+                if (colIndex > 8) return null
+                continue
+            }
+
+            val piece = pieceFromFenChar(char) ?: return null
+            if (colIndex !in 0..7) return null
+            board[rowIndex][colIndex] = piece
+            colIndex += 1
+        }
+
+        if (colIndex != 8) return null
+    }
+
+    return board
 }
 
 private fun mapSubmitVoteErrorMessage(exception: Exception?, uiLanguage: AppLanguage): String {
@@ -287,6 +327,17 @@ private fun ChessScreen(
                 onlineStatus = gameSnapshot.getString("status") ?: "active"
                 onlineLastMove = gameSnapshot.getString("lastMove")
                 onlineDeadlineMs = gameSnapshot.getTimestamp("voteDeadline")?.toDate()?.time
+                val fenValue = gameSnapshot.getString("fen")
+                if (!fenValue.isNullOrBlank()) {
+                    val syncedBoard = boardFromFen(fenValue)
+                    if (syncedBoard != null) {
+                        board = syncedBoard
+                        selectedSquare = null
+                        validMoves = emptySet()
+                        moveHistory = emptyList()
+                        gameStatus = ""
+                    }
+                }
                 val createdBy = gameSnapshot.getString("createdBy")
                 isCreator = !currentUid.isNullOrBlank() && createdBy == currentUid
             }
