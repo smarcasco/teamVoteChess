@@ -9,7 +9,7 @@ Permitir que el usuario pueda:
 - Guardar sus datos de perfil al registrarse.
 - Recuperar esos datos al iniciar sesion.
 - Modificar sus datos desde Home (todo menos el correo).
-- Cambiar password de forma opcional desde el mismo dialogo.
+- Cambiar password desde una pantalla dedicada de cambio de contrasena.
 
 ## Dato fuente
 
@@ -60,22 +60,38 @@ Dialogo "Modificar usuario":
 - Nombre
 - Apellidos
 - Idioma
-- Nueva password (opcional)
+- Boton "Cambiar contrasena"
 
-Al guardar:
+Al guardar perfil:
 
 1. Se valida password solo si se rellena (minimo 6).
 2. Se guarda perfil en Firestore.
 3. Se actualiza `displayName` en Auth.
-4. Si hay nueva password, se intenta `updatePassword`.
-5. Se actualizan estados locales y mensaje en snackbar.
+4. Se actualizan estados locales y mensaje en snackbar.
+
+### 4) Cambiar contrasena (pantalla dedicada)
+
+Dialogo "Cambiar contrasena":
+
+- Contrasena actual
+- Nueva contrasena
+- Confirmacion de nueva contrasena
+
+Flujo:
+
+1. Se validan campos no vacios.
+2. Se valida que nueva y confirmacion coincidan.
+3. Se valida longitud minima de nueva contrasena.
+4. Se reautentica usuario con `EmailAuthProvider` y contrasena actual.
+5. Si reautenticacion es correcta, se ejecuta `updatePassword(newPassword)`.
+6. Se muestra resultado en snackbar.
 
 ## Reglas de negocio
 
 - El email no se puede editar desde UI.
-- La nueva password es opcional.
-- Si la password no va vacia, debe tener >= 6 caracteres.
-- Si `updatePassword` falla por sesion antigua, mostrar mensaje para re-login.
+- El cambio de contrasena requiere validar la contrasena actual.
+- Nueva contrasena y confirmacion deben coincidir.
+- La nueva contrasena debe tener >= 6 caracteres.
 
 ## Textos i18n agregados
 
@@ -86,9 +102,19 @@ Claves nuevas:
 - `save_changes`
 - `new_password`
 - `new_password_hint`
+- `current_password`
+- `confirm_password`
+- `change_password`
+- `change_password_title`
 - `user_update_success`
 - `user_update_error`
 - `user_update_password_error`
+- `password_change_need_fields`
+- `password_change_mismatch`
+- `password_change_wrong_current`
+- `password_change_success`
+- `password_change_error`
+- `password_change_not_available`
 
 Archivos:
 
@@ -105,9 +131,11 @@ Archivos:
    - cambia el idioma,
    - cambia el nombre mostrado,
    - persiste al cerrar y abrir app.
-5. Probar cambio de password:
-   - con menos de 6 -> error de validacion,
-   - con 6+ -> intento de update.
+5. Probar cambio de contrasena:
+   - con campo vacio -> error de validacion,
+   - con confirmacion distinta -> error,
+   - con contrasena actual incorrecta -> error,
+   - con datos correctos -> exito.
 6. Cerrar sesion y volver a entrar: el perfil debe seguir igual.
 
 ## Notas

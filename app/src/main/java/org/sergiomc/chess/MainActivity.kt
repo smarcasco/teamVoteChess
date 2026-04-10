@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import androidx.core.content.edit
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.UserProfileChangeRequest
@@ -231,6 +232,7 @@ class MainActivity : ComponentActivity() {
                 var isCreatingGame by remember { mutableStateOf(false) }
                 var isJoiningGame by remember { mutableStateOf(false) }
                 var isUpdatingUser by remember { mutableStateOf(false) }
+                var isChangingPassword by remember { mutableStateOf(false) }
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 LaunchedEffect(authErrorMessage) {
@@ -401,6 +403,7 @@ class MainActivity : ComponentActivity() {
                             isCreatingGame = isCreatingGame,
                             isJoiningGame = isJoiningGame,
                             isUpdatingUser = isUpdatingUser,
+                            isChangingPassword = isChangingPassword,
                             onCreateGameClick = {
                                 if (isCreatingGame || isJoiningGame) return@HomeScreen
                                 isCreatingGame = true
@@ -481,18 +484,13 @@ class MainActivity : ComponentActivity() {
                                         authErrorMessage = mapJoinGameErrorMessage(exception, appLanguage)
                                     }
                             },
-                            onUpdateUserClick = { name, lastName, language, newPassword ->
+                            onUpdateUserClick = { name, lastName, language ->
                                 val currentUser = auth.currentUser
                                 val uid = currentUser?.uid
                                 val email = currentUser?.email.orEmpty()
 
                                 if (uid.isNullOrBlank() || email.isBlank()) {
                                     authErrorMessage = UiText.joinGameAuthRequired(appLanguage)
-                                    return@HomeScreen
-                                }
-
-                                if (newPassword.isNotBlank() && newPassword.length < 6) {
-                                    authErrorMessage = UiText.passwordLength(appLanguage)
                                     return@HomeScreen
                                 }
 
@@ -534,22 +532,57 @@ class MainActivity : ComponentActivity() {
                                             isUpdatingUser = false
                                             authErrorMessage = UiText.userUpdateSuccess(language)
                                         }
-
-                                        if (newPassword.isBlank()) {
-                                            finish()
-                                        } else {
-                                            currentUser.updatePassword(newPassword)
-                                                .addOnCompleteListener(this@MainActivity) { passTask ->
-                                                    if (!passTask.isSuccessful) {
-                                                        isUpdatingUser = false
-                                                        authErrorMessage = UiText.userUpdatePasswordError(appLanguage)
-                                                    } else {
-                                                        finish()
-                                                    }
-                                                }
-                                        }
+                                        finish()
                                     }
                                 }
+                            },
+                            onChangePasswordClick = { currentPassword, newPassword, confirmPassword ->
+                                val currentUser = auth.currentUser
+                                val email = currentUser?.email.orEmpty()
+                                if (currentUser == null || email.isBlank()) {
+                                    authErrorMessage = UiText.passwordChangeNotAvailable(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                if (currentPassword.isBlank() || newPassword.isBlank() || confirmPassword.isBlank()) {
+                                    authErrorMessage = UiText.passwordChangeNeedFields(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                if (newPassword != confirmPassword) {
+                                    authErrorMessage = UiText.passwordChangeMismatch(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                if (newPassword.length < 6) {
+                                    authErrorMessage = UiText.passwordLength(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                isChangingPassword = true
+                                val credential = EmailAuthProvider.getCredential(email, currentPassword)
+                                currentUser.reauthenticate(credential)
+                                    .addOnCompleteListener(this@MainActivity) { authTask ->
+                                        if (!authTask.isSuccessful) {
+                                            isChangingPassword = false
+                                            authErrorMessage = if (isWrongPasswordError(authTask.exception)) {
+                                                UiText.passwordChangeWrongCurrent(appLanguage)
+                                            } else {
+                                                UiText.passwordChangeError(appLanguage)
+                                            }
+                                            return@addOnCompleteListener
+                                        }
+
+                                        currentUser.updatePassword(newPassword)
+                                            .addOnCompleteListener(this@MainActivity) { updateTask ->
+                                                isChangingPassword = false
+                                                authErrorMessage = if (updateTask.isSuccessful) {
+                                                    UiText.passwordChangeSuccess(appLanguage)
+                                                } else {
+                                                    UiText.passwordChangeError(appLanguage)
+                                                }
+                                            }
+                                    }
                             },
                             onLogoutClick = {
                                 auth.signOut()
@@ -557,6 +590,7 @@ class MainActivity : ComponentActivity() {
                                 loggedUserEmail = ""
                                 profileName = ""
                                 profileLastName = ""
+                                isChangingPassword = false
                                 currentScreen = AppScreen.Login
                             }
                         )
@@ -933,14 +967,17 @@ fun HomeScreen(
     isCreatingGame: Boolean = false,
     isJoiningGame: Boolean = false,
     isUpdatingUser: Boolean = false,
+    isChangingPassword: Boolean = false,
     onCreateGameClick: () -> Unit = {},
     onFindGameClick: (String, String) -> Unit = { _, _ -> },
-    onUpdateUserClick: (String, String, AppLanguage, String) -> Unit = { _, _, _, _ -> },
+    onUpdateUserClick: (String, String, AppLanguage) -> Unit = { _, _, _ -> },
+    onChangePasswordClick: (String, String, String) -> Unit = { _, _, _ -> },
     onLogoutClick: () -> Unit = {}
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showFindGameDialog by remember { mutableStateOf(false) }
     var showModifyUserDialog by remember { mutableStateOf(false) }
+    var showChangePasswordDialog by remember { mutableStateOf(false) }
     var gameCodeInput by remember { mutableStateOf("") }
     val joinTeamOptions = listOf("spectator", "white", "black")
     var selectedJoinTeam by remember { mutableStateOf(joinTeamOptions.first()) }
@@ -1141,16 +1178,37 @@ fun HomeScreen(
                 initialLanguage = initialLanguage,
                 uiLanguage = uiLanguage,
                 isSaving = isUpdatingUser,
+                isPasswordBusy = isChangingPassword,
                 onDismiss = {
                     if (!isUpdatingUser) {
                         showModifyUserDialog = false
                     }
                 },
-                onConfirm = { name, lastName, language, newPassword ->
-                    onUpdateUserClick(name, lastName, language, newPassword)
+                onConfirm = { name, lastName, language ->
+                    onUpdateUserClick(name, lastName, language)
                     if (!isUpdatingUser) {
                         showModifyUserDialog = false
                     }
+                },
+                onChangePasswordRequest = {
+                    if (!isChangingPassword) {
+                        showChangePasswordDialog = true
+                    }
+                }
+            )
+        }
+
+        if (showChangePasswordDialog) {
+            ChangePasswordDialog(
+                uiLanguage = uiLanguage,
+                isSaving = isChangingPassword,
+                onDismiss = {
+                    if (!isChangingPassword) {
+                        showChangePasswordDialog = false
+                    }
+                },
+                onConfirm = { currentPassword, newPassword, confirmPassword ->
+                    onChangePasswordClick(currentPassword, newPassword, confirmPassword)
                 }
             )
         }
@@ -1166,17 +1224,16 @@ private fun ModifyUserDialog(
     initialLanguage: AppLanguage,
     uiLanguage: AppLanguage,
     isSaving: Boolean,
+    isPasswordBusy: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: (String, String, AppLanguage, String) -> Unit
+    onConfirm: (String, String, AppLanguage) -> Unit,
+    onChangePasswordRequest: () -> Unit
 ) {
     val languages = listOf(AppLanguage.Spanish, AppLanguage.English)
     var name by remember { mutableStateOf(initialName) }
     var lastName by remember { mutableStateOf(initialLastName) }
     var language by remember { mutableStateOf(initialLanguage) }
-    var newPassword by remember { mutableStateOf("") }
     var languageExpanded by remember { mutableStateOf(false) }
-    var showPasswordError by remember { mutableStateOf(false) }
-    val isPasswordValid = newPassword.isBlank() || newPassword.length >= 6
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1251,23 +1308,78 @@ private fun ModifyUserDialog(
                     }
                 }
 
+                TextButton(
+                    onClick = onChangePasswordRequest,
+                    enabled = !isSaving && !isPasswordBusy,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(top = 8.dp)
+                ) {
+                    Text(UiText.changePassword(uiLanguage))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm(name, lastName, language)
+                },
+                enabled = !isSaving
+            ) {
+                Text(UiText.saveChanges(uiLanguage))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isSaving) {
+                Text(UiText.cancel(uiLanguage))
+            }
+        }
+    )
+}
+
+@Composable
+private fun ChangePasswordDialog(
+    uiLanguage: AppLanguage,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String, String, String) -> Unit
+) {
+    var currentPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(UiText.changePasswordTitle(uiLanguage)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = currentPassword,
+                    onValueChange = { currentPassword = it },
+                    label = { Text(UiText.currentPassword(uiLanguage)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    enabled = !isSaving,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 OutlinedTextField(
                     value = newPassword,
-                    onValueChange = {
-                        newPassword = it
-                        showPasswordError = false
-                    },
-                    enabled = !isSaving,
+                    onValueChange = { newPassword = it },
                     label = { Text(UiText.newPassword(uiLanguage)) },
                     visualTransformation = PasswordVisualTransformation(),
-                    isError = showPasswordError && !isPasswordValid,
-                    supportingText = {
-                        if (showPasswordError && !isPasswordValid) {
-                            Text(UiText.passwordLength(uiLanguage))
-                        } else {
-                            Text(UiText.newPasswordHint(uiLanguage))
-                        }
-                    },
+                    enabled = !isSaving,
+                    supportingText = { Text(UiText.newPasswordHint(uiLanguage)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it },
+                    label = { Text(UiText.confirmPassword(uiLanguage)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    enabled = !isSaving,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp)
@@ -1276,16 +1388,10 @@ private fun ModifyUserDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = {
-                    if (!isPasswordValid) {
-                        showPasswordError = true
-                        return@TextButton
-                    }
-                    onConfirm(name, lastName, language, newPassword)
-                },
+                onClick = { onConfirm(currentPassword, newPassword, confirmPassword) },
                 enabled = !isSaving
             ) {
-                Text(UiText.saveChanges(uiLanguage))
+                Text(UiText.changePassword(uiLanguage))
             }
         },
         dismissButton = {

@@ -29,6 +29,10 @@ object UiText {
         "password" to "Password",
         "new_password" to "New password",
         "new_password_hint" to "Leave blank to keep current password",
+        "current_password" to "Current password",
+        "confirm_password" to "Confirm password",
+        "change_password" to "Change password",
+        "change_password_title" to "Change password",
         "login" to "Login",
         "anonymous_access" to "Anonymous Access",
         "create_user" to "Create User",
@@ -119,7 +123,13 @@ object UiText {
         "vote_error" to "Could not submit vote. Please try again.",
         "user_update_success" to "User profile updated.",
         "user_update_error" to "Could not update user profile. Please try again.",
-        "user_update_password_error" to "Could not change password. Sign in again and retry."
+        "user_update_password_error" to "Could not change password. Sign in again and retry.",
+        "password_change_need_fields" to "Fill in all password fields.",
+        "password_change_mismatch" to "New password and confirmation do not match.",
+        "password_change_wrong_current" to "Current password is incorrect.",
+        "password_change_success" to "Password updated successfully.",
+        "password_change_error" to "Could not change password. Please try again.",
+        "password_change_not_available" to "Password change is only available for email accounts."
     )
 
     @Suppress("unused")
@@ -164,6 +174,18 @@ object UiText {
 
     fun newPasswordHint(uiLanguage: AppLanguage): String =
         t(uiLanguage, "new_password_hint")
+
+    fun currentPassword(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "current_password")
+
+    fun confirmPassword(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "confirm_password")
+
+    fun changePassword(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "change_password")
+
+    fun changePasswordTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "change_password_title")
 
     fun login(uiLanguage: AppLanguage): String =
         t(uiLanguage, "login")
@@ -434,6 +456,24 @@ object UiText {
 
     fun userUpdatePasswordError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "user_update_password_error")
+
+    fun passwordChangeNeedFields(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_change_need_fields")
+
+    fun passwordChangeMismatch(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_change_mismatch")
+
+    fun passwordChangeWrongCurrent(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_change_wrong_current")
+
+    fun passwordChangeSuccess(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_change_success")
+
+    fun passwordChangeError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_change_error")
+
+    fun passwordChangeNotAvailable(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_change_not_available")
 
     fun colorName(key: String, uiLanguage: AppLanguage): String {
         return t(uiLanguage, "color.$key")

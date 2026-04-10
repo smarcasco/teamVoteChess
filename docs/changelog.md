@@ -47,8 +47,12 @@
   - email solo lectura,
   - edicion de nombre,
   - edicion de apellidos,
-  - cambio de idioma,
-  - cambio opcional de password.
+  - cambio de idioma.
+- Cambio de contrasena movido a pantalla dedicada:
+  - contrasena actual,
+  - nueva contrasena,
+  - confirmacion,
+  - reautenticacion con `EmailAuthProvider` antes de `updatePassword`.
 
 ### Documentacion
 - Creado `docs/user-profile-flow.md` con:

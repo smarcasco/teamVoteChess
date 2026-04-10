@@ -10,6 +10,23 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // --- USER PROFILE ---
+    match /users/{uid} {
+      allow read: if isSelf(uid);
+
+      // Perfil editable del usuario autenticado (el correo queda como referencia, no editable desde UI)
+      allow create, update: if isSelf(uid)
+        && request.resource.data.keys().hasOnly([
+          'email', 'name', 'lastName', 'language', 'updatedAt'
+        ])
+        && request.resource.data.email is string
+        && request.resource.data.name is string
+        && request.resource.data.lastName is string
+        && (request.resource.data.language == 'es' || request.resource.data.language == 'en');
+
+      allow delete: if false;
+    }
+
     // --- GAMES ---
     match /games/{gameId} {
       allow read: if isSignedIn();
