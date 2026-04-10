@@ -1,9 +1,11 @@
 package org.sergiomc.chess
 
 import android.util.Patterns
+import android.util.Log
 import android.os.Bundle
 import android.content.Intent
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import androidx.core.content.edit
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
@@ -129,6 +131,18 @@ private fun mapJoinGameErrorMessage(exception: Exception?, language: AppLanguage
         FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.joinGameAuthRequired(language)
         else -> UiText.joinGameError(language)
     }
+}
+
+private fun createGameDebugInfo(exception: Exception?): String {
+    val fe = exception as? FirebaseFunctionsException
+    val code = fe?.code?.name ?: "UNKNOWN"
+    val message = fe?.message ?: exception?.message ?: "no-message"
+    val details = fe?.details?.toString() ?: "no-details"
+    return "code=$code | msg=$message | details=$details"
+}
+
+private fun isDebuggableApp(context: Context): Boolean {
+    return (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 }
 
 class MainActivity : ComponentActivity() {
@@ -296,8 +310,17 @@ class MainActivity : ComponentActivity() {
                                         startActivity(intent)
                                     }
                                     .addOnFailureListener(this@MainActivity) {
+                                        Log.e(
+                                            "VoteChess",
+                                            "createGame failed: ${createGameDebugInfo(it)}",
+                                            it
+                                        )
                                         isCreatingGame = false
-                                        authErrorMessage = UiText.createGameError(appLanguage)
+                                        authErrorMessage = if (isDebuggableApp(this@MainActivity)) {
+                                            "${UiText.createGameError(appLanguage)} (${createGameDebugInfo(it)})"
+                                        } else {
+                                            UiText.createGameError(appLanguage)
+                                        }
                                     }
                             },
                             onFindGameClick = { rawCode, requestedTeam ->
