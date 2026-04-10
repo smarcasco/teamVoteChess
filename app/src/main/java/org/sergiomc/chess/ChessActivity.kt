@@ -234,6 +234,7 @@ private fun mapSubmitVoteErrorMessage(exception: Exception?, uiLanguage: AppLang
     val message = exception?.message?.lowercase().orEmpty()
     return when (code) {
         FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when {
+            message.contains("not started") -> UiText.gameNotStarted(uiLanguage)
             message.contains("spectator") -> UiText.voteSpectatorBlocked(uiLanguage)
             message.contains("not your team turn") -> UiText.voteWaitTurn(uiLanguage)
             message.contains("opposite team") -> UiText.voteWaitOpponent(uiLanguage)
@@ -273,8 +274,13 @@ private fun isDebuggableApp(context: Context): Boolean {
 
 private fun mapCloseRoundErrorMessage(exception: Exception?, uiLanguage: AppLanguage): String {
     val code = (exception as? FirebaseFunctionsException)?.code
+    val message = exception?.message?.lowercase().orEmpty()
     return when (code) {
-        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> UiText.closeRoundNotReady(uiLanguage)
+        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when {
+            message.contains("both teams") -> UiText.startGameNeedTeams(uiLanguage)
+            message.contains("still open") -> UiText.closeRoundNotReady(uiLanguage)
+            else -> UiText.closeRoundError(uiLanguage)
+        }
         FirebaseFunctionsException.Code.PERMISSION_DENIED,
         FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.closeRoundCreatorOnly(uiLanguage)
         else -> UiText.closeRoundError(uiLanguage)
@@ -307,6 +313,7 @@ private fun ChessScreen(
     var showMembersDialog by remember { mutableStateOf(false) }
     var isSubmittingVote by remember { mutableStateOf(false) }
     var isClosingRound by remember { mutableStateOf(false) }
+    var isRefreshingGame by remember { mutableStateOf(false) }
     var onlineTurn by remember { mutableStateOf("white") }
     var onlineVoteRound by remember { mutableStateOf(1) }
     var onlineRoundDurationSec by remember { mutableStateOf(30) }
@@ -335,6 +342,30 @@ private fun ChessScreen(
         mutableStateOf(colorForKey(darkSquareOptions, initialSettings.darkSquareKey, DEFAULT_DARK_SQUARE_KEY))
     }
 
+    fun applyGameSnapshot(gameSnapshot: com.google.firebase.firestore.DocumentSnapshot) {
+        onlineTurn = gameSnapshot.getString("turn") ?: "white"
+        onlineVoteRound = (gameSnapshot.getLong("voteRound") ?: 1L).toInt()
+        onlineRoundDurationSec = (gameSnapshot.getLong("voteDurationSec") ?: 30L)
+            .toInt()
+            .coerceIn(10, 120)
+        onlineStatus = gameSnapshot.getString("status") ?: "active"
+        onlineLastMove = gameSnapshot.getString("lastMove")
+        onlineDeadlineMs = gameSnapshot.getTimestamp("voteDeadline")?.toDate()?.time
+        val fenValue = gameSnapshot.getString("fen")
+        if (!fenValue.isNullOrBlank()) {
+            val syncedBoard = boardFromFen(fenValue)
+            if (syncedBoard != null) {
+                board = syncedBoard
+                selectedSquare = null
+                validMoves = emptySet()
+                moveHistory = emptyList()
+                gameStatus = ""
+            }
+        }
+        val createdBy = gameSnapshot.getString("createdBy")
+        isCreator = !currentUid.isNullOrBlank() && createdBy == currentUid
+    }
+
     LaunchedEffect(transientMessage) {
         val message = transientMessage
         if (!message.isNullOrBlank()) {
@@ -359,28 +390,7 @@ private fun ChessScreen(
                     transientMessage = UiText.joinGameNotFound(uiLanguage)
                     return@addSnapshotListener
                 }
-
-                onlineTurn = gameSnapshot.getString("turn") ?: "white"
-                onlineVoteRound = (gameSnapshot.getLong("voteRound") ?: 1L).toInt()
-                onlineRoundDurationSec = (gameSnapshot.getLong("voteDurationSec") ?: 30L)
-                    .toInt()
-                    .coerceIn(10, 120)
-                onlineStatus = gameSnapshot.getString("status") ?: "active"
-                onlineLastMove = gameSnapshot.getString("lastMove")
-                onlineDeadlineMs = gameSnapshot.getTimestamp("voteDeadline")?.toDate()?.time
-                val fenValue = gameSnapshot.getString("fen")
-                if (!fenValue.isNullOrBlank()) {
-                    val syncedBoard = boardFromFen(fenValue)
-                    if (syncedBoard != null) {
-                        board = syncedBoard
-                        selectedSquare = null
-                        validMoves = emptySet()
-                        moveHistory = emptyList()
-                        gameStatus = ""
-                    }
-                }
-                val createdBy = gameSnapshot.getString("createdBy")
-                isCreator = !currentUid.isNullOrBlank() && createdBy == currentUid
+                applyGameSnapshot(gameSnapshot)
             }
 
             val memberListener = if (!currentUid.isNullOrBlank()) {
@@ -514,8 +524,11 @@ private fun ChessScreen(
             .addOnSuccessListener { result ->
                 isClosingRound = false
                 val data = result.data as? Map<*, *>
+                val started = data?.get("started") as? Boolean ?: false
                 val selectedMove = data?.get("selectedMove") as? String
-                transientMessage = if (selectedMove.isNullOrBlank()) {
+                transientMessage = if (started) {
+                    UiText.gameStarted(uiLanguage)
+                } else if (selectedMove.isNullOrBlank()) {
                     UiText.roundClosedWithoutMove(uiLanguage)
                 } else {
                     UiText.roundClosedWithMove(uiLanguage, selectedMove)
@@ -524,6 +537,29 @@ private fun ChessScreen(
             .addOnFailureListener { exception ->
                 isClosingRound = false
                 transientMessage = mapCloseRoundErrorMessage(exception, uiLanguage)
+            }
+    }
+
+    fun refreshGameState() {
+        if (gameId.isNullOrBlank() || isRefreshingGame) return
+        isRefreshingGame = true
+        firestore.collection("games").document(gameId).get()
+            .addOnSuccessListener { gameSnapshot ->
+                isRefreshingGame = false
+                if (!gameSnapshot.exists()) {
+                    transientMessage = UiText.joinGameNotFound(uiLanguage)
+                    return@addOnSuccessListener
+                }
+                applyGameSnapshot(gameSnapshot)
+                transientMessage = if (onlineVoteRound > 0) {
+                    UiText.refreshUpdated(uiLanguage)
+                } else {
+                    UiText.refreshWaitingStart(uiLanguage)
+                }
+            }
+            .addOnFailureListener {
+                isRefreshingGame = false
+                transientMessage = UiText.onlineSyncError(uiLanguage)
             }
     }
 
@@ -611,6 +647,7 @@ private fun ChessScreen(
                     text = if (isOnlineGame) {
                         when {
                             onlineStatus != "active" -> UiText.joinGameClosed(uiLanguage)
+                            onlineVoteRound == 0 -> UiText.gameNotStarted(uiLanguage)
                             onlineTurn == "black" -> UiText.turnBlack(uiLanguage)
                             else -> UiText.turnWhite(uiLanguage)
                         }
@@ -654,6 +691,13 @@ private fun ChessScreen(
                         if (isOnlineGame) {
                             if (onlineStatus != "active") {
                                 transientMessage = UiText.joinGameClosed(uiLanguage)
+                                selectedSquare = null
+                                validMoves = emptySet()
+                                return@ChessBoard
+                            }
+
+                            if (onlineVoteRound == 0) {
+                                transientMessage = UiText.gameNotStarted(uiLanguage)
                                 selectedSquare = null
                                 validMoves = emptySet()
                                 return@ChessBoard
@@ -762,6 +806,7 @@ private fun ChessScreen(
                 }
 
                 if (isOnlineGame && isCreator) {
+                    val canStartGame = whiteMemberUids.isNotEmpty() && blackMemberUids.isNotEmpty()
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -775,14 +820,41 @@ private fun ChessScreen(
 
                         Button(
                             onClick = { closeVoteRound() },
-                            enabled = !isClosingRound && onlineStatus == "active" && (secondsRemaining ?: 1L) <= 0L,
+                            enabled = !isClosingRound && onlineStatus == "active" &&
+                                if (onlineVoteRound == 0) canStartGame else (secondsRemaining ?: 1L) <= 0L,
                             modifier = Modifier.padding(top = 8.dp)
                         ) {
                             Text(
-                                if (isClosingRound) UiText.closingRound(uiLanguage)
-                                else UiText.closeRound(uiLanguage)
+                                if (isClosingRound) {
+                                    if (onlineVoteRound == 0) UiText.startingGame(uiLanguage)
+                                    else UiText.closingRound(uiLanguage)
+                                } else {
+                                    if (onlineVoteRound == 0) UiText.startGame(uiLanguage)
+                                    else UiText.closeRound(uiLanguage)
+                                }
                             )
                         }
+
+                        if (onlineVoteRound == 0 && !canStartGame) {
+                            Text(
+                                text = UiText.startGameNeedTeams(uiLanguage),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (isOnlineGame && !isCreator && onlineVoteRound == 0 && onlineStatus == "active") {
+                    Button(
+                        onClick = { refreshGameState() },
+                        enabled = !isRefreshingGame,
+                        modifier = Modifier.padding(top = 16.dp)
+                    ) {
+                        Text(
+                            if (isRefreshingGame) UiText.refreshing(uiLanguage)
+                            else UiText.refresh(uiLanguage)
+                        )
                     }
                 }
             }

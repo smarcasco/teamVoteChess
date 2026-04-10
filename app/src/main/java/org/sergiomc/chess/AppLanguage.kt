@@ -119,6 +119,15 @@ object UiText {
         "members_none" to "No players",
         "round_duration" to "Round duration: %s s",
         "next_vote_duration" to "Next round duration: %s s",
+        "game_not_started" to "Game has not started yet.",
+        "start_game" to "Start game",
+        "starting_game" to "Starting game...",
+        "start_game_need_teams" to "At least one player is required on both teams to start.",
+        "game_started" to "Game started. Round 1 is now open.",
+        "refresh" to "Refresh",
+        "refreshing" to "Refreshing...",
+        "refresh_updated" to "Game updated.",
+        "refresh_waiting_start" to "Waiting for creator to start the game.",
         "close_round" to "Close round",
         "closing_round" to "Closing round...",
         "close_round_not_ready" to "Voting is still open.",
@@ -448,6 +457,33 @@ object UiText {
 
     fun nextVoteDuration(uiLanguage: AppLanguage, seconds: Int): String =
         t(uiLanguage, "next_vote_duration", seconds)
+
+    fun gameNotStarted(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "game_not_started")
+
+    fun startGame(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "start_game")
+
+    fun startingGame(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "starting_game")
+
+    fun startGameNeedTeams(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "start_game_need_teams")
+
+    fun gameStarted(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "game_started")
+
+    fun refresh(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "refresh")
+
+    fun refreshing(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "refreshing")
+
+    fun refreshUpdated(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "refresh_updated")
+
+    fun refreshWaitingStart(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "refresh_waiting_start")
 
     fun closeRound(uiLanguage: AppLanguage): String =
         t(uiLanguage, "close_round")

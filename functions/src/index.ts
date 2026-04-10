@@ -25,7 +25,7 @@ interface GameDoc {
   turn: "white" | "black";
   voteRound: number;
   voteDurationSec: number;
-  voteDeadline: Timestamp;
+  voteDeadline: Timestamp | null;
   createdBy: string;
   createdAt: FirebaseFirestore.FieldValue;
   updatedAt: FirebaseFirestore.FieldValue;
@@ -173,9 +173,6 @@ export const createGame = onCall(async (request) => {
     throw new HttpsError("internal", "Could not generate gameCode.");
   }
 
-  const nowMs = Date.now();
-  const deadline = Timestamp.fromMillis(nowMs + voteDurationSec * 1000);
-
   const ref = db.collection("games").doc();
   const gameId = ref.id;
 
@@ -183,9 +180,9 @@ export const createGame = onCall(async (request) => {
     gameCode,
     status: "active",
     turn: "white",
-    voteRound: 1,
+    voteRound: 0,
     voteDurationSec,
-    voteDeadline: deadline,
+    voteDeadline: null,
     createdBy: uid,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
@@ -260,12 +257,16 @@ export const submitVote = onCall(async (request) => {
     const game = gSnap.data() as {
       status: GameStatus;
       turn: "white" | "black";
-      voteDeadline: Timestamp;
+      voteDeadline?: Timestamp | null;
       voteRound: number;
     };
 
     if (game.status !== "active") {
       throw new HttpsError("failed-precondition", "Game is not active.");
+    }
+
+    if (game.voteRound < 1 || !game.voteDeadline) {
+      throw new HttpsError("failed-precondition", "Game has not started.");
     }
 
     const now = Date.now();
@@ -325,7 +326,7 @@ export const closeVoteRound = onCall(async (request) => {
     const game = gSnap.data() as {
       status: GameStatus;
       createdBy: string;
-      voteDeadline: Timestamp;
+      voteDeadline?: Timestamp | null;
       voteRound: number;
       turn: "white" | "black";
       voteDurationSec?: number;
@@ -342,6 +343,32 @@ export const closeVoteRound = onCall(async (request) => {
     }
 
     const now = Date.now();
+    if (game.voteRound === 0) {
+      const whiteMembersSnap = await tx.get(
+        ref.collection("members").where("team", "==", "white").limit(1)
+      );
+      const blackMembersSnap = await tx.get(
+        ref.collection("members").where("team", "==", "black").limit(1)
+      );
+
+      if (whiteMembersSnap.empty || blackMembersSnap.empty) {
+        throw new HttpsError("failed-precondition", "Both teams need at least one player.");
+      }
+
+      tx.update(ref, {
+        voteRound: 1,
+        turn: "white",
+        voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      return { started: true, selectedMove: null, tieSize: 0, voteCount: 0, maxVotes: 0 };
+    }
+
+    if (!game.voteDeadline) {
+      throw new HttpsError("failed-precondition", "Round timer is not active.");
+    }
+
     const deadlineMs = game.voteDeadline.toMillis();
     if (now < deadlineMs) {
       throw new HttpsError("failed-precondition", "Voting still open.");
