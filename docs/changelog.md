@@ -1,0 +1,77 @@
+# Changelog
+
+## 2026-04-10
+
+### Backend / Cloud Functions
+- Añadidas funciones callable Gen2 en `europe-west1`:
+  - `createGame`
+  - `joinGameByCode`
+  - `submitVote`
+  - `closeVoteRound`
+- Integrado `chess.js` en `functions` para validar y aplicar movimientos reales sobre FEN.
+- Inicializacion de partidas con `START_FEN` en vez de `null`.
+- `closeVoteRound` ahora:
+  - cuenta votos legales sobre el FEN actual,
+  - resuelve empates aleatoriamente entre movimientos mas votados,
+  - guarda `fenAfter`, `lastMove`, `turn` y `voteRound` actualizados.
+- Configuradas identidades de servicio necesarias para Cloud Functions Gen2 en el proyecto `voteteamchess`.
+- Deploy de functions completado correctamente en Firebase.
+
+### Android App
+- Añadida integracion online en `ChessActivity`:
+  - escucha en tiempo real de `games/{gameId}`,
+  - carga del tablero desde `fen`,
+  - envio de votos mediante `submitVote`,
+  - cierre de ronda para creador mediante `closeVoteRound`.
+- Mejorado diagnostico de errores en `createGame` y `submitVote`:
+  - logging estructurado en Logcat con tag `VoteChess`,
+  - mensajes de debug visibles en build depurable.
+- Añadido selector de equipo al unirse a partida (`white`, `black`, `spectator`).
+- Añadidas traducciones EN/ES para flujo online y mensajes de rondas.
+
+### Perfil de usuario
+- Nuevo flujo de perfil de usuario documentado en `docs/user-profile-flow.md`.
+- Persistencia de perfil en Firestore (`users/{uid}`):
+  - `email`
+  - `name`
+  - `lastName`
+  - `language`
+  - `updatedAt`
+- Al registrarse:
+  - se guarda el perfil en Firestore,
+  - se actualiza `displayName` en Firebase Auth.
+- Al iniciar sesion:
+  - se recupera perfil desde Firestore,
+  - se restaura idioma y nombre mostrado.
+- Nuevo boton de `Modificar usuario` en Home:
+  - email solo lectura,
+  - edicion de nombre,
+  - edicion de apellidos,
+  - cambio de idioma,
+  - cambio opcional de password.
+
+### Documentacion
+- Creado `docs/user-profile-flow.md` con:
+  - objetivo,
+  - estructura de datos,
+  - flujo de registro/login/edicion,
+  - reglas de negocio,
+  - checklist de QA.
+- Creado este archivo `docs/changelog.md` para llevar historico de cambios.
+
+## Plantilla para nuevas entradas
+
+### YYYY-MM-DD
+
+#### Backend / Cloud Functions
+- ...
+
+#### Android App
+- ...
+
+#### Perfil de usuario
+- ...
+
+#### Documentacion
+- ...
+
