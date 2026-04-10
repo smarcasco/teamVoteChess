@@ -404,12 +404,12 @@ class MainActivity : ComponentActivity() {
                             isJoiningGame = isJoiningGame,
                             isUpdatingUser = isUpdatingUser,
                             isChangingPassword = isChangingPassword,
-                            onCreateGameClick = {
+                            onCreateGameClick = { requestedTeam ->
                                 if (isCreatingGame || isJoiningGame) return@HomeScreen
                                 isCreatingGame = true
                                 functions
                                     .getHttpsCallable("createGame")
-                                    .call(mapOf("team" to "white"))
+                                    .call(mapOf("team" to requestedTeam))
                                     .addOnSuccessListener(this@MainActivity) { result ->
                                         isCreatingGame = false
                                         val data = result.data as? Map<*, *>
@@ -424,7 +424,7 @@ class MainActivity : ComponentActivity() {
                                         val intent = Intent(this@MainActivity, ChessActivity::class.java)
                                         intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
                                         intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
-                                        intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, "white")
+                                        intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, requestedTeam)
                                         if (!gameCode.isNullOrBlank()) {
                                             intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
                                         }
@@ -968,7 +968,7 @@ fun HomeScreen(
     isJoiningGame: Boolean = false,
     isUpdatingUser: Boolean = false,
     isChangingPassword: Boolean = false,
-    onCreateGameClick: () -> Unit = {},
+    onCreateGameClick: (String) -> Unit = {},
     onFindGameClick: (String, String) -> Unit = { _, _ -> },
     onUpdateUserClick: (String, String, AppLanguage) -> Unit = { _, _, _ -> },
     onChangePasswordClick: (String, String, String) -> Unit = { _, _, _ -> },
@@ -977,9 +977,13 @@ fun HomeScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showFindGameDialog by remember { mutableStateOf(false) }
     var showModifyUserDialog by remember { mutableStateOf(false) }
+    var showCreateGameDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
     var gameCodeInput by remember { mutableStateOf("") }
     val joinTeamOptions = listOf("spectator", "white", "black")
+    val createTeamOptions = listOf("white", "black")
+    var selectedCreateTeam by remember { mutableStateOf(createTeamOptions.first()) }
+    var createTeamExpanded by remember { mutableStateOf(false) }
     var selectedJoinTeam by remember { mutableStateOf(joinTeamOptions.first()) }
     var joinTeamExpanded by remember { mutableStateOf(false) }
     var showFindGameValidation by remember { mutableStateOf(false) }
@@ -1002,7 +1006,8 @@ fun HomeScreen(
         ) {
             Button(
                 onClick = {
-                    onCreateGameClick()
+                    showCreateGameDialog = true
+                    createTeamExpanded = false
                 },
                 enabled = !isBusy,
                 modifier = Modifier.fillMaxWidth(0.85f)
@@ -1163,6 +1168,77 @@ fun HomeScreen(
                     TextButton(
                         onClick = { showFindGameDialog = false },
                         enabled = !isJoiningGame
+                    ) {
+                        Text(UiText.cancel(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (showCreateGameDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!isCreatingGame) {
+                        showCreateGameDialog = false
+                    }
+                },
+                title = { Text(UiText.createGame(uiLanguage)) },
+                text = {
+                    Column {
+                        ExposedDropdownMenuBox(
+                            expanded = createTeamExpanded,
+                            onExpandedChange = {
+                                if (!isCreatingGame) {
+                                    createTeamExpanded = !createTeamExpanded
+                                }
+                            }
+                        ) {
+                            OutlinedTextField(
+                                value = UiText.teamName(uiLanguage, selectedCreateTeam),
+                                onValueChange = {},
+                                readOnly = true,
+                                enabled = !isCreatingGame,
+                                label = { Text(UiText.joinTeamLabel(uiLanguage)) },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = createTeamExpanded)
+                                },
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth()
+                            )
+
+                            ExposedDropdownMenu(
+                                expanded = createTeamExpanded,
+                                onDismissRequest = { createTeamExpanded = false }
+                            ) {
+                                createTeamOptions.forEach { team ->
+                                    DropdownMenuItem(
+                                        text = { Text(UiText.teamName(uiLanguage, team)) },
+                                        onClick = {
+                                            selectedCreateTeam = team
+                                            createTeamExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showCreateGameDialog = false
+                            onCreateGameClick(selectedCreateTeam)
+                        },
+                        enabled = !isCreatingGame
+                    ) {
+                        Text(UiText.createGame(uiLanguage))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showCreateGameDialog = false },
+                        enabled = !isCreatingGame
                     ) {
                         Text(UiText.cancel(uiLanguage))
                     }
