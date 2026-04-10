@@ -16,11 +16,13 @@
         <activity
             android:name=".ChessActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.TeamVoteChess" />
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.TeamVoteChess">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -284,11 +284,10 @@ private fun mapCloseRoundErrorMessage(exception: Exception?, uiLanguage: AppLang
         FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when {
             message.contains("both teams") -> UiText.startGameNeedTeams(uiLanguage)
             message.contains("still open") -> UiText.closeRoundNotReady(uiLanguage)
-            message.contains("no closer") -> UiText.closeRoundCloserMissing(uiLanguage)
             else -> UiText.closeRoundError(uiLanguage)
         }
         FirebaseFunctionsException.Code.PERMISSION_DENIED,
-        FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.closeRoundCloserOnly(uiLanguage)
+        FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.closeRoundCreatorOnly(uiLanguage)
         else -> UiText.closeRoundError(uiLanguage)
     }
 }
@@ -327,8 +326,7 @@ private fun ChessScreen(
     var onlineLastMove by remember { mutableStateOf<String?>(null) }
     var onlineDeadlineMs by remember { mutableStateOf<Long?>(null) }
     var secondsRemaining by remember { mutableStateOf<Long?>(null) }
-    var whiteCloserUid by remember { mutableStateOf<String?>(null) }
-    var blackCloserUid by remember { mutableStateOf<String?>(null) }
+    var gameCreatorUid by remember { mutableStateOf<String?>(null) }
     var onlineWinnerTeam by remember { mutableStateOf<String?>(null) }
     var showGameFinishedDialog by remember { mutableStateOf(false) }
     var shownWinnerTeam by remember { mutableStateOf<String?>(null) }
@@ -359,11 +357,10 @@ private fun ChessScreen(
             .toInt()
             .coerceIn(10, 120)
         onlineStatus = gameSnapshot.getString("status") ?: "active"
+        gameCreatorUid = gameSnapshot.getString("createdBy")
         onlineWinnerTeam = gameSnapshot.getString("winnerTeam")
         onlineLastMove = gameSnapshot.getString("lastMove")
         onlineDeadlineMs = gameSnapshot.getTimestamp("voteDeadline")?.toDate()?.time
-        whiteCloserUid = gameSnapshot.getString("whiteCloserUid")
-        blackCloserUid = gameSnapshot.getString("blackCloserUid")
         val fenValue = gameSnapshot.getString("fen")
         if (!fenValue.isNullOrBlank()) {
             val syncedBoard = boardFromFen(fenValue)
@@ -377,8 +374,7 @@ private fun ChessScreen(
         }
     }
 
-    val currentCloserUid = if (onlineTurn == "black") blackCloserUid else whiteCloserUid
-    val canCloseCurrentTurn = !currentUid.isNullOrBlank() && currentUid == currentCloserUid
+    val isCreator = !currentUid.isNullOrBlank() && currentUid == gameCreatorUid
     val winningMemberUids = if (onlineWinnerTeam == "black") blackMemberUids else whiteMemberUids
 
     LaunchedEffect(transientMessage) {
@@ -583,6 +579,13 @@ private fun ChessScreen(
                 isRefreshingGame = false
                 transientMessage = UiText.onlineSyncError(uiLanguage)
             }
+    }
+
+    LaunchedEffect(isOnlineGame, isCreator, onlineStatus, onlineVoteRound, secondsRemaining, isClosingRound) {
+        if (!isOnlineGame || !isCreator || onlineStatus != "active") return@LaunchedEffect
+        if (onlineVoteRound <= 0) return@LaunchedEffect
+        if (secondsRemaining != 0L || isClosingRound) return@LaunchedEffect
+        closeVoteRound()
     }
 
     Scaffold(snackbarHost = { SnackbarHost(hostState = snackbarHostState) }) { innerPadding ->
@@ -841,7 +844,7 @@ private fun ChessScreen(
                     }
                 }
 
-                if (isOnlineGame && canCloseCurrentTurn) {
+                if (isOnlineGame && isCreator && onlineVoteRound == 0) {
                     val canStartGame = whiteMemberUids.isNotEmpty() && blackMemberUids.isNotEmpty()
                     Column(
                         modifier = Modifier
@@ -856,22 +859,16 @@ private fun ChessScreen(
 
                         Button(
                             onClick = { closeVoteRound() },
-                            enabled = !isClosingRound && onlineStatus == "active" &&
-                                if (onlineVoteRound == 0) canStartGame else (secondsRemaining ?: 1L) <= 0L,
+                            enabled = !isClosingRound && onlineStatus == "active" && canStartGame,
                             modifier = Modifier.padding(top = 8.dp)
                         ) {
                             Text(
-                                if (isClosingRound) {
-                                    if (onlineVoteRound == 0) UiText.startingGame(uiLanguage)
-                                    else UiText.closingRound(uiLanguage)
-                                } else {
-                                    if (onlineVoteRound == 0) UiText.startGame(uiLanguage)
-                                    else UiText.closeRound(uiLanguage)
-                                }
+                                if (isClosingRound) UiText.startingGame(uiLanguage)
+                                else UiText.startGame(uiLanguage)
                             )
                         }
 
-                        if (onlineVoteRound == 0 && !canStartGame) {
+                        if (!canStartGame) {
                             Text(
                                 text = UiText.startGameNeedTeams(uiLanguage),
                                 style = MaterialTheme.typography.bodySmall,
@@ -881,7 +878,7 @@ private fun ChessScreen(
                     }
                 }
 
-                if (isOnlineGame && !canCloseCurrentTurn && onlineVoteRound == 0 && onlineStatus == "active") {
+                if (isOnlineGame && !isCreator && onlineVoteRound == 0 && onlineStatus == "active") {
                     Button(
                         onClick = { refreshGameState() },
                         enabled = !isRefreshingGame,
