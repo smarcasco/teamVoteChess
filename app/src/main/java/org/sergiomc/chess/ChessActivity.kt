@@ -236,6 +236,7 @@ private fun mapSubmitVoteErrorMessage(exception: Exception?, uiLanguage: AppLang
         FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when {
             message.contains("spectator") -> UiText.voteSpectatorBlocked(uiLanguage)
             message.contains("not your team turn") -> UiText.voteWaitTurn(uiLanguage)
+            message.contains("opposite team") -> UiText.voteWaitOpponent(uiLanguage)
             else -> UiText.voteError(uiLanguage)
         }
         FirebaseFunctionsException.Code.NOT_FOUND -> UiText.joinGameNotFound(uiLanguage)
@@ -243,6 +244,19 @@ private fun mapSubmitVoteErrorMessage(exception: Exception?, uiLanguage: AppLang
         FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.joinGameAuthRequired(uiLanguage)
         else -> UiText.voteError(uiLanguage)
     }
+}
+
+private fun displayMemberName(uid: String, namesByUid: Map<String, String>): String {
+    return namesByUid[uid] ?: uid.take(8)
+}
+
+private fun buildMemberName(name: String?, lastName: String?, email: String?, uid: String): String {
+    val fullName = listOf(name.orEmpty().trim(), lastName.orEmpty().trim())
+        .filter { it.isNotBlank() }
+        .joinToString(" ")
+    if (fullName.isNotBlank()) return fullName
+    if (!email.isNullOrBlank()) return email
+    return uid.take(8)
 }
 
 private fun submitVoteDebugInfo(exception: Exception?): String {
@@ -290,6 +304,7 @@ private fun ChessScreen(
     var moveHistory by remember { mutableStateOf(emptyList<Pair<Pair<Int, Int>, Pair<Int, Int>>>()) }
     var gameStatus by remember { mutableStateOf("") }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showMembersDialog by remember { mutableStateOf(false) }
     var isSubmittingVote by remember { mutableStateOf(false) }
     var isClosingRound by remember { mutableStateOf(false) }
     var closeRoundDurationSec by remember { mutableStateOf(30f) }
@@ -301,6 +316,9 @@ private fun ChessScreen(
     var secondsRemaining by remember { mutableStateOf<Long?>(null) }
     var isCreator by remember { mutableStateOf(false) }
     var playerTeam by remember { mutableStateOf(playerTeamExtra ?: "spectator") }
+    var whiteMemberUids by remember { mutableStateOf(emptyList<String>()) }
+    var blackMemberUids by remember { mutableStateOf(emptyList<String>()) }
+    var memberNamesByUid by remember { mutableStateOf(mapOf<String, String>()) }
     var transientMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     var pieceSize by remember { mutableStateOf(initialSettings.pieceSize) }
@@ -374,9 +392,39 @@ private fun ChessScreen(
                 null
             }
 
+            val membersListListener = gameRef.collection("members")
+                .addSnapshotListener { snapshot, _ ->
+                    val docs = snapshot?.documents.orEmpty()
+                    whiteMemberUids = docs
+                        .filter { it.getString("team") == "white" }
+                        .map { it.id }
+                    blackMemberUids = docs
+                        .filter { it.getString("team") == "black" }
+                        .map { it.id }
+
+                    docs.forEach { memberDoc ->
+                        val uid = memberDoc.id
+                        if (memberNamesByUid.containsKey(uid)) return@forEach
+                        firestore.collection("users").document(uid).get()
+                            .addOnSuccessListener { userDoc ->
+                                val value = buildMemberName(
+                                    name = userDoc.getString("name"),
+                                    lastName = userDoc.getString("lastName"),
+                                    email = userDoc.getString("email"),
+                                    uid = uid
+                                )
+                                memberNamesByUid = memberNamesByUid + (uid to value)
+                            }
+                            .addOnFailureListener {
+                                memberNamesByUid = memberNamesByUid + (uid to uid.take(8))
+                            }
+                    }
+                }
+
             onDispose {
                 gameListener.remove()
                 memberListener?.remove()
+                membersListListener.remove()
             }
         }
     }
@@ -569,6 +617,12 @@ private fun ChessScreen(
 
                 TextButton(onClick = { showSettingsDialog = true }) {
                     Text(UiText.settings(uiLanguage))
+                }
+
+                if (isOnlineGame) {
+                    TextButton(onClick = { showMembersDialog = true }) {
+                        Text(UiText.members(uiLanguage))
+                    }
                 }
             }
 
@@ -766,6 +820,63 @@ private fun ChessScreen(
                     },
                     uiLanguage = uiLanguage,
                     onDismiss = { showSettingsDialog = false }
+                )
+            }
+
+            if (showMembersDialog) {
+                AlertDialog(
+                    onDismissRequest = { showMembersDialog = false },
+                    title = { Text(UiText.membersTitle(uiLanguage)) },
+                    text = {
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = UiText.membersWhite(uiLanguage),
+                                    modifier = Modifier.weight(1f),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = UiText.membersBlack(uiLanguage),
+                                    modifier = Modifier.weight(1f),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+
+                            val rows = max(whiteMemberUids.size, blackMemberUids.size)
+                            if (rows == 0) {
+                                Text(
+                                    text = UiText.membersNone(uiLanguage),
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
+                            } else {
+                                for (index in 0 until rows) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = whiteMemberUids.getOrNull(index)
+                                                ?.let { displayMemberName(it, memberNamesByUid) }
+                                                .orEmpty(),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            text = blackMemberUids.getOrNull(index)
+                                                ?.let { displayMemberName(it, memberNamesByUid) }
+                                                .orEmpty(),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showMembersDialog = false }) {
+                            Text(UiText.close(uiLanguage))
+                        }
+                    }
                 )
             }
         }

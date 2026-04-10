@@ -14,6 +14,7 @@
   - cuenta votos legales sobre el FEN actual,
   - resuelve empates aleatoriamente entre movimientos mas votados,
   - guarda `fenAfter`, `lastMove`, `turn` y `voteRound` actualizados.
+- `submitVote` ahora bloquea el voto si no existe al menos un jugador en el equipo contrario.
 - Configuradas identidades de servicio necesarias para Cloud Functions Gen2 en el proyecto `voteteamchess`.
 - Deploy de functions completado correctamente en Firebase.
 
@@ -23,6 +24,10 @@
   - carga del tablero desde `fen`,
   - envio de votos mediante `submitVote`,
   - cierre de ronda para creador mediante `closeVoteRound`.
+- Al crear partida, el creador puede elegir equipo inicial (`white` o `black`).
+- Nuevo boton `Miembros` junto a `Ajustes` en partida online:
+  - abre modal con dos columnas (`Blancas` y `Negras`),
+  - muestra jugadores apuntados por equipo en tiempo real.
 - Mejorado diagnostico de errores en `createGame` y `submitVote`:
   - logging estructurado en Logcat con tag `VoteChess`,
   - mensajes de debug visibles en build depurable.

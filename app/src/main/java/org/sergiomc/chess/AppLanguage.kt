@@ -108,9 +108,15 @@ object UiText {
         "last_move" to "Last move: %s",
         "time_remaining" to "Time left: %s s",
         "vote_wait_turn" to "It is not your team turn.",
+        "vote_wait_opponent" to "Waiting for players in the opposite team.",
         "vote_spectator_blocked" to "Spectators cannot vote.",
         "online_sync_error" to "Could not sync game state.",
         "creator_controls" to "Creator controls",
+        "members" to "Members",
+        "members_title" to "Game Members",
+        "members_white" to "White",
+        "members_black" to "Black",
+        "members_none" to "No players",
         "next_vote_duration" to "Next round duration: %s s",
         "close_round" to "Close round",
         "closing_round" to "Closing round...",
@@ -409,6 +415,9 @@ object UiText {
     fun voteWaitTurn(uiLanguage: AppLanguage): String =
         t(uiLanguage, "vote_wait_turn")
 
+    fun voteWaitOpponent(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "vote_wait_opponent")
+
     fun voteSpectatorBlocked(uiLanguage: AppLanguage): String =
         t(uiLanguage, "vote_spectator_blocked")
 
@@ -417,6 +426,21 @@ object UiText {
 
     fun creatorControls(uiLanguage: AppLanguage): String =
         t(uiLanguage, "creator_controls")
+
+    fun members(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "members")
+
+    fun membersTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "members_title")
+
+    fun membersWhite(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "members_white")
+
+    fun membersBlack(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "members_black")
+
+    fun membersNone(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "members_none")
 
     fun nextVoteDuration(uiLanguage: AppLanguage, seconds: Int): String =
         t(uiLanguage, "next_vote_duration", seconds)

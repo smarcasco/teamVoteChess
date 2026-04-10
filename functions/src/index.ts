@@ -278,6 +278,15 @@ export const submitVote = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Spectators cannot vote.");
     }
 
+    const oppositeTeam: "white" | "black" = team === "white" ? "black" : "white";
+    const oppositeMembersQuery = ref.collection("members")
+      .where("team", "==", oppositeTeam)
+      .limit(1);
+    const oppositeMembersSnap = await tx.get(oppositeMembersQuery);
+    if (oppositeMembersSnap.empty) {
+      throw new HttpsError("failed-precondition", "No players in opposite team.");
+    }
+
     if (team !== game.turn) {
       throw new HttpsError("failed-precondition", "It is not your team turn.");
     }
