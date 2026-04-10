@@ -12,7 +12,8 @@ service cloud.firestore {
 
     // --- USER PROFILE ---
     match /users/{uid} {
-      allow read: if isSelf(uid);
+      // Permite mostrar nombre/apellidos de miembros de partida a cualquier usuario autenticado.
+      allow read: if isSignedIn();
 
       // Perfil editable del usuario autenticado (el correo queda como referencia, no editable desde UI)
       allow create, update: if isSelf(uid)
