@@ -5,7 +5,8 @@ Este manual valida el comportamiento actual de la partida online:
 - Inicio manual solo en ronda 0 por el creador.
 - Sin boton de cerrar ronda durante rondas activas.
 - Al acabar el tiempo, la ronda se cierra automaticamente (controlado por el creador).
-- Avance a nueva ronda aunque no haya votos.
+- Si no hay votos del equipo en turno, ese equipo pierde la partida.
+- Si un movimiento aplicado deja jaque mate, la partida termina y se muestra aviso de fin.
 
 ## 1. Precondiciones
 
@@ -60,8 +61,8 @@ Resultado esperado:
 
 Resultado esperado:
 
-- La partida no se bloquea aunque no haya votos.
-- Las rondas siguen avanzando automaticamente.
+- La partida finaliza automaticamente.
+- Gana el equipo contrario al que no emitio votos.
 
 ## 6. Evidencias recomendadas
 
@@ -70,10 +71,37 @@ Resultado esperado:
 - Captura 3: timer en 0.
 - Captura 4: siguiente ronda creada automaticamente.
 
-## 7. Checklist rapido
+## 7. Caso E - Fin de partida por jaque mate
+
+1. Preparar una partida en una posicion cercana a mate (o jugar una secuencia rapida de mate).
+2. En la ronda activa, votar el movimiento que produce jaque mate.
+3. Esperar al cierre de ronda y aplicacion del movimiento ganador.
+
+Resultado esperado:
+
+- El backend marca la partida como `status = finished`.
+- Se guarda `winnerTeam` con el equipo ganador.
+- En clientes aparece el mismo aviso/modal de fin de partida usado en otros finales.
+- El tablero queda en modo solo lectura (sin nuevas rondas).
+
+## 8. Checklist rapido
 
 - [ ] Ronda 0 se inicia manualmente por creador.
 - [ ] No hay boton `Cerrar ronda` en rondas activas.
 - [ ] Al llegar a 0, la ronda avanza sola.
-- [ ] Sin votos tambien avanza a siguiente ronda.
+- [ ] Sin votos, pierde el equipo en turno y la partida termina.
+- [ ] Si hay jaque mate, aparece el aviso de fin de partida y no se abre otra ronda.
+
+## 9. Caso F - Fin de partida por tablas
+
+1. Preparar una secuencia que termine en tablas (por ejemplo, ahogado o material insuficiente).
+2. En la ronda activa, votar el movimiento que deja la posicion de tablas.
+3. Esperar al cierre de ronda y aplicacion del movimiento ganador.
+
+Resultado esperado:
+
+- El backend marca `status = finished`.
+- `winnerTeam` queda en `null`.
+- La app muestra el aviso/modal de fin indicando tablas y la causa (ahogado, repeticion triple, material insuficiente o regla de 50 movimientos).
+- No se abre una nueva ronda.
 

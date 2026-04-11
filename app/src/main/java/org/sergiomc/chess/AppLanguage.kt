@@ -142,9 +142,17 @@ object UiText {
         "close_round_error" to "Could not close round. Please try again.",
         "game_finished_title" to "END OF GAME",
         "game_finished_winner" to "%s team wins",
+        "game_finished_draw" to "Game ended in a draw",
+        "game_finished_draw_with_reason" to "Game ended in a draw (%s)",
         "game_finished_members" to "Winning team members:",
+        "draw_reason_stalemate" to "stalemate",
+        "draw_reason_threefold_repetition" to "threefold repetition",
+        "draw_reason_insufficient_material" to "insufficient material",
+        "draw_reason_fifty_move" to "fifty-move rule",
+        "draw_reason_draw" to "draw",
         "round_closed_with_move" to "Round closed. Selected move: %s",
         "round_closed_without_move" to "Round closed. No votes this round.",
+        "round_closed_no_votes_forfeit" to "Round closed without votes. The team to move loses the game.",
         "vote_submitted" to "Vote submitted: %s",
         "vote_error" to "Could not submit vote. Please try again.",
         "user_update_success" to "User profile updated.",
@@ -537,6 +545,22 @@ object UiText {
     fun gameFinishedWinner(uiLanguage: AppLanguage, team: String): String =
         t(uiLanguage, "game_finished_winner", team)
 
+    fun gameFinishedDraw(uiLanguage: AppLanguage, drawReason: String? = null): String {
+        val reasonLabel = when (drawReason) {
+            "stalemate" -> t(uiLanguage, "draw_reason_stalemate")
+            "threefold_repetition" -> t(uiLanguage, "draw_reason_threefold_repetition")
+            "insufficient_material" -> t(uiLanguage, "draw_reason_insufficient_material")
+            "fifty_move" -> t(uiLanguage, "draw_reason_fifty_move")
+            "draw" -> t(uiLanguage, "draw_reason_draw")
+            else -> null
+        }
+        return if (reasonLabel.isNullOrBlank()) {
+            t(uiLanguage, "game_finished_draw")
+        } else {
+            t(uiLanguage, "game_finished_draw_with_reason", reasonLabel)
+        }
+    }
+
     fun gameFinishedMembers(uiLanguage: AppLanguage): String =
         t(uiLanguage, "game_finished_members")
 
@@ -545,6 +569,9 @@ object UiText {
 
     fun roundClosedWithoutMove(uiLanguage: AppLanguage): String =
         t(uiLanguage, "round_closed_without_move")
+
+    fun roundClosedNoVotesForfeit(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "round_closed_no_votes_forfeit")
 
     fun voteSubmitted(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "vote_submitted", move)

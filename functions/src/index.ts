@@ -18,6 +18,7 @@ const START_FEN = new Chess().fen();
 
 type Team = "white" | "black" | "spectator";
 type GameStatus = "active" | "finished";
+type DrawReason = "stalemate" | "threefold_repetition" | "insufficient_material" | "fifty_move" | "draw";
 
 interface GameDoc {
   gameCode: string;
@@ -29,6 +30,7 @@ interface GameDoc {
   whiteCloserUid: string | null;
   blackCloserUid: string | null;
   winnerTeam: "white" | "black" | null;
+  drawReason: DrawReason | null;
   createdBy: string;
   createdAt: FirebaseFirestore.FieldValue;
   updatedAt: FirebaseFirestore.FieldValue;
@@ -151,6 +153,35 @@ function applyMoveOnFen(fen: string, rawMove: string): AppliedMove | null {
   };
 }
 
+function winnerTeamFromCheckmateFen(fen: string): "white" | "black" | null {
+  const chess = new Chess(fen);
+  if (!chess.isCheckmate()) {
+    return null;
+  }
+  // If side-to-move is checkmated, the winner is the opposite color.
+  return chess.turn() === "w" ? "black" : "white";
+}
+
+function resolveDrawReasonFromFen(fen: string): DrawReason | null {
+  const chess = new Chess(fen);
+  if (!chess.isDraw()) {
+    return null;
+  }
+  if (chess.isStalemate()) {
+    return "stalemate";
+  }
+  if (chess.isThreefoldRepetition()) {
+    return "threefold_repetition";
+  }
+  if (chess.isInsufficientMaterial()) {
+    return "insufficient_material";
+  }
+  if (chess.isDrawByFiftyMoves()) {
+    return "fifty_move";
+  }
+  return "draw";
+}
+
 export const createGame = onCall(async (request) => {
   const uid = requireAuthUid(request.auth?.uid);
   const requestedTeam = normalizeTeam(request.data?.team ?? "white");
@@ -189,6 +220,7 @@ export const createGame = onCall(async (request) => {
     whiteCloserUid: requestedTeam === "white" ? uid : null,
     blackCloserUid: requestedTeam === "black" ? uid : null,
     winnerTeam: null,
+    drawReason: null,
     createdBy: uid,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
@@ -410,14 +442,24 @@ export const closeVoteRound = onCall(async (request) => {
     const votesSnap = await tx.get(votesQuery);
 
     if (votesSnap.empty) {
-      const nextTurn: "white" | "black" = teamToPlay === "white" ? "black" : "white";
+      const winnerTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
       tx.update(ref, {
-        turn: nextTurn,
-        voteRound: round + 1,
-        voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+        status: "finished",
+        winnerTeam,
+        drawReason: null,
+        voteDeadline: null,
         updatedAt: FieldValue.serverTimestamp(),
       });
-      return { selectedMove: null, tieSize: 0, voteCount: 0, maxVotes: 0 };
+      return {
+        selectedMove: null,
+        tieSize: 0,
+        voteCount: 0,
+        maxVotes: 0,
+        gameFinished: true,
+        gameDraw: false,
+        drawReason: null,
+        winnerTeam,
+      };
     }
 
     const countByMove = new Map<string, number>();
@@ -437,11 +479,12 @@ export const closeVoteRound = onCall(async (request) => {
     }
 
     if (countByMove.size === 0) {
-      const nextTurn: "white" | "black" = teamToPlay === "white" ? "black" : "white";
+      const winnerTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
       tx.update(ref, {
-        turn: nextTurn,
-        voteRound: round + 1,
-        voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+        status: "finished",
+        winnerTeam,
+        drawReason: null,
+        voteDeadline: null,
         updatedAt: FieldValue.serverTimestamp(),
       });
 
@@ -449,7 +492,16 @@ export const closeVoteRound = onCall(async (request) => {
         tx.delete(d.ref);
       }
 
-      return { selectedMove: null, tieSize: 0, voteCount: votesSnap.size, maxVotes: 0 };
+      return {
+        selectedMove: null,
+        tieSize: 0,
+        voteCount: votesSnap.size,
+        maxVotes: 0,
+        gameFinished: true,
+        gameDraw: false,
+        drawReason: null,
+        winnerTeam,
+      };
     }
 
     const maxVotes = Math.max(...Array.from(countByMove.values()));
@@ -461,6 +513,9 @@ export const closeVoteRound = onCall(async (request) => {
 
     const fenAfter = fenByMove.get(selectedMove) ?? currentFen;
     const nextTurn = nextTurnByMove.get(selectedMove) ?? (teamToPlay === "white" ? "black" : "white");
+    const winnerTeam = winnerTeamFromCheckmateFen(fenAfter);
+    const drawReason = winnerTeam == null ? resolveDrawReasonFromFen(fenAfter) : null;
+    const gameDraw = drawReason != null;
 
     const moveRef = ref.collection("moves").doc(String(round));
     tx.set(moveRef, {
@@ -473,14 +528,26 @@ export const closeVoteRound = onCall(async (request) => {
       tieSize: topMoves.length,
     });
 
-    tx.update(ref, {
-      lastMove: selectedMove,
-      fen: fenAfter,
-      turn: nextTurn,
-      voteRound: round + 1,
-      voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+    tx.update(ref, winnerTeam == null && !gameDraw
+      ? {
+          lastMove: selectedMove,
+          fen: fenAfter,
+          turn: nextTurn,
+          voteRound: round + 1,
+          voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+          drawReason: null,
+          updatedAt: FieldValue.serverTimestamp(),
+        }
+      : {
+          lastMove: selectedMove,
+          fen: fenAfter,
+          turn: nextTurn,
+          status: "finished",
+          winnerTeam,
+          drawReason,
+          voteDeadline: null,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
 
     for (const d of votesSnap.docs) {
       tx.delete(d.ref);
@@ -491,6 +558,10 @@ export const closeVoteRound = onCall(async (request) => {
       tieSize: topMoves.length,
       voteCount: votesSnap.size,
       maxVotes,
+      gameFinished: winnerTeam != null || gameDraw,
+      gameDraw,
+      drawReason,
+      winnerTeam,
     };
   });
 

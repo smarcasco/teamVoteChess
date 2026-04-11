@@ -50,7 +50,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
@@ -331,8 +334,9 @@ private fun ChessScreen(
     var secondsRemaining by remember { mutableStateOf<Long?>(null) }
     var gameCreatorUid by remember { mutableStateOf<String?>(null) }
     var onlineWinnerTeam by remember { mutableStateOf<String?>(null) }
+    var onlineDrawReason by remember { mutableStateOf<String?>(null) }
     var showGameFinishedDialog by remember { mutableStateOf(false) }
-    var shownWinnerTeam by remember { mutableStateOf<String?>(null) }
+    var shownFinishedState by remember { mutableStateOf<String?>(null) }
     var playerTeam by remember { mutableStateOf(playerTeamExtra ?: "spectator") }
     var whiteMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var blackMemberUids by remember { mutableStateOf(emptyList<String>()) }
@@ -364,6 +368,7 @@ private fun ChessScreen(
         onlineStatus = gameSnapshot.getString("status") ?: "active"
         gameCreatorUid = gameSnapshot.getString("createdBy")
         onlineWinnerTeam = gameSnapshot.getString("winnerTeam")
+        onlineDrawReason = gameSnapshot.getString("drawReason")
         onlineLastMove = gameSnapshot.getString("lastMove")
         onlineDeadlineMs = gameSnapshot.getTimestamp("voteDeadline")?.toDate()?.time
         val fenValue = gameSnapshot.getString("fen")
@@ -390,10 +395,14 @@ private fun ChessScreen(
         }
     }
 
-    LaunchedEffect(onlineStatus, onlineWinnerTeam) {
-        if (onlineStatus == "finished" && !onlineWinnerTeam.isNullOrBlank() && shownWinnerTeam != onlineWinnerTeam) {
+    LaunchedEffect(onlineStatus, onlineWinnerTeam, onlineDrawReason) {
+        if (onlineStatus != "finished") {
+            return@LaunchedEffect
+        }
+        val finishState = onlineWinnerTeam?.let { "winner:$it" } ?: "draw:${onlineDrawReason.orEmpty()}"
+        if (shownFinishedState != finishState) {
             showGameFinishedDialog = true
-            shownWinnerTeam = onlineWinnerTeam
+            shownFinishedState = finishState
         }
     }
 
@@ -598,8 +607,13 @@ private fun ChessScreen(
                 val data = result.data as? Map<*, *>
                 val started = data?.get("started") as? Boolean ?: false
                 val selectedMove = data?.get("selectedMove") as? String
+                val gameFinished = data?.get("gameFinished") as? Boolean ?: false
+                val gameDraw = data?.get("gameDraw") as? Boolean ?: false
+                val winnerTeam = data?.get("winnerTeam") as? String
                 transientMessage = if (started) {
                     UiText.gameStarted(uiLanguage)
+                } else if (selectedMove.isNullOrBlank() && gameFinished && !gameDraw && !winnerTeam.isNullOrBlank()) {
+                    UiText.roundClosedNoVotesForfeit(uiLanguage)
                 } else if (selectedMove.isNullOrBlank()) {
                     UiText.roundClosedWithoutMove(uiLanguage)
                 } else {
@@ -731,6 +745,7 @@ private fun ChessScreen(
                                     UiText.teamName(uiLanguage, onlineWinnerTeam.orEmpty())
                                 )
                             }
+                            onlineStatus == "finished" -> UiText.gameFinishedDraw(uiLanguage, onlineDrawReason)
                             onlineStatus != "active" -> UiText.joinGameClosed(uiLanguage)
                             onlineVoteRound == 0 -> UiText.gameNotStarted(uiLanguage)
                             onlineTurn == "black" -> UiText.turnBlack(uiLanguage)
@@ -1060,35 +1075,42 @@ private fun ChessScreen(
                 )
             }
 
-            if (showGameFinishedDialog && !onlineWinnerTeam.isNullOrBlank()) {
+            if (showGameFinishedDialog && onlineStatus == "finished") {
                 AlertDialog(
                     onDismissRequest = { showGameFinishedDialog = false },
                     title = { Text(UiText.gameFinishedTitle(uiLanguage)) },
                     text = {
                         Column {
-                            Text(
-                                text = UiText.gameFinishedWinner(
-                                    uiLanguage,
-                                    UiText.teamName(uiLanguage, onlineWinnerTeam.orEmpty())
-                                ),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = UiText.gameFinishedMembers(uiLanguage),
-                                modifier = Modifier.padding(top = 10.dp)
-                            )
-
-                            if (winningMemberUids.isEmpty()) {
+                            if (onlineWinnerTeam.isNullOrBlank()) {
                                 Text(
-                                    text = UiText.membersNone(uiLanguage),
-                                    modifier = Modifier.padding(top = 6.dp)
+                                    text = UiText.gameFinishedDraw(uiLanguage, onlineDrawReason),
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             } else {
-                                winningMemberUids.forEach { uid ->
+                                Text(
+                                    text = UiText.gameFinishedWinner(
+                                        uiLanguage,
+                                        UiText.teamName(uiLanguage, onlineWinnerTeam.orEmpty())
+                                    ),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = UiText.gameFinishedMembers(uiLanguage),
+                                    modifier = Modifier.padding(top = 10.dp)
+                                )
+
+                                if (winningMemberUids.isEmpty()) {
                                     Text(
-                                        text = "- ${displayMemberName(uid, memberNamesByUid)}",
-                                        modifier = Modifier.padding(top = 4.dp)
+                                        text = UiText.membersNone(uiLanguage),
+                                        modifier = Modifier.padding(top = 6.dp)
                                     )
+                                } else {
+                                    winningMemberUids.forEach { uid ->
+                                        Text(
+                                            text = "- ${displayMemberName(uid, memberNamesByUid)}",
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1103,7 +1125,6 @@ private fun ChessScreen(
 
             if (showTeamVotesDialog) {
                 val teammateVotes = teamVotesByUid
-                    .filterKeys { it != currentUid }
                     .toList()
                     .sortedBy { displayMemberName(it.first, memberNamesByUid) }
 
@@ -1116,8 +1137,14 @@ private fun ChessScreen(
                                 Text(UiText.teamVotesNoOthers(uiLanguage))
                             } else {
                                 teammateVotes.forEach { (uid, move) ->
+                                    val playerName = displayMemberName(uid, memberNamesByUid)
                                     Text(
-                                        text = "${displayMemberName(uid, memberNamesByUid)}: $move",
+                                        text = buildAnnotatedString {
+                                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                                append(playerName)
+                                            }
+                                            append(": $move")
+                                        },
                                         modifier = Modifier.padding(top = 6.dp)
                                     )
                                 }
