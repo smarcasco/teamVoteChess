@@ -32,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.HowToVote
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -240,6 +241,7 @@ private fun mapSubmitVoteErrorMessage(exception: Exception?, uiLanguage: AppLang
     return when (code) {
         FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when {
             message.contains("not started") -> UiText.gameNotStarted(uiLanguage)
+            message.contains("already voted") -> UiText.voteAlreadySubmitted(uiLanguage)
             message.contains("spectator") -> UiText.voteSpectatorBlocked(uiLanguage)
             message.contains("not your team turn") -> UiText.voteWaitTurn(uiLanguage)
             message.contains("opposite team") -> UiText.voteWaitOpponent(uiLanguage)
@@ -316,6 +318,7 @@ private fun ChessScreen(
     var gameStatus by remember { mutableStateOf("") }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showMembersDialog by remember { mutableStateOf(false) }
+    var showTeamVotesDialog by remember { mutableStateOf(false) }
     var isSubmittingVote by remember { mutableStateOf(false) }
     var isClosingRound by remember { mutableStateOf(false) }
     var isRefreshingGame by remember { mutableStateOf(false) }
@@ -334,6 +337,8 @@ private fun ChessScreen(
     var whiteMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var blackMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var memberNamesByUid by remember { mutableStateOf(mapOf<String, String>()) }
+    var teamVotesByUid by remember { mutableStateOf(mapOf<String, String>()) }
+    var hasVotedThisRound by remember { mutableStateOf(false) }
     var transientMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     var pieceSize by remember { mutableStateOf(initialSettings.pieceSize) }
@@ -460,6 +465,51 @@ private fun ChessScreen(
         }
     }
 
+    DisposableEffect(isOnlineGame, gameId, currentUid, playerTeam, onlineVoteRound) {
+        if (!isOnlineGame || gameId.isNullOrBlank() || currentUid.isNullOrBlank()) {
+            hasVotedThisRound = false
+            teamVotesByUid = emptyMap()
+            onDispose { }
+        } else if (playerTeam != "white" && playerTeam != "black") {
+            hasVotedThisRound = false
+            teamVotesByUid = emptyMap()
+            onDispose { }
+        } else if (onlineVoteRound <= 0) {
+            hasVotedThisRound = false
+            teamVotesByUid = emptyMap()
+            onDispose { }
+        } else {
+            val votesListener = firestore.collection("games").document(gameId)
+                .collection("votes")
+                .whereEqualTo("round", onlineVoteRound.toLong())
+                .whereEqualTo("team", playerTeam)
+                .addSnapshotListener { snapshot, _ ->
+                    val docs = snapshot?.documents.orEmpty()
+                    val updatedVotes = mutableMapOf<String, String>()
+                    var voted = false
+                    docs.forEach { voteDoc ->
+                        val uid = voteDoc.id
+                        val move = voteDoc.getString("move").orEmpty()
+                        if (move.isNotBlank()) {
+                            updatedVotes[uid] = move
+                        }
+                        if (uid == currentUid) {
+                            voted = true
+                        }
+                    }
+                    teamVotesByUid = updatedVotes
+                    hasVotedThisRound = voted
+                    if (!voted) {
+                        showTeamVotesDialog = false
+                    }
+                }
+
+            onDispose {
+                votesListener.remove()
+            }
+        }
+    }
+
     LaunchedEffect(isOnlineGame, onlineDeadlineMs, onlineStatus) {
         if (!isOnlineGame || onlineStatus != "active") {
             secondsRemaining = null
@@ -503,6 +553,10 @@ private fun ChessScreen(
 
     fun submitVote(move: String) {
         if (gameId.isNullOrBlank() || isSubmittingVote) return
+        if (hasVotedThisRound) {
+            transientMessage = UiText.voteAlreadySubmitted(uiLanguage)
+            return
+        }
 
         isSubmittingVote = true
         functions
@@ -708,6 +762,24 @@ private fun ChessScreen(
                             modifier = Modifier.size(24.dp)
                         )
                     }
+
+                    if (playerTeam == "white" || playerTeam == "black") {
+                        IconButton(
+                            onClick = {
+                                if (hasVotedThisRound) {
+                                    showTeamVotesDialog = true
+                                } else {
+                                    transientMessage = UiText.voteViewAfterVote(uiLanguage)
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.HowToVote,
+                                contentDescription = UiText.teamVotes(uiLanguage),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -737,6 +809,13 @@ private fun ChessScreen(
 
                             if (onlineVoteRound == 0) {
                                 transientMessage = UiText.gameNotStarted(uiLanguage)
+                                selectedSquare = null
+                                validMoves = emptySet()
+                                return@ChessBoard
+                            }
+
+                            if (hasVotedThisRound) {
+                                transientMessage = UiText.voteAlreadySubmitted(uiLanguage)
                                 selectedSquare = null
                                 validMoves = emptySet()
                                 return@ChessBoard
@@ -1016,6 +1095,37 @@ private fun ChessScreen(
                     },
                     confirmButton = {
                         TextButton(onClick = { showGameFinishedDialog = false }) {
+                            Text(UiText.close(uiLanguage))
+                        }
+                    }
+                )
+            }
+
+            if (showTeamVotesDialog) {
+                val teammateVotes = teamVotesByUid
+                    .filterKeys { it != currentUid }
+                    .toList()
+                    .sortedBy { displayMemberName(it.first, memberNamesByUid) }
+
+                AlertDialog(
+                    onDismissRequest = { showTeamVotesDialog = false },
+                    title = { Text(UiText.teamVotes(uiLanguage)) },
+                    text = {
+                        Column {
+                            if (teammateVotes.isEmpty()) {
+                                Text(UiText.teamVotesNoOthers(uiLanguage))
+                            } else {
+                                teammateVotes.forEach { (uid, move) ->
+                                    Text(
+                                        text = "${displayMemberName(uid, memberNamesByUid)}: $move",
+                                        modifier = Modifier.padding(top = 6.dp)
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showTeamVotesDialog = false }) {
                             Text(UiText.close(uiLanguage))
                         }
                     }

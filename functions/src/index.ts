@@ -318,6 +318,14 @@ export const submitVote = onCall(async (request) => {
     }
 
     const vRef = ref.collection("votes").doc(uid);
+    const existingVoteSnap = await tx.get(vRef);
+    if (existingVoteSnap.exists) {
+      const existingRound = Number(existingVoteSnap.get("round") ?? -1);
+      if (existingRound === game.voteRound) {
+        throw new HttpsError("failed-precondition", "You already voted in this round.");
+      }
+    }
+
     tx.set(vRef, {
       round: game.voteRound,
       team: game.turn,

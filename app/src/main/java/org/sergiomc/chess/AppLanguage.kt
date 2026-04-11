@@ -110,6 +110,10 @@ object UiText {
         "vote_wait_turn" to "It is not your team turn.",
         "vote_wait_opponent" to "Waiting for players in the opposite team.",
         "vote_spectator_blocked" to "Spectators cannot vote.",
+        "vote_already_submitted" to "You already voted in this round.",
+        "vote_view_after_vote" to "You can see team votes after you vote.",
+        "team_votes" to "Team votes",
+        "team_votes_no_others" to "No votes from other teammates yet.",
         "online_sync_error" to "Could not sync game state.",
         "creator_controls" to "Creator controls",
         "round_controls" to "Round controls",
@@ -436,6 +440,18 @@ object UiText {
 
     fun voteSpectatorBlocked(uiLanguage: AppLanguage): String =
         t(uiLanguage, "vote_spectator_blocked")
+
+    fun voteAlreadySubmitted(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "vote_already_submitted")
+
+    fun voteViewAfterVote(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "vote_view_after_vote")
+
+    fun teamVotes(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "team_votes")
+
+    fun teamVotesNoOthers(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "team_votes_no_others")
 
     fun onlineSyncError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "online_sync_error")
