@@ -460,23 +460,23 @@ Este documento describe los casos de uso principales de la aplicación VoteChess
 
 ## Resumen de casos de uso
 
-| ID | Nombre | Actor |
-|---|---|---|
-| CU-01 | Registrar usuario | Usuario anonimo |
-| CU-02 | Iniciar sesion | Usuario registrado |
-| CU-03 | Acceso anonimo | Usuario anonimo |
-| CU-04 | Recuperar contrasena | Usuario registrado |
-| CU-05 | Modificar perfil | Usuario registrado |
-| CU-06 | Cambiar contrasena | Usuario registrado |
-| CU-07 | Cerrar sesion | Usuario autenticado |
-| CU-08 | Crear partida online | Usuario registrado |
-| CU-09 | Unirse a partida por codigo | Usuario autenticado |
-| CU-10 | Iniciar partida (ronda 0) | Creador de partida |
-| CU-11 | Votar movimiento | Jugador |
-| CU-12 | Ver votos del equipo | Jugador (ya votado) |
-| CU-13 | Cierre automatico de ronda | Creador (automatico) |
+| ID    | Nombre                        | Actor                   |
+|-------|-------------------------------|-------------------------|
+| CU-01 | Registrar usuario             | Usuario anonimo         |
+| CU-02 | Iniciar sesion                | Usuario registrado      |
+| CU-03 | Acceso anonimo                | Usuario anonimo         |
+| CU-04 | Recuperar contrasena          | Usuario registrado      |
+| CU-05 | Modificar perfil              | Usuario registrado      |
+| CU-06 | Cambiar contrasena            | Usuario registrado      |
+| CU-07 | Cerrar sesion                 | Usuario autenticado     |
+| CU-08 | Crear partida online          | Usuario registrado      |
+| CU-09 | Unirse a partida por codigo   | Usuario autenticado     |
+| CU-10 | Iniciar partida (ronda 0)     | Creador de partida      |
+| CU-11 | Votar movimiento              | Jugador                 |
+| CU-12 | Ver votos del equipo          | Jugador (ya votado)     |
+| CU-13 | Cierre automatico de ronda    | Creador (automatico)    |
 | CU-14 | Sincronizacion en tiempo real | Todos los participantes |
-| CU-15 | Ver miembros de la partida | Todos los participantes |
-| CU-16 | Fin de partida | Backend |
-| CU-17 | Configurar tablero | Cualquier usuario |
+| CU-15 | Ver miembros de la partida    | Todos los participantes |
+| CU-16 | Fin de partida                | Backend                 |
+| CU-17 | Configurar tablero            | Cualquier usuario       |
 
