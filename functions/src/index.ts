@@ -318,6 +318,14 @@ export const submitVote = onCall(async (request) => {
     }
 
     const vRef = ref.collection("votes").doc(uid);
+    const existingVoteSnap = await tx.get(vRef);
+    if (existingVoteSnap.exists) {
+      const existingRound = Number(existingVoteSnap.get("round") ?? -1);
+      if (existingRound === game.voteRound) {
+        throw new HttpsError("failed-precondition", "You already voted in this round.");
+      }
+    }
+
     tx.set(vRef, {
       round: game.voteRound,
       team: game.turn,
@@ -342,13 +350,12 @@ export const closeVoteRound = onCall(async (request) => {
     if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
     const game = gSnap.data() as {
       status: GameStatus;
+      createdBy: string;
       voteDeadline?: Timestamp | null;
       voteRound: number;
       turn: "white" | "black";
       voteDurationSec?: number;
       fen: string | null;
-      whiteCloserUid?: string | null;
-      blackCloserUid?: string | null;
     };
     const voteDurationSec = resolveStoredVoteDurationSec(game.voteDurationSec);
 
@@ -356,13 +363,8 @@ export const closeVoteRound = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Game is not active.");
     }
 
-    const teamToPlay = game.turn;
-    const closerUid = teamToPlay === "white" ? game.whiteCloserUid : game.blackCloserUid;
-    if (!closerUid) {
-      throw new HttpsError("failed-precondition", "No closer assigned for this team.");
-    }
-    if (closerUid !== uid) {
-      throw new HttpsError("permission-denied", "Only assigned closer can close this round.");
+    if (game.createdBy !== uid) {
+      throw new HttpsError("permission-denied", "Only game creator can close round.");
     }
 
     const now = Date.now();
@@ -398,6 +400,7 @@ export const closeVoteRound = onCall(async (request) => {
     }
 
     const round = game.voteRound;
+    const teamToPlay = game.turn;
     const currentFen = game.fen?.trim() || START_FEN;
 
     const votesQuery = ref.collection("votes")
@@ -406,28 +409,15 @@ export const closeVoteRound = onCall(async (request) => {
 
     const votesSnap = await tx.get(votesQuery);
 
-    const finishWithWinner = (winnerTeam: "white" | "black") => {
+    if (votesSnap.empty) {
+      const nextTurn: "white" | "black" = teamToPlay === "white" ? "black" : "white";
       tx.update(ref, {
-        status: "finished",
-        winnerTeam,
-        voteDeadline: null,
+        turn: nextTurn,
+        voteRound: round + 1,
+        voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
         updatedAt: FieldValue.serverTimestamp(),
       });
-      for (const d of votesSnap.docs) {
-        tx.delete(d.ref);
-      }
-      return {
-        gameFinished: true,
-        winnerTeam,
-        selectedMove: null,
-        tieSize: 0,
-        voteCount: votesSnap.size,
-        maxVotes: 0,
-      };
-    };
-
-    if (votesSnap.empty) {
-      return finishWithWinner(teamToPlay === "white" ? "black" : "white");
+      return { selectedMove: null, tieSize: 0, voteCount: 0, maxVotes: 0 };
     }
 
     const countByMove = new Map<string, number>();
@@ -447,7 +437,19 @@ export const closeVoteRound = onCall(async (request) => {
     }
 
     if (countByMove.size === 0) {
-      return finishWithWinner(teamToPlay === "white" ? "black" : "white");
+      const nextTurn: "white" | "black" = teamToPlay === "white" ? "black" : "white";
+      tx.update(ref, {
+        turn: nextTurn,
+        voteRound: round + 1,
+        voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      for (const d of votesSnap.docs) {
+        tx.delete(d.ref);
+      }
+
+      return { selectedMove: null, tieSize: 0, voteCount: votesSnap.size, maxVotes: 0 };
     }
 
     const maxVotes = Math.max(...Array.from(countByMove.values()));
