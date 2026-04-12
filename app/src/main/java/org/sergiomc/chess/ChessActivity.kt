@@ -10,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,6 +95,13 @@ private enum class PieceColor { White, Black }
 private enum class PieceType { King, Queen, Rook, Bishop, Knight, Pawn }
 
 private data class Piece(val color: PieceColor, val type: PieceType)
+
+private data class RoundVoteHistoryItem(
+    val round: Int,
+    val team: String,
+    val selectedMove: String,
+    val votesByUid: Map<String, String>
+)
 
 private data class ColorOption(val key: String, val color: Color)
 
@@ -322,6 +331,7 @@ private fun ChessScreen(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showMembersDialog by remember { mutableStateOf(false) }
     var showTeamVotesDialog by remember { mutableStateOf(false) }
+    var showRoundVotesHistoryDialog by remember { mutableStateOf(false) }
     var isSubmittingVote by remember { mutableStateOf(false) }
     var isClosingRound by remember { mutableStateOf(false) }
     var isRefreshingGame by remember { mutableStateOf(false) }
@@ -342,6 +352,7 @@ private fun ChessScreen(
     var blackMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var memberNamesByUid by remember { mutableStateOf(mapOf<String, String>()) }
     var teamVotesByUid by remember { mutableStateOf(mapOf<String, String>()) }
+    var roundVotesHistory by remember { mutableStateOf(emptyList<RoundVoteHistoryItem>()) }
     var hasVotedThisRound by remember { mutableStateOf(false) }
     var transientMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -515,6 +526,47 @@ private fun ChessScreen(
 
             onDispose {
                 votesListener.remove()
+            }
+        }
+    }
+
+    DisposableEffect(isOnlineGame, gameId) {
+        if (!isOnlineGame || gameId.isNullOrBlank()) {
+            roundVotesHistory = emptyList()
+            onDispose { }
+        } else {
+            val movesListener = firestore.collection("games").document(gameId)
+                .collection("moves")
+                .orderBy("round")
+                .addSnapshotListener { snapshot, _ ->
+                    val rows = snapshot?.documents.orEmpty()
+                        .mapNotNull { moveDoc ->
+                            val round = (moveDoc.getLong("round") ?: return@mapNotNull null).toInt()
+                            val selectedMove = moveDoc.getString("move").orEmpty()
+                            if (selectedMove.isBlank()) return@mapNotNull null
+
+                            val votesByUid = (moveDoc.get("votesByUid") as? Map<*, *>)
+                                ?.mapNotNull { (k, v) ->
+                                    val uid = k as? String ?: return@mapNotNull null
+                                    val move = (v as? String)?.trim().orEmpty()
+                                    if (move.isBlank()) null else uid to move
+                                }
+                                ?.toMap()
+                                ?: emptyMap()
+
+                            RoundVoteHistoryItem(
+                                round = round,
+                                team = moveDoc.getString("team").orEmpty(),
+                                selectedMove = selectedMove,
+                                votesByUid = votesByUid
+                            )
+                        }
+
+                    roundVotesHistory = rows
+                }
+
+            onDispose {
+                movesListener.remove()
             }
         }
     }
@@ -788,7 +840,15 @@ private fun ChessScreen(
                         )
                     }
 
-                    if (playerTeam == "white" || playerTeam == "black") {
+                    if (onlineStatus == "finished") {
+                        IconButton(onClick = { showRoundVotesHistoryDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Filled.HowToVote,
+                                contentDescription = UiText.roundVotesHistory(uiLanguage),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    } else if (playerTeam == "white" || playerTeam == "black") {
                         IconButton(
                             onClick = {
                                 if (hasVotedThisRound) {
@@ -1163,6 +1223,61 @@ private fun ChessScreen(
                     },
                     confirmButton = {
                         TextButton(onClick = { showTeamVotesDialog = false }) {
+                            Text(UiText.close(uiLanguage))
+                        }
+                    }
+                )
+            }
+
+            if (showRoundVotesHistoryDialog) {
+                AlertDialog(
+                    onDismissRequest = { showRoundVotesHistoryDialog = false },
+                    title = { Text(UiText.roundVotesHistory(uiLanguage)) },
+                    text = {
+                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                            if (roundVotesHistory.isEmpty()) {
+                                Text(UiText.roundVotesHistoryEmpty(uiLanguage))
+                            } else {
+                                roundVotesHistory.forEach { row ->
+                                    Text(
+                                        text = UiText.roundVotesHistoryRound(
+                                            uiLanguage,
+                                            row.round,
+                                            UiText.teamName(uiLanguage, row.team),
+                                            row.selectedMove
+                                        ),
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
+
+                                    if (row.votesByUid.isEmpty()) {
+                                        Text(
+                                            text = UiText.roundVotesHistoryNoVotes(uiLanguage),
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    } else {
+                                        row.votesByUid
+                                            .toList()
+                                            .sortedBy { displayMemberName(it.first, memberNamesByUid) }
+                                            .forEach { (uid, move) ->
+                                                val playerName = displayMemberName(uid, memberNamesByUid)
+                                                Text(
+                                                    text = buildAnnotatedString {
+                                                        withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                                            append(playerName)
+                                                        }
+                                                        append(": $move")
+                                                    },
+                                                    modifier = Modifier.padding(top = 4.dp)
+                                                )
+                                            }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showRoundVotesHistoryDialog = false }) {
                             Text(UiText.close(uiLanguage))
                         }
                     }

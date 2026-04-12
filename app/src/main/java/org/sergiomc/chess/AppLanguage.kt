@@ -114,6 +114,10 @@ object UiText {
         "vote_view_after_vote" to "You can see team votes after you vote.",
         "team_votes" to "Team votes",
         "team_votes_no_others" to "No votes from other teammates yet.",
+        "round_votes_history" to "Round vote history",
+        "round_votes_history_empty" to "No move history available for this game.",
+        "round_votes_history_no_votes" to "No votes recorded in this round.",
+        "round_votes_history_round" to "Round %s - %s played: %s",
         "online_sync_error" to "Could not sync game state.",
         "creator_controls" to "Creator controls",
         "round_controls" to "Round controls",
@@ -460,6 +464,18 @@ object UiText {
 
     fun teamVotesNoOthers(uiLanguage: AppLanguage): String =
         t(uiLanguage, "team_votes_no_others")
+
+    fun roundVotesHistory(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "round_votes_history")
+
+    fun roundVotesHistoryEmpty(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "round_votes_history_empty")
+
+    fun roundVotesHistoryNoVotes(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "round_votes_history_no_votes")
+
+    fun roundVotesHistoryRound(uiLanguage: AppLanguage, round: Int, team: String, move: String): String =
+        t(uiLanguage, "round_votes_history_round", round, team, move)
 
     fun onlineSyncError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "online_sync_error")

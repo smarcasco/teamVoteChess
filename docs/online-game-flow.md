@@ -61,6 +61,7 @@ Campos relevantes:
 - `round`
 - `team`
 - `move`
+- `votesByUid` (map `uid -> move` de los votos emitidos en la ronda)
 - `fenAfter`
 - `maxVotes`
 - `tieSize`
@@ -88,8 +89,9 @@ Desde Home:
 
 1. Usuario introduce `gameCode` y equipo (`white`/`black`/`spectator`).
 2. App llama `joinGameByCode`.
-3. Backend busca la partida activa y guarda `members/{uid}`.
-4. App entra en `ChessActivity`.
+3. Si la partida esta activa, backend guarda `members/{uid}`.
+4. Si la partida esta finalizada, backend permite abrirla en modo solo lectura (`spectator`) sin modificar miembros.
+5. App entra en `ChessActivity`.
 
 ### 3) Sincronizacion de estado en `ChessActivity`
 
@@ -137,6 +139,8 @@ Solo creador, cuando vence tiempo:
    - `nextTurn`
 6. Guarda en `moves/{round}` y actualiza `games/{gameId}`.
 7. Limpia votos de la ronda.
+
+Ademas, en cada `moves/{round}` se guarda `votesByUid` para poder revisar a posteriori que voto cada jugador en cada movimiento.
 
 La duracion de ronda se mantiene fija usando `voteDurationSec` definido al crear partida; no se modifica en rondas siguientes.
 

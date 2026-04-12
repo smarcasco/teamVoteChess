@@ -472,6 +472,7 @@ class MainActivity : ComponentActivity() {
                                         isJoiningGame = false
                                         val data = result.data as? Map<*, *>
                                         val gameId = data?.get("gameId") as? String
+                                        val joinedTeam = (data?.get("playerTeam") as? String)?.lowercase()
 
                                         if (gameId.isNullOrBlank()) {
                                             authErrorMessage = UiText.joinGameError(appLanguage)
@@ -482,7 +483,7 @@ class MainActivity : ComponentActivity() {
                                         intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
                                         intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
                                         intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
-                                        intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, team)
+                                        intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, joinedTeam ?: team)
                                         startActivity(intent)
                                     }
                                     .addOnFailureListener(this@MainActivity) { exception ->

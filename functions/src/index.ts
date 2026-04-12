@@ -262,7 +262,7 @@ export const joinGameByCode = onCall(async (request) => {
   const gameId = gameDoc.id;
   const ref = gameRef(gameId);
 
-  await db.runTransaction(async (tx) => {
+  const joinedTeam = await db.runTransaction(async (tx) => {
     const g = await tx.get(ref);
     if (!g.exists) throw new HttpsError("not-found", "Game not found.");
     const game = g.data() as {
@@ -270,8 +270,14 @@ export const joinGameByCode = onCall(async (request) => {
       whiteCloserUid?: string | null;
       blackCloserUid?: string | null;
     };
+
+    // Finished games can still be opened by code in read-only spectator mode.
+    if (game.status === "finished") {
+      return "spectator" as Team;
+    }
+
     if (game.status !== "active") {
-      throw new HttpsError("failed-precondition", "Game is not active.");
+      throw new HttpsError("failed-precondition", "Game is not joinable.");
     }
 
     const mRef = ref.collection("members").doc(uid);
@@ -286,9 +292,11 @@ export const joinGameByCode = onCall(async (request) => {
     if (team === "black" && !game.blackCloserUid) {
       tx.update(ref, { blackCloserUid: uid, updatedAt: FieldValue.serverTimestamp() });
     }
+
+    return team;
   });
 
-  return { ok: true, gameId };
+  return { ok: true, gameId, playerTeam: joinedTeam };
 });
 
 export const submitVote = onCall(async (request) => {
@@ -472,9 +480,14 @@ export const closeVoteRound = onCall(async (request) => {
     const countByMove = new Map<string, number>();
     const fenByMove = new Map<string, string>();
     const nextTurnByMove = new Map<string, "white" | "black">();
+    const votesByUid: Record<string, string> = {};
 
     for (const d of votesSnap.docs) {
       const move = String(d.get("move") ?? "");
+      const trimmedMove = move.trim();
+      if (trimmedMove) {
+        votesByUid[d.id] = trimmedMove;
+      }
       const applied = applyMoveOnFen(currentFen, move);
       if (!applied) {
         continue;
@@ -533,6 +546,7 @@ export const closeVoteRound = onCall(async (request) => {
       round,
       team: teamToPlay,
       move: selectedMove,
+      votesByUid,
       appliedAt: FieldValue.serverTimestamp(),
       fenAfter,
       maxVotes,
