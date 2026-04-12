@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.HowToVote
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -348,6 +351,8 @@ private fun ChessScreen(
     var showGameFinishedDialog by remember { mutableStateOf(false) }
     var shownFinishedState by remember { mutableStateOf<String?>(null) }
     var playerTeam by remember { mutableStateOf(playerTeamExtra ?: "spectator") }
+    var botTeam by remember { mutableStateOf<String?>(null) }
+    var hasVotedAsBotThisRound by remember { mutableStateOf(false) }
     var whiteMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var blackMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var memberNamesByUid by remember { mutableStateOf(mapOf<String, String>()) }
@@ -355,6 +360,8 @@ private fun ChessScreen(
     var roundVotesHistory by remember { mutableStateOf(emptyList<RoundVoteHistoryItem>()) }
     var hasVotedThisRound by remember { mutableStateOf(false) }
     var transientMessage by remember { mutableStateOf<String?>(null) }
+    var historyViewRound by remember { mutableStateOf<Int?>(null) }
+    var showHistoryRoundVotesDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     var pieceSize by remember { mutableStateOf(initialSettings.pieceSize) }
     var whitePieceColor by remember {
@@ -382,6 +389,7 @@ private fun ChessScreen(
         onlineDrawReason = gameSnapshot.getString("drawReason")
         onlineLastMove = gameSnapshot.getString("lastMove")
         onlineDeadlineMs = gameSnapshot.getTimestamp("voteDeadline")?.toDate()?.time
+        botTeam = gameSnapshot.getString("botTeam")
         val fenValue = gameSnapshot.getString("fen")
         if (!fenValue.isNullOrBlank()) {
             val syncedBoard = boardFromFen(fenValue)
@@ -396,7 +404,20 @@ private fun ChessScreen(
     }
 
     val isCreator = !currentUid.isNullOrBlank() && currentUid == gameCreatorUid
+    val isBotGame = !botTeam.isNullOrBlank()
+    val isCreatorControllingBot = isBotGame && isCreator && botTeam == onlineTurn
     val winningMemberUids = if (onlineWinnerTeam == "black") blackMemberUids else whiteMemberUids
+
+    // History navigation derived state
+    val sortedHistoryRounds = remember(roundVotesHistory) {
+        roundVotesHistory.map { it.round }.sorted()
+    }
+    val historyBoard = remember(historyViewRound, roundVotesHistory) {
+        val round = historyViewRound ?: return@remember null
+        replayBoardAtRound(roundVotesHistory, round)
+    }
+    val displayBoard = historyBoard ?: board
+    val isInHistoryMode = historyViewRound != null
 
     LaunchedEffect(transientMessage) {
         val message = transientMessage
@@ -614,7 +635,8 @@ private fun ChessScreen(
 
     fun submitVote(move: String) {
         if (gameId.isNullOrBlank() || isSubmittingVote) return
-        if (hasVotedThisRound) {
+        val alreadyVoted = if (isCreatorControllingBot) hasVotedAsBotThisRound else hasVotedThisRound
+        if (alreadyVoted) {
             transientMessage = UiText.voteAlreadySubmitted(uiLanguage)
             return
         }
@@ -630,6 +652,9 @@ private fun ChessScreen(
             )
             .addOnSuccessListener {
                 isSubmittingVote = false
+                if (isCreatorControllingBot) {
+                    hasVotedAsBotThisRound = true
+                }
                 transientMessage = UiText.voteSubmitted(uiLanguage, move)
             }
             .addOnFailureListener { exception ->
@@ -718,6 +743,10 @@ private fun ChessScreen(
         closeVoteRound()
     }
 
+    LaunchedEffect(onlineVoteRound) {
+        hasVotedAsBotThisRound = false
+    }
+
     Scaffold(snackbarHost = { SnackbarHost(hostState = snackbarHostState) }) { innerPadding ->
         Column(
             modifier = Modifier
@@ -751,6 +780,16 @@ private fun ChessScreen(
                         .fillMaxWidth()
                         .padding(top = 4.dp)
                 )
+
+                if (isBotGame && !botTeam.isNullOrBlank()) {
+                    Text(
+                        text = UiText.botGameLabel(uiLanguage, UiText.teamName(uiLanguage, botTeam!!)),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                    )
+                }
 
                 Text(
                     text = UiText.onlineRound(uiLanguage, onlineVoteRound),
@@ -810,6 +849,7 @@ private fun ChessScreen(
                             onlineStatus == "finished" -> UiText.gameFinishedDraw(uiLanguage, onlineDrawReason)
                             onlineStatus != "active" -> UiText.joinGameClosed(uiLanguage)
                             onlineVoteRound == 0 -> UiText.gameNotStarted(uiLanguage)
+                            isCreatorControllingBot -> UiText.botTurnCreatorLabel(uiLanguage)
                             onlineTurn == "black" -> UiText.turnBlack(uiLanguage)
                             else -> UiText.turnWhite(uiLanguage)
                         }
@@ -831,41 +871,50 @@ private fun ChessScreen(
                     )
                 }
 
-                if (isOnlineGame) {
-                    IconButton(onClick = { showMembersDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Filled.People,
-                            contentDescription = UiText.members(uiLanguage),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                    if (isOnlineGame) {
+                        IconButton(onClick = { showMembersDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Filled.People,
+                                contentDescription = UiText.members(uiLanguage),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
 
-                    if (onlineStatus == "finished") {
-                        IconButton(onClick = { showRoundVotesHistoryDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Filled.HowToVote,
-                                contentDescription = UiText.roundVotesHistory(uiLanguage),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    } else if (playerTeam == "white" || playerTeam == "black") {
-                        IconButton(
-                            onClick = {
-                                if (hasVotedThisRound) {
-                                    showTeamVotesDialog = true
-                                } else {
-                                    transientMessage = UiText.voteViewAfterVote(uiLanguage)
-                                }
+                        if (isInHistoryMode) {
+                            // In history mode: show votes for the round being viewed
+                            IconButton(onClick = { showHistoryRoundVotesDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Filled.HowToVote,
+                                    contentDescription = UiText.roundVotesHistory(uiLanguage),
+                                    modifier = Modifier.size(24.dp)
+                                )
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.HowToVote,
-                                contentDescription = UiText.teamVotes(uiLanguage),
-                                modifier = Modifier.size(24.dp)
-                            )
+                        } else if (onlineStatus == "finished") {
+                            IconButton(onClick = { showRoundVotesHistoryDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Filled.HowToVote,
+                                    contentDescription = UiText.roundVotesHistory(uiLanguage),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        } else if (playerTeam == "white" || playerTeam == "black") {
+                            IconButton(
+                                onClick = {
+                                    if (hasVotedThisRound) {
+                                        showTeamVotesDialog = true
+                                    } else {
+                                        transientMessage = UiText.voteViewAfterVote(uiLanguage)
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.HowToVote,
+                                    contentDescription = UiText.teamVotes(uiLanguage),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
                     }
-                }
             }
 
             Column(
@@ -875,9 +924,9 @@ private fun ChessScreen(
             ) {
 
                 ChessBoard(
-                    board = board,
-                    selectedSquare = selectedSquare,
-                    validMoves = validMoves,
+                    board = displayBoard,
+                    selectedSquare = if (isInHistoryMode) null else selectedSquare,
+                    validMoves = if (isInHistoryMode) emptySet() else validMoves,
                     pieceSize = pieceSize,
                     whitePieceColor = whitePieceColor,
                     blackPieceColor = blackPieceColor,
@@ -885,6 +934,7 @@ private fun ChessScreen(
                     darkSquareColor = darkSquareColor,
                     onSquareClick = { row, col ->
                         if (isOnlineGame) {
+                            if (isInHistoryMode) return@ChessBoard  // read-only in history view
                             if (onlineStatus != "active") {
                                 transientMessage = UiText.joinGameClosed(uiLanguage)
                                 selectedSquare = null
@@ -899,7 +949,7 @@ private fun ChessScreen(
                                 return@ChessBoard
                             }
 
-                            if (hasVotedThisRound) {
+                            if (hasVotedThisRound || (isCreatorControllingBot && hasVotedAsBotThisRound)) {
                                 transientMessage = UiText.voteAlreadySubmitted(uiLanguage)
                                 selectedSquare = null
                                 validMoves = emptySet()
@@ -908,15 +958,16 @@ private fun ChessScreen(
 
                             val selected = selectedSquare
                             val tappedPiece = board[row][col]
-                            val selectableColor = pieceColorFromTeam(playerTeam)
+                            val effectiveTeam = if (isCreatorControllingBot) onlineTurn else playerTeam
+                            val selectableColor = pieceColorFromTeam(effectiveTeam)
 
                             if (selected == null) {
-                                if (playerTeam == "spectator") {
+                                if (!isCreatorControllingBot && playerTeam == "spectator") {
                                     transientMessage = UiText.voteSpectatorBlocked(uiLanguage)
                                     return@ChessBoard
                                 }
 
-                                if (playerTeam != onlineTurn) {
+                                if (!isCreatorControllingBot && playerTeam != onlineTurn) {
                                     transientMessage = UiText.voteWaitTurn(uiLanguage)
                                     return@ChessBoard
                                 }
@@ -978,6 +1029,68 @@ private fun ChessScreen(
                     }
                 )
 
+                // History navigation controls (online games that have move history)
+                if (isOnlineGame && sortedHistoryRounds.isNotEmpty()) {
+                    val minRound = sortedHistoryRounds.first()
+                    val maxRound = sortedHistoryRounds.last()
+                    Row(
+                        modifier = Modifier.padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // ◀ Previous
+                        IconButton(
+                            onClick = {
+                                val cur = historyViewRound
+                                historyViewRound = if (cur == null) {
+                                    maxRound
+                                } else {
+                                    sortedHistoryRounds.lastOrNull { it < cur }
+                                }
+                            },
+                            enabled = historyViewRound != minRound
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ArrowBack,
+                                contentDescription = "Previous move",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        // Round indicator
+                        Text(
+                            text = historyViewRound
+                                ?.let { UiText.historyRoundLabel(uiLanguage, it) }
+                                ?: UiText.historyLive(uiLanguage),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        // ▶ Next
+                        IconButton(
+                            onClick = {
+                                val cur = historyViewRound ?: return@IconButton
+                                // firstOrNull returning null means "beyond last round" → live
+                                historyViewRound = sortedHistoryRounds.firstOrNull { it > cur }
+                            },
+                            enabled = historyViewRound != null
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ArrowForward,
+                                contentDescription = "Next move",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        // "Live" shortcut when browsing history
+                        if (isInHistoryMode) {
+                            TextButton(onClick = { historyViewRound = null }) {
+                                Text(
+                                    text = UiText.historyLive(uiLanguage),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier.padding(top = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1009,7 +1122,13 @@ private fun ChessScreen(
                 }
 
                 if (isOnlineGame && isCreator && onlineVoteRound == 0) {
-                    val canStartGame = whiteMemberUids.isNotEmpty() && blackMemberUids.isNotEmpty()
+                    val canStartGame = if (isBotGame) {
+                        // Bot game: only the human team needs a player (creator is already there).
+                        val humanTeam = if (botTeam == "white") "black" else "white"
+                        if (humanTeam == "white") whiteMemberUids.isNotEmpty() else blackMemberUids.isNotEmpty()
+                    } else {
+                        whiteMemberUids.isNotEmpty() && blackMemberUids.isNotEmpty()
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1034,7 +1153,8 @@ private fun ChessScreen(
 
                         if (!canStartGame) {
                             Text(
-                                text = UiText.startGameNeedTeams(uiLanguage),
+                                text = if (isBotGame) UiText.startGameNeedHumanTeam(uiLanguage)
+                                       else UiText.startGameNeedTeams(uiLanguage),
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(top = 8.dp)
                             )
@@ -1108,27 +1228,38 @@ private fun ChessScreen(
                             }
 
                             val rows = max(whiteMemberUids.size, blackMemberUids.size)
-                            if (rows == 0) {
+                            val effectiveWhiteUids = if (isBotGame && botTeam == "white" && whiteMemberUids.isEmpty())
+                                listOf("__bot__") else whiteMemberUids
+                            val effectiveBlackUids = if (isBotGame && botTeam == "black" && blackMemberUids.isEmpty())
+                                listOf("__bot__") else blackMemberUids
+                            val effectiveRows = max(effectiveWhiteUids.size, effectiveBlackUids.size)
+                            if (rows == 0 && !isBotGame) {
                                 Text(
                                     text = UiText.membersNone(uiLanguage),
                                     modifier = Modifier.padding(top = 8.dp)
                                 )
                             } else {
-                                for (index in 0 until rows) {
+                                for (index in 0 until effectiveRows) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(top = 6.dp)
                                     ) {
                                         Text(
-                                            text = whiteMemberUids.getOrNull(index)
-                                                ?.let { displayMemberName(it, memberNamesByUid) }
+                                            text = effectiveWhiteUids.getOrNull(index)
+                                                ?.let { uid ->
+                                                    if (uid == "__bot__") UiText.botMember(uiLanguage)
+                                                    else displayMemberName(uid, memberNamesByUid)
+                                                }
                                                 .orEmpty(),
                                             modifier = Modifier.weight(1f)
                                         )
                                         Text(
-                                            text = blackMemberUids.getOrNull(index)
-                                                ?.let { displayMemberName(it, memberNamesByUid) }
+                                            text = effectiveBlackUids.getOrNull(index)
+                                                ?.let { uid ->
+                                                    if (uid == "__bot__") UiText.botMember(uiLanguage)
+                                                    else displayMemberName(uid, memberNamesByUid)
+                                                }
                                                 .orEmpty(),
                                             modifier = Modifier.weight(1f)
                                         )
@@ -1283,6 +1414,59 @@ private fun ChessScreen(
                     }
                 )
             }
+
+            // Dialog: votes for the specific history round being viewed
+            if (showHistoryRoundVotesDialog && isInHistoryMode) {
+                val viewedRound = historyViewRound
+                val historyItem = roundVotesHistory.firstOrNull { it.round == viewedRound }
+                AlertDialog(
+                    onDismissRequest = { showHistoryRoundVotesDialog = false },
+                    title = {
+                        Text(UiText.historyRoundVotesTitle(uiLanguage, viewedRound ?: 0))
+                    },
+                    text = {
+                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                            if (historyItem == null) {
+                                Text(UiText.roundVotesHistoryEmpty(uiLanguage))
+                            } else {
+                                Text(
+                                    text = UiText.roundVotesHistoryRound(
+                                        uiLanguage,
+                                        historyItem.round,
+                                        UiText.teamName(uiLanguage, historyItem.team),
+                                        historyItem.selectedMove
+                                    ),
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                                if (historyItem.votesByUid.isEmpty()) {
+                                    Text(UiText.roundVotesHistoryNoVotes(uiLanguage))
+                                } else {
+                                    historyItem.votesByUid.toList()
+                                        .sortedBy { displayMemberName(it.first, memberNamesByUid) }
+                                        .forEach { (uid, move) ->
+                                            val playerName = displayMemberName(uid, memberNamesByUid)
+                                            Text(
+                                                text = buildAnnotatedString {
+                                                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                                        append(playerName)
+                                                    }
+                                                    append(": $move")
+                                                },
+                                                modifier = Modifier.padding(top = 4.dp)
+                                            )
+                                        }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showHistoryRoundVotesDialog = false }) {
+                            Text(UiText.close(uiLanguage))
+                        }
+                    }
+                )
+            }
         }
     }
 }
@@ -1302,33 +1486,39 @@ private fun ChessBoard(
     val selectedColor = Color(0xFFF4D35E)
     val validMoveColor = Color(0xFF4D96FF)
 
-    Column(modifier = Modifier.border(1.dp, Color.Black)) {
-        for (row in 0..7) {
-            Row {
-                for (col in 0..7) {
-                    val baseColor = if ((row + col) % 2 == 0) lightSquareColor else darkSquareColor
-                    val isSelected = selectedSquare == (row to col)
-                    val isValidMove = (row to col) in validMoves
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val cellSize = maxWidth / 8
+        // Scale piece font proportionally to cell size (44.dp was the original fixed size)
+        val adaptedFontSize = (pieceSize * (cellSize.value / 44f)).sp
 
-                    val squareColor = when {
-                        isSelected -> selectedColor
-                        isValidMove -> validMoveColor.copy(alpha = 0.55f)
-                        else -> baseColor
-                    }
+        Column(modifier = Modifier.border(1.dp, Color.Black)) {
+            for (row in 0..7) {
+                Row {
+                    for (col in 0..7) {
+                        val baseColor = if ((row + col) % 2 == 0) lightSquareColor else darkSquareColor
+                        val isSelected = selectedSquare == (row to col)
+                        val isValidMove = (row to col) in validMoves
 
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .background(squareColor)
-                            .clickable { onSquareClick(row, col) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = pieceSymbol(board[row][col]),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = pieceSize.sp,
-                            color = if (board[row][col]?.color == PieceColor.White) whitePieceColor else blackPieceColor
-                        )
+                        val squareColor = when {
+                            isSelected -> selectedColor
+                            isValidMove -> validMoveColor.copy(alpha = 0.55f)
+                            else -> baseColor
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(cellSize)
+                                .background(squareColor)
+                                .clickable { onSquareClick(row, col) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = pieceSymbol(board[row][col]),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = adaptedFontSize,
+                                color = if (board[row][col]?.color == PieceColor.White) whitePieceColor else blackPieceColor
+                            )
+                        }
                     }
                 }
             }
@@ -1450,6 +1640,29 @@ private fun pieceSymbol(piece: Piece?): String {
         PieceType.Pawn -> if (piece.color == PieceColor.White) "♙" else "♟"
     }
     return pieceCode
+}
+
+private fun squareToRowCol(square: String): Pair<Int, Int>? {
+    if (square.length != 2) return null
+    val col = square[0] - 'a'
+    val row = 8 - (square[1].digitToIntOrNull() ?: return null)
+    if (row !in 0..7 || col !in 0..7) return null
+    return row to col
+}
+
+private fun replayBoardAtRound(history: List<RoundVoteHistoryItem>, targetRound: Int): Array<Array<Piece?>> {
+    var replayBoard = initialBoard()
+    history.sortedBy { it.round }
+        .filter { it.round <= targetRound }
+        .forEach { item ->
+            val move = item.selectedMove
+            if (move.length >= 4) {
+                val from = squareToRowCol(move.substring(0, 2)) ?: return@forEach
+                val to = squareToRowCol(move.substring(2, 4)) ?: return@forEach
+                replayBoard = movePiece(replayBoard, from, to)
+            }
+        }
+    return replayBoard
 }
 
 private fun initialBoard(): Array<Array<Piece?>> {

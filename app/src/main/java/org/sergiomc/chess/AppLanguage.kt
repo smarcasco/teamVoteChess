@@ -167,7 +167,16 @@ object UiText {
         "password_change_wrong_current" to "Current password is incorrect.",
         "password_change_success" to "Password updated successfully.",
         "password_change_error" to "Could not change password. Please try again.",
-        "password_change_not_available" to "Password change is only available for email accounts."
+        "password_change_not_available" to "Password change is only available for email accounts.",
+        "bot_opponent" to "Bot opponent",
+        "bot_game_label" to "Bot game (bot: %s)",
+        "bot_turn_creator_label" to "Bot's turn - move the bot",
+        "join_game_bot_team" to "You cannot join as the bot team.",
+        "start_game_need_human_team" to "At least one player is required on your team to start.",
+        "bot_member" to "\uD83E\uDD16 Bot",
+        "history_live" to "Live",
+        "history_round_label" to "Round %s",
+        "history_round_votes_title" to "Round %s votes"
     )
 
     @Suppress("unused")
@@ -628,6 +637,33 @@ object UiText {
     fun colorName(key: String, uiLanguage: AppLanguage): String {
         return t(uiLanguage, "color.$key")
     }
+
+    fun botOpponent(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "bot_opponent")
+
+    fun botGameLabel(uiLanguage: AppLanguage, botTeamName: String): String =
+        t(uiLanguage, "bot_game_label", botTeamName)
+
+    fun botTurnCreatorLabel(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "bot_turn_creator_label")
+
+    fun joinGameBotTeam(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_game_bot_team")
+
+    fun startGameNeedHumanTeam(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "start_game_need_human_team")
+
+    fun botMember(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "bot_member")
+
+    fun historyLive(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "history_live")
+
+    fun historyRoundLabel(uiLanguage: AppLanguage, round: Int): String =
+        t(uiLanguage, "history_round_label", round)
+
+    fun historyRoundVotesTitle(uiLanguage: AppLanguage, round: Int): String =
+        t(uiLanguage, "history_round_votes_title", round)
 }
 
 
