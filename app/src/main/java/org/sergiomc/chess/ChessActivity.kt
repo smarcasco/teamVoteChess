@@ -1123,9 +1123,8 @@ private fun ChessScreen(
 
                 if (isOnlineGame && isCreator && onlineVoteRound == 0) {
                     val canStartGame = if (isBotGame) {
-                        // Bot game: only the human team needs a player (creator is already there).
-                        val humanTeam = if (botTeam == "white") "black" else "white"
-                        if (humanTeam == "white") whiteMemberUids.isNotEmpty() else blackMemberUids.isNotEmpty()
+                        // Bot game: start is always allowed.
+                        true
                     } else {
                         whiteMemberUids.isNotEmpty() && blackMemberUids.isNotEmpty()
                     }
@@ -1153,8 +1152,7 @@ private fun ChessScreen(
 
                         if (!canStartGame) {
                             Text(
-                                text = if (isBotGame) UiText.startGameNeedHumanTeam(uiLanguage)
-                                       else UiText.startGameNeedTeams(uiLanguage),
+                                text = UiText.startGameNeedTeams(uiLanguage),
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(top = 8.dp)
                             )
