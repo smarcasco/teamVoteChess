@@ -348,6 +348,8 @@ private fun ChessScreen(
     var showGameFinishedDialog by remember { mutableStateOf(false) }
     var shownFinishedState by remember { mutableStateOf<String?>(null) }
     var playerTeam by remember { mutableStateOf(playerTeamExtra ?: "spectator") }
+    var botTeam by remember { mutableStateOf<String?>(null) }
+    var hasVotedAsBotThisRound by remember { mutableStateOf(false) }
     var whiteMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var blackMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var memberNamesByUid by remember { mutableStateOf(mapOf<String, String>()) }
@@ -382,6 +384,7 @@ private fun ChessScreen(
         onlineDrawReason = gameSnapshot.getString("drawReason")
         onlineLastMove = gameSnapshot.getString("lastMove")
         onlineDeadlineMs = gameSnapshot.getTimestamp("voteDeadline")?.toDate()?.time
+        botTeam = gameSnapshot.getString("botTeam")
         val fenValue = gameSnapshot.getString("fen")
         if (!fenValue.isNullOrBlank()) {
             val syncedBoard = boardFromFen(fenValue)
@@ -396,6 +399,8 @@ private fun ChessScreen(
     }
 
     val isCreator = !currentUid.isNullOrBlank() && currentUid == gameCreatorUid
+    val isBotGame = !botTeam.isNullOrBlank()
+    val isCreatorControllingBot = isBotGame && isCreator && botTeam == onlineTurn
     val winningMemberUids = if (onlineWinnerTeam == "black") blackMemberUids else whiteMemberUids
 
     LaunchedEffect(transientMessage) {
@@ -614,7 +619,8 @@ private fun ChessScreen(
 
     fun submitVote(move: String) {
         if (gameId.isNullOrBlank() || isSubmittingVote) return
-        if (hasVotedThisRound) {
+        val alreadyVoted = if (isCreatorControllingBot) hasVotedAsBotThisRound else hasVotedThisRound
+        if (alreadyVoted) {
             transientMessage = UiText.voteAlreadySubmitted(uiLanguage)
             return
         }
@@ -630,6 +636,9 @@ private fun ChessScreen(
             )
             .addOnSuccessListener {
                 isSubmittingVote = false
+                if (isCreatorControllingBot) {
+                    hasVotedAsBotThisRound = true
+                }
                 transientMessage = UiText.voteSubmitted(uiLanguage, move)
             }
             .addOnFailureListener { exception ->
@@ -718,6 +727,10 @@ private fun ChessScreen(
         closeVoteRound()
     }
 
+    LaunchedEffect(onlineVoteRound) {
+        hasVotedAsBotThisRound = false
+    }
+
     Scaffold(snackbarHost = { SnackbarHost(hostState = snackbarHostState) }) { innerPadding ->
         Column(
             modifier = Modifier
@@ -751,6 +764,16 @@ private fun ChessScreen(
                         .fillMaxWidth()
                         .padding(top = 4.dp)
                 )
+
+                if (isBotGame && !botTeam.isNullOrBlank()) {
+                    Text(
+                        text = UiText.botGameLabel(uiLanguage, UiText.teamName(uiLanguage, botTeam!!)),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                    )
+                }
 
                 Text(
                     text = UiText.onlineRound(uiLanguage, onlineVoteRound),
@@ -810,6 +833,7 @@ private fun ChessScreen(
                             onlineStatus == "finished" -> UiText.gameFinishedDraw(uiLanguage, onlineDrawReason)
                             onlineStatus != "active" -> UiText.joinGameClosed(uiLanguage)
                             onlineVoteRound == 0 -> UiText.gameNotStarted(uiLanguage)
+                            isCreatorControllingBot -> UiText.botTurnCreatorLabel(uiLanguage)
                             onlineTurn == "black" -> UiText.turnBlack(uiLanguage)
                             else -> UiText.turnWhite(uiLanguage)
                         }
@@ -899,7 +923,7 @@ private fun ChessScreen(
                                 return@ChessBoard
                             }
 
-                            if (hasVotedThisRound) {
+                            if (hasVotedThisRound || (isCreatorControllingBot && hasVotedAsBotThisRound)) {
                                 transientMessage = UiText.voteAlreadySubmitted(uiLanguage)
                                 selectedSquare = null
                                 validMoves = emptySet()
@@ -908,15 +932,16 @@ private fun ChessScreen(
 
                             val selected = selectedSquare
                             val tappedPiece = board[row][col]
-                            val selectableColor = pieceColorFromTeam(playerTeam)
+                            val effectiveTeam = if (isCreatorControllingBot) onlineTurn else playerTeam
+                            val selectableColor = pieceColorFromTeam(effectiveTeam)
 
                             if (selected == null) {
-                                if (playerTeam == "spectator") {
+                                if (!isCreatorControllingBot && playerTeam == "spectator") {
                                     transientMessage = UiText.voteSpectatorBlocked(uiLanguage)
                                     return@ChessBoard
                                 }
 
-                                if (playerTeam != onlineTurn) {
+                                if (!isCreatorControllingBot && playerTeam != onlineTurn) {
                                     transientMessage = UiText.voteWaitTurn(uiLanguage)
                                     return@ChessBoard
                                 }
@@ -1009,7 +1034,13 @@ private fun ChessScreen(
                 }
 
                 if (isOnlineGame && isCreator && onlineVoteRound == 0) {
-                    val canStartGame = whiteMemberUids.isNotEmpty() && blackMemberUids.isNotEmpty()
+                    val canStartGame = if (isBotGame) {
+                        // Bot game: only the human team needs a player (creator is already there).
+                        val humanTeam = if (botTeam == "white") "black" else "white"
+                        if (humanTeam == "white") whiteMemberUids.isNotEmpty() else blackMemberUids.isNotEmpty()
+                    } else {
+                        whiteMemberUids.isNotEmpty() && blackMemberUids.isNotEmpty()
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1034,7 +1065,8 @@ private fun ChessScreen(
 
                         if (!canStartGame) {
                             Text(
-                                text = UiText.startGameNeedTeams(uiLanguage),
+                                text = if (isBotGame) UiText.startGameNeedHumanTeam(uiLanguage)
+                                       else UiText.startGameNeedTeams(uiLanguage),
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(top = 8.dp)
                             )
@@ -1108,27 +1140,38 @@ private fun ChessScreen(
                             }
 
                             val rows = max(whiteMemberUids.size, blackMemberUids.size)
-                            if (rows == 0) {
+                            val effectiveWhiteUids = if (isBotGame && botTeam == "white" && whiteMemberUids.isEmpty())
+                                listOf("__bot__") else whiteMemberUids
+                            val effectiveBlackUids = if (isBotGame && botTeam == "black" && blackMemberUids.isEmpty())
+                                listOf("__bot__") else blackMemberUids
+                            val effectiveRows = max(effectiveWhiteUids.size, effectiveBlackUids.size)
+                            if (rows == 0 && !isBotGame) {
                                 Text(
                                     text = UiText.membersNone(uiLanguage),
                                     modifier = Modifier.padding(top = 8.dp)
                                 )
                             } else {
-                                for (index in 0 until rows) {
+                                for (index in 0 until effectiveRows) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(top = 6.dp)
                                     ) {
                                         Text(
-                                            text = whiteMemberUids.getOrNull(index)
-                                                ?.let { displayMemberName(it, memberNamesByUid) }
+                                            text = effectiveWhiteUids.getOrNull(index)
+                                                ?.let { uid ->
+                                                    if (uid == "__bot__") UiText.botMember(uiLanguage)
+                                                    else displayMemberName(uid, memberNamesByUid)
+                                                }
                                                 .orEmpty(),
                                             modifier = Modifier.weight(1f)
                                         )
                                         Text(
-                                            text = blackMemberUids.getOrNull(index)
-                                                ?.let { displayMemberName(it, memberNamesByUid) }
+                                            text = effectiveBlackUids.getOrNull(index)
+                                                ?.let { uid ->
+                                                    if (uid == "__bot__") UiText.botMember(uiLanguage)
+                                                    else displayMemberName(uid, memberNamesByUid)
+                                                }
                                                 .orEmpty(),
                                             modifier = Modifier.weight(1f)
                                         )

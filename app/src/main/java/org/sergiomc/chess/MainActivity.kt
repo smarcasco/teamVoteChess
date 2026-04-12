@@ -20,6 +20,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,6 +37,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -128,10 +130,14 @@ private fun isWrongPasswordError(exception: Exception?): Boolean {
 
 private fun mapJoinGameErrorMessage(exception: Exception?, language: AppLanguage): String {
     val errorCode = (exception as? FirebaseFunctionsException)?.code
+    val errorMessage = (exception as? FirebaseFunctionsException)?.message?.lowercase().orEmpty()
     return when (errorCode) {
         FirebaseFunctionsException.Code.INVALID_ARGUMENT -> UiText.joinGameInvalidCode(language)
         FirebaseFunctionsException.Code.NOT_FOUND -> UiText.joinGameNotFound(language)
-        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> UiText.joinGameClosed(language)
+        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when {
+            errorMessage.contains("bot team") -> UiText.joinGameBotTeam(language)
+            else -> UiText.joinGameClosed(language)
+        }
         FirebaseFunctionsException.Code.PERMISSION_DENIED,
         FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.joinGameAuthRequired(language)
         else -> UiText.joinGameError(language)
@@ -405,17 +411,17 @@ class MainActivity : ComponentActivity() {
                             isJoiningGame = isJoiningGame,
                             isUpdatingUser = isUpdatingUser,
                             isChangingPassword = isChangingPassword,
-                            onCreateGameClick = { requestedTeam, voteDurationSec ->
+                            onCreateGameClick = { requestedTeam, voteDurationSec, botTeam ->
                                 if (isCreatingGame || isJoiningGame) return@HomeScreen
                                 isCreatingGame = true
+                                val params = mutableMapOf<String, Any>(
+                                    "team" to requestedTeam,
+                                    "voteDurationSec" to voteDurationSec
+                                )
+                                if (botTeam != null) params["botTeam"] = botTeam
                                 functions
                                     .getHttpsCallable("createGame")
-                                    .call(
-                                        mapOf(
-                                            "team" to requestedTeam,
-                                            "voteDurationSec" to voteDurationSec
-                                        )
-                                    )
+                                    .call(params)
                                     .addOnSuccessListener(this@MainActivity) { result ->
                                         isCreatingGame = false
                                         val data = result.data as? Map<*, *>
@@ -975,7 +981,7 @@ fun HomeScreen(
     isJoiningGame: Boolean = false,
     isUpdatingUser: Boolean = false,
     isChangingPassword: Boolean = false,
-    onCreateGameClick: (String, Int) -> Unit = { _, _ -> },
+    onCreateGameClick: (String, Int, String?) -> Unit = { _, _, _ -> },
     onFindGameClick: (String, String) -> Unit = { _, _ -> },
     onUpdateUserClick: (String, String, AppLanguage) -> Unit = { _, _, _ -> },
     onChangePasswordClick: (String, String, String) -> Unit = { _, _, _ -> },
@@ -995,6 +1001,7 @@ fun HomeScreen(
     var selectedJoinTeam by remember { mutableStateOf(joinTeamOptions.first()) }
     var joinTeamExpanded by remember { mutableStateOf(false) }
     var showFindGameValidation by remember { mutableStateOf(false) }
+    var botOpponent by remember { mutableStateOf(false) }
     val isBusy = isCreatingGame || isJoiningGame
 
     Column(
@@ -1017,6 +1024,7 @@ fun HomeScreen(
                     showCreateGameDialog = true
                     createTeamExpanded = false
                     createVoteDurationSec = 30f
+                    botOpponent = false
                 },
                 enabled = !isBusy,
                 modifier = Modifier.fillMaxWidth(0.85f)
@@ -1244,15 +1252,37 @@ fun HomeScreen(
                             valueRange = 10f..120f,
                             enabled = !isCreatingGame
                         )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = UiText.botOpponent(uiLanguage),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Switch(
+                                checked = botOpponent,
+                                onCheckedChange = { botOpponent = it },
+                                enabled = !isCreatingGame
+                            )
+                        }
                     }
                 },
                 confirmButton = {
                     TextButton(
                         onClick = {
                             showCreateGameDialog = false
+                            val computedBotTeam = if (botOpponent) {
+                                if (selectedCreateTeam == "white") "black" else "white"
+                            } else null
                             onCreateGameClick(
                                 selectedCreateTeam,
-                                createVoteDurationSec.toInt().coerceIn(10, 120)
+                                createVoteDurationSec.toInt().coerceIn(10, 120),
+                                computedBotTeam
                             )
                         },
                         enabled = !isCreatingGame
@@ -1520,7 +1550,8 @@ fun HomeScreenPreview() {
             userEmail = "sergio@example.com",
             initialName = "Sergio",
             initialLastName = "MC",
-            initialLanguage = AppLanguage.Spanish
+            initialLanguage = AppLanguage.Spanish,
+            onCreateGameClick = { _, _, _ -> }
         )
     }
 }

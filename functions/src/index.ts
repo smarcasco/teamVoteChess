@@ -38,6 +38,7 @@ interface GameDoc {
   updatedAt: FirebaseFirestore.FieldValue;
   lastMove: string | null;
   fen: string | null;
+  botTeam: "white" | "black" | null;
 }
 
 interface MemberDoc {
@@ -105,6 +106,11 @@ function resolveStoredVoteDurationSec(value: unknown): number {
   const n = Number(value);
   if (!Number.isFinite(n) || n < 10 || n > 120) return 30;
   return Math.floor(n);
+}
+
+function normalizeBotTeam(value: unknown): "white" | "black" | null {
+  if (value === "white" || value === "black") return value;
+  return null;
 }
 
 function generateGameCode(length = 6): string {
@@ -188,9 +194,14 @@ export const createGame = onCall(async (request) => {
   const uid = requireAuthUid(request.auth?.uid);
   const requestedTeam = normalizeTeam(request.data?.team ?? "white");
   const voteDurationSec = normalizeVoteDurationSec(request.data?.voteDurationSec);
+  const botTeam = normalizeBotTeam(request.data?.botTeam);
 
   if (requestedTeam === "spectator") {
     throw new HttpsError("invalid-argument", "Creator cannot be spectator.");
+  }
+
+  if (botTeam !== null && botTeam === requestedTeam) {
+    throw new HttpsError("invalid-argument", "botTeam cannot be the same as creator team.");
   }
 
   let gameCode = "";
@@ -229,6 +240,7 @@ export const createGame = onCall(async (request) => {
     updatedAt: FieldValue.serverTimestamp(),
     lastMove: null,
     fen: START_FEN,
+    botTeam,
   };
 
   const member: MemberDoc = {
@@ -269,6 +281,7 @@ export const joinGameByCode = onCall(async (request) => {
       status: GameStatus;
       whiteCloserUid?: string | null;
       blackCloserUid?: string | null;
+      botTeam?: "white" | "black" | null;
     };
 
     // Finished games can still be opened by code in read-only spectator mode.
@@ -278,6 +291,11 @@ export const joinGameByCode = onCall(async (request) => {
 
     if (game.status !== "active") {
       throw new HttpsError("failed-precondition", "Game is not joinable.");
+    }
+
+    // Block joining as the bot team.
+    if (game.botTeam && team === game.botTeam) {
+      throw new HttpsError("failed-precondition", "Cannot join as the bot team.");
     }
 
     const mRef = ref.collection("members").doc(uid);
@@ -319,6 +337,8 @@ export const submitVote = onCall(async (request) => {
       turn: "white" | "black";
       voteDeadline?: Timestamp | null;
       voteRound: number;
+      createdBy: string;
+      botTeam?: "white" | "black" | null;
     };
 
     if (game.status !== "active") {
@@ -342,18 +362,31 @@ export const submitVote = onCall(async (request) => {
     }
 
     const member = mSnap.data() as { team: Team };
-    const team = member.team;
+    let team = member.team;
+
+    const botTeam = game.botTeam ?? null;
+    const isBotGame = botTeam != null;
+    const isCreator = uid === game.createdBy;
+
+    // In a bot game, when it is the bot's turn, allow the creator to vote for the bot.
+    if (isBotGame && botTeam === game.turn && isCreator) {
+      team = botTeam;
+    }
+
     if (team !== "white" && team !== "black") {
       throw new HttpsError("failed-precondition", "Spectators cannot vote.");
     }
 
-    const oppositeTeam: "white" | "black" = team === "white" ? "black" : "white";
-    const oppositeMembersQuery = ref.collection("members")
-      .where("team", "==", oppositeTeam)
-      .limit(1);
-    const oppositeMembersSnap = await tx.get(oppositeMembersQuery);
-    if (oppositeMembersSnap.empty) {
-      throw new HttpsError("failed-precondition", "No players in opposite team.");
+    // Skip the opposite-team check for bot games (bot team has no human members).
+    if (!isBotGame) {
+      const oppositeTeam: "white" | "black" = team === "white" ? "black" : "white";
+      const oppositeMembersQuery = ref.collection("members")
+        .where("team", "==", oppositeTeam)
+        .limit(1);
+      const oppositeMembersSnap = await tx.get(oppositeMembersQuery);
+      if (oppositeMembersSnap.empty) {
+        throw new HttpsError("failed-precondition", "No players in opposite team.");
+      }
     }
 
     if (team !== game.turn) {
@@ -399,6 +432,7 @@ export const closeVoteRound = onCall(async (request) => {
       turn: "white" | "black";
       voteDurationSec?: number;
       fen: string | null;
+      botTeam?: "white" | "black" | null;
     };
     const voteDurationSec = resolveStoredVoteDurationSec(game.voteDurationSec);
 
@@ -412,15 +446,28 @@ export const closeVoteRound = onCall(async (request) => {
 
     const now = Date.now();
     if (game.voteRound === 0) {
-      const whiteMembersSnap = await tx.get(
-        ref.collection("members").where("team", "==", "white").limit(1)
-      );
-      const blackMembersSnap = await tx.get(
-        ref.collection("members").where("team", "==", "black").limit(1)
-      );
+      const botTeam = game.botTeam ?? null;
 
-      if (whiteMembersSnap.empty || blackMembersSnap.empty) {
-        throw new HttpsError("failed-precondition", "Both teams need at least one player.");
+      if (botTeam) {
+        // Bot game: only the human team needs at least one player.
+        const humanTeam: "white" | "black" = botTeam === "white" ? "black" : "white";
+        const humanMembersSnap = await tx.get(
+          ref.collection("members").where("team", "==", humanTeam).limit(1)
+        );
+        if (humanMembersSnap.empty) {
+          throw new HttpsError("failed-precondition", "Both teams need at least one player.");
+        }
+      } else {
+        const whiteMembersSnap = await tx.get(
+          ref.collection("members").where("team", "==", "white").limit(1)
+        );
+        const blackMembersSnap = await tx.get(
+          ref.collection("members").where("team", "==", "black").limit(1)
+        );
+
+        if (whiteMembersSnap.empty || blackMembersSnap.empty) {
+          throw new HttpsError("failed-precondition", "Both teams need at least one player.");
+        }
       }
 
       tx.update(ref, {
