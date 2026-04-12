@@ -176,7 +176,19 @@ object UiText {
         "bot_member" to "\uD83E\uDD16 Bot",
         "history_live" to "Live",
         "history_round_label" to "Round %s",
-        "history_round_votes_title" to "Round %s votes"
+        "history_round_votes_title" to "Round %s votes",
+        "my_games_title" to "My games",
+        "my_games_loading" to "Loading games...",
+        "my_games_empty" to "No games found.",
+        "my_games_error" to "Could not load your games.",
+        "my_games_col_code" to "Game code",
+        "my_games_col_date" to "Date",
+        "my_games_col_result" to "Result",
+        "my_games_result_active" to "In progress",
+        "my_games_result_draw" to "Draw",
+        "my_games_result_win" to "Win",
+        "my_games_result_lose" to "Loss",
+        "my_games_result_winner_team" to "Winner: %s"
     )
 
     @Suppress("unused")
@@ -664,6 +676,42 @@ object UiText {
 
     fun historyRoundVotesTitle(uiLanguage: AppLanguage, round: Int): String =
         t(uiLanguage, "history_round_votes_title", round)
+
+    fun myGamesTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_title")
+
+    fun myGamesLoading(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_loading")
+
+    fun myGamesEmpty(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_empty")
+
+    fun myGamesError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_error")
+
+    fun myGamesColCode(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_col_code")
+
+    fun myGamesColDate(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_col_date")
+
+    fun myGamesColResult(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_col_result")
+
+    fun myGamesResultActive(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_result_active")
+
+    fun myGamesResultDraw(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_result_draw")
+
+    fun myGamesResultWin(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_result_win")
+
+    fun myGamesResultLose(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_result_lose")
+
+    fun myGamesResultWinnerTeam(uiLanguage: AppLanguage, team: String): String =
+        t(uiLanguage, "my_games_result_winner_team", team)
 }
 
 
