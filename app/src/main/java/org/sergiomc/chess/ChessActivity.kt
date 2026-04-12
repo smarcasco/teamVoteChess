@@ -10,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +52,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
@@ -90,6 +95,13 @@ private enum class PieceColor { White, Black }
 private enum class PieceType { King, Queen, Rook, Bishop, Knight, Pawn }
 
 private data class Piece(val color: PieceColor, val type: PieceType)
+
+private data class RoundVoteHistoryItem(
+    val round: Int,
+    val team: String,
+    val selectedMove: String,
+    val votesByUid: Map<String, String>
+)
 
 private data class ColorOption(val key: String, val color: Color)
 
@@ -319,6 +331,7 @@ private fun ChessScreen(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showMembersDialog by remember { mutableStateOf(false) }
     var showTeamVotesDialog by remember { mutableStateOf(false) }
+    var showRoundVotesHistoryDialog by remember { mutableStateOf(false) }
     var isSubmittingVote by remember { mutableStateOf(false) }
     var isClosingRound by remember { mutableStateOf(false) }
     var isRefreshingGame by remember { mutableStateOf(false) }
@@ -331,13 +344,15 @@ private fun ChessScreen(
     var secondsRemaining by remember { mutableStateOf<Long?>(null) }
     var gameCreatorUid by remember { mutableStateOf<String?>(null) }
     var onlineWinnerTeam by remember { mutableStateOf<String?>(null) }
+    var onlineDrawReason by remember { mutableStateOf<String?>(null) }
     var showGameFinishedDialog by remember { mutableStateOf(false) }
-    var shownWinnerTeam by remember { mutableStateOf<String?>(null) }
+    var shownFinishedState by remember { mutableStateOf<String?>(null) }
     var playerTeam by remember { mutableStateOf(playerTeamExtra ?: "spectator") }
     var whiteMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var blackMemberUids by remember { mutableStateOf(emptyList<String>()) }
     var memberNamesByUid by remember { mutableStateOf(mapOf<String, String>()) }
     var teamVotesByUid by remember { mutableStateOf(mapOf<String, String>()) }
+    var roundVotesHistory by remember { mutableStateOf(emptyList<RoundVoteHistoryItem>()) }
     var hasVotedThisRound by remember { mutableStateOf(false) }
     var transientMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -364,6 +379,7 @@ private fun ChessScreen(
         onlineStatus = gameSnapshot.getString("status") ?: "active"
         gameCreatorUid = gameSnapshot.getString("createdBy")
         onlineWinnerTeam = gameSnapshot.getString("winnerTeam")
+        onlineDrawReason = gameSnapshot.getString("drawReason")
         onlineLastMove = gameSnapshot.getString("lastMove")
         onlineDeadlineMs = gameSnapshot.getTimestamp("voteDeadline")?.toDate()?.time
         val fenValue = gameSnapshot.getString("fen")
@@ -390,10 +406,14 @@ private fun ChessScreen(
         }
     }
 
-    LaunchedEffect(onlineStatus, onlineWinnerTeam) {
-        if (onlineStatus == "finished" && !onlineWinnerTeam.isNullOrBlank() && shownWinnerTeam != onlineWinnerTeam) {
+    LaunchedEffect(onlineStatus, onlineWinnerTeam, onlineDrawReason) {
+        if (onlineStatus != "finished") {
+            return@LaunchedEffect
+        }
+        val finishState = onlineWinnerTeam?.let { "winner:$it" } ?: "draw:${onlineDrawReason.orEmpty()}"
+        if (shownFinishedState != finishState) {
             showGameFinishedDialog = true
-            shownWinnerTeam = onlineWinnerTeam
+            shownFinishedState = finishState
         }
     }
 
@@ -510,6 +530,47 @@ private fun ChessScreen(
         }
     }
 
+    DisposableEffect(isOnlineGame, gameId) {
+        if (!isOnlineGame || gameId.isNullOrBlank()) {
+            roundVotesHistory = emptyList()
+            onDispose { }
+        } else {
+            val movesListener = firestore.collection("games").document(gameId)
+                .collection("moves")
+                .orderBy("round")
+                .addSnapshotListener { snapshot, _ ->
+                    val rows = snapshot?.documents.orEmpty()
+                        .mapNotNull { moveDoc ->
+                            val round = (moveDoc.getLong("round") ?: return@mapNotNull null).toInt()
+                            val selectedMove = moveDoc.getString("move").orEmpty()
+                            if (selectedMove.isBlank()) return@mapNotNull null
+
+                            val votesByUid = (moveDoc.get("votesByUid") as? Map<*, *>)
+                                ?.mapNotNull { (k, v) ->
+                                    val uid = k as? String ?: return@mapNotNull null
+                                    val move = (v as? String)?.trim().orEmpty()
+                                    if (move.isBlank()) null else uid to move
+                                }
+                                ?.toMap()
+                                ?: emptyMap()
+
+                            RoundVoteHistoryItem(
+                                round = round,
+                                team = moveDoc.getString("team").orEmpty(),
+                                selectedMove = selectedMove,
+                                votesByUid = votesByUid
+                            )
+                        }
+
+                    roundVotesHistory = rows
+                }
+
+            onDispose {
+                movesListener.remove()
+            }
+        }
+    }
+
     LaunchedEffect(isOnlineGame, onlineDeadlineMs, onlineStatus) {
         if (!isOnlineGame || onlineStatus != "active") {
             secondsRemaining = null
@@ -598,8 +659,23 @@ private fun ChessScreen(
                 val data = result.data as? Map<*, *>
                 val started = data?.get("started") as? Boolean ?: false
                 val selectedMove = data?.get("selectedMove") as? String
+                val gameFinished = data?.get("gameFinished") as? Boolean ?: false
+                val gameDraw = data?.get("gameDraw") as? Boolean ?: false
+                val winnerTeam = data?.get("winnerTeam") as? String
+                val loserTeam = data?.get("loserTeam") as? String
+                val finishReason = data?.get("finishReason") as? String
                 transientMessage = if (started) {
                     UiText.gameStarted(uiLanguage)
+                } else if (
+                    selectedMove.isNullOrBlank() &&
+                    gameFinished &&
+                    !gameDraw &&
+                    finishReason == "no_move_forfeit"
+                ) {
+                    val teamLabel = UiText.teamName(uiLanguage, loserTeam ?: onlineTurn)
+                    UiText.roundClosedNoMoveTeamForfeit(uiLanguage, teamLabel)
+                } else if (selectedMove.isNullOrBlank() && gameFinished && !gameDraw && !winnerTeam.isNullOrBlank()) {
+                    UiText.roundClosedNoVotesForfeit(uiLanguage)
                 } else if (selectedMove.isNullOrBlank()) {
                     UiText.roundClosedWithoutMove(uiLanguage)
                 } else {
@@ -731,6 +807,7 @@ private fun ChessScreen(
                                     UiText.teamName(uiLanguage, onlineWinnerTeam.orEmpty())
                                 )
                             }
+                            onlineStatus == "finished" -> UiText.gameFinishedDraw(uiLanguage, onlineDrawReason)
                             onlineStatus != "active" -> UiText.joinGameClosed(uiLanguage)
                             onlineVoteRound == 0 -> UiText.gameNotStarted(uiLanguage)
                             onlineTurn == "black" -> UiText.turnBlack(uiLanguage)
@@ -763,7 +840,15 @@ private fun ChessScreen(
                         )
                     }
 
-                    if (playerTeam == "white" || playerTeam == "black") {
+                    if (onlineStatus == "finished") {
+                        IconButton(onClick = { showRoundVotesHistoryDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Filled.HowToVote,
+                                contentDescription = UiText.roundVotesHistory(uiLanguage),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    } else if (playerTeam == "white" || playerTeam == "black") {
                         IconButton(
                             onClick = {
                                 if (hasVotedThisRound) {
@@ -1060,35 +1145,42 @@ private fun ChessScreen(
                 )
             }
 
-            if (showGameFinishedDialog && !onlineWinnerTeam.isNullOrBlank()) {
+            if (showGameFinishedDialog && onlineStatus == "finished") {
                 AlertDialog(
                     onDismissRequest = { showGameFinishedDialog = false },
                     title = { Text(UiText.gameFinishedTitle(uiLanguage)) },
                     text = {
                         Column {
-                            Text(
-                                text = UiText.gameFinishedWinner(
-                                    uiLanguage,
-                                    UiText.teamName(uiLanguage, onlineWinnerTeam.orEmpty())
-                                ),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = UiText.gameFinishedMembers(uiLanguage),
-                                modifier = Modifier.padding(top = 10.dp)
-                            )
-
-                            if (winningMemberUids.isEmpty()) {
+                            if (onlineWinnerTeam.isNullOrBlank()) {
                                 Text(
-                                    text = UiText.membersNone(uiLanguage),
-                                    modifier = Modifier.padding(top = 6.dp)
+                                    text = UiText.gameFinishedDraw(uiLanguage, onlineDrawReason),
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             } else {
-                                winningMemberUids.forEach { uid ->
+                                Text(
+                                    text = UiText.gameFinishedWinner(
+                                        uiLanguage,
+                                        UiText.teamName(uiLanguage, onlineWinnerTeam.orEmpty())
+                                    ),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = UiText.gameFinishedMembers(uiLanguage),
+                                    modifier = Modifier.padding(top = 10.dp)
+                                )
+
+                                if (winningMemberUids.isEmpty()) {
                                     Text(
-                                        text = "- ${displayMemberName(uid, memberNamesByUid)}",
-                                        modifier = Modifier.padding(top = 4.dp)
+                                        text = UiText.membersNone(uiLanguage),
+                                        modifier = Modifier.padding(top = 6.dp)
                                     )
+                                } else {
+                                    winningMemberUids.forEach { uid ->
+                                        Text(
+                                            text = "- ${displayMemberName(uid, memberNamesByUid)}",
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1103,7 +1195,6 @@ private fun ChessScreen(
 
             if (showTeamVotesDialog) {
                 val teammateVotes = teamVotesByUid
-                    .filterKeys { it != currentUid }
                     .toList()
                     .sortedBy { displayMemberName(it.first, memberNamesByUid) }
 
@@ -1116,8 +1207,14 @@ private fun ChessScreen(
                                 Text(UiText.teamVotesNoOthers(uiLanguage))
                             } else {
                                 teammateVotes.forEach { (uid, move) ->
+                                    val playerName = displayMemberName(uid, memberNamesByUid)
                                     Text(
-                                        text = "${displayMemberName(uid, memberNamesByUid)}: $move",
+                                        text = buildAnnotatedString {
+                                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                                append(playerName)
+                                            }
+                                            append(": $move")
+                                        },
                                         modifier = Modifier.padding(top = 6.dp)
                                     )
                                 }
@@ -1126,6 +1223,61 @@ private fun ChessScreen(
                     },
                     confirmButton = {
                         TextButton(onClick = { showTeamVotesDialog = false }) {
+                            Text(UiText.close(uiLanguage))
+                        }
+                    }
+                )
+            }
+
+            if (showRoundVotesHistoryDialog) {
+                AlertDialog(
+                    onDismissRequest = { showRoundVotesHistoryDialog = false },
+                    title = { Text(UiText.roundVotesHistory(uiLanguage)) },
+                    text = {
+                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                            if (roundVotesHistory.isEmpty()) {
+                                Text(UiText.roundVotesHistoryEmpty(uiLanguage))
+                            } else {
+                                roundVotesHistory.forEach { row ->
+                                    Text(
+                                        text = UiText.roundVotesHistoryRound(
+                                            uiLanguage,
+                                            row.round,
+                                            UiText.teamName(uiLanguage, row.team),
+                                            row.selectedMove
+                                        ),
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
+
+                                    if (row.votesByUid.isEmpty()) {
+                                        Text(
+                                            text = UiText.roundVotesHistoryNoVotes(uiLanguage),
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    } else {
+                                        row.votesByUid
+                                            .toList()
+                                            .sortedBy { displayMemberName(it.first, memberNamesByUid) }
+                                            .forEach { (uid, move) ->
+                                                val playerName = displayMemberName(uid, memberNamesByUid)
+                                                Text(
+                                                    text = buildAnnotatedString {
+                                                        withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                                            append(playerName)
+                                                        }
+                                                        append(": $move")
+                                                    },
+                                                    modifier = Modifier.padding(top = 4.dp)
+                                                )
+                                            }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showRoundVotesHistoryDialog = false }) {
                             Text(UiText.close(uiLanguage))
                         }
                     }

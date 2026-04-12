@@ -114,6 +114,10 @@ object UiText {
         "vote_view_after_vote" to "You can see team votes after you vote.",
         "team_votes" to "Team votes",
         "team_votes_no_others" to "No votes from other teammates yet.",
+        "round_votes_history" to "Round vote history",
+        "round_votes_history_empty" to "No move history available for this game.",
+        "round_votes_history_no_votes" to "No votes recorded in this round.",
+        "round_votes_history_round" to "Round %s - %s played: %s",
         "online_sync_error" to "Could not sync game state.",
         "creator_controls" to "Creator controls",
         "round_controls" to "Round controls",
@@ -142,9 +146,17 @@ object UiText {
         "close_round_error" to "Could not close round. Please try again.",
         "game_finished_title" to "END OF GAME",
         "game_finished_winner" to "%s team wins",
+        "game_finished_draw" to "Game ended in a draw",
+        "game_finished_draw_with_reason" to "Game ended in a draw (%s)",
         "game_finished_members" to "Winning team members:",
+        "draw_reason_stalemate" to "stalemate",
+        "draw_reason_threefold_repetition" to "threefold repetition",
+        "draw_reason_insufficient_material" to "insufficient material",
+        "draw_reason_fifty_move" to "fifty-move rule",
+        "draw_reason_draw" to "draw",
         "round_closed_with_move" to "Round closed. Selected move: %s",
         "round_closed_without_move" to "Round closed. No votes this round.",
+        "round_closed_no_votes_forfeit" to "Round closed without votes. The team to move loses the game.",
         "vote_submitted" to "Vote submitted: %s",
         "vote_error" to "Could not submit vote. Please try again.",
         "user_update_success" to "User profile updated.",
@@ -453,6 +465,18 @@ object UiText {
     fun teamVotesNoOthers(uiLanguage: AppLanguage): String =
         t(uiLanguage, "team_votes_no_others")
 
+    fun roundVotesHistory(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "round_votes_history")
+
+    fun roundVotesHistoryEmpty(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "round_votes_history_empty")
+
+    fun roundVotesHistoryNoVotes(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "round_votes_history_no_votes")
+
+    fun roundVotesHistoryRound(uiLanguage: AppLanguage, round: Int, team: String, move: String): String =
+        t(uiLanguage, "round_votes_history_round", round, team, move)
+
     fun onlineSyncError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "online_sync_error")
 
@@ -537,6 +561,22 @@ object UiText {
     fun gameFinishedWinner(uiLanguage: AppLanguage, team: String): String =
         t(uiLanguage, "game_finished_winner", team)
 
+    fun gameFinishedDraw(uiLanguage: AppLanguage, drawReason: String? = null): String {
+        val reasonLabel = when (drawReason) {
+            "stalemate" -> t(uiLanguage, "draw_reason_stalemate")
+            "threefold_repetition" -> t(uiLanguage, "draw_reason_threefold_repetition")
+            "insufficient_material" -> t(uiLanguage, "draw_reason_insufficient_material")
+            "fifty_move" -> t(uiLanguage, "draw_reason_fifty_move")
+            "draw" -> t(uiLanguage, "draw_reason_draw")
+            else -> null
+        }
+        return if (reasonLabel.isNullOrBlank()) {
+            t(uiLanguage, "game_finished_draw")
+        } else {
+            t(uiLanguage, "game_finished_draw_with_reason", reasonLabel)
+        }
+    }
+
     fun gameFinishedMembers(uiLanguage: AppLanguage): String =
         t(uiLanguage, "game_finished_members")
 
@@ -545,6 +585,12 @@ object UiText {
 
     fun roundClosedWithoutMove(uiLanguage: AppLanguage): String =
         t(uiLanguage, "round_closed_without_move")
+
+    fun roundClosedNoVotesForfeit(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "round_closed_no_votes_forfeit")
+
+    fun roundClosedNoMoveTeamForfeit(uiLanguage: AppLanguage, team: String): String =
+        t(uiLanguage, "round_closed_no_move_team_forfeit", team)
 
     fun voteSubmitted(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "vote_submitted", move)

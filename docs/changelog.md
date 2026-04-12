@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-04-12
+
+### Backend / Cloud Functions
+- `joinGameByCode` ahora permite abrir partidas finalizadas por codigo en modo solo lectura (`spectator`).
+- `closeVoteRound` ahora guarda `votesByUid` en `games/{gameId}/moves/{round}` para conservar que voto cada jugador en cada ronda.
+
+### Android App
+- Al unirse por codigo, la app usa `playerTeam` devuelto por backend (evita intentar jugar en partidas ya finalizadas).
+- En `ChessActivity`, cuando la partida esta finalizada, se puede abrir un modal de historial de votos por ronda.
+- El historial muestra por movimiento:
+  - ronda,
+  - equipo que jugo,
+  - movimiento seleccionado,
+  - voto de cada jugador (incluyendo el propio).
+
+### Documentacion
+- Actualizado `docs/online-game-flow.md` con:
+  - join de partidas finalizadas en solo lectura,
+  - campo `votesByUid` en el historial de movimientos.
+
 ## 2026-04-10
 
 ### Backend / Cloud Functions
