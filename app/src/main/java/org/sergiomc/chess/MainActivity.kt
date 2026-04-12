@@ -13,8 +13,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import androidx.activity.ComponentActivity
@@ -1047,45 +1047,35 @@ fun HomeScreen(
         isLoadingMyGames = true
         myGamesError = null
 
-        firestore.collectionGroup("members")
-            .whereEqualTo(FieldPath.documentId(), uid)
+        firestore.collection("users").document(uid).collection("games")
+            .orderBy("joinedAt", Query.Direction.DESCENDING)
             .get()
-            .addOnSuccessListener { memberSnap ->
-                val docs = memberSnap.documents
-                if (docs.isEmpty()) {
+            .addOnSuccessListener { indexSnap ->
+                val indexDocs = indexSnap.documents
+                if (indexDocs.isEmpty()) {
                     isLoadingMyGames = false
                     myParticipatedGames = emptyList()
                     return@addOnSuccessListener
                 }
 
-                val teamByGameId = mutableMapOf<String, String>()
-                val gameRefs = docs.mapNotNull { memberDoc ->
-                    val gameRef = memberDoc.reference.parent.parent
-                    if (gameRef != null) {
-                        teamByGameId[gameRef.id] = memberDoc.getString("team").orEmpty()
-                    }
-                    gameRef
-                }.distinctBy { it.id }
-
-                if (gameRefs.isEmpty()) {
-                    isLoadingMyGames = false
-                    myParticipatedGames = emptyList()
-                    return@addOnSuccessListener
+                val gameTasks = indexDocs.map { indexDoc ->
+                    firestore.collection("games").document(indexDoc.id).get()
                 }
 
-                val tasks = gameRefs.map { it.get() }
-                Tasks.whenAllSuccess<com.google.firebase.firestore.DocumentSnapshot>(tasks)
-                    .addOnSuccessListener { snapshots ->
-                        val rows = snapshots.mapNotNull { gameDoc ->
-                            if (!gameDoc.exists()) return@mapNotNull null
-                            val gameId = gameDoc.id
-                            val gameCode = gameDoc.getString("gameCode").orEmpty().ifBlank { gameId }
+                Tasks.whenAllComplete(gameTasks)
+                    .addOnSuccessListener {
+                        val rows = indexDocs.mapIndexedNotNull { index, indexDoc ->
+                            val gameId = indexDoc.id
+                            val gameDoc = gameTasks[index].result
+                            if (gameDoc == null || !gameDoc.exists()) return@mapIndexedNotNull null
+                            val gameCode = indexDoc.getString("gameCode").orEmpty().ifBlank { gameId }
                             val status = gameDoc.getString("status").orEmpty()
                             val winnerTeam = gameDoc.getString("winnerTeam")
-                            val playerTeam = teamByGameId[gameId].orEmpty()
+                            val playerTeam = indexDoc.getString("team").orEmpty()
                             val updatedAt = gameDoc.getTimestamp("updatedAt")?.toDate()?.time
                             val createdAt = gameDoc.getTimestamp("createdAt")?.toDate()?.time
-                            val timestampMs = updatedAt ?: createdAt ?: 0L
+                            val joinedAt = indexDoc.getTimestamp("joinedAt")?.toDate()?.time
+                            val timestampMs = updatedAt ?: createdAt ?: joinedAt ?: 0L
 
                             val resultLabel = when {
                                 status != "finished" -> UiText.myGamesResultActive(uiLanguage)
@@ -1108,7 +1098,7 @@ fun HomeScreen(
                             )
                         }.sortedWith(
                             compareByDescending<ParticipatedGameItem> { it.timestampMs }
-                                .thenByDescending { it.gameId }
+                                .thenByDescending { it.gameCode }
                         )
 
                         isLoadingMyGames = false

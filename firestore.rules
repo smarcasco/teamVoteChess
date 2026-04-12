@@ -26,6 +26,12 @@ service cloud.firestore {
         && (request.resource.data.language == 'es' || request.resource.data.language == 'en');
 
       allow delete: if false;
+
+      // Indice de partidas del usuario para listados rapidos (solo lectura cliente del propio usuario).
+      match /games/{gameId} {
+        allow read: if isSelf(uid);
+        allow write: if false;
+      }
     }
 
     // --- GAMES ---
