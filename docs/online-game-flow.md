@@ -78,7 +78,7 @@ Desde Home:
 4. App llama callable `createGame` con `team` y `voteDurationSec`.
 5. Backend crea `games/{gameId}` con:
    - `turn = white`
-   - `voteRound = 1`
+   - `voteRound = 0` (esperando inicio manual del creador)
    - `voteDurationSec` fijo para toda la partida
    - `fen = START_FEN`
 6. Backend crea `members/{uid}` del creador con el equipo elegido.
@@ -140,7 +140,7 @@ Solo creador, cuando vence tiempo:
 
 La duracion de ronda se mantiene fija usando `voteDurationSec` definido al crear partida; no se modifica en rondas siguientes.
 
-Si no hay votos validos, avanza ronda/turno sin mover.
+Si no hay votos del equipo en turno (o todos los votos son invalidos y no se puede aplicar ningun movimiento), la partida termina en ese cierre: pierde el equipo que debia mover y gana el equipo contrario.
 
 ## Vista de miembros
 

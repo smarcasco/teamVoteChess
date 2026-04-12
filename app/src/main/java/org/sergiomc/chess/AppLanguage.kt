@@ -573,6 +573,9 @@ object UiText {
     fun roundClosedNoVotesForfeit(uiLanguage: AppLanguage): String =
         t(uiLanguage, "round_closed_no_votes_forfeit")
 
+    fun roundClosedNoMoveTeamForfeit(uiLanguage: AppLanguage, team: String): String =
+        t(uiLanguage, "round_closed_no_move_team_forfeit", team)
+
     fun voteSubmitted(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "vote_submitted", move)
 

@@ -50,19 +50,20 @@ Resultado esperado:
 Resultado esperado:
 
 - La ronda se cierra automaticamente.
-- Se crea la siguiente ronda (`voteRound` incrementa).
-- Cambia el turno (`white` <-> `black`).
-- Se reinicia el temporizador con la duracion configurada.
+- Como no hubo movimiento/votos validos, la partida finaliza.
+- Pierde el equipo en turno y gana el equipo contrario.
+- Se muestra aviso de fin con ganador y miembros del equipo ganador.
 
-## 5. Caso D - Avance de ronda sin votos
+## 5. Caso D - Forfeit por no mover en su turno
 
-1. Repetir 2 rondas consecutivas sin votos.
-2. Verificar cambios de turno y ronda en cada ciclo.
+1. Iniciar una ronda activa donde sea turno de `white`.
+2. No votar con ningun jugador de `white` y esperar a `0`.
+3. Repetir en otra partida con turno de `black`.
 
 Resultado esperado:
 
-- La partida finaliza automaticamente.
-- Gana el equipo contrario al que no emitio votos.
+- En ambos casos, la partida finaliza automaticamente en ese mismo cierre de ronda.
+- Gana el equipo contrario al que no movio en su turno.
 
 ## 6. Evidencias recomendadas
 
@@ -88,7 +89,7 @@ Resultado esperado:
 
 - [ ] Ronda 0 se inicia manualmente por creador.
 - [ ] No hay boton `Cerrar ronda` en rondas activas.
-- [ ] Al llegar a 0, la ronda avanza sola.
+- [ ] Al llegar a 0 sin votos/movimiento, la partida termina por forfeit.
 - [ ] Sin votos, pierde el equipo en turno y la partida termina.
 - [ ] Si hay jaque mate, aparece el aviso de fin de partida y no se abre otra ronda.
 

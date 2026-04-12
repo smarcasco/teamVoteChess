@@ -19,6 +19,7 @@ const START_FEN = new Chess().fen();
 type Team = "white" | "black" | "spectator";
 type GameStatus = "active" | "finished";
 type DrawReason = "stalemate" | "threefold_repetition" | "insufficient_material" | "fifty_move" | "draw";
+type FinishReason = "no_move_forfeit" | "checkmate" | "draw" | null;
 
 interface GameDoc {
   gameCode: string;
@@ -31,6 +32,7 @@ interface GameDoc {
   blackCloserUid: string | null;
   winnerTeam: "white" | "black" | null;
   drawReason: DrawReason | null;
+  finishReason: FinishReason;
   createdBy: string;
   createdAt: FirebaseFirestore.FieldValue;
   updatedAt: FirebaseFirestore.FieldValue;
@@ -221,6 +223,7 @@ export const createGame = onCall(async (request) => {
     blackCloserUid: requestedTeam === "black" ? uid : null,
     winnerTeam: null,
     drawReason: null,
+    finishReason: null,
     createdBy: uid,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
@@ -443,10 +446,12 @@ export const closeVoteRound = onCall(async (request) => {
 
     if (votesSnap.empty) {
       const winnerTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
+      const loserTeam: "white" | "black" = teamToPlay;
       tx.update(ref, {
         status: "finished",
         winnerTeam,
         drawReason: null,
+        finishReason: "no_move_forfeit",
         voteDeadline: null,
         updatedAt: FieldValue.serverTimestamp(),
       });
@@ -458,7 +463,9 @@ export const closeVoteRound = onCall(async (request) => {
         gameFinished: true,
         gameDraw: false,
         drawReason: null,
+        finishReason: "no_move_forfeit",
         winnerTeam,
+        loserTeam,
       };
     }
 
@@ -480,10 +487,12 @@ export const closeVoteRound = onCall(async (request) => {
 
     if (countByMove.size === 0) {
       const winnerTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
+      const loserTeam: "white" | "black" = teamToPlay;
       tx.update(ref, {
         status: "finished",
         winnerTeam,
         drawReason: null,
+        finishReason: "no_move_forfeit",
         voteDeadline: null,
         updatedAt: FieldValue.serverTimestamp(),
       });
@@ -500,7 +509,9 @@ export const closeVoteRound = onCall(async (request) => {
         gameFinished: true,
         gameDraw: false,
         drawReason: null,
+        finishReason: "no_move_forfeit",
         winnerTeam,
+        loserTeam,
       };
     }
 
@@ -536,6 +547,7 @@ export const closeVoteRound = onCall(async (request) => {
           voteRound: round + 1,
           voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
           drawReason: null,
+          finishReason: null,
           updatedAt: FieldValue.serverTimestamp(),
         }
       : {
@@ -545,6 +557,7 @@ export const closeVoteRound = onCall(async (request) => {
           status: "finished",
           winnerTeam,
           drawReason,
+          finishReason: winnerTeam != null ? "checkmate" : "draw",
           voteDeadline: null,
           updatedAt: FieldValue.serverTimestamp(),
         });
@@ -561,7 +574,9 @@ export const closeVoteRound = onCall(async (request) => {
       gameFinished: winnerTeam != null || gameDraw,
       gameDraw,
       drawReason,
+      finishReason: winnerTeam != null ? "checkmate" : (gameDraw ? "draw" : null),
       winnerTeam,
+      loserTeam: winnerTeam == null ? null : (winnerTeam === "white" ? "black" : "white"),
     };
   });
 

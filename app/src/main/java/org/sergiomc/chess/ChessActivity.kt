@@ -610,8 +610,18 @@ private fun ChessScreen(
                 val gameFinished = data?.get("gameFinished") as? Boolean ?: false
                 val gameDraw = data?.get("gameDraw") as? Boolean ?: false
                 val winnerTeam = data?.get("winnerTeam") as? String
+                val loserTeam = data?.get("loserTeam") as? String
+                val finishReason = data?.get("finishReason") as? String
                 transientMessage = if (started) {
                     UiText.gameStarted(uiLanguage)
+                } else if (
+                    selectedMove.isNullOrBlank() &&
+                    gameFinished &&
+                    !gameDraw &&
+                    finishReason == "no_move_forfeit"
+                ) {
+                    val teamLabel = UiText.teamName(uiLanguage, loserTeam ?: onlineTurn)
+                    UiText.roundClosedNoMoveTeamForfeit(uiLanguage, teamLabel)
                 } else if (selectedMove.isNullOrBlank() && gameFinished && !gameDraw && !winnerTeam.isNullOrBlank()) {
                     UiText.roundClosedNoVotesForfeit(uiLanguage)
                 } else if (selectedMove.isNullOrBlank()) {
