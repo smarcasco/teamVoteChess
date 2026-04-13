@@ -46,6 +46,12 @@ interface MemberDoc {
   joinedAt: FirebaseFirestore.FieldValue;
 }
 
+interface UserGameIndexDoc {
+  gameCode: string;
+  team: Team;
+  joinedAt: FirebaseFirestore.FieldValue;
+}
+
 interface VoteDoc {
   round: number;
   team: "white" | "black";
@@ -223,13 +229,18 @@ export const createGame = onCall(async (request) => {
   const ref = db.collection("games").doc();
   const gameId = ref.id;
 
+  const now = Date.now();
+  const shouldStartImmediately = botTeam !== null;
+
   const game: GameDoc = {
     gameCode,
     status: "active",
     turn: "white",
-    voteRound: 0,
+    voteRound: shouldStartImmediately ? 1 : 0,
     voteDurationSec,
-    voteDeadline: null,
+    voteDeadline: shouldStartImmediately
+      ? Timestamp.fromMillis(now + voteDurationSec * 1000)
+      : null,
     whiteCloserUid: requestedTeam === "white" ? uid : null,
     blackCloserUid: requestedTeam === "black" ? uid : null,
     winnerTeam: null,
@@ -251,6 +262,11 @@ export const createGame = onCall(async (request) => {
   const batch = db.batch();
   batch.set(ref, game);
   batch.set(ref.collection("members").doc(uid), member);
+  batch.set(db.collection("users").doc(uid).collection("games").doc(gameId), {
+    gameCode,
+    team: requestedTeam,
+    joinedAt: FieldValue.serverTimestamp(),
+  } satisfies UserGameIndexDoc);
   await batch.commit();
 
   return { ok: true, gameId, gameCode };
@@ -303,6 +319,12 @@ export const joinGameByCode = onCall(async (request) => {
       team,
       joinedAt: FieldValue.serverTimestamp(),
     } satisfies MemberDoc);
+
+    tx.set(db.collection("users").doc(uid).collection("games").doc(gameId), {
+      gameCode,
+      team,
+      joinedAt: FieldValue.serverTimestamp(),
+    } satisfies UserGameIndexDoc);
 
     if (team === "white" && !game.whiteCloserUid) {
       tx.update(ref, { whiteCloserUid: uid, updatedAt: FieldValue.serverTimestamp() });
@@ -448,16 +470,7 @@ export const closeVoteRound = onCall(async (request) => {
     if (game.voteRound === 0) {
       const botTeam = game.botTeam ?? null;
 
-      if (botTeam) {
-        // Bot game: only the human team needs at least one player.
-        const humanTeam: "white" | "black" = botTeam === "white" ? "black" : "white";
-        const humanMembersSnap = await tx.get(
-          ref.collection("members").where("team", "==", humanTeam).limit(1)
-        );
-        if (humanMembersSnap.empty) {
-          throw new HttpsError("failed-precondition", "Both teams need at least one player.");
-        }
-      } else {
+      if (!botTeam) {
         const whiteMembersSnap = await tx.get(
           ref.collection("members").where("team", "==", "white").limit(1)
         );

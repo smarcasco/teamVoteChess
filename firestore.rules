@@ -26,6 +26,12 @@ service cloud.firestore {
         && (request.resource.data.language == 'es' || request.resource.data.language == 'en');
 
       allow delete: if false;
+
+      // Indice de partidas del usuario para listados rapidos (solo lectura cliente del propio usuario).
+      match /games/{gameId} {
+        allow read: if isSelf(uid);
+        allow write: if false;
+      }
     }
 
     // --- GAMES ---
@@ -84,6 +90,16 @@ service cloud.firestore {
         // Solo backend escribe movimientos ya resueltos
         allow write: if false;
       }
+    }
+
+    // --- MESSAGES ---
+    match /messages/{messageId} {
+      allow read: if isSignedIn()
+        && (
+          resource.data.toUid == request.auth.uid
+          || resource.data.fromUid == request.auth.uid
+        );
+      allow write: if false;
     }
   }
 }
