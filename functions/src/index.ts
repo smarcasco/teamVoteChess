@@ -23,6 +23,7 @@ type FinishReason = "no_move_forfeit" | "checkmate" | "draw" | null;
 
 interface GameDoc {
   gameCode: string;
+  gameName: string;
   status: GameStatus;
   turn: "white" | "black";
   voteRound: number;
@@ -126,6 +127,11 @@ function normalizeBotTeam(value: unknown): "white" | "black" | null {
   return null;
 }
 
+function normalizeGameName(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, 50);
+}
+
 function generateGameCode(length = 6): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
@@ -208,6 +214,7 @@ export const createGame = onCall(async (request) => {
   const requestedTeam = normalizeTeam(request.data?.team ?? "white");
   const voteDurationSec = normalizeVoteDurationSec(request.data?.voteDurationSec);
   const botTeam = normalizeBotTeam(request.data?.botTeam);
+  const gameName = normalizeGameName(request.data?.gameName);
 
   if (requestedTeam === "spectator") {
     throw new HttpsError("invalid-argument", "Creator cannot be spectator.");
@@ -238,6 +245,7 @@ export const createGame = onCall(async (request) => {
 
   const game: GameDoc = {
     gameCode,
+    gameName,
     status: "active",
     turn: "white",
     voteRound: 0,

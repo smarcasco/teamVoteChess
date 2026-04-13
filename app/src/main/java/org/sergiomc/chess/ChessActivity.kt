@@ -342,6 +342,7 @@ private fun ChessScreen(
     var isRefreshingGame by remember { mutableStateOf(false) }
     var onlineTurn by remember { mutableStateOf("white") }
     var onlineVoteRound by remember { mutableStateOf(0) }
+    var onlineGameName by remember { mutableStateOf("") }
     var onlineRoundDurationSec by remember { mutableStateOf(30) }
     var onlineStatus by remember { mutableStateOf("active") }
     var onlineLastMove by remember { mutableStateOf<String?>(null) }
@@ -382,6 +383,7 @@ private fun ChessScreen(
     fun applyGameSnapshot(gameSnapshot: com.google.firebase.firestore.DocumentSnapshot) {
         onlineTurn = gameSnapshot.getString("turn") ?: "white"
         onlineVoteRound = (gameSnapshot.getLong("voteRound") ?: 0L).toInt()
+        onlineGameName = gameSnapshot.getString("gameName").orEmpty()
         onlineRoundDurationSec = (gameSnapshot.getLong("voteDurationSec") ?: 30L)
             .toInt()
             .coerceIn(10, 120)
@@ -786,6 +788,15 @@ private fun ChessScreen(
                             .padding(top = 4.dp)
                     )
                 }
+
+                Text(
+                    text = UiText.gameName(uiLanguage,
+                        onlineGameName.ifBlank { UiText.gameNameNoName(uiLanguage) }),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                )
 
                 Text(
                     text = UiText.yourTeam(uiLanguage, UiText.teamName(uiLanguage, playerTeam)),

@@ -178,6 +178,7 @@ private data class UserProfile(
 private data class ParticipatedGameItem(
     val gameId: String,
     val gameCode: String,
+    val gameName: String,
     val timestampMs: Long,
     val result: String,
     val isActive: Boolean
@@ -439,7 +440,7 @@ class MainActivity : ComponentActivity() {
                             isJoiningGame = isJoiningGame,
                             isUpdatingUser = isUpdatingUser,
                             isChangingPassword = isChangingPassword,
-                            onCreateGameClick = { requestedTeam, voteDurationSec, botTeam ->
+                            onCreateGameClick = { requestedTeam, voteDurationSec, botTeam, gameName ->
                                 if (isCreatingGame || isJoiningGame) return@HomeScreen
                                 isCreatingGame = true
                                 val params = mutableMapOf<String, Any>(
@@ -447,6 +448,7 @@ class MainActivity : ComponentActivity() {
                                     "voteDurationSec" to voteDurationSec
                                 )
                                 if (botTeam != null) params["botTeam"] = botTeam
+                                if (gameName.isNotBlank()) params["gameName"] = gameName
                                 functions
                                     .getHttpsCallable("createGame")
                                     .call(params)
@@ -1014,7 +1016,7 @@ fun HomeScreen(
     isJoiningGame: Boolean = false,
     isUpdatingUser: Boolean = false,
     isChangingPassword: Boolean = false,
-    onCreateGameClick: (String, Int, String?) -> Unit = { _, _, _ -> },
+    onCreateGameClick: (String, Int, String?, String) -> Unit = { _, _, _, _ -> },
     onFindGameClick: (String, String) -> Unit = { _, _ -> },
     onUpdateUserClick: (String, String, AppLanguage) -> Unit = { _, _, _ -> },
     onChangePasswordClick: (String, String, String) -> Unit = { _, _, _ -> },
@@ -1035,6 +1037,7 @@ fun HomeScreen(
     val createTeamOptions = listOf("white", "black")
     var selectedCreateTeam by remember { mutableStateOf(createTeamOptions.first()) }
     var createVoteDurationSec by remember { mutableStateOf(30f) }
+    var createGameName by remember { mutableStateOf("") }
     var createTeamExpanded by remember { mutableStateOf(false) }
     var selectedJoinTeam by remember { mutableStateOf(joinTeamOptions.first()) }
     var joinTeamExpanded by remember { mutableStateOf(false) }
@@ -1078,6 +1081,7 @@ fun HomeScreen(
                             val gameDoc = gameTasks[index].result
                             if (gameDoc == null || !gameDoc.exists()) return@mapIndexedNotNull null
                             val gameCode = indexDoc.getString("gameCode").orEmpty().ifBlank { gameId }
+                            val gameName = gameDoc.getString("gameName").orEmpty()
                             val status = gameDoc.getString("status").orEmpty()
                             val winnerTeam = gameDoc.getString("winnerTeam")
                             val playerTeam = indexDoc.getString("team").orEmpty()
@@ -1102,6 +1106,7 @@ fun HomeScreen(
                             ParticipatedGameItem(
                                 gameId = gameId,
                                 gameCode = gameCode,
+                                gameName = gameName,
                                 timestampMs = timestampMs,
                                 result = resultLabel,
                                 isActive = status != "finished"
@@ -1147,6 +1152,7 @@ fun HomeScreen(
                     showCreateGameDialog = true
                     createTeamExpanded = false
                     createVoteDurationSec = 30f
+                    createGameName = ""
                     botOpponent = false
                 },
                 enabled = !isBusy,
@@ -1382,6 +1388,11 @@ fun HomeScreen(
                                     style = MaterialTheme.typography.labelMedium
                                 )
                                 Text(
+                                    text = UiText.myGamesColName(uiLanguage),
+                                    modifier = Modifier.weight(2f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Text(
                                     text = UiText.myGamesColDate(uiLanguage),
                                     modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.labelMedium
@@ -1407,6 +1418,11 @@ fun HomeScreen(
                                     Text(
                                         text = game.gameCode,
                                         modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = game.gameName.ifBlank { UiText.gameNameNoName(uiLanguage) },
+                                        modifier = Modifier.weight(2f),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Text(
@@ -1457,6 +1473,11 @@ fun HomeScreen(
                                     style = MaterialTheme.typography.labelMedium
                                 )
                                 Text(
+                                    text = UiText.myGamesColName(uiLanguage),
+                                    modifier = Modifier.weight(2f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Text(
                                     text = UiText.myGamesColDate(uiLanguage),
                                     modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.labelMedium
@@ -1477,6 +1498,11 @@ fun HomeScreen(
                                     Text(
                                         text = game.gameCode,
                                         modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = game.gameName.ifBlank { UiText.gameNameNoName(uiLanguage) },
+                                        modifier = Modifier.weight(2f),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Text(
@@ -1507,6 +1533,16 @@ fun HomeScreen(
                 title = { Text(UiText.createGame(uiLanguage)) },
                 text = {
                     Column {
+                        OutlinedTextField(
+                            value = createGameName,
+                            onValueChange = { if (it.length <= 50) createGameName = it },
+                            label = { Text(UiText.gameNameLabel(uiLanguage)) },
+                            placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
+                            singleLine = true,
+                            enabled = !isCreatingGame,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
                         ExposedDropdownMenuBox(
                             expanded = createTeamExpanded,
                             onExpandedChange = {
@@ -1587,7 +1623,8 @@ fun HomeScreen(
                             onCreateGameClick(
                                 selectedCreateTeam,
                                 createVoteDurationSec.toInt().coerceIn(10, 120),
-                                computedBotTeam
+                                computedBotTeam,
+                                createGameName.trim()
                             )
                         },
                         enabled = !isCreatingGame
@@ -1856,7 +1893,7 @@ fun HomeScreenPreview() {
             initialName = "Sergio",
             initialLastName = "MC",
             initialLanguage = AppLanguage.Spanish,
-            onCreateGameClick = { _, _, _ -> }
+            onCreateGameClick = { _, _, _, _ -> }
         )
     }
 }

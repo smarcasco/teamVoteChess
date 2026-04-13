@@ -90,6 +90,11 @@ object UiText {
         "creating_game" to "Creating game...",
         "online_game" to "Online game",
         "game_code" to "Game code: %s",
+        "game_name" to "Game: %s",
+        "game_name_label" to "Game name (optional)",
+        "game_name_placeholder" to "e.g. Tournament match",
+        "game_name_no_name" to "NO NAME",
+        "my_games_col_name" to "Name",
         "piece_size" to "Piece size: %s sp",
         "white_pieces_color" to "White pieces color",
         "black_pieces_color" to "Black pieces color",
@@ -441,6 +446,18 @@ object UiText {
     fun gameCode(uiLanguage: AppLanguage, code: String): String =
         t(uiLanguage, "game_code", code)
 
+    fun gameName(uiLanguage: AppLanguage, name: String): String =
+        t(uiLanguage, "game_name", name)
+
+    fun gameNameLabel(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "game_name_label")
+
+    fun gameNamePlaceholder(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "game_name_placeholder")
+
+    fun gameNameNoName(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "game_name_no_name")
+
     fun pieceSize(uiLanguage: AppLanguage, size: Int): String =
         t(uiLanguage, "piece_size", size)
 
@@ -731,6 +748,9 @@ object UiText {
 
     fun myGamesColCode(uiLanguage: AppLanguage): String =
         t(uiLanguage, "my_games_col_code")
+
+    fun myGamesColName(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_games_col_name")
 
     fun myGamesColDate(uiLanguage: AppLanguage): String =
         t(uiLanguage, "my_games_col_date")
