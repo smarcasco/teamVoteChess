@@ -12,6 +12,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,11 +22,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
@@ -33,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.HowToVote
@@ -44,12 +50,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.max
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -273,6 +283,8 @@ private fun displayMemberName(uid: String, namesByUid: Map<String, String>): Str
     return namesByUid[uid] ?: uid.take(8)
 }
 
+private data class ChatMessage(val uid: String, val name: String, val message: String)
+
 private fun buildMemberName(name: String?, lastName: String?, email: String?, uid: String): String {
     val fullName = listOf(name.orEmpty().trim(), lastName.orEmpty().trim())
         .filter { it.isNotBlank() }
@@ -335,6 +347,7 @@ private fun ChessScreen(
     var showMembersDialog by remember { mutableStateOf(false) }
     var showTeamVotesDialog by remember { mutableStateOf(false) }
     var showRoundVotesHistoryDialog by remember { mutableStateOf(false) }
+    var showChatDialog by remember { mutableStateOf(false) }
     var isSubmittingVote by remember { mutableStateOf(false) }
     var isClosingRound by remember { mutableStateOf(false) }
     var isRefreshingGame by remember { mutableStateOf(false) }
@@ -878,6 +891,16 @@ private fun ChessScreen(
                                 contentDescription = UiText.members(uiLanguage),
                                 modifier = Modifier.size(24.dp)
                             )
+                        }
+
+                        if (playerTeam == "white" || playerTeam == "black") {
+                            IconButton(onClick = { showChatDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Chat,
+                                    contentDescription = UiText.teamChat(uiLanguage),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
 
                         if (isInHistoryMode) {
@@ -1468,12 +1491,152 @@ private fun ChessScreen(
                     }
                 )
             }
+
+            if (showChatDialog && isOnlineGame && !gameId.isNullOrBlank() && !currentUid.isNullOrBlank()
+                && (playerTeam == "white" || playerTeam == "black")
+            ) {
+                TeamChatDialog(
+                    gameId = gameId,
+                    team = playerTeam,
+                    currentUid = currentUid,
+                    currentUserName = memberNamesByUid[currentUid] ?: currentUid.take(8),
+                    firestore = firestore,
+                    uiLanguage = uiLanguage,
+                    onDismiss = { showChatDialog = false }
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ChessBoard(
+private fun TeamChatDialog(
+    gameId: String,
+    team: String,
+    currentUid: String,
+    currentUserName: String,
+    firestore: FirebaseFirestore,
+    uiLanguage: AppLanguage,
+    onDismiss: () -> Unit
+) {
+    val chatCollection = "chat_$team"
+    var messages by remember { mutableStateOf(emptyList<ChatMessage>()) }
+    var inputText by remember { mutableStateOf("") }
+    var isSending by remember { mutableStateOf(false) }
+    var sendError by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    DisposableEffect(gameId, team) {
+        val reg = firestore.collection("games").document(gameId)
+            .collection(chatCollection)
+            .orderBy("sentAt", Query.Direction.ASCENDING)
+            .addSnapshotListener { snap, _ ->
+                val msgs = snap?.documents.orEmpty().mapNotNull { doc ->
+                    val msg = doc.getString("message") ?: return@mapNotNull null
+                    ChatMessage(
+                        uid = doc.getString("uid") ?: "",
+                        name = doc.getString("name") ?: "",
+                        message = msg
+                    )
+                }
+                messages = msgs
+                scope.launch {
+                    if (msgs.isNotEmpty()) listState.animateScrollToItem(msgs.lastIndex)
+                }
+            }
+        onDispose { reg.remove() }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(UiText.teamChatTitle(uiLanguage, team)) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (messages.isEmpty()) {
+                    Text(
+                        text = UiText.teamChatEmpty(uiLanguage),
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 260.dp)
+                            .padding(bottom = 8.dp)
+                    ) {
+                        items(messages) { msg ->
+                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                Text(
+                                    text = if (msg.uid == currentUid)
+                                        UiText.teamChatMe(uiLanguage)
+                                    else
+                                        msg.name,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = msg.message,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = inputText,
+                    onValueChange = { inputText = it },
+                    placeholder = { Text(UiText.teamChatPlaceholder(uiLanguage)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 3,
+                    enabled = !isSending
+                )
+                if (sendError != null) {
+                    Text(
+                        text = sendError!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val text = inputText.trim()
+                    if (text.isBlank()) return@Button
+                    isSending = true
+                    sendError = null
+                    val data = hashMapOf(
+                        "uid" to currentUid,
+                        "name" to currentUserName,
+                        "message" to text,
+                        "sentAt" to FieldValue.serverTimestamp()
+                    )
+                    firestore.collection("games").document(gameId)
+                        .collection(chatCollection)
+                        .add(data)
+                        .addOnSuccessListener {
+                            isSending = false
+                            inputText = ""
+                        }
+                        .addOnFailureListener {
+                            isSending = false
+                            sendError = UiText.teamChatError(uiLanguage)
+                        }
+                },
+                enabled = !isSending && inputText.isNotBlank()
+            ) {
+                Text(if (isSending) UiText.teamChatSending(uiLanguage) else UiText.teamChatSend(uiLanguage))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(UiText.close(uiLanguage)) }
+        }
+    )
+}
     board: Array<Array<Piece?>>,
     selectedSquare: Pair<Int, Int>?,
     validMoves: Set<Pair<Int, Int>>,

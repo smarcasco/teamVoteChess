@@ -10,6 +10,11 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    function isGameTeamMember(gameId, team) {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid)).data.team == team;
+    }
+
     // --- USER PROFILE ---
     match /users/{uid} {
       // Permite mostrar nombre/apellidos de miembros de partida a cualquier usuario autenticado.
@@ -89,6 +94,29 @@ service cloud.firestore {
         allow read: if isSignedIn();
         // Solo backend escribe movimientos ya resueltos
         allow write: if false;
+      }
+
+      // --- CHAT DE EQUIPO ---
+      match /chat_white/{msgId} {
+        allow read: if isGameTeamMember(gameId, "white");
+        allow create: if isGameTeamMember(gameId, "white")
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'message', 'sentAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.message is string
+          && request.resource.data.message.size() > 0
+          && request.resource.data.message.size() <= 500;
+        allow update, delete: if false;
+      }
+
+      match /chat_black/{msgId} {
+        allow read: if isGameTeamMember(gameId, "black");
+        allow create: if isGameTeamMember(gameId, "black")
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'message', 'sentAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.message is string
+          && request.resource.data.message.size() > 0
+          && request.resource.data.message.size() <= 500;
+        allow update, delete: if false;
       }
     }
 

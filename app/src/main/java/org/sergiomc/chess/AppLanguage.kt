@@ -207,7 +207,15 @@ object UiText {
         "messages_compose_send" to "Send",
         "messages_compose_sending" to "Sending...",
         "messages_send_error" to "Could not send message.",
-        "messages_load_error" to "Could not load messages."
+        "messages_load_error" to "Could not load messages.",
+        "team_chat" to "Team Chat",
+        "team_chat_title" to "Chat - %s",
+        "team_chat_placeholder" to "Write a message...",
+        "team_chat_send" to "Send",
+        "team_chat_sending" to "Sending...",
+        "team_chat_empty" to "No messages yet.",
+        "team_chat_error" to "Could not send message.",
+        "team_chat_me" to "Me"
     )
 
     @Suppress("unused")
@@ -788,6 +796,30 @@ object UiText {
 
     fun messagesSendError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "messages_send_error")
+
+    fun teamChat(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "team_chat")
+
+    fun teamChatTitle(uiLanguage: AppLanguage, team: String): String =
+        t(uiLanguage, "team_chat_title", teamName(uiLanguage, team))
+
+    fun teamChatPlaceholder(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "team_chat_placeholder")
+
+    fun teamChatSend(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "team_chat_send")
+
+    fun teamChatSending(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "team_chat_sending")
+
+    fun teamChatEmpty(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "team_chat_empty")
+
+    fun teamChatError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "team_chat_error")
+
+    fun teamChatMe(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "team_chat_me")
 }
 
 
