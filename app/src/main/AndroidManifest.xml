@@ -20,6 +20,12 @@
             android:theme="@style/Theme.TeamVoteChess" />
 
         <activity
+            android:name=".ChatActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.TeamVoteChess" />
+
+        <activity
             android:name=".MessagesActivity"
             android:exported="false"
             android:screenOrientation="portrait"
