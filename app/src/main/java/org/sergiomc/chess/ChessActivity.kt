@@ -670,7 +670,7 @@ private fun ChessScreen(
             }
     }
 
-    fun closeVoteRound() {
+    fun closeVoteRound(silent: Boolean = false) {
         if (gameId.isNullOrBlank() || isClosingRound) return
 
         isClosingRound = true
@@ -711,6 +711,15 @@ private fun ChessScreen(
             }
             .addOnFailureListener { exception ->
                 isClosingRound = false
+                // In silent mode (auto-trigger), suppress "still open" and "permission" errors —
+                // it means another player already closed the round.
+                if (silent) {
+                    val code = (exception as? com.google.firebase.functions.FirebaseFunctionsException)?.code
+                    val msg = exception.message ?: ""
+                    if (code == com.google.firebase.functions.FirebaseFunctionsException.Code.FAILED_PRECONDITION
+                        && msg.contains("still open")) return@addOnFailureListener
+                    if (code == com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED) return@addOnFailureListener
+                }
                 transientMessage = mapCloseRoundErrorMessage(exception, uiLanguage)
             }
     }
@@ -738,11 +747,14 @@ private fun ChessScreen(
             }
     }
 
-    LaunchedEffect(isOnlineGame, isCreator, onlineStatus, onlineVoteRound, secondsRemaining, isClosingRound) {
-        if (!isOnlineGame || !isCreator || onlineStatus != "active") return@LaunchedEffect
+    // Any online player auto-triggers close when their local countdown reaches 0.
+    // silent=true suppresses "Voting still open" / permission errors caused by another
+    // player having already closed the round in a race.
+    LaunchedEffect(isOnlineGame, onlineStatus, onlineVoteRound, secondsRemaining, isClosingRound) {
+        if (!isOnlineGame || onlineStatus != "active") return@LaunchedEffect
         if (onlineVoteRound <= 0) return@LaunchedEffect
         if (secondsRemaining != 0L || isClosingRound) return@LaunchedEffect
-        closeVoteRound()
+        closeVoteRound(silent = true)
     }
 
     LaunchedEffect(onlineVoteRound) {

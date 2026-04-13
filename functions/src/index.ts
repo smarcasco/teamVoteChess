@@ -672,12 +672,14 @@ export const closeVoteRound = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Game is not active.");
     }
 
-    if (game.createdBy !== uid) {
-      throw new HttpsError("permission-denied", "Only game creator can close round.");
-    }
-
     const now = Date.now();
+
     if (game.voteRound === 0) {
+      // ── START GAME: creator-only ────────────────────────────────────────
+      if (game.createdBy !== uid) {
+        throw new HttpsError("permission-denied", "Only game creator can start the game.");
+      }
+
       const botTeam = game.botTeam ?? null;
 
       if (!botTeam) {
@@ -701,6 +703,12 @@ export const closeVoteRound = onCall(async (request) => {
       });
 
       return { started: true, selectedMove: null, tieSize: 0, voteCount: 0, maxVotes: 0 };
+    }
+
+    // ── CLOSE ACTIVE ROUND: any game member, after deadline ─────────────
+    const mSnap = await tx.get(ref.collection("members").doc(uid));
+    if (!mSnap.exists) {
+      throw new HttpsError("permission-denied", "Only game members can close the round.");
     }
 
     if (!game.voteDeadline) {
