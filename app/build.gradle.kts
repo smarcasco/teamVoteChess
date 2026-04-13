@@ -22,8 +22,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file(project.findProperty("VOTECHESS_STORE_FILE") as? String ?: "")
+            storePassword = project.findProperty("VOTECHESS_STORE_PASSWORD") as? String ?: ""
+            keyAlias = project.findProperty("VOTECHESS_KEY_ALIAS") as? String ?: ""
+            keyPassword = project.findProperty("VOTECHESS_KEY_PASSWORD") as? String ?: ""
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
