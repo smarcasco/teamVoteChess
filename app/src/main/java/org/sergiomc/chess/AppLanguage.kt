@@ -188,7 +188,13 @@ object UiText {
         "my_games_result_draw" to "Draw",
         "my_games_result_win" to "Win",
         "my_games_result_lose" to "Loss",
-        "my_games_result_winner_team" to "Winner: %s"
+        "my_games_result_winner_team" to "Winner: %s",
+        "messages" to "Messages",
+        "messages_title" to "Messages",
+        "messages_from" to "User",
+        "messages_subject" to "Subject",
+        "messages_empty" to "No messages.",
+        "messages_load_error" to "Could not load messages."
     )
 
     @Suppress("unused")
@@ -712,6 +718,24 @@ object UiText {
 
     fun myGamesResultWinnerTeam(uiLanguage: AppLanguage, team: String): String =
         t(uiLanguage, "my_games_result_winner_team", team)
+
+    fun messages(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages")
+
+    fun messagesTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_title")
+
+    fun messagesFrom(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_from")
+
+    fun messagesSubject(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_subject")
+
+    fun messagesEmpty(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_empty")
+
+    fun messagesLoadError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_load_error")
 }
 
 

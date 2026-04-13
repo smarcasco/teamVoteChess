@@ -631,6 +631,11 @@ class MainActivity : ComponentActivity() {
                                 profileLastName = ""
                                 isChangingPassword = false
                                 currentScreen = AppScreen.Login
+                            },
+                            onMessagesClick = {
+                                val intent = Intent(this@MainActivity, MessagesActivity::class.java)
+                                intent.putExtra(MessagesActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
+                                startActivity(intent)
                             }
                         )
                     }
@@ -1011,6 +1016,7 @@ fun HomeScreen(
     onFindGameClick: (String, String) -> Unit = { _, _ -> },
     onUpdateUserClick: (String, String, AppLanguage) -> Unit = { _, _, _ -> },
     onChangePasswordClick: (String, String, String) -> Unit = { _, _, _ -> },
+    onMessagesClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
     val auth = remember { FirebaseAuth.getInstance() }
@@ -1160,6 +1166,18 @@ fun HomeScreen(
                     .padding(top = 12.dp)
             ) {
                 Text(if (isJoiningGame) UiText.joiningGame(uiLanguage) else UiText.findGame(uiLanguage))
+            }
+
+            Button(
+                onClick = {
+                    onMessagesClick()
+                },
+                enabled = !isBusy,
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .padding(top = 12.dp)
+            ) {
+                Text(UiText.messages(uiLanguage))
             }
 
             Button(
