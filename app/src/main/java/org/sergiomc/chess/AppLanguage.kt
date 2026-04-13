@@ -194,6 +194,17 @@ object UiText {
         "messages_from" to "User",
         "messages_subject" to "Subject",
         "messages_empty" to "No messages.",
+        "messages_new" to "New message",
+        "messages_delete" to "Delete",
+        "messages_reply" to "Reply",
+        "messages_delete_confirm" to "Delete selected messages?",
+        "messages_delete_error" to "Could not delete messages. Please try again.",
+        "messages_compose_to" to "Recipient (email)",
+        "messages_compose_user_not_found" to "No user found with that email.",
+        "messages_compose_body" to "Message",
+        "messages_compose_send" to "Send",
+        "messages_compose_sending" to "Sending...",
+        "messages_send_error" to "Could not send message.",
         "messages_load_error" to "Could not load messages."
     )
 
@@ -736,6 +747,39 @@ object UiText {
 
     fun messagesLoadError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "messages_load_error")
+
+    fun messagesNew(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_new")
+
+    fun messagesDelete(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_delete")
+
+    fun messagesReply(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_reply")
+
+    fun messagesDeleteConfirm(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_delete_confirm")
+
+    fun messagesDeleteError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_delete_error")
+
+    fun messagesComposeTo(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_compose_to")
+
+    fun messagesComposeUserNotFound(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_compose_user_not_found")
+
+    fun messagesComposeBody(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_compose_body")
+
+    fun messagesComposeSend(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_compose_send")
+
+    fun messagesComposeSending(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_compose_sending")
+
+    fun messagesSendError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "messages_send_error")
 }
 
 

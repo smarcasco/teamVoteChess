@@ -2,6 +2,17 @@
 
 ## 2026-04-13
 
+### Android App
+- `MessagesActivity` rediseñada con tabla de cabeceras siempre visibles:
+  - Columnas: Seleccionar (checkbox), Emisor, Asunto.
+  - Checkbox de cabecera actúa como "seleccionar todo / deseleccionar todo".
+  - Clic en una fila abre el detalle del mensaje.
+- Barra de acciones encima de la tabla con tres botones:
+  - `+` — abre diálogo para redactar y enviar un mensaje nuevo via `sendInboxMessage`.
+  - Eliminar (🗑) — habilitado con ≥1 seleccionado; ejecuta borrado real en Firestore via `WriteBatch`; muestra error si falla.
+  - Responder (↩) — habilitado solo con exactamente 1 seleccionado; abre el diálogo de composición con el asunto pre-rellenado como `Re: {asunto original}`.
+- Añadidas traducciones ES/EN para: `messages_new`, `messages_delete`, `messages_reply`, `messages_delete_confirm`, `messages_compose_to`, `messages_compose_body`, `messages_compose_send`, `messages_compose_sending`, `messages_send_error`.
+
 ### Backend / Cloud Functions
 - Nueva funcion callable `sendInboxMessage` para escribir mensajes en `inbox/{userId}/messages/{messageId}`.
 - Estructura de mensaje recibida:
@@ -19,7 +30,8 @@
 - Nueva regla para inbox por usuario:
   - `match /inbox/{userId}/messages/{messageId}`
   - `allow read: if isSelf(userId)`
-  - `allow write: if false`
+  - `allow delete: if isSelf(userId)` ← el propietario puede borrar sus mensajes desde el cliente
+  - `allow create, update: if false` ← escritura solo desde backend (Cloud Functions)
 
 ## 2026-04-12
 

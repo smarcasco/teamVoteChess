@@ -95,7 +95,10 @@ service cloud.firestore {
     // --- INBOX ---
     match /inbox/{userId}/messages/{messageId} {
       allow read: if isSelf(userId);
-      allow write: if false;
+      // El propietario puede borrar sus propios mensajes desde el cliente.
+      allow delete: if isSelf(userId);
+      // La creacion/actualizacion solo la hace el backend (Cloud Functions con Admin SDK).
+      allow create, update: if false;
     }
   }
 }
