@@ -1398,7 +1398,6 @@ private fun ChessScreen(
                                         text = UiText.roundVotesHistoryRound(
                                             uiLanguage,
                                             row.round,
-                                            UiText.teamName(uiLanguage, row.team),
                                             row.selectedMove
                                         ),
                                         fontWeight = FontWeight.SemiBold,
@@ -1457,7 +1456,6 @@ private fun ChessScreen(
                                     text = UiText.roundVotesHistoryRound(
                                         uiLanguage,
                                         historyItem.round,
-                                        UiText.teamName(uiLanguage, historyItem.team),
                                         historyItem.selectedMove
                                     ),
                                     fontWeight = FontWeight.SemiBold,

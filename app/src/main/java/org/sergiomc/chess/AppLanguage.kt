@@ -117,7 +117,7 @@ object UiText {
         "round_votes_history" to "Round vote history",
         "round_votes_history_empty" to "No move history available for this game.",
         "round_votes_history_no_votes" to "No votes recorded in this round.",
-        "round_votes_history_round" to "Round %s - %s played: %s",
+        "round_votes_history_round" to "Round %s: %s",
         "online_sync_error" to "Could not sync game state.",
         "creator_controls" to "Creator controls",
         "round_controls" to "Round controls",
@@ -480,8 +480,15 @@ object UiText {
     fun joinGameError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "join_game_error")
 
+    fun chessRoundLabel(uiLanguage: AppLanguage, round: Int): String {
+        if (round <= 0) return "$round"
+        val chessMove = (round + 1) / 2
+        val team = if (round % 2 == 1) "white" else "black"
+        return "$chessMove ${teamName(uiLanguage, team)}"
+    }
+
     fun onlineRound(uiLanguage: AppLanguage, round: Int): String =
-        t(uiLanguage, "online_round", round)
+        t(uiLanguage, "online_round", chessRoundLabel(uiLanguage, round))
 
     fun yourTeam(uiLanguage: AppLanguage, team: String): String =
         t(uiLanguage, "your_team", team)
@@ -522,8 +529,8 @@ object UiText {
     fun roundVotesHistoryNoVotes(uiLanguage: AppLanguage): String =
         t(uiLanguage, "round_votes_history_no_votes")
 
-    fun roundVotesHistoryRound(uiLanguage: AppLanguage, round: Int, team: String, move: String): String =
-        t(uiLanguage, "round_votes_history_round", round, team, move)
+    fun roundVotesHistoryRound(uiLanguage: AppLanguage, round: Int, move: String): String =
+        t(uiLanguage, "round_votes_history_round", chessRoundLabel(uiLanguage, round), move)
 
     fun onlineSyncError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "online_sync_error")
@@ -699,10 +706,10 @@ object UiText {
         t(uiLanguage, "history_live")
 
     fun historyRoundLabel(uiLanguage: AppLanguage, round: Int): String =
-        t(uiLanguage, "history_round_label", round)
+        t(uiLanguage, "history_round_label", chessRoundLabel(uiLanguage, round))
 
     fun historyRoundVotesTitle(uiLanguage: AppLanguage, round: Int): String =
-        t(uiLanguage, "history_round_votes_title", round)
+        t(uiLanguage, "history_round_votes_title", chessRoundLabel(uiLanguage, round))
 
     fun myGamesTitle(uiLanguage: AppLanguage): String =
         t(uiLanguage, "my_games_title")
@@ -821,5 +828,3 @@ object UiText {
     fun teamChatMe(uiLanguage: AppLanguage): String =
         t(uiLanguage, "team_chat_me")
 }
-
-
