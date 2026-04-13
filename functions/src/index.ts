@@ -1,0 +1,704 @@
+import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { setGlobalOptions } from "firebase-functions/v2";
+import { initializeApp } from "firebase-admin/app";
+import {
+  getFirestore,
+  FieldValue,
+  Timestamp,
+  type DocumentReference,
+} from "firebase-admin/firestore";
+import { randomInt } from "node:crypto";
+import { Chess } from "chess.js";
+
+initializeApp();
+setGlobalOptions({ region: "europe-west1", maxInstances: 10 });
+
+const db = getFirestore();
+const START_FEN = new Chess().fen();
+
+type Team = "white" | "black" | "spectator";
+type GameStatus = "active" | "finished";
+type DrawReason = "stalemate" | "threefold_repetition" | "insufficient_material" | "fifty_move" | "draw";
+type FinishReason = "no_move_forfeit" | "checkmate" | "draw" | null;
+
+interface GameDoc {
+  gameCode: string;
+  status: GameStatus;
+  turn: "white" | "black";
+  voteRound: number;
+  voteDurationSec: number;
+  voteDeadline: Timestamp | null;
+  whiteCloserUid: string | null;
+  blackCloserUid: string | null;
+  winnerTeam: "white" | "black" | null;
+  drawReason: DrawReason | null;
+  finishReason: FinishReason;
+  createdBy: string;
+  createdAt: FirebaseFirestore.FieldValue;
+  updatedAt: FirebaseFirestore.FieldValue;
+  lastMove: string | null;
+  fen: string | null;
+  botTeam: "white" | "black" | null;
+}
+
+interface MemberDoc {
+  team: Team;
+  joinedAt: FirebaseFirestore.FieldValue;
+}
+
+interface UserGameIndexDoc {
+  gameCode: string;
+  team: Team;
+  joinedAt: FirebaseFirestore.FieldValue;
+}
+
+interface VoteDoc {
+  round: number;
+  team: "white" | "black";
+  move: string;
+  createdAt: FirebaseFirestore.FieldValue;
+}
+
+interface InboxMessageDoc {
+  receivedAt: FirebaseFirestore.FieldValue;
+  emisor: string;
+  asunto: string;
+  mensaje: string;
+}
+
+interface AppliedMove {
+  normalizedMove: string;
+  fenAfter: string;
+  nextTurn: "white" | "black";
+}
+
+function requireAuthUid(uid?: string): string {
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "User must be authenticated.");
+  }
+  return uid;
+}
+
+function normalizeTeam(value: unknown): Team {
+  if (value === "white" || value === "black" || value === "spectator") return value;
+  throw new HttpsError("invalid-argument", "team must be white, black or spectator.");
+}
+
+function normalizeMove(value: unknown): string {
+  if (typeof value !== "string") {
+    throw new HttpsError("invalid-argument", "move must be string.");
+  }
+  const move = value.trim();
+  if (move.length < 2 || move.length > 12) {
+    throw new HttpsError("invalid-argument", "move length is invalid.");
+  }
+  return move;
+}
+
+function normalizeGameCode(value: unknown): string {
+  if (typeof value !== "string") {
+    throw new HttpsError("invalid-argument", "gameCode must be string.");
+  }
+  const code = value.trim().toUpperCase();
+  if (!/^[A-Z2-9]{4,10}$/.test(code)) {
+    throw new HttpsError("invalid-argument", "gameCode format is invalid.");
+  }
+  return code;
+}
+
+function normalizeVoteDurationSec(value: unknown): number {
+  if (value == null) return 30;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 10 || n > 120) {
+    throw new HttpsError("invalid-argument", "voteDurationSec must be between 10 and 120.");
+  }
+  return Math.floor(n);
+}
+
+function resolveStoredVoteDurationSec(value: unknown): number {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 10 || n > 120) return 30;
+  return Math.floor(n);
+}
+
+function normalizeBotTeam(value: unknown): "white" | "black" | null {
+  if (value === "white" || value === "black") return value;
+  return null;
+}
+
+function generateGameCode(length = 6): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += alphabet[randomInt(0, alphabet.length)];
+  }
+  return out;
+}
+
+function gameRef(gameId: string): DocumentReference {
+  return db.collection("games").doc(gameId);
+}
+
+function applyMoveOnFen(fen: string, rawMove: string): AppliedMove | null {
+  const trimmed = rawMove.trim();
+  if (!trimmed) return null;
+
+  const chess = new Chess(fen);
+  let moveResult: ReturnType<Chess["move"]> | null = null;
+
+  const lan = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/i.exec(trimmed);
+  if (lan) {
+    moveResult = chess.move({
+      from: lan[1].toLowerCase(),
+      to: lan[2].toLowerCase(),
+      promotion: (lan[3]?.toLowerCase() as "q" | "r" | "b" | "n" | undefined),
+    });
+  }
+
+  if (!moveResult) {
+    try {
+      moveResult = chess.move(trimmed as Parameters<Chess["move"]>[0]);
+    } catch {
+      moveResult = null;
+    }
+  }
+
+  if (!moveResult) {
+    return null;
+  }
+
+  return {
+    normalizedMove: `${moveResult.from}${moveResult.to}${moveResult.promotion ?? ""}`,
+    fenAfter: chess.fen(),
+    nextTurn: chess.turn() === "w" ? "white" : "black",
+  };
+}
+
+function winnerTeamFromCheckmateFen(fen: string): "white" | "black" | null {
+  const chess = new Chess(fen);
+  if (!chess.isCheckmate()) {
+    return null;
+  }
+  // If side-to-move is checkmated, the winner is the opposite color.
+  return chess.turn() === "w" ? "black" : "white";
+}
+
+function resolveDrawReasonFromFen(fen: string): DrawReason | null {
+  const chess = new Chess(fen);
+  if (!chess.isDraw()) {
+    return null;
+  }
+  if (chess.isStalemate()) {
+    return "stalemate";
+  }
+  if (chess.isThreefoldRepetition()) {
+    return "threefold_repetition";
+  }
+  if (chess.isInsufficientMaterial()) {
+    return "insufficient_material";
+  }
+  if (chess.isDrawByFiftyMoves()) {
+    return "fifty_move";
+  }
+  return "draw";
+}
+
+export const createGame = onCall(async (request) => {
+  const uid = requireAuthUid(request.auth?.uid);
+  const requestedTeam = normalizeTeam(request.data?.team ?? "white");
+  const voteDurationSec = normalizeVoteDurationSec(request.data?.voteDurationSec);
+  const botTeam = normalizeBotTeam(request.data?.botTeam);
+
+  if (requestedTeam === "spectator") {
+    throw new HttpsError("invalid-argument", "Creator cannot be spectator.");
+  }
+
+  if (botTeam !== null && botTeam === requestedTeam) {
+    throw new HttpsError("invalid-argument", "botTeam cannot be the same as creator team.");
+  }
+
+  let gameCode = "";
+  let attempts = 0;
+  do {
+    attempts++;
+    gameCode = generateGameCode(6);
+    const existing = await db.collection("games")
+      .where("gameCode", "==", gameCode)
+      .limit(1)
+      .get();
+    if (existing.empty) break;
+  } while (attempts < 5);
+
+  if (!gameCode) {
+    throw new HttpsError("internal", "Could not generate gameCode.");
+  }
+
+  const ref = db.collection("games").doc();
+  const gameId = ref.id;
+
+  const game: GameDoc = {
+    gameCode,
+    status: "active",
+    turn: "white",
+    voteRound: 0,
+    voteDurationSec,
+    voteDeadline: null,
+    whiteCloserUid: requestedTeam === "white" ? uid : null,
+    blackCloserUid: requestedTeam === "black" ? uid : null,
+    winnerTeam: null,
+    drawReason: null,
+    finishReason: null,
+    createdBy: uid,
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+    lastMove: null,
+    fen: START_FEN,
+    botTeam,
+  };
+
+  const member: MemberDoc = {
+    team: requestedTeam,
+    joinedAt: FieldValue.serverTimestamp(),
+  };
+
+  const batch = db.batch();
+  batch.set(ref, game);
+  batch.set(ref.collection("members").doc(uid), member);
+  batch.set(db.collection("users").doc(uid).collection("games").doc(gameId), {
+    gameCode,
+    team: requestedTeam,
+    joinedAt: FieldValue.serverTimestamp(),
+  } satisfies UserGameIndexDoc);
+  await batch.commit();
+
+  return { ok: true, gameId, gameCode };
+});
+
+export const joinGameByCode = onCall(async (request) => {
+  const uid = requireAuthUid(request.auth?.uid);
+  const gameCode = normalizeGameCode(request.data?.gameCode);
+  const team = normalizeTeam(request.data?.team ?? "spectator");
+
+  const snap = await db.collection("games")
+    .where("gameCode", "==", gameCode)
+    .limit(1)
+    .get();
+
+  if (snap.empty) {
+    throw new HttpsError("not-found", "Game not found.");
+  }
+
+  const gameDoc = snap.docs[0];
+  const gameId = gameDoc.id;
+  const ref = gameRef(gameId);
+
+  const joinedTeam = await db.runTransaction(async (tx) => {
+    const g = await tx.get(ref);
+    if (!g.exists) throw new HttpsError("not-found", "Game not found.");
+    const game = g.data() as {
+      status: GameStatus;
+      whiteCloserUid?: string | null;
+      blackCloserUid?: string | null;
+      botTeam?: "white" | "black" | null;
+    };
+
+    // Finished games can still be opened by code in read-only spectator mode.
+    if (game.status === "finished") {
+      return "spectator" as Team;
+    }
+
+    if (game.status !== "active") {
+      throw new HttpsError("failed-precondition", "Game is not joinable.");
+    }
+
+    // Block joining as the bot team.
+    if (game.botTeam && team === game.botTeam) {
+      throw new HttpsError("failed-precondition", "Cannot join as the bot team.");
+    }
+
+    const mRef = ref.collection("members").doc(uid);
+    tx.set(mRef, {
+      team,
+      joinedAt: FieldValue.serverTimestamp(),
+    } satisfies MemberDoc);
+
+    tx.set(db.collection("users").doc(uid).collection("games").doc(gameId), {
+      gameCode,
+      team,
+      joinedAt: FieldValue.serverTimestamp(),
+    } satisfies UserGameIndexDoc);
+
+    if (team === "white" && !game.whiteCloserUid) {
+      tx.update(ref, { whiteCloserUid: uid, updatedAt: FieldValue.serverTimestamp() });
+    }
+    if (team === "black" && !game.blackCloserUid) {
+      tx.update(ref, { blackCloserUid: uid, updatedAt: FieldValue.serverTimestamp() });
+    }
+
+    return team;
+  });
+
+  return { ok: true, gameId, playerTeam: joinedTeam };
+});
+
+export const sendInboxMessage = onCall(async (request) => {
+  const fromUid = requireAuthUid(request.auth?.uid);
+  const toUid = String(request.data?.toUid ?? "").trim();
+  const asunto = String(request.data?.asunto ?? "").trim();
+  const mensaje = String(request.data?.mensaje ?? "").trim();
+
+  if (!toUid) {
+    throw new HttpsError("invalid-argument", "toUid is required.");
+  }
+  if (!asunto) {
+    throw new HttpsError("invalid-argument", "asunto is required.");
+  }
+  if (!mensaje) {
+    throw new HttpsError("invalid-argument", "mensaje is required.");
+  }
+  if (asunto.length > 120) {
+    throw new HttpsError("invalid-argument", "asunto is too long.");
+  }
+  if (mensaje.length > 4000) {
+    throw new HttpsError("invalid-argument", "mensaje is too long.");
+  }
+
+  const senderProfile = await db.collection("users").doc(fromUid).get();
+  const senderName = senderProfile.get("name");
+  const senderLastName = senderProfile.get("lastName");
+  const senderDisplay = [senderName, senderLastName]
+    .filter((part) => typeof part === "string" && part.trim().length > 0)
+    .join(" ")
+    .trim();
+
+  const data: InboxMessageDoc = {
+    receivedAt: FieldValue.serverTimestamp(),
+    emisor: senderDisplay || fromUid,
+    asunto,
+    mensaje,
+  };
+
+  const ref = db.collection("inbox").doc(toUid).collection("messages").doc();
+  await ref.set(data);
+
+  return { ok: true, messageId: ref.id };
+});
+
+export const submitVote = onCall(async (request) => {
+  const uid = requireAuthUid(request.auth?.uid);
+  const gameId = String(request.data?.gameId ?? "").trim();
+  const move = normalizeMove(request.data?.move);
+
+  if (!gameId) {
+    throw new HttpsError("invalid-argument", "gameId is required.");
+  }
+
+  const ref = gameRef(gameId);
+
+  await db.runTransaction(async (tx) => {
+    const gSnap = await tx.get(ref);
+    if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
+
+    const game = gSnap.data() as {
+      status: GameStatus;
+      turn: "white" | "black";
+      voteDeadline?: Timestamp | null;
+      voteRound: number;
+      createdBy: string;
+      botTeam?: "white" | "black" | null;
+    };
+
+    if (game.status !== "active") {
+      throw new HttpsError("failed-precondition", "Game is not active.");
+    }
+
+    if (game.voteRound < 1 || !game.voteDeadline) {
+      throw new HttpsError("failed-precondition", "Game has not started.");
+    }
+
+    const now = Date.now();
+    const deadlineMs = game.voteDeadline.toMillis();
+    if (now > deadlineMs) {
+      throw new HttpsError("failed-precondition", "Voting round already closed.");
+    }
+
+    const mRef = ref.collection("members").doc(uid);
+    const mSnap = await tx.get(mRef);
+    if (!mSnap.exists) {
+      throw new HttpsError("permission-denied", "You are not a member of this game.");
+    }
+
+    const member = mSnap.data() as { team: Team };
+    let team = member.team;
+
+    const botTeam = game.botTeam ?? null;
+    const isBotGame = botTeam != null;
+    const isCreator = uid === game.createdBy;
+
+    // In a bot game, when it is the bot's turn, allow the creator to vote for the bot.
+    if (isBotGame && botTeam === game.turn && isCreator) {
+      team = botTeam;
+    }
+
+    if (team !== "white" && team !== "black") {
+      throw new HttpsError("failed-precondition", "Spectators cannot vote.");
+    }
+
+    // Skip the opposite-team check for bot games (bot team has no human members).
+    if (!isBotGame) {
+      const oppositeTeam: "white" | "black" = team === "white" ? "black" : "white";
+      const oppositeMembersQuery = ref.collection("members")
+        .where("team", "==", oppositeTeam)
+        .limit(1);
+      const oppositeMembersSnap = await tx.get(oppositeMembersQuery);
+      if (oppositeMembersSnap.empty) {
+        throw new HttpsError("failed-precondition", "No players in opposite team.");
+      }
+    }
+
+    if (team !== game.turn) {
+      throw new HttpsError("failed-precondition", "It is not your team turn.");
+    }
+
+    const vRef = ref.collection("votes").doc(uid);
+    const existingVoteSnap = await tx.get(vRef);
+    if (existingVoteSnap.exists) {
+      const existingRound = Number(existingVoteSnap.get("round") ?? -1);
+      if (existingRound === game.voteRound) {
+        throw new HttpsError("failed-precondition", "You already voted in this round.");
+      }
+    }
+
+    tx.set(vRef, {
+      round: game.voteRound,
+      team: game.turn,
+      move,
+      createdAt: FieldValue.serverTimestamp(),
+    } satisfies VoteDoc);
+  });
+
+  return { ok: true };
+});
+
+export const closeVoteRound = onCall(async (request) => {
+  const uid = requireAuthUid(request.auth?.uid);
+  const gameId = String(request.data?.gameId ?? "").trim();
+
+  if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
+
+  const ref = gameRef(gameId);
+
+  const result = await db.runTransaction(async (tx) => {
+    const gSnap = await tx.get(ref);
+    if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
+    const game = gSnap.data() as {
+      status: GameStatus;
+      createdBy: string;
+      voteDeadline?: Timestamp | null;
+      voteRound: number;
+      turn: "white" | "black";
+      voteDurationSec?: number;
+      fen: string | null;
+      botTeam?: "white" | "black" | null;
+    };
+    const voteDurationSec = resolveStoredVoteDurationSec(game.voteDurationSec);
+
+    if (game.status !== "active") {
+      throw new HttpsError("failed-precondition", "Game is not active.");
+    }
+
+    if (game.createdBy !== uid) {
+      throw new HttpsError("permission-denied", "Only game creator can close round.");
+    }
+
+    const now = Date.now();
+    if (game.voteRound === 0) {
+      const botTeam = game.botTeam ?? null;
+
+      if (!botTeam) {
+        const whiteMembersSnap = await tx.get(
+          ref.collection("members").where("team", "==", "white").limit(1)
+        );
+        const blackMembersSnap = await tx.get(
+          ref.collection("members").where("team", "==", "black").limit(1)
+        );
+
+        if (whiteMembersSnap.empty || blackMembersSnap.empty) {
+          throw new HttpsError("failed-precondition", "Both teams need at least one player.");
+        }
+      }
+
+      tx.update(ref, {
+        voteRound: 1,
+        turn: "white",
+        voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      return { started: true, selectedMove: null, tieSize: 0, voteCount: 0, maxVotes: 0 };
+    }
+
+    if (!game.voteDeadline) {
+      throw new HttpsError("failed-precondition", "Round timer is not active.");
+    }
+
+    const deadlineMs = game.voteDeadline.toMillis();
+    if (now < deadlineMs) {
+      throw new HttpsError("failed-precondition", "Voting still open.");
+    }
+
+    const round = game.voteRound;
+    const teamToPlay = game.turn;
+    const currentFen = game.fen?.trim() || START_FEN;
+
+    const votesQuery = ref.collection("votes")
+      .where("round", "==", round)
+      .where("team", "==", teamToPlay);
+
+    const votesSnap = await tx.get(votesQuery);
+
+    if (votesSnap.empty) {
+      const winnerTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
+      const loserTeam: "white" | "black" = teamToPlay;
+      tx.update(ref, {
+        status: "finished",
+        winnerTeam,
+        drawReason: null,
+        finishReason: "no_move_forfeit",
+        voteDeadline: null,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return {
+        selectedMove: null,
+        tieSize: 0,
+        voteCount: 0,
+        maxVotes: 0,
+        gameFinished: true,
+        gameDraw: false,
+        drawReason: null,
+        finishReason: "no_move_forfeit",
+        winnerTeam,
+        loserTeam,
+      };
+    }
+
+    const countByMove = new Map<string, number>();
+    const fenByMove = new Map<string, string>();
+    const nextTurnByMove = new Map<string, "white" | "black">();
+    const votesByUid: Record<string, string> = {};
+
+    for (const d of votesSnap.docs) {
+      const move = String(d.get("move") ?? "");
+      const trimmedMove = move.trim();
+      if (trimmedMove) {
+        votesByUid[d.id] = trimmedMove;
+      }
+      const applied = applyMoveOnFen(currentFen, move);
+      if (!applied) {
+        continue;
+      }
+
+      countByMove.set(applied.normalizedMove, (countByMove.get(applied.normalizedMove) ?? 0) + 1);
+      fenByMove.set(applied.normalizedMove, applied.fenAfter);
+      nextTurnByMove.set(applied.normalizedMove, applied.nextTurn);
+    }
+
+    if (countByMove.size === 0) {
+      const winnerTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
+      const loserTeam: "white" | "black" = teamToPlay;
+      tx.update(ref, {
+        status: "finished",
+        winnerTeam,
+        drawReason: null,
+        finishReason: "no_move_forfeit",
+        voteDeadline: null,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
+      for (const d of votesSnap.docs) {
+        tx.delete(d.ref);
+      }
+
+      return {
+        selectedMove: null,
+        tieSize: 0,
+        voteCount: votesSnap.size,
+        maxVotes: 0,
+        gameFinished: true,
+        gameDraw: false,
+        drawReason: null,
+        finishReason: "no_move_forfeit",
+        winnerTeam,
+        loserTeam,
+      };
+    }
+
+    const maxVotes = Math.max(...Array.from(countByMove.values()));
+    const topMoves = Array.from(countByMove.entries())
+      .filter(([, c]) => c === maxVotes)
+      .map(([m]) => m);
+
+    const selectedMove = topMoves[randomInt(0, topMoves.length)];
+
+    const fenAfter = fenByMove.get(selectedMove) ?? currentFen;
+    const nextTurn = nextTurnByMove.get(selectedMove) ?? (teamToPlay === "white" ? "black" : "white");
+    const winnerTeam = winnerTeamFromCheckmateFen(fenAfter);
+    const drawReason = winnerTeam == null ? resolveDrawReasonFromFen(fenAfter) : null;
+    const gameDraw = drawReason != null;
+
+    const moveRef = ref.collection("moves").doc(String(round));
+    tx.set(moveRef, {
+      round,
+      team: teamToPlay,
+      move: selectedMove,
+      votesByUid,
+      appliedAt: FieldValue.serverTimestamp(),
+      fenAfter,
+      maxVotes,
+      tieSize: topMoves.length,
+    });
+
+    tx.update(ref, winnerTeam == null && !gameDraw
+      ? {
+          lastMove: selectedMove,
+          fen: fenAfter,
+          turn: nextTurn,
+          voteRound: round + 1,
+          voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+          drawReason: null,
+          finishReason: null,
+          updatedAt: FieldValue.serverTimestamp(),
+        }
+      : {
+          lastMove: selectedMove,
+          fen: fenAfter,
+          turn: nextTurn,
+          status: "finished",
+          winnerTeam,
+          drawReason,
+          finishReason: winnerTeam != null ? "checkmate" : "draw",
+          voteDeadline: null,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+    for (const d of votesSnap.docs) {
+      tx.delete(d.ref);
+    }
+
+    return {
+      selectedMove,
+      tieSize: topMoves.length,
+      voteCount: votesSnap.size,
+      maxVotes,
+      gameFinished: winnerTeam != null || gameDraw,
+      gameDraw,
+      drawReason,
+      finishReason: winnerTeam != null ? "checkmate" : (gameDraw ? "draw" : null),
+      winnerTeam,
+      loserTeam: winnerTeam == null ? null : (winnerTeam === "white" ? "black" : "white"),
+    };
+  });
+
+  return { ok: true, ...result };
+});
+

@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isGameTeamMember(gameId, team) {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid)).data.team == team;
+    }
+
+    // --- USER PROFILE ---
+    match /users/{uid} {
+      // Permite mostrar nombre/apellidos de miembros de partida a cualquier usuario autenticado.
+      allow read: if isSignedIn();
+
+      // Perfil editable del usuario autenticado (el correo queda como referencia, no editable desde UI)
+      allow create, update: if isSelf(uid)
+        && request.resource.data.keys().hasOnly([
+          'email', 'name', 'lastName', 'language', 'updatedAt'
+        ])
+        && request.resource.data.email is string
+        && request.resource.data.name is string
+        && request.resource.data.lastName is string
+        && (request.resource.data.language == 'es' || request.resource.data.language == 'en');
+
+      allow delete: if false;
+
+      // Indice de partidas del usuario para listados rapidos (solo lectura cliente del propio usuario).
+      match /games/{gameId} {
+        allow read: if isSelf(uid);
+        allow write: if false;
+      }
+    }
+
+    // --- GAMES ---
+    match /games/{gameId} {
+      allow read: if isSignedIn();
+
+      // Cliente puede crear partida con campos básicos.
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+          'gameCode', 'status', 'turn', 'voteRound', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'active'
+        && (request.resource.data.turn == 'white' || request.resource.data.turn == 'black')
+        && request.resource.data.voteRound is int;
+
+      // Cliente NO debe actualizar estado crítico (fen/turn/resultados)
+      // eso lo hace backend (Cloud Functions con Admin SDK).
+      allow update, delete: if false;
+
+      // --- MEMBERS ---
+      match /members/{uid} {
+        allow read: if isSignedIn();
+
+        // Un usuario solo puede crear/editar su propio membership
+        allow create, update: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['team', 'joinedAt'])
+          && (request.resource.data.team == 'white'
+              || request.resource.data.team == 'black'
+              || request.resource.data.team == 'spectator');
+
+        // Evita borrado desde cliente
+        allow delete: if false;
+      }
+
+      // --- VOTES ---
+      match /votes/{uid} {
+        allow read: if isSignedIn();
+
+        // Un usuario solo vota en su propio doc
+        allow create, update: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['round', 'team', 'move', 'createdAt'])
+          && request.resource.data.round is int
+          && (request.resource.data.team == 'white' || request.resource.data.team == 'black')
+          && request.resource.data.move is string
+          && request.resource.data.move.size() >= 2
+          && request.resource.data.move.size() <= 12;
+
+        // El borrado de votos mejor desde backend
+        allow delete: if false;
+      }
+
+      // --- MOVES (histórico confirmado) ---
+      match /moves/{moveNo} {
+        allow read: if isSignedIn();
+        // Solo backend escribe movimientos ya resueltos
+        allow write: if false;
+      }
+
+      // --- CHAT DE EQUIPO ---
+      match /chat_white/{msgId} {
+        allow read: if isGameTeamMember(gameId, "white");
+        allow create: if isGameTeamMember(gameId, "white")
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'message', 'sentAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.message is string
+          && request.resource.data.message.size() > 0
+          && request.resource.data.message.size() <= 500;
+        allow update, delete: if false;
+      }
+
+      match /chat_black/{msgId} {
+        allow read: if isGameTeamMember(gameId, "black");
+        allow create: if isGameTeamMember(gameId, "black")
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'message', 'sentAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.message is string
+          && request.resource.data.message.size() > 0
+          && request.resource.data.message.size() <= 500;
+        allow update, delete: if false;
+      }
+    }
+
+    // --- INBOX ---
+    match /inbox/{userId}/messages/{messageId} {
+      allow read: if isSelf(userId);
+      // El propietario puede borrar sus propios mensajes desde el cliente.
+      allow delete: if isSelf(userId);
+      // La creacion/actualizacion solo la hace el backend (Cloud Functions con Admin SDK).
+      allow create, update: if false;
+    }
+  }
+}

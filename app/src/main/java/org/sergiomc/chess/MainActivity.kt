@@ -1,47 +1,1862 @@
 package org.sergiomc.chess
 
+import android.util.Patterns
+import android.util.Log
 import android.os.Bundle
+import android.content.Intent
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import androidx.core.content.edit
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.functions.FirebaseFunctionsException
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private enum class AppScreen {
+    Login,
+    Home
+}
+
+private enum class AuthFlow {
+    Login,
+    Register,
+    Anonymous
+}
+
+private const val PREFS_NAME = "votechess_prefs"
+private const val KEY_LAST_LANGUAGE = "last_language"
+private const val KEY_USER_LANGUAGE_PREFIX = "user_language_"
+
+private fun saveLastLanguage(context: Context, language: AppLanguage) {
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+        putString(KEY_LAST_LANGUAGE, language.code)
+    }
+}
+
+private fun getLastLanguage(context: Context): AppLanguage {
+    val code = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getString(KEY_LAST_LANGUAGE, AppLanguage.Spanish.code)
+    return AppLanguage.fromCode(code)
+}
+
+private fun saveLanguageForUser(context: Context, userKey: String, language: AppLanguage) {
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
+        putString("$KEY_USER_LANGUAGE_PREFIX$userKey", language.code)
+    }
+}
+
+private fun getLanguageForUser(context: Context, userKey: String): AppLanguage? {
+    val code = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getString("$KEY_USER_LANGUAGE_PREFIX$userKey", null)
+    return if (code == null) null else AppLanguage.fromCode(code)
+}
+
+private fun mapAuthErrorMessage(
+    exception: Exception?,
+    flow: AuthFlow,
+    language: AppLanguage
+): String {
+    val errorCode = (exception as? FirebaseAuthException)?.errorCode
+
+    return when (errorCode) {
+        "ERROR_INVALID_EMAIL" -> UiText.authInvalidEmail(language)
+        "ERROR_USER_NOT_FOUND" -> UiText.authUserNotFound(language)
+        "ERROR_WRONG_PASSWORD", "ERROR_INVALID_LOGIN_CREDENTIALS", "ERROR_INVALID_CREDENTIAL" -> UiText.authWrongPassword(language)
+        "ERROR_USER_DISABLED" -> UiText.authUserDisabled(language)
+        "ERROR_EMAIL_ALREADY_IN_USE" -> UiText.authEmailInUse(language)
+        "ERROR_WEAK_PASSWORD" -> UiText.authWeakPassword(language)
+        "ERROR_TOO_MANY_REQUESTS" -> UiText.authTooManyRequests(language)
+        "ERROR_NETWORK_REQUEST_FAILED" -> UiText.authNetwork(language)
+        "ERROR_OPERATION_NOT_ALLOWED" -> when (flow) {
+            AuthFlow.Login, AuthFlow.Register -> UiText.authOperationNotAllowed(language, isAnonymous = false)
+            AuthFlow.Anonymous -> UiText.authOperationNotAllowed(language, isAnonymous = true)
+        }
+        else -> when (flow) {
+            AuthFlow.Login -> UiText.authLoginDefault(language)
+            AuthFlow.Register -> UiText.authRegisterDefault(language)
+            AuthFlow.Anonymous -> UiText.authAnonymousDefault(language)
+        }
+    }
+}
+
+private fun isWrongPasswordError(exception: Exception?): Boolean {
+    val code = (exception as? FirebaseAuthException)?.errorCode
+    return code == "ERROR_WRONG_PASSWORD" ||
+        code == "ERROR_INVALID_LOGIN_CREDENTIALS" ||
+        code == "ERROR_INVALID_CREDENTIAL"
+}
+
+private fun mapJoinGameErrorMessage(exception: Exception?, language: AppLanguage): String {
+    val errorCode = (exception as? FirebaseFunctionsException)?.code
+    val errorMessage = (exception as? FirebaseFunctionsException)?.message?.lowercase().orEmpty()
+    return when (errorCode) {
+        FirebaseFunctionsException.Code.INVALID_ARGUMENT -> UiText.joinGameInvalidCode(language)
+        FirebaseFunctionsException.Code.NOT_FOUND -> UiText.joinGameNotFound(language)
+        FirebaseFunctionsException.Code.FAILED_PRECONDITION -> when {
+            errorMessage.contains("bot team") -> UiText.joinGameBotTeam(language)
+            else -> UiText.joinGameClosed(language)
+        }
+        FirebaseFunctionsException.Code.PERMISSION_DENIED,
+        FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.joinGameAuthRequired(language)
+        else -> UiText.joinGameError(language)
+    }
+}
+
+private fun createGameDebugInfo(exception: Exception?): String {
+    val fe = exception as? FirebaseFunctionsException
+    val code = fe?.code?.name ?: "UNKNOWN"
+    val message = fe?.message ?: exception?.message ?: "no-message"
+    val details = fe?.details?.toString() ?: "no-details"
+    return "code=$code | msg=$message | details=$details"
+}
+
+private fun isDebuggableApp(context: Context): Boolean {
+    return (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+}
+
+private data class UserProfile(
+    val name: String,
+    val lastName: String,
+    val language: AppLanguage
+)
+
+private data class ParticipatedGameItem(
+    val gameId: String,
+    val gameCode: String,
+    val timestampMs: Long,
+    val result: String,
+    val isActive: Boolean
+)
+
+private fun formatGameDate(uiLanguage: AppLanguage, timestampMs: Long): String {
+    if (timestampMs <= 0L) return "-"
+    val pattern = if (uiLanguage == AppLanguage.Spanish) "dd/MM/yyyy HH:mm" else "yyyy-MM-dd HH:mm"
+    val locale = if (uiLanguage == AppLanguage.Spanish) Locale.forLanguageTag("es-ES") else Locale.US
+    return SimpleDateFormat(pattern, locale).format(Date(timestampMs))
+}
+
+private fun displayNameFor(profile: UserProfile, email: String): String {
+    val fullName = listOf(profile.name.trim(), profile.lastName.trim())
+        .filter { it.isNotBlank() }
+        .joinToString(" ")
+    return fullName.ifBlank { email }
+}
+
+private fun saveUserProfile(
+    firestore: FirebaseFirestore,
+    uid: String,
+    email: String,
+    profile: UserProfile,
+    onDone: (Boolean) -> Unit
+) {
+    firestore.collection("users").document(uid)
+        .set(
+            mapOf(
+                "email" to email,
+                "name" to profile.name.trim(),
+                "lastName" to profile.lastName.trim(),
+                "language" to profile.language.code,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        )
+        .addOnSuccessListener { onDone(true) }
+        .addOnFailureListener { onDone(false) }
+}
+
+private fun loadUserProfile(
+    firestore: FirebaseFirestore,
+    uid: String,
+    fallbackLanguage: AppLanguage,
+    onLoaded: (UserProfile) -> Unit
+) {
+    firestore.collection("users").document(uid).get()
+        .addOnSuccessListener { snap ->
+            onLoaded(
+                UserProfile(
+                    name = snap.getString("name").orEmpty(),
+                    lastName = snap.getString("lastName").orEmpty(),
+                    language = AppLanguage.fromCode(snap.getString("language") ?: fallbackLanguage.code)
+                )
+            )
+        }
+        .addOnFailureListener {
+            onLoaded(UserProfile("", "", fallbackLanguage))
+        }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UiText.init(applicationContext)
         enableEdgeToEdge()
         setContent {
             TeamVoteChessTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
+                val auth = remember { FirebaseAuth.getInstance() }
+                val firestore = remember { FirebaseFirestore.getInstance() }
+                val functions = remember { FirebaseFunctions.getInstance("europe-west1") }
+                var appLanguage by remember { mutableStateOf(getLastLanguage(this@MainActivity)) }
+                var currentScreen by remember {
+                    mutableStateOf(
+                        if (auth.currentUser != null) AppScreen.Home else AppScreen.Login
                     )
+                }
+                var loggedUsername by remember {
+                    mutableStateOf(auth.currentUser?.email.orEmpty())
+                }
+                var loggedUserEmail by remember { mutableStateOf(auth.currentUser?.email.orEmpty()) }
+                var profileName by remember { mutableStateOf("") }
+                var profileLastName by remember { mutableStateOf("") }
+                var authErrorMessage by remember { mutableStateOf<String?>(null) }
+                var showRecoverPasswordDialog by remember { mutableStateOf(false) }
+                var recoverPasswordEmail by remember { mutableStateOf("") }
+                var isCreatingGame by remember { mutableStateOf(false) }
+                var isJoiningGame by remember { mutableStateOf(false) }
+                var isUpdatingUser by remember { mutableStateOf(false) }
+                var isChangingPassword by remember { mutableStateOf(false) }
+                val snackbarHostState = remember { SnackbarHostState() }
+
+                LaunchedEffect(authErrorMessage) {
+                    val message = authErrorMessage
+                    if (!message.isNullOrBlank()) {
+                        snackbarHostState.showSnackbar(message)
+                        authErrorMessage = null
+                    }
+                }
+
+                LaunchedEffect(Unit) {
+                    val currentUser = auth.currentUser
+                    val currentUid = currentUser?.uid
+                    val currentEmail = currentUser?.email
+                    if (!currentEmail.isNullOrBlank()) {
+                        loggedUserEmail = currentEmail
+                        val userLanguage = getLanguageForUser(this@MainActivity, currentEmail)
+                        if (userLanguage != null) {
+                            appLanguage = userLanguage
+                        }
+                    }
+
+                    if (!currentUid.isNullOrBlank()) {
+                        loadUserProfile(
+                            firestore = firestore,
+                            uid = currentUid,
+                            fallbackLanguage = appLanguage
+                        ) { profile ->
+                            profileName = profile.name
+                            profileLastName = profile.lastName
+                            appLanguage = profile.language
+                            loggedUsername = displayNameFor(profile, currentEmail.orEmpty())
+                        }
+                    }
+                }
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+                ) { innerPadding ->
+                    when (currentScreen) {
+                        AppScreen.Login -> LoginScreen(
+                            modifier = Modifier.padding(innerPadding),
+                            uiLanguage = appLanguage,
+                            selectedLanguage = appLanguage,
+                            onLanguageChange = {
+                                appLanguage = it
+                                saveLastLanguage(this@MainActivity, it)
+                            },
+                            onLoginClick = { email, password ->
+                                val normalizedEmail = email.trim()
+                                if (normalizedEmail.isBlank() || password.isBlank()) {
+                                    authErrorMessage = UiText.loginNeedFields(appLanguage)
+                                } else {
+                                    auth.signInWithEmailAndPassword(normalizedEmail, password)
+                                        .addOnCompleteListener(this@MainActivity) { task ->
+                                            if (task.isSuccessful) {
+                                                authErrorMessage = null
+                                                saveLanguageForUser(this@MainActivity, normalizedEmail, appLanguage)
+                                                saveLastLanguage(this@MainActivity, appLanguage)
+                                                loggedUserEmail = auth.currentUser?.email ?: normalizedEmail
+                                                val uid = auth.currentUser?.uid
+                                                if (!uid.isNullOrBlank()) {
+                                                    loadUserProfile(
+                                                        firestore = firestore,
+                                                        uid = uid,
+                                                        fallbackLanguage = appLanguage
+                                                    ) { profile ->
+                                                        profileName = profile.name
+                                                        profileLastName = profile.lastName
+                                                        appLanguage = profile.language
+                                                        loggedUsername = displayNameFor(profile, loggedUserEmail)
+                                                    }
+                                                } else {
+                                                    loggedUsername = loggedUserEmail
+                                                }
+                                                currentScreen = AppScreen.Home
+                                            } else {
+                                                val loginException = task.exception
+                                                authErrorMessage = mapAuthErrorMessage(
+                                                    loginException,
+                                                    AuthFlow.Login,
+                                                    appLanguage
+                                                )
+
+                                                if (
+                                                    isWrongPasswordError(loginException) &&
+                                                    Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()
+                                                ) {
+                                                    recoverPasswordEmail = normalizedEmail
+                                                    showRecoverPasswordDialog = true
+                                                }
+                                            }
+                                        }
+                                }
+                            },
+                            onAnonymousClick = {
+                                auth.signInAnonymously()
+                                    .addOnCompleteListener(this@MainActivity) { task ->
+                                        if (task.isSuccessful) {
+                                            authErrorMessage = null
+                                            loggedUsername = UiText.anonymousAccess(appLanguage)
+                                            currentScreen = AppScreen.Home
+                                        } else {
+                                            authErrorMessage = mapAuthErrorMessage(
+                                                task.exception,
+                                                AuthFlow.Anonymous,
+                                                appLanguage
+                                            )
+                                        }
+                                    }
+                            },
+                            onCreateUserClick = { email, registerPassword, name, lastName, registerLanguage ->
+                                val normalizedEmail = email.trim()
+                                auth.createUserWithEmailAndPassword(normalizedEmail, registerPassword)
+                                    .addOnCompleteListener(this@MainActivity) { task ->
+                                        if (task.isSuccessful) {
+                                            authErrorMessage = null
+                                            appLanguage = registerLanguage
+                                            saveLanguageForUser(this@MainActivity, normalizedEmail, registerLanguage)
+                                            saveLastLanguage(this@MainActivity, registerLanguage)
+                                            loggedUserEmail = auth.currentUser?.email ?: normalizedEmail
+                                            val uid = auth.currentUser?.uid
+                                            val newProfile = UserProfile(name, lastName, registerLanguage)
+                                            profileName = name
+                                            profileLastName = lastName
+                                            loggedUsername = displayNameFor(newProfile, loggedUserEmail)
+
+                                            if (!uid.isNullOrBlank()) {
+                                                auth.currentUser?.updateProfile(
+                                                    UserProfileChangeRequest.Builder()
+                                                        .setDisplayName(loggedUsername)
+                                                        .build()
+                                                )
+                                                saveUserProfile(
+                                                    firestore = firestore,
+                                                    uid = uid,
+                                                    email = loggedUserEmail,
+                                                    profile = newProfile,
+                                                    onDone = { ok ->
+                                                        if (!ok) {
+                                                            Log.w("VoteChess", "Could not save profile during registration")
+                                                        }
+                                                    }
+                                                )
+                                            }
+                                            currentScreen = AppScreen.Home
+                                        } else {
+                                            authErrorMessage = mapAuthErrorMessage(
+                                                task.exception,
+                                                AuthFlow.Register,
+                                                appLanguage
+                                            )
+                                        }
+                                    }
+                            },
+                            onClearError = { authErrorMessage = null }
+                        )
+
+                        AppScreen.Home -> HomeScreen(
+                            modifier = Modifier.padding(innerPadding),
+                            uiLanguage = appLanguage,
+                            username = loggedUsername,
+                            userEmail = loggedUserEmail,
+                            initialName = profileName,
+                            initialLastName = profileLastName,
+                            initialLanguage = appLanguage,
+                            isCreatingGame = isCreatingGame,
+                            isJoiningGame = isJoiningGame,
+                            isUpdatingUser = isUpdatingUser,
+                            isChangingPassword = isChangingPassword,
+                            onCreateGameClick = { requestedTeam, voteDurationSec, botTeam ->
+                                if (isCreatingGame || isJoiningGame) return@HomeScreen
+                                isCreatingGame = true
+                                val params = mutableMapOf<String, Any>(
+                                    "team" to requestedTeam,
+                                    "voteDurationSec" to voteDurationSec
+                                )
+                                if (botTeam != null) params["botTeam"] = botTeam
+                                functions
+                                    .getHttpsCallable("createGame")
+                                    .call(params)
+                                    .addOnSuccessListener(this@MainActivity) { result ->
+                                        isCreatingGame = false
+                                        val data = result.data as? Map<*, *>
+                                        val gameId = data?.get("gameId") as? String
+                                        val gameCode = data?.get("gameCode") as? String
+
+                                        if (gameId.isNullOrBlank()) {
+                                            authErrorMessage = UiText.createGameError(appLanguage)
+                                            return@addOnSuccessListener
+                                        }
+
+                                        val intent = Intent(this@MainActivity, ChessActivity::class.java)
+                                        intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
+                                        intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
+                                        intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, requestedTeam)
+                                        if (!gameCode.isNullOrBlank()) {
+                                            intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
+                                        }
+                                        startActivity(intent)
+                                    }
+                                    .addOnFailureListener(this@MainActivity) {
+                                        Log.e(
+                                            "VoteChess",
+                                            "createGame failed: ${createGameDebugInfo(it)}",
+                                            it
+                                        )
+                                        isCreatingGame = false
+                                        authErrorMessage = if (isDebuggableApp(this@MainActivity)) {
+                                            "${UiText.createGameError(appLanguage)} (${createGameDebugInfo(it)})"
+                                        } else {
+                                            UiText.createGameError(appLanguage)
+                                        }
+                                    }
+                            },
+                            onFindGameClick = { rawCode, requestedTeam ->
+                                if (isCreatingGame || isJoiningGame) return@HomeScreen
+                                val gameCode = rawCode.trim().uppercase()
+                                val team = requestedTeam.lowercase()
+                                if (gameCode.isBlank()) {
+                                    authErrorMessage = UiText.joinGameNeedCode(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                isJoiningGame = true
+                                functions
+                                    .getHttpsCallable("joinGameByCode")
+                                    .call(
+                                        mapOf(
+                                            "gameCode" to gameCode,
+                                            "team" to team
+                                        )
+                                    )
+                                    .addOnSuccessListener(this@MainActivity) { result ->
+                                        isJoiningGame = false
+                                        val data = result.data as? Map<*, *>
+                                        val gameId = data?.get("gameId") as? String
+                                        val joinedTeam = (data?.get("playerTeam") as? String)?.lowercase()
+
+                                        if (gameId.isNullOrBlank()) {
+                                            authErrorMessage = UiText.joinGameError(appLanguage)
+                                            return@addOnSuccessListener
+                                        }
+
+                                        val intent = Intent(this@MainActivity, ChessActivity::class.java)
+                                        intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
+                                        intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
+                                        intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
+                                        intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, joinedTeam ?: team)
+                                        startActivity(intent)
+                                    }
+                                    .addOnFailureListener(this@MainActivity) { exception ->
+                                        isJoiningGame = false
+                                        authErrorMessage = mapJoinGameErrorMessage(exception, appLanguage)
+                                    }
+                            },
+                            onUpdateUserClick = { name, lastName, language ->
+                                val currentUser = auth.currentUser
+                                val uid = currentUser?.uid
+                                val email = currentUser?.email.orEmpty()
+
+                                if (uid.isNullOrBlank() || email.isBlank()) {
+                                    authErrorMessage = UiText.joinGameAuthRequired(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                isUpdatingUser = true
+                                val updatedProfile = UserProfile(name, lastName, language)
+                                val displayName = displayNameFor(updatedProfile, email)
+
+                                saveUserProfile(
+                                    firestore = firestore,
+                                    uid = uid,
+                                    email = email,
+                                    profile = updatedProfile
+                                ) { saveOk ->
+                                    if (!saveOk) {
+                                        isUpdatingUser = false
+                                        authErrorMessage = UiText.userUpdateError(appLanguage)
+                                        return@saveUserProfile
+                                    }
+
+                                    currentUser.updateProfile(
+                                        UserProfileChangeRequest.Builder()
+                                            .setDisplayName(displayName)
+                                            .build()
+                                    ).addOnCompleteListener(this@MainActivity) { profileTask ->
+                                        if (!profileTask.isSuccessful) {
+                                            isUpdatingUser = false
+                                            authErrorMessage = UiText.userUpdateError(appLanguage)
+                                            return@addOnCompleteListener
+                                        }
+
+                                        val finish = {
+                                            profileName = name
+                                            profileLastName = lastName
+                                            appLanguage = language
+                                            loggedUserEmail = email
+                                            loggedUsername = displayName
+                                            saveLanguageForUser(this@MainActivity, email, language)
+                                            saveLastLanguage(this@MainActivity, language)
+                                            isUpdatingUser = false
+                                            authErrorMessage = UiText.userUpdateSuccess(language)
+                                        }
+                                        finish()
+                                    }
+                                }
+                            },
+                            onChangePasswordClick = { currentPassword, newPassword, confirmPassword ->
+                                val currentUser = auth.currentUser
+                                val email = currentUser?.email.orEmpty()
+                                if (currentUser == null || email.isBlank()) {
+                                    authErrorMessage = UiText.passwordChangeNotAvailable(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                if (currentPassword.isBlank() || newPassword.isBlank() || confirmPassword.isBlank()) {
+                                    authErrorMessage = UiText.passwordChangeNeedFields(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                if (newPassword != confirmPassword) {
+                                    authErrorMessage = UiText.passwordChangeMismatch(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                if (newPassword.length < 6) {
+                                    authErrorMessage = UiText.passwordLength(appLanguage)
+                                    return@HomeScreen
+                                }
+
+                                isChangingPassword = true
+                                val credential = EmailAuthProvider.getCredential(email, currentPassword)
+                                currentUser.reauthenticate(credential)
+                                    .addOnCompleteListener(this@MainActivity) { authTask ->
+                                        if (!authTask.isSuccessful) {
+                                            isChangingPassword = false
+                                            authErrorMessage = if (isWrongPasswordError(authTask.exception)) {
+                                                UiText.passwordChangeWrongCurrent(appLanguage)
+                                            } else {
+                                                UiText.passwordChangeError(appLanguage)
+                                            }
+                                            return@addOnCompleteListener
+                                        }
+
+                                        currentUser.updatePassword(newPassword)
+                                            .addOnCompleteListener(this@MainActivity) { updateTask ->
+                                                isChangingPassword = false
+                                                authErrorMessage = if (updateTask.isSuccessful) {
+                                                    UiText.passwordChangeSuccess(appLanguage)
+                                                } else {
+                                                    UiText.passwordChangeError(appLanguage)
+                                                }
+                                            }
+                                    }
+                            },
+                            onLogoutClick = {
+                                auth.signOut()
+                                loggedUsername = ""
+                                loggedUserEmail = ""
+                                profileName = ""
+                                profileLastName = ""
+                                isChangingPassword = false
+                                currentScreen = AppScreen.Login
+                            },
+                            onMessagesClick = {
+                                val intent = Intent(this@MainActivity, MessagesActivity::class.java)
+                                intent.putExtra(MessagesActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
+                                startActivity(intent)
+                            }
+                        )
+                    }
+
+                    if (showRecoverPasswordDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showRecoverPasswordDialog = false },
+                            title = { Text(UiText.recoverPasswordTitle(appLanguage)) },
+                            text = { Text(UiText.recoverPasswordQuestion(appLanguage)) },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        showRecoverPasswordDialog = false
+                                        auth.sendPasswordResetEmail(recoverPasswordEmail)
+                                            .addOnCompleteListener(this@MainActivity) { resetTask ->
+                                                authErrorMessage = if (resetTask.isSuccessful) {
+                                                    UiText.recoverPasswordSent(appLanguage)
+                                                } else {
+                                                    mapAuthErrorMessage(
+                                                        resetTask.exception,
+                                                        AuthFlow.Login,
+                                                        appLanguage
+                                                    )
+                                                }
+                                            }
+                                    }
+                                ) {
+                                    Text(UiText.recoverPasswordYes(appLanguage))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showRecoverPasswordDialog = false }) {
+                                    Text(UiText.cancel(appLanguage))
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
+fun LoginScreen(
+    modifier: Modifier = Modifier,
+    uiLanguage: AppLanguage = AppLanguage.Spanish,
+    selectedLanguage: AppLanguage = AppLanguage.Spanish,
+    onLanguageChange: (AppLanguage) -> Unit = {},
+    onLoginClick: (String, String) -> Unit = { _, _ -> },
+    onAnonymousClick: () -> Unit = {},
+    onCreateUserClick: (String, String, String, String, AppLanguage) -> Unit = { _, _, _, _, _ -> },
+    onClearError: () -> Unit = {}
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var showCreateUserDialog by remember { mutableStateOf(false) }
+    var registerEmail by remember { mutableStateOf("") }
+    var registerPassword by remember { mutableStateOf("") }
+    var registerName by remember { mutableStateOf("") }
+    var registerLastName by remember { mutableStateOf("") }
+    val languages = listOf(AppLanguage.Spanish, AppLanguage.English)
+    var registerLanguage by remember { mutableStateOf(selectedLanguage) }
+    var loginLanguageExpanded by remember { mutableStateOf(false) }
+    var languageExpanded by remember { mutableStateOf(false) }
+    var showValidationErrors by remember { mutableStateOf(false) }
+    val isEmailValid = Patterns.EMAIL_ADDRESS.matcher(registerEmail.trim()).matches()
+    val isRegisterPasswordValid = registerPassword.length >= 6
+    val canCreateUser = isEmailValid && isRegisterPasswordValid
+
+    Column(
         modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        ExposedDropdownMenuBox(
+            expanded = loginLanguageExpanded,
+            onExpandedChange = { loginLanguageExpanded = !loginLanguageExpanded }
+        ) {
+            OutlinedTextField(
+                value = UiText.languageName(selectedLanguage, uiLanguage),
+                onValueChange = {},
+                readOnly = true,
+                label = { Text(UiText.language(uiLanguage)) },
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = loginLanguageExpanded)
+                },
+                modifier = Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .fillMaxWidth()
+            )
+
+            ExposedDropdownMenu(
+                expanded = loginLanguageExpanded,
+                onDismissRequest = { loginLanguageExpanded = false }
+            ) {
+                languages.forEach { language ->
+                    DropdownMenuItem(
+                        text = { Text(UiText.languageName(language, uiLanguage)) },
+                        onClick = {
+                            onLanguageChange(language)
+                            registerLanguage = language
+                            loginLanguageExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+
+        OutlinedTextField(
+            value = email,
+            onValueChange = {
+                email = it
+                onClearError()
+            },
+            label = { Text(UiText.email(uiLanguage)) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        )
+
+        OutlinedTextField(
+            value = password,
+            onValueChange = {
+                password = it
+                onClearError()
+            },
+            label = { Text(UiText.password(uiLanguage)) },
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        )
+
+        Button(
+            onClick = {
+                onLoginClick(email, password)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 20.dp)
+        ) {
+            Text(UiText.login(uiLanguage))
+        }
+
+        Button(
+            onClick = {
+                onAnonymousClick()
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        ) {
+            Text(UiText.anonymousAccess(uiLanguage))
+        }
+
+        Button(
+            onClick = {
+                showCreateUserDialog = true
+                showValidationErrors = false
+                onClearError()
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        ) {
+            Text(UiText.createUser(uiLanguage))
+        }
+
+
+        if (showCreateUserDialog) {
+            CreateUserDialog(
+                email = registerEmail,
+                onEmailChange = { registerEmail = it },
+                password = registerPassword,
+                onPasswordChange = { registerPassword = it },
+                name = registerName,
+                onNameChange = { registerName = it },
+                lastName = registerLastName,
+                onLastNameChange = { registerLastName = it },
+                selectedLanguage = registerLanguage,
+                onSelectedLanguageChange = {
+                    registerLanguage = it
+                    onLanguageChange(it)
+                },
+                isLanguageExpanded = languageExpanded,
+                onLanguageExpandedChange = { languageExpanded = it },
+                languages = languages,
+                uiLanguage = uiLanguage,
+                onDismiss = { showCreateUserDialog = false },
+                onClear = {
+                    registerEmail = ""
+                    registerPassword = ""
+                    registerName = ""
+                    registerLastName = ""
+                    registerLanguage = selectedLanguage
+                    languageExpanded = false
+                    showValidationErrors = false
+                },
+                onConfirm = {
+                    if (canCreateUser) {
+                        onCreateUserClick(
+                            registerEmail,
+                            registerPassword,
+                            registerName,
+                            registerLastName,
+                            registerLanguage
+                        )
+                        showCreateUserDialog = false
+                    } else {
+                        showValidationErrors = true
+                    }
+                },
+                isEmailValid = isEmailValid,
+                isPasswordValid = isRegisterPasswordValid,
+                showValidationErrors = showValidationErrors,
+                canCreateUser = canCreateUser
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CreateUserDialog(
+    email: String,
+    onEmailChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    name: String,
+    onNameChange: (String) -> Unit,
+    lastName: String,
+    onLastNameChange: (String) -> Unit,
+    selectedLanguage: AppLanguage,
+    onSelectedLanguageChange: (AppLanguage) -> Unit,
+    isLanguageExpanded: Boolean,
+    onLanguageExpandedChange: (Boolean) -> Unit,
+    languages: List<AppLanguage>,
+    uiLanguage: AppLanguage,
+    onDismiss: () -> Unit,
+    onClear: () -> Unit,
+    onConfirm: () -> Unit,
+    isEmailValid: Boolean,
+    isPasswordValid: Boolean,
+    showValidationErrors: Boolean,
+    canCreateUser: Boolean
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false
+        ),
+        title = { Text(UiText.registerTitle(uiLanguage)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = onEmailChange,
+                    label = { Text(UiText.email(uiLanguage)) },
+                    isError = showValidationErrors && !isEmailValid,
+                    supportingText = {
+                        if (showValidationErrors && !isEmailValid) {
+                            Text(UiText.validEmail(uiLanguage))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = onPasswordChange,
+                    label = { Text(UiText.password(uiLanguage)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    isError = showValidationErrors && !isPasswordValid,
+                    supportingText = {
+                        if (showValidationErrors && !isPasswordValid) {
+                            Text(UiText.passwordLength(uiLanguage))
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = onNameChange,
+                    label = { Text(UiText.name(uiLanguage)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+
+                OutlinedTextField(
+                    value = lastName,
+                    onValueChange = onLastNameChange,
+                    label = { Text(UiText.lastName(uiLanguage)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+
+                ExposedDropdownMenuBox(
+                    expanded = isLanguageExpanded,
+                    onExpandedChange = { onLanguageExpandedChange(!isLanguageExpanded) },
+                    modifier = Modifier.padding(top = 12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = UiText.languageName(selectedLanguage, uiLanguage),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(UiText.language(uiLanguage)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isLanguageExpanded)
+                        },
+                        modifier = Modifier
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = isLanguageExpanded,
+                        onDismissRequest = { onLanguageExpandedChange(false) }
+                    ) {
+                        languages.forEach { language ->
+                            DropdownMenuItem(
+                                text = { Text(UiText.languageName(language, uiLanguage)) },
+                                onClick = {
+                                    onSelectedLanguageChange(language)
+                                    onLanguageExpandedChange(false)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                TextButton(
+                    onClick = onClear,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(top = 8.dp)
+                ) {
+                    Text(UiText.clear(uiLanguage))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = canCreateUser) {
+                Text(UiText.createUser(uiLanguage))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(UiText.cancel(uiLanguage))
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    username: String,
+    userEmail: String,
+    initialName: String,
+    initialLastName: String,
+    initialLanguage: AppLanguage,
+    modifier: Modifier = Modifier,
+    uiLanguage: AppLanguage = AppLanguage.Spanish,
+    isCreatingGame: Boolean = false,
+    isJoiningGame: Boolean = false,
+    isUpdatingUser: Boolean = false,
+    isChangingPassword: Boolean = false,
+    onCreateGameClick: (String, Int, String?) -> Unit = { _, _, _ -> },
+    onFindGameClick: (String, String) -> Unit = { _, _ -> },
+    onUpdateUserClick: (String, String, AppLanguage) -> Unit = { _, _, _ -> },
+    onChangePasswordClick: (String, String, String) -> Unit = { _, _, _ -> },
+    onMessagesClick: () -> Unit = {},
+    onLogoutClick: () -> Unit = {}
+) {
+    val auth = remember { FirebaseAuth.getInstance() }
+    val firestore = remember { FirebaseFirestore.getInstance() }
+    var showLogoutDialog by remember { mutableStateOf(false) }
+    var showFindGameDialog by remember { mutableStateOf(false) }
+    var showMyGamesDialog by remember { mutableStateOf(false) }
+    var showActiveGamesDialog by remember { mutableStateOf(false) }
+    var showModifyUserDialog by remember { mutableStateOf(false) }
+    var showCreateGameDialog by remember { mutableStateOf(false) }
+    var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var gameCodeInput by remember { mutableStateOf("") }
+    val joinTeamOptions = listOf("spectator", "white", "black")
+    val createTeamOptions = listOf("white", "black")
+    var selectedCreateTeam by remember { mutableStateOf(createTeamOptions.first()) }
+    var createVoteDurationSec by remember { mutableStateOf(30f) }
+    var createTeamExpanded by remember { mutableStateOf(false) }
+    var selectedJoinTeam by remember { mutableStateOf(joinTeamOptions.first()) }
+    var joinTeamExpanded by remember { mutableStateOf(false) }
+    var showFindGameValidation by remember { mutableStateOf(false) }
+    var botOpponent by remember { mutableStateOf(false) }
+    var isLoadingMyGames by remember { mutableStateOf(false) }
+    var myGamesError by remember { mutableStateOf<String?>(null) }
+    var myParticipatedGames by remember { mutableStateOf(emptyList<ParticipatedGameItem>()) }
+    val isBusy = isCreatingGame || isJoiningGame
+
+    fun loadMyParticipatedGames() {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            myGamesError = UiText.joinGameAuthRequired(uiLanguage)
+            myParticipatedGames = emptyList()
+            return
+        }
+
+        isLoadingMyGames = true
+        myGamesError = null
+
+        firestore.collection("users").document(uid).collection("games")
+            .orderBy("joinedAt", Query.Direction.DESCENDING)
+            .get()
+            .addOnSuccessListener { indexSnap ->
+                val indexDocs = indexSnap.documents
+                if (indexDocs.isEmpty()) {
+                    isLoadingMyGames = false
+                    myParticipatedGames = emptyList()
+                    return@addOnSuccessListener
+                }
+
+                val gameTasks = indexDocs.map { indexDoc ->
+                    firestore.collection("games").document(indexDoc.id).get()
+                }
+
+                Tasks.whenAllComplete(gameTasks)
+                    .addOnSuccessListener {
+                        val rows = indexDocs.mapIndexedNotNull { index, indexDoc ->
+                            val gameId = indexDoc.id
+                            val gameDoc = gameTasks[index].result
+                            if (gameDoc == null || !gameDoc.exists()) return@mapIndexedNotNull null
+                            val gameCode = indexDoc.getString("gameCode").orEmpty().ifBlank { gameId }
+                            val status = gameDoc.getString("status").orEmpty()
+                            val winnerTeam = gameDoc.getString("winnerTeam")
+                            val playerTeam = indexDoc.getString("team").orEmpty()
+                            val updatedAt = gameDoc.getTimestamp("updatedAt")?.toDate()?.time
+                            val createdAt = gameDoc.getTimestamp("createdAt")?.toDate()?.time
+                            val joinedAt = indexDoc.getTimestamp("joinedAt")?.toDate()?.time
+                            val timestampMs = updatedAt ?: createdAt ?: joinedAt ?: 0L
+
+                            val resultLabel = when {
+                                status != "finished" -> UiText.myGamesResultActive(uiLanguage)
+                                winnerTeam.isNullOrBlank() -> UiText.myGamesResultDraw(uiLanguage)
+                                playerTeam == "white" || playerTeam == "black" -> {
+                                    if (playerTeam == winnerTeam) UiText.myGamesResultWin(uiLanguage)
+                                    else UiText.myGamesResultLose(uiLanguage)
+                                }
+                                else -> UiText.myGamesResultWinnerTeam(
+                                    uiLanguage,
+                                    UiText.teamName(uiLanguage, winnerTeam)
+                                )
+                            }
+
+                            ParticipatedGameItem(
+                                gameId = gameId,
+                                gameCode = gameCode,
+                                timestampMs = timestampMs,
+                                result = resultLabel,
+                                isActive = status != "finished"
+                            )
+                        }.sortedWith(
+                            compareByDescending<ParticipatedGameItem> { it.timestampMs }
+                                .thenByDescending { it.gameCode }
+                        )
+
+                        isLoadingMyGames = false
+                        myParticipatedGames = rows
+                    }
+                    .addOnFailureListener {
+                        isLoadingMyGames = false
+                        myParticipatedGames = emptyList()
+                        myGamesError = UiText.myGamesError(uiLanguage)
+                    }
+            }
+            .addOnFailureListener {
+                isLoadingMyGames = false
+                myParticipatedGames = emptyList()
+                myGamesError = UiText.myGamesError(uiLanguage)
+            }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp)
+    ) {
+        Text(
+            text = UiText.loggedUser(uiLanguage, username),
+            style = MaterialTheme.typography.labelSmall
+        )
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Button(
+                onClick = {
+                    showCreateGameDialog = true
+                    createTeamExpanded = false
+                    createVoteDurationSec = 30f
+                    botOpponent = false
+                },
+                enabled = !isBusy,
+                modifier = Modifier.fillMaxWidth(0.85f)
+            ) {
+                Text(
+                    if (isCreatingGame) UiText.creatingGame(uiLanguage)
+                    else UiText.createGame(uiLanguage)
+                )
+            }
+
+            Button(
+                onClick = {
+                    showFindGameDialog = true
+                    showFindGameValidation = false
+                    joinTeamExpanded = false
+                },
+                enabled = !isBusy,
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .padding(top = 12.dp)
+            ) {
+                Text(if (isJoiningGame) UiText.joiningGame(uiLanguage) else UiText.findGame(uiLanguage))
+            }
+
+            Button(
+                onClick = {
+                    onMessagesClick()
+                },
+                enabled = !isBusy,
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .padding(top = 12.dp)
+            ) {
+                Text(UiText.messages(uiLanguage))
+            }
+
+            Button(
+                onClick = {
+                    showModifyUserDialog = true
+                },
+                enabled = !isBusy && !isUpdatingUser,
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .padding(top = 12.dp)
+            ) {
+                Text(UiText.modifyUser(uiLanguage))
+            }
+
+            Button(
+                onClick = {
+                    showLogoutDialog = true
+                },
+                enabled = !isBusy,
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .padding(top = 12.dp)
+            ) {
+                Text(UiText.logout(uiLanguage))
+            }
+        }
+
+        if (showLogoutDialog) {
+            AlertDialog(
+                onDismissRequest = { showLogoutDialog = false },
+                title = { Text(UiText.logout(uiLanguage)) },
+                text = { Text(UiText.logoutQuestion(uiLanguage)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showLogoutDialog = false
+                            onLogoutClick()
+                        }
+                    ) {
+                        Text(UiText.logout(uiLanguage))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showLogoutDialog = false }) {
+                        Text(UiText.cancel(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (showFindGameDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!isJoiningGame) {
+                        showFindGameDialog = false
+                    }
+                },
+                title = { Text(UiText.findGame(uiLanguage)) },
+                text = {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = gameCodeInput,
+                                onValueChange = {
+                                    gameCodeInput = it.uppercase()
+                                    showFindGameValidation = false
+                                },
+                                label = { Text(UiText.gameCodeLabel(uiLanguage)) },
+                                isError = showFindGameValidation && gameCodeInput.trim().isBlank(),
+                                supportingText = {
+                                    if (showFindGameValidation && gameCodeInput.trim().isBlank()) {
+                                        Text(UiText.joinGameNeedCode(uiLanguage))
+                                    }
+                                },
+                                singleLine = true,
+                                enabled = !isJoiningGame,
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    loadMyParticipatedGames()
+                                    showActiveGamesDialog = true
+                                },
+                                enabled = !isJoiningGame,
+                                modifier = Modifier.padding(start = 4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Search,
+                                    contentDescription = UiText.myActiveGamesTitle(uiLanguage)
+                                )
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    loadMyParticipatedGames()
+                                    showMyGamesDialog = true
+                                },
+                                enabled = !isJoiningGame,
+                                modifier = Modifier.padding(start = 4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Person,
+                                    contentDescription = UiText.myGamesTitle(uiLanguage)
+                                )
+                            }
+                        }
+
+                        ExposedDropdownMenuBox(
+                            expanded = joinTeamExpanded,
+                            onExpandedChange = {
+                                if (!isJoiningGame) {
+                                    joinTeamExpanded = !joinTeamExpanded
+                                }
+                            },
+                            modifier = Modifier.padding(top = 12.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = UiText.teamName(uiLanguage, selectedJoinTeam),
+                                onValueChange = {},
+                                readOnly = true,
+                                enabled = !isJoiningGame,
+                                label = { Text(UiText.joinTeamLabel(uiLanguage)) },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = joinTeamExpanded)
+                                },
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth()
+                            )
+
+                            ExposedDropdownMenu(
+                                expanded = joinTeamExpanded,
+                                onDismissRequest = { joinTeamExpanded = false }
+                            ) {
+                                joinTeamOptions.forEach { team ->
+                                    DropdownMenuItem(
+                                        text = { Text(UiText.teamName(uiLanguage, team)) },
+                                        onClick = {
+                                            selectedJoinTeam = team
+                                            joinTeamExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            if (gameCodeInput.trim().isBlank()) {
+                                showFindGameValidation = true
+                                return@TextButton
+                            }
+
+                            showFindGameDialog = false
+                            onFindGameClick(gameCodeInput, selectedJoinTeam)
+                        },
+                        enabled = !isJoiningGame
+                    ) {
+                        Text(UiText.findGame(uiLanguage))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showFindGameDialog = false },
+                        enabled = !isJoiningGame
+                    ) {
+                        Text(UiText.cancel(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (showMyGamesDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!isLoadingMyGames) {
+                        showMyGamesDialog = false
+                    }
+                },
+                title = { Text(UiText.myGamesTitle(uiLanguage)) },
+                text = {
+                    val finishedGames = myParticipatedGames.filter { !it.isActive }
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        if (isLoadingMyGames) {
+                            Text(UiText.myGamesLoading(uiLanguage))
+                        } else if (!myGamesError.isNullOrBlank()) {
+                            Text(myGamesError.orEmpty())
+                        } else if (finishedGames.isEmpty()) {
+                            Text(UiText.myGamesEmpty(uiLanguage))
+                        } else {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = UiText.myGamesColCode(uiLanguage),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Text(
+                                    text = UiText.myGamesColDate(uiLanguage),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Text(
+                                    text = UiText.myGamesColResult(uiLanguage),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+
+                            finishedGames.forEach { game ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp)
+                                        .clickable {
+                                            gameCodeInput = game.gameCode.uppercase()
+                                            showFindGameValidation = false
+                                            showMyGamesDialog = false
+                                        }
+                                ) {
+                                    Text(
+                                        text = game.gameCode,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = formatGameDate(uiLanguage, game.timestampMs),
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = game.result,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showMyGamesDialog = false }, enabled = !isLoadingMyGames) {
+                        Text(UiText.close(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (showActiveGamesDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!isLoadingMyGames) {
+                        showActiveGamesDialog = false
+                    }
+                },
+                title = { Text(UiText.myActiveGamesTitle(uiLanguage)) },
+                text = {
+                    val activeGames = myParticipatedGames.filter { it.isActive }
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        if (isLoadingMyGames) {
+                            Text(UiText.myGamesLoading(uiLanguage))
+                        } else if (!myGamesError.isNullOrBlank()) {
+                            Text(myGamesError.orEmpty())
+                        } else if (activeGames.isEmpty()) {
+                            Text(UiText.myActiveGamesEmpty(uiLanguage))
+                        } else {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = UiText.myGamesColCode(uiLanguage),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Text(
+                                    text = UiText.myGamesColDate(uiLanguage),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+
+                            activeGames.forEach { game ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp)
+                                        .clickable {
+                                            gameCodeInput = game.gameCode.uppercase()
+                                            showFindGameValidation = false
+                                            showActiveGamesDialog = false
+                                        }
+                                ) {
+                                    Text(
+                                        text = game.gameCode,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = formatGameDate(uiLanguage, game.timestampMs),
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showActiveGamesDialog = false }, enabled = !isLoadingMyGames) {
+                        Text(UiText.close(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (showCreateGameDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!isCreatingGame) {
+                        showCreateGameDialog = false
+                    }
+                },
+                title = { Text(UiText.createGame(uiLanguage)) },
+                text = {
+                    Column {
+                        ExposedDropdownMenuBox(
+                            expanded = createTeamExpanded,
+                            onExpandedChange = {
+                                if (!isCreatingGame) {
+                                    createTeamExpanded = !createTeamExpanded
+                                }
+                            }
+                        ) {
+                            OutlinedTextField(
+                                value = UiText.teamName(uiLanguage, selectedCreateTeam),
+                                onValueChange = {},
+                                readOnly = true,
+                                enabled = !isCreatingGame,
+                                label = { Text(UiText.joinTeamLabel(uiLanguage)) },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = createTeamExpanded)
+                                },
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth()
+                            )
+
+                            ExposedDropdownMenu(
+                                expanded = createTeamExpanded,
+                                onDismissRequest = { createTeamExpanded = false }
+                            ) {
+                                createTeamOptions.forEach { team ->
+                                    DropdownMenuItem(
+                                        text = { Text(UiText.teamName(uiLanguage, team)) },
+                                        onClick = {
+                                            selectedCreateTeam = team
+                                            createTeamExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = UiText.roundDuration(uiLanguage, createVoteDurationSec.toInt()),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 12.dp)
+                        )
+
+                        Slider(
+                            value = createVoteDurationSec,
+                            onValueChange = { createVoteDurationSec = it },
+                            valueRange = 10f..120f,
+                            enabled = !isCreatingGame
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = UiText.botOpponent(uiLanguage),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Switch(
+                                checked = botOpponent,
+                                onCheckedChange = { botOpponent = it },
+                                enabled = !isCreatingGame
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showCreateGameDialog = false
+                            val computedBotTeam = if (botOpponent) {
+                                if (selectedCreateTeam == "white") "black" else "white"
+                            } else null
+                            onCreateGameClick(
+                                selectedCreateTeam,
+                                createVoteDurationSec.toInt().coerceIn(10, 120),
+                                computedBotTeam
+                            )
+                        },
+                        enabled = !isCreatingGame
+                    ) {
+                        Text(UiText.createGame(uiLanguage))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showCreateGameDialog = false },
+                        enabled = !isCreatingGame
+                    ) {
+                        Text(UiText.cancel(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (showModifyUserDialog) {
+            ModifyUserDialog(
+                email = userEmail,
+                initialName = initialName,
+                initialLastName = initialLastName,
+                initialLanguage = initialLanguage,
+                uiLanguage = uiLanguage,
+                isSaving = isUpdatingUser,
+                isPasswordBusy = isChangingPassword,
+                onDismiss = {
+                    if (!isUpdatingUser) {
+                        showModifyUserDialog = false
+                    }
+                },
+                onConfirm = { name, lastName, language ->
+                    onUpdateUserClick(name, lastName, language)
+                    if (!isUpdatingUser) {
+                        showModifyUserDialog = false
+                    }
+                },
+                onChangePasswordRequest = {
+                    if (!isChangingPassword) {
+                        showChangePasswordDialog = true
+                    }
+                }
+            )
+        }
+
+        if (showChangePasswordDialog) {
+            ChangePasswordDialog(
+                uiLanguage = uiLanguage,
+                isSaving = isChangingPassword,
+                onDismiss = {
+                    if (!isChangingPassword) {
+                        showChangePasswordDialog = false
+                    }
+                },
+                onConfirm = { currentPassword, newPassword, confirmPassword ->
+                    onChangePasswordClick(currentPassword, newPassword, confirmPassword)
+                }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModifyUserDialog(
+    email: String,
+    initialName: String,
+    initialLastName: String,
+    initialLanguage: AppLanguage,
+    uiLanguage: AppLanguage,
+    isSaving: Boolean,
+    isPasswordBusy: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String, String, AppLanguage) -> Unit,
+    onChangePasswordRequest: () -> Unit
+) {
+    val languages = listOf(AppLanguage.Spanish, AppLanguage.English)
+    var name by remember { mutableStateOf(initialName) }
+    var lastName by remember { mutableStateOf(initialLastName) }
+    var language by remember { mutableStateOf(initialLanguage) }
+    var languageExpanded by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(UiText.modifyUserTitle(uiLanguage)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = false,
+                    label = { Text(UiText.email(uiLanguage)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    enabled = !isSaving,
+                    label = { Text(UiText.name(uiLanguage)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+
+                OutlinedTextField(
+                    value = lastName,
+                    onValueChange = { lastName = it },
+                    enabled = !isSaving,
+                    label = { Text(UiText.lastName(uiLanguage)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+
+                ExposedDropdownMenuBox(
+                    expanded = languageExpanded,
+                    onExpandedChange = {
+                        if (!isSaving) {
+                            languageExpanded = !languageExpanded
+                        }
+                    },
+                    modifier = Modifier.padding(top = 12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = UiText.languageName(language, uiLanguage),
+                        onValueChange = {},
+                        readOnly = true,
+                        enabled = !isSaving,
+                        label = { Text(UiText.language(uiLanguage)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = languageExpanded)
+                        },
+                        modifier = Modifier
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = languageExpanded,
+                        onDismissRequest = { languageExpanded = false }
+                    ) {
+                        languages.forEach { item ->
+                            DropdownMenuItem(
+                                text = { Text(UiText.languageName(item, uiLanguage)) },
+                                onClick = {
+                                    language = item
+                                    languageExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                TextButton(
+                    onClick = onChangePasswordRequest,
+                    enabled = !isSaving && !isPasswordBusy,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(top = 8.dp)
+                ) {
+                    Text(UiText.changePassword(uiLanguage))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm(name, lastName, language)
+                },
+                enabled = !isSaving
+            ) {
+                Text(UiText.saveChanges(uiLanguage))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isSaving) {
+                Text(UiText.cancel(uiLanguage))
+            }
+        }
+    )
+}
+
+@Composable
+private fun ChangePasswordDialog(
+    uiLanguage: AppLanguage,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String, String, String) -> Unit
+) {
+    var currentPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(UiText.changePasswordTitle(uiLanguage)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = currentPassword,
+                    onValueChange = { currentPassword = it },
+                    label = { Text(UiText.currentPassword(uiLanguage)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    enabled = !isSaving,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = newPassword,
+                    onValueChange = { newPassword = it },
+                    label = { Text(UiText.newPassword(uiLanguage)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    enabled = !isSaving,
+                    supportingText = { Text(UiText.newPasswordHint(uiLanguage)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it },
+                    label = { Text(UiText.confirmPassword(uiLanguage)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    enabled = !isSaving,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(currentPassword, newPassword, confirmPassword) },
+                enabled = !isSaving
+            ) {
+                Text(UiText.changePassword(uiLanguage))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isSaving) {
+                Text(UiText.cancel(uiLanguage))
+            }
+        }
     )
 }
 
 @Preview(showBackground = true)
 @Composable
-fun GreetingPreview() {
+fun LoginScreenPreview() {
     TeamVoteChessTheme {
-        Greeting("Android")
+        LoginScreen()
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HomeScreenPreview() {
+    TeamVoteChessTheme {
+        HomeScreen(
+            username = "Sergio",
+            userEmail = "sergio@example.com",
+            initialName = "Sergio",
+            initialLastName = "MC",
+            initialLanguage = AppLanguage.Spanish,
+            onCreateGameClick = { _, _, _ -> }
+        )
     }
 }

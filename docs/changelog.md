@@ -1,0 +1,145 @@
+# Changelog
+
+## 2026-04-13
+
+### Backend / Cloud Functions
+- `createGame` ya no inicia automáticamente la partida cuando hay bot. Todas las partidas (con y sin bot) arrancan con `voteRound=0` y `voteDeadline=null`, esperando que el creador pulse "Iniciar partida".
+  - Esto permite que otros jugadores se unan al equipo del creador antes de iniciar.
+  - El robot ocupa el equipo contrario; nadie puede unirse al equipo del robot.
+- `closeVoteRound` con `voteRound=0` ya omitía la comprobación "ambos equipos necesitan jugadores" cuando `botTeam` está definido — el creador puede iniciar con 1 solo jugador humano (+ el bot como equipo rival).
+
+### Android App
+- `MessagesActivity` rediseñada con tabla de cabeceras siempre visibles:
+  - Columnas: Seleccionar (checkbox), Emisor, Asunto.
+  - Checkbox de cabecera actúa como "seleccionar todo / deseleccionar todo".
+  - Clic en una fila abre el detalle del mensaje.
+- Barra de acciones encima de la tabla con tres botones:
+  - `+` — abre diálogo para redactar y enviar un mensaje nuevo via `sendInboxMessage`.
+  - Eliminar (🗑) — habilitado con ≥1 seleccionado; ejecuta borrado real en Firestore via `WriteBatch`; muestra error si falla.
+  - Responder (↩) — habilitado solo con exactamente 1 seleccionado; abre el diálogo de composición con el asunto pre-rellenado como `Re: {asunto original}`.
+- Añadidas traducciones ES/EN para: `messages_new`, `messages_delete`, `messages_reply`, `messages_delete_confirm`, `messages_compose_to`, `messages_compose_body`, `messages_compose_send`, `messages_compose_sending`, `messages_send_error`.
+
+### Backend / Cloud Functions
+- Nueva funcion callable `sendInboxMessage` para escribir mensajes en `inbox/{userId}/messages/{messageId}`.
+- Estructura de mensaje recibida:
+  - `receivedAt` (timestamp)
+  - `emisor` (string)
+  - `asunto` (string)
+  - `mensaje` (string)
+
+### Android App
+- `MessagesActivity` ahora lee desde `inbox/{uid}/messages` ordenado por `receivedAt`.
+- Mapeo de campos actualizado a `emisor`, `asunto` y `mensaje`.
+
+### Seguridad Firestore
+- Eliminada la regla legacy de `/messages/{messageId}`.
+- Nueva regla para inbox por usuario:
+  - `match /inbox/{userId}/messages/{messageId}`
+  - `allow read: if isSelf(userId)`
+  - `allow delete: if isSelf(userId)` ← el propietario puede borrar sus mensajes desde el cliente
+  - `allow create, update: if false` ← escritura solo desde backend (Cloud Functions)
+
+## 2026-04-12
+
+### Backend / Cloud Functions
+- `joinGameByCode` ahora permite abrir partidas finalizadas por codigo en modo solo lectura (`spectator`).
+- `closeVoteRound` ahora guarda `votesByUid` en `games/{gameId}/moves/{round}` para conservar que voto cada jugador en cada ronda.
+
+### Android App
+- Al unirse por codigo, la app usa `playerTeam` devuelto por backend (evita intentar jugar en partidas ya finalizadas).
+- En `ChessActivity`, cuando la partida esta finalizada, se puede abrir un modal de historial de votos por ronda.
+- El historial muestra por movimiento:
+  - ronda,
+  - equipo que jugo,
+  - movimiento seleccionado,
+  - voto de cada jugador (incluyendo el propio).
+
+### Documentacion
+- Actualizado `docs/online-game-flow.md` con:
+  - join de partidas finalizadas en solo lectura,
+  - campo `votesByUid` en el historial de movimientos.
+
+## 2026-04-10
+
+### Backend / Cloud Functions
+- Añadidas funciones callable Gen2 en `europe-west1`:
+  - `createGame`
+  - `joinGameByCode`
+  - `submitVote`
+  - `closeVoteRound`
+- Integrado `chess.js` en `functions` para validar y aplicar movimientos reales sobre FEN.
+- Inicializacion de partidas con `START_FEN` en vez de `null`.
+- `closeVoteRound` ahora:
+  - cuenta votos legales sobre el FEN actual,
+  - resuelve empates aleatoriamente entre movimientos mas votados,
+  - guarda `fenAfter`, `lastMove`, `turn` y `voteRound` actualizados.
+- `submitVote` ahora bloquea el voto si no existe al menos un jugador en el equipo contrario.
+- Configuradas identidades de servicio necesarias para Cloud Functions Gen2 en el proyecto `voteteamchess`.
+- Deploy de functions completado correctamente en Firebase.
+
+### Android App
+- Añadida integracion online en `ChessActivity`:
+  - escucha en tiempo real de `games/{gameId}`,
+  - carga del tablero desde `fen`,
+  - envio de votos mediante `submitVote`,
+  - cierre de ronda para creador mediante `closeVoteRound`.
+- Al crear partida, el creador puede elegir equipo inicial (`white` o `black`).
+- Nuevo boton `Miembros` junto a `Ajustes` en partida online:
+  - abre modal con dos columnas (`Blancas` y `Negras`),
+  - muestra jugadores apuntados por equipo en tiempo real.
+- Mejorado diagnostico de errores en `createGame` y `submitVote`:
+  - logging estructurado en Logcat con tag `VoteChess`,
+  - mensajes de debug visibles en build depurable.
+- Añadido selector de equipo al unirse a partida (`white`, `black`, `spectator`).
+- Añadidas traducciones EN/ES para flujo online y mensajes de rondas.
+
+### Perfil de usuario
+- Nuevo flujo de perfil de usuario documentado en `docs/user-profile-flow.md`.
+- Persistencia de perfil en Firestore (`users/{uid}`):
+  - `email`
+  - `name`
+  - `lastName`
+  - `language`
+  - `updatedAt`
+- Al registrarse:
+  - se guarda el perfil en Firestore,
+  - se actualiza `displayName` en Firebase Auth.
+- Al iniciar sesion:
+  - se recupera perfil desde Firestore,
+  - se restaura idioma y nombre mostrado.
+- Nuevo boton de `Modificar usuario` en Home:
+  - email solo lectura,
+  - edicion de nombre,
+  - edicion de apellidos,
+  - cambio de idioma.
+- Cambio de contrasena movido a pantalla dedicada:
+  - contrasena actual,
+  - nueva contrasena,
+  - confirmacion,
+  - reautenticacion con `EmailAuthProvider` antes de `updatePassword`.
+
+### Documentacion
+- Creado `docs/user-profile-flow.md` con:
+  - objetivo,
+  - estructura de datos,
+  - flujo de registro/login/edicion,
+  - reglas de negocio,
+  - checklist de QA.
+- Creado este archivo `docs/changelog.md` para llevar historico de cambios.
+
+## Plantilla para nuevas entradas
+
+### YYYY-MM-DD
+
+#### Backend / Cloud Functions
+- ...
+
+#### Android App
+- ...
+
+#### Perfil de usuario
+- ...
+
+#### Documentacion
+- ...
+
