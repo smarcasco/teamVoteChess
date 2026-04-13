@@ -3,8 +3,10 @@
 ## 2026-04-13
 
 ### Backend / Cloud Functions
-- `createGame` ya no inicia automáticamente la partida cuando hay bot (`shouldStartImmediately` eliminado). Todas las partidas (con y sin bot) arrancan con `voteRound=0` y esperan que el creador pulse "Iniciar partida".
-- `closeVoteRound` en `voteRound=0` ya omitía la comprobación "ambos equipos necesitan jugadores" cuando `botTeam` está definido → el creador puede iniciar con 1 solo jugador humano.
+- `createGame` ya no inicia automáticamente la partida cuando hay bot. Todas las partidas (con y sin bot) arrancan con `voteRound=0` y `voteDeadline=null`, esperando que el creador pulse "Iniciar partida".
+  - Esto permite que otros jugadores se unan al equipo del creador antes de iniciar.
+  - El robot ocupa el equipo contrario; nadie puede unirse al equipo del robot.
+- `closeVoteRound` con `voteRound=0` ya omitía la comprobación "ambos equipos necesitan jugadores" cuando `botTeam` está definido — el creador puede iniciar con 1 solo jugador humano (+ el bot como equipo rival).
 
 ### Android App
 - `MessagesActivity` rediseñada con tabla de cabeceras siempre visibles:

@@ -339,7 +339,7 @@ private fun ChessScreen(
     var isClosingRound by remember { mutableStateOf(false) }
     var isRefreshingGame by remember { mutableStateOf(false) }
     var onlineTurn by remember { mutableStateOf("white") }
-    var onlineVoteRound by remember { mutableStateOf(1) }
+    var onlineVoteRound by remember { mutableStateOf(0) }
     var onlineRoundDurationSec by remember { mutableStateOf(30) }
     var onlineStatus by remember { mutableStateOf("active") }
     var onlineLastMove by remember { mutableStateOf<String?>(null) }
@@ -379,7 +379,7 @@ private fun ChessScreen(
 
     fun applyGameSnapshot(gameSnapshot: com.google.firebase.firestore.DocumentSnapshot) {
         onlineTurn = gameSnapshot.getString("turn") ?: "white"
-        onlineVoteRound = (gameSnapshot.getLong("voteRound") ?: 1L).toInt()
+        onlineVoteRound = (gameSnapshot.getLong("voteRound") ?: 0L).toInt()
         onlineRoundDurationSec = (gameSnapshot.getLong("voteDurationSec") ?: 30L)
             .toInt()
             .coerceIn(10, 120)
