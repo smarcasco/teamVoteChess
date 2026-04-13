@@ -1152,7 +1152,10 @@ private fun ChessScreen(
 
                         if (!canStartGame) {
                             Text(
-                                text = UiText.startGameNeedTeams(uiLanguage),
+                                text = if (isBotGame)
+                                    UiText.startGameNeedHumanTeam(uiLanguage)
+                                else
+                                    UiText.startGameNeedTeams(uiLanguage),
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(top = 8.dp)
                             )

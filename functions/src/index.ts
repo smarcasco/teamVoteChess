@@ -236,18 +236,13 @@ export const createGame = onCall(async (request) => {
   const ref = db.collection("games").doc();
   const gameId = ref.id;
 
-  const now = Date.now();
-  const shouldStartImmediately = botTeam !== null;
-
   const game: GameDoc = {
     gameCode,
     status: "active",
     turn: "white",
-    voteRound: shouldStartImmediately ? 1 : 0,
+    voteRound: 0,
     voteDurationSec,
-    voteDeadline: shouldStartImmediately
-      ? Timestamp.fromMillis(now + voteDurationSec * 1000)
-      : null,
+    voteDeadline: null,
     whiteCloserUid: requestedTeam === "white" ? uid : null,
     blackCloserUid: requestedTeam === "black" ? uid : null,
     winnerTeam: null,
