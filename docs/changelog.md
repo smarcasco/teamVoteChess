@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.0.1 — 2026-04-13 (Closed Testing)
+
+### Android App
+- Primera versión publicada en Google Play (closed testing).
+- Soporte para partidas online multijugador con votación por equipo.
+- Chat de equipo en tiempo real (blancas/negras) — solo visible para los miembros del equipo.
+- Historial de movimientos con notación de ajedrez (ej: "1 Blancas", "1 Negras", "2 Blancas"…).
+- Actualizado runtime de Cloud Functions a Node.js 22 (Gen2, europe-west1).
+
+---
+
 ## 2026-04-13
 
 ### Backend / Cloud Functions
