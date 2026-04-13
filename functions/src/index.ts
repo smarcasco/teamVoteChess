@@ -19,7 +19,7 @@ const START_FEN = new Chess().fen();
 type Team = "white" | "black" | "spectator";
 type GameStatus = "active" | "finished";
 type DrawReason = "stalemate" | "threefold_repetition" | "insufficient_material" | "fifty_move" | "draw";
-type FinishReason = "no_move_forfeit" | "checkmate" | "draw" | null;
+type FinishReason = "no_move_forfeit" | "checkmate" | "draw" | "abandoned" | null;
 
 interface GameDoc {
   gameCode: string;
@@ -734,3 +734,74 @@ export const closeVoteRound = onCall(async (request) => {
   return { ok: true, ...result };
 });
 
+// ---------------------------------------------------------------------------
+// leaveGame: removes the calling user from the game.
+// If the user's team is left with no players, that team forfeits and the game
+// is marked as finished with finishReason = "abandoned".
+// Spectators can leave without any effect on the game outcome.
+// ---------------------------------------------------------------------------
+export const leaveGame = onCall(async (request) => {
+  const uid = requireAuthUid(request.auth?.uid);
+  const gameId = String(request.data?.gameId ?? "").trim();
+
+  if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
+
+  const ref = gameRef(gameId);
+
+  const result = await db.runTransaction(async (tx) => {
+    const gSnap = await tx.get(ref);
+    if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
+
+    const game = gSnap.data() as {
+      status: GameStatus;
+      botTeam?: "white" | "black" | null;
+    };
+
+    if (game.status !== "active") {
+      throw new HttpsError("failed-precondition", "Game is already finished.");
+    }
+
+    const mRef = ref.collection("members").doc(uid);
+    const mSnap = await tx.get(mRef);
+    if (!mSnap.exists) {
+      throw new HttpsError("not-found", "You are not a member of this game.");
+    }
+
+    const member = mSnap.data() as { team: Team };
+    const leavingTeam = member.team;
+
+    // Remove the player from the members subcollection.
+    tx.delete(mRef);
+
+    if (leavingTeam === "spectator") {
+      // Spectators leaving have no impact on the game outcome.
+      return { left: true, gameFinished: false, winnerTeam: null };
+    }
+
+    // Check if the leaving player's team still has remaining members.
+    const remainingSnap = await tx.get(
+      ref.collection("members").where("team", "==", leavingTeam).limit(1)
+    );
+
+    if (!remainingSnap.empty) {
+      // Team still has players — game continues normally.
+      return { left: true, gameFinished: false, winnerTeam: null };
+    }
+
+    // No players left in the team → that team forfeits.
+    const winnerTeam: "white" | "black" = leavingTeam === "white" ? "black" : "white";
+
+    tx.update(ref, {
+      status: "finished",
+      winnerTeam,
+      drawReason: null,
+      finishReason: "abandoned" as FinishReason,
+      voteDeadline: null,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    return { left: true, gameFinished: true, winnerTeam };
+  });
+
+  return { ok: true, ...result };
+});
