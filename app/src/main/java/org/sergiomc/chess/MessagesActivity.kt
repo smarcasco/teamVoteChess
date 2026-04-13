@@ -33,7 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,21 +104,26 @@ private fun MessagesScreen(
     var isDeleting by remember { mutableStateOf(false) }
     var deleteError by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
+    DisposableEffect(Unit) {
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
             isLoading = false
             loadError = UiText.joinGameAuthRequired(uiLanguage)
-            return@LaunchedEffect
+            return@DisposableEffect onDispose {}
         }
 
-        firestore.collection("inbox")
+        val registration = firestore.collection("inbox")
             .document(uid)
             .collection("messages")
             .orderBy("receivedAt", Query.Direction.DESCENDING)
-            .get()
-            .addOnSuccessListener { snap ->
-                val rows = snap.documents.mapNotNull { doc ->
+            .addSnapshotListener { snap, error ->
+                if (error != null) {
+                    isLoading = false
+                    loadError = UiText.messagesLoadError(uiLanguage)
+                    messages = emptyList()
+                    return@addSnapshotListener
+                }
+                val rows = snap?.documents.orEmpty().mapNotNull { doc ->
                     if (!doc.exists()) return@mapNotNull null
                     val sender = doc.getString("emisor")
                         ?: doc.getString("fromName")
@@ -147,11 +152,10 @@ private fun MessagesScreen(
                 loadError = null
                 messages = rows
             }
-            .addOnFailureListener {
-                isLoading = false
-                loadError = UiText.messagesLoadError(uiLanguage)
-                messages = emptyList()
-            }
+
+        onDispose {
+            registration.remove()
+        }
     }
 
     Scaffold { innerPadding ->
