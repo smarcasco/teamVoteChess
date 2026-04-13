@@ -184,6 +184,13 @@ private data class ParticipatedGameItem(
     val isActive: Boolean
 )
 
+private data class OpenGameItem(
+    val gameId: String,
+    val gameCode: String,
+    val gameName: String,
+    val botTeam: String?
+)
+
 private fun formatGameDate(uiLanguage: AppLanguage, timestampMs: Long): String {
     if (timestampMs <= 0L) return "-"
     val pattern = if (uiLanguage == AppLanguage.Spanish) "dd/MM/yyyy HH:mm" else "yyyy-MM-dd HH:mm"
@@ -1025,6 +1032,7 @@ fun HomeScreen(
 ) {
     val auth = remember { FirebaseAuth.getInstance() }
     val firestore = remember { FirebaseFirestore.getInstance() }
+    val functions = remember { FirebaseFunctions.getInstance("europe-west1") }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showFindGameDialog by remember { mutableStateOf(false) }
     var showMyGamesDialog by remember { mutableStateOf(false) }
@@ -1046,7 +1054,38 @@ fun HomeScreen(
     var isLoadingMyGames by remember { mutableStateOf(false) }
     var myGamesError by remember { mutableStateOf<String?>(null) }
     var myParticipatedGames by remember { mutableStateOf(emptyList<ParticipatedGameItem>()) }
+    var isLoadingOpenGames by remember { mutableStateOf(false) }
+    var openGamesError by remember { mutableStateOf<String?>(null) }
+    var openGames by remember { mutableStateOf(emptyList<OpenGameItem>()) }
+    var showOpenGamesDialog by remember { mutableStateOf(false) }
     val isBusy = isCreatingGame || isJoiningGame
+
+    fun loadOpenGames() {
+        isLoadingOpenGames = true
+        openGamesError = null
+        functions
+            .getHttpsCallable("searchOpenGames")
+            .call()
+            .addOnSuccessListener { callResult ->
+                @Suppress("UNCHECKED_CAST")
+                val list = (callResult.data as? Map<*, *>)
+                    ?.get("games") as? List<Map<*, *>> ?: emptyList()
+                openGames = list.map { g ->
+                    OpenGameItem(
+                        gameId = g["gameId"] as? String ?: "",
+                        gameCode = g["gameCode"] as? String ?: "",
+                        gameName = g["gameName"] as? String ?: "",
+                        botTeam = g["botTeam"] as? String
+                    )
+                }
+                isLoadingOpenGames = false
+            }
+            .addOnFailureListener {
+                isLoadingOpenGames = false
+                openGames = emptyList()
+                openGamesError = UiText.openGamesError(uiLanguage)
+            }
+    }
 
     fun loadMyParticipatedGames() {
         val uid = auth.currentUser?.uid
@@ -1269,15 +1308,15 @@ fun HomeScreen(
 
                             IconButton(
                                 onClick = {
-                                    loadMyParticipatedGames()
-                                    showActiveGamesDialog = true
+                                    loadOpenGames()
+                                    showOpenGamesDialog = true
                                 },
                                 enabled = !isJoiningGame,
                                 modifier = Modifier.padding(start = 4.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Search,
-                                    contentDescription = UiText.myActiveGamesTitle(uiLanguage)
+                                    contentDescription = UiText.openGamesTitle(uiLanguage)
                                 )
                             }
 
@@ -1442,6 +1481,72 @@ fun HomeScreen(
                 },
                 confirmButton = {
                     TextButton(onClick = { showMyGamesDialog = false }, enabled = !isLoadingMyGames) {
+                        Text(UiText.close(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (showOpenGamesDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!isLoadingOpenGames) {
+                        showOpenGamesDialog = false
+                    }
+                },
+                title = { Text(UiText.openGamesTitle(uiLanguage)) },
+                text = {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        if (isLoadingOpenGames) {
+                            Text(UiText.openGamesLoading(uiLanguage))
+                        } else if (!openGamesError.isNullOrBlank()) {
+                            Text(openGamesError.orEmpty())
+                        } else if (openGames.isEmpty()) {
+                            Text(UiText.openGamesEmpty(uiLanguage))
+                        } else {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = UiText.openGamesColName(uiLanguage),
+                                    modifier = Modifier.weight(2f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Text(
+                                    text = UiText.openGamesColCode(uiLanguage),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                            openGames.forEach { game ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp)
+                                        .clickable {
+                                            gameCodeInput = game.gameCode.uppercase()
+                                            showFindGameValidation = false
+                                            showOpenGamesDialog = false
+                                        }
+                                ) {
+                                    val displayName = game.gameName.ifBlank {
+                                        UiText.gameNameNoName(uiLanguage)
+                                    } + if (game.botTeam != null) " 🤖" else ""
+                                    Text(
+                                        text = displayName,
+                                        modifier = Modifier.weight(2f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = game.gameCode,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showOpenGamesDialog = false }, enabled = !isLoadingOpenGames) {
                         Text(UiText.close(uiLanguage))
                     }
                 }

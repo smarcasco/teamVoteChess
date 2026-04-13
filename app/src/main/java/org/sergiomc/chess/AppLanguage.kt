@@ -220,7 +220,13 @@ object UiText {
         "team_chat_sending" to "Sending...",
         "team_chat_empty" to "No messages yet.",
         "team_chat_error" to "Could not send message.",
-        "team_chat_me" to "Me"
+        "team_chat_me" to "Me",
+        "open_games_title" to "Open games",
+        "open_games_loading" to "Searching games...",
+        "open_games_empty" to "No open games available.",
+        "open_games_error" to "Could not load open games.",
+        "open_games_col_name" to "Name",
+        "open_games_col_code" to "Code"
     )
 
     @Suppress("unused")
@@ -847,4 +853,22 @@ object UiText {
 
     fun teamChatMe(uiLanguage: AppLanguage): String =
         t(uiLanguage, "team_chat_me")
+
+    fun openGamesTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "open_games_title")
+
+    fun openGamesLoading(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "open_games_loading")
+
+    fun openGamesEmpty(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "open_games_empty")
+
+    fun openGamesError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "open_games_error")
+
+    fun openGamesColName(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "open_games_col_name")
+
+    fun openGamesColCode(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "open_games_col_code")
 }

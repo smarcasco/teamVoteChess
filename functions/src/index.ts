@@ -735,6 +735,34 @@ export const closeVoteRound = onCall(async (request) => {
 });
 
 // ---------------------------------------------------------------------------
+// searchOpenGames: returns the most recent games that are created but not
+// yet started (status=active, voteRound=0), so players can discover and join.
+// ---------------------------------------------------------------------------
+export const searchOpenGames = onCall(async (request) => {
+  requireAuthUid(request.auth?.uid);
+
+  const snap = await db.collection("games")
+    .where("status", "==", "active")
+    .where("voteRound", "==", 0)
+    .orderBy("createdAt", "desc")
+    .limit(30)
+    .get();
+
+  const games = snap.docs.map((doc) => {
+    const data = doc.data() as Partial<GameDoc>;
+    return {
+      gameId: doc.id,
+      gameCode: data.gameCode ?? "",
+      gameName: data.gameName ?? "",
+      botTeam: data.botTeam ?? null,
+      createdAtMs: (data.createdAt as unknown as Timestamp)?.toMillis?.() ?? 0,
+    };
+  });
+
+  return { ok: true, games };
+});
+
+// ---------------------------------------------------------------------------
 // leaveGame: removes the calling user from the game.
 // If the user's team is left with no players, that team forfeits and the game
 // is marked as finished with finishReason = "abandoned".
