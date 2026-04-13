@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.0.2 — 2026-04-13 (Closed Testing)
+
+### Backend / Cloud Functions
+- Nueva función callable `searchOpenGames`: devuelve hasta 30 partidas activas con `voteRound=0` (creadas pero no iniciadas), ordenadas por fecha de creación descendente.
+- Nueva función callable `leaveGame`: elimina al jugador de la partida; si su equipo queda sin jugadores, ese equipo pierde automáticamente (`finishReason=abandoned`).
+- Nuevo índice compuesto en Firestore: `status ASC + voteRound ASC + createdAt DESC` sobre la colección `games`.
+
+### Android App
+- **Buscar partidas abiertas:** el icono de lupa 🔍 en el diálogo "Buscar Partida" ahora muestra un listado de partidas creadas pero aún no iniciadas (lobby). Al pulsar una fila se rellena automáticamente el código de partida.
+  - Columnas: Nombre y Código. Las partidas sin nombre muestran "SIN NOMBRE". Las partidas con bot muestran 🤖.
+- **Nombre de partida:** al crear una partida, el creador puede asignarle un nombre opcional (máx. 50 caracteres). El nombre aparece en la lista de partidas activas, historial de partidas y dentro de la partida.
+  - Las partidas sin nombre muestran "SIN NOMBRE" / "NO NAME".
+- **Auto-cierre de ronda:** la ronda se cierra automáticamente cuando todos los miembros del equipo han votado, sin esperar al temporizador.
+- **Cierre de ronda independiente del creador:** cualquier jugador puede cerrar la ronda una vez expirado el temporizador (ya no es exclusivo del creador).
+
+---
+
 ## v0.0.1 — 2026-04-13 (Closed Testing)
 
 ### Android App
