@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -178,7 +179,8 @@ private data class ParticipatedGameItem(
     val gameId: String,
     val gameCode: String,
     val timestampMs: Long,
-    val result: String
+    val result: String,
+    val isActive: Boolean
 )
 
 private fun formatGameDate(uiLanguage: AppLanguage, timestampMs: Long): String {
@@ -1024,6 +1026,7 @@ fun HomeScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showFindGameDialog by remember { mutableStateOf(false) }
     var showMyGamesDialog by remember { mutableStateOf(false) }
+    var showActiveGamesDialog by remember { mutableStateOf(false) }
     var showModifyUserDialog by remember { mutableStateOf(false) }
     var showCreateGameDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
@@ -1100,7 +1103,8 @@ fun HomeScreen(
                                 gameId = gameId,
                                 gameCode = gameCode,
                                 timestampMs = timestampMs,
-                                result = resultLabel
+                                result = resultLabel,
+                                isActive = status != "finished"
                             )
                         }.sortedWith(
                             compareByDescending<ParticipatedGameItem> { it.timestampMs }
@@ -1260,13 +1264,27 @@ fun HomeScreen(
                             IconButton(
                                 onClick = {
                                     loadMyParticipatedGames()
-                                    showMyGamesDialog = true
+                                    showActiveGamesDialog = true
                                 },
                                 enabled = !isJoiningGame,
-                                modifier = Modifier.padding(start = 8.dp)
+                                modifier = Modifier.padding(start = 4.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Search,
+                                    contentDescription = UiText.myActiveGamesTitle(uiLanguage)
+                                )
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    loadMyParticipatedGames()
+                                    showMyGamesDialog = true
+                                },
+                                enabled = !isJoiningGame,
+                                modifier = Modifier.padding(start = 4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Person,
                                     contentDescription = UiText.myGamesTitle(uiLanguage)
                                 )
                             }
@@ -1348,12 +1366,13 @@ fun HomeScreen(
                 },
                 title = { Text(UiText.myGamesTitle(uiLanguage)) },
                 text = {
+                    val finishedGames = myParticipatedGames.filter { !it.isActive }
                     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         if (isLoadingMyGames) {
                             Text(UiText.myGamesLoading(uiLanguage))
                         } else if (!myGamesError.isNullOrBlank()) {
                             Text(myGamesError.orEmpty())
-                        } else if (myParticipatedGames.isEmpty()) {
+                        } else if (finishedGames.isEmpty()) {
                             Text(UiText.myGamesEmpty(uiLanguage))
                         } else {
                             Row(modifier = Modifier.fillMaxWidth()) {
@@ -1374,7 +1393,7 @@ fun HomeScreen(
                                 )
                             }
 
-                            myParticipatedGames.forEach { game ->
+                            finishedGames.forEach { game ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1407,6 +1426,71 @@ fun HomeScreen(
                 },
                 confirmButton = {
                     TextButton(onClick = { showMyGamesDialog = false }, enabled = !isLoadingMyGames) {
+                        Text(UiText.close(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (showActiveGamesDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!isLoadingMyGames) {
+                        showActiveGamesDialog = false
+                    }
+                },
+                title = { Text(UiText.myActiveGamesTitle(uiLanguage)) },
+                text = {
+                    val activeGames = myParticipatedGames.filter { it.isActive }
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        if (isLoadingMyGames) {
+                            Text(UiText.myGamesLoading(uiLanguage))
+                        } else if (!myGamesError.isNullOrBlank()) {
+                            Text(myGamesError.orEmpty())
+                        } else if (activeGames.isEmpty()) {
+                            Text(UiText.myActiveGamesEmpty(uiLanguage))
+                        } else {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = UiText.myGamesColCode(uiLanguage),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Text(
+                                    text = UiText.myGamesColDate(uiLanguage),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+
+                            activeGames.forEach { game ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp)
+                                        .clickable {
+                                            gameCodeInput = game.gameCode.uppercase()
+                                            showFindGameValidation = false
+                                            showActiveGamesDialog = false
+                                        }
+                                ) {
+                                    Text(
+                                        text = game.gameCode,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = formatGameDate(uiLanguage, game.timestampMs),
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showActiveGamesDialog = false }, enabled = !isLoadingMyGames) {
                         Text(UiText.close(uiLanguage))
                     }
                 }

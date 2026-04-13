@@ -181,6 +181,8 @@ object UiText {
         "my_games_loading" to "Loading games...",
         "my_games_empty" to "No games found.",
         "my_games_error" to "Could not load your games.",
+        "my_active_games_title" to "Active games",
+        "my_active_games_empty" to "No active games.",
         "my_games_col_code" to "Game code",
         "my_games_col_date" to "Date",
         "my_games_col_result" to "Result",
@@ -696,6 +698,12 @@ object UiText {
 
     fun myGamesTitle(uiLanguage: AppLanguage): String =
         t(uiLanguage, "my_games_title")
+
+    fun myActiveGamesTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_active_games_title")
+
+    fun myActiveGamesEmpty(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "my_active_games_empty")
 
     fun myGamesLoading(uiLanguage: AppLanguage): String =
         t(uiLanguage, "my_games_loading")
