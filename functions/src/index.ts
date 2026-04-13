@@ -59,6 +59,13 @@ interface VoteDoc {
   createdAt: FirebaseFirestore.FieldValue;
 }
 
+interface InboxMessageDoc {
+  receivedAt: FirebaseFirestore.FieldValue;
+  emisor: string;
+  asunto: string;
+  mensaje: string;
+}
+
 interface AppliedMove {
   normalizedMove: string;
   fenAfter: string;
@@ -337,6 +344,49 @@ export const joinGameByCode = onCall(async (request) => {
   });
 
   return { ok: true, gameId, playerTeam: joinedTeam };
+});
+
+export const sendInboxMessage = onCall(async (request) => {
+  const fromUid = requireAuthUid(request.auth?.uid);
+  const toUid = String(request.data?.toUid ?? "").trim();
+  const asunto = String(request.data?.asunto ?? "").trim();
+  const mensaje = String(request.data?.mensaje ?? "").trim();
+
+  if (!toUid) {
+    throw new HttpsError("invalid-argument", "toUid is required.");
+  }
+  if (!asunto) {
+    throw new HttpsError("invalid-argument", "asunto is required.");
+  }
+  if (!mensaje) {
+    throw new HttpsError("invalid-argument", "mensaje is required.");
+  }
+  if (asunto.length > 120) {
+    throw new HttpsError("invalid-argument", "asunto is too long.");
+  }
+  if (mensaje.length > 4000) {
+    throw new HttpsError("invalid-argument", "mensaje is too long.");
+  }
+
+  const senderProfile = await db.collection("users").doc(fromUid).get();
+  const senderName = senderProfile.get("name");
+  const senderLastName = senderProfile.get("lastName");
+  const senderDisplay = [senderName, senderLastName]
+    .filter((part) => typeof part === "string" && part.trim().length > 0)
+    .join(" ")
+    .trim();
+
+  const data: InboxMessageDoc = {
+    receivedAt: FieldValue.serverTimestamp(),
+    emisor: senderDisplay || fromUid,
+    asunto,
+    mensaje,
+  };
+
+  const ref = db.collection("inbox").doc(toUid).collection("messages").doc();
+  await ref.set(data);
+
+  return { ok: true, messageId: ref.id };
 });
 
 export const submitVote = onCall(async (request) => {

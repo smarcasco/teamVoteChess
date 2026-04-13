@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-04-13
+
+### Backend / Cloud Functions
+- Nueva funcion callable `sendInboxMessage` para escribir mensajes en `inbox/{userId}/messages/{messageId}`.
+- Estructura de mensaje recibida:
+  - `receivedAt` (timestamp)
+  - `emisor` (string)
+  - `asunto` (string)
+  - `mensaje` (string)
+
+### Android App
+- `MessagesActivity` ahora lee desde `inbox/{uid}/messages` ordenado por `receivedAt`.
+- Mapeo de campos actualizado a `emisor`, `asunto` y `mensaje`.
+
+### Seguridad Firestore
+- Eliminada la regla legacy de `/messages/{messageId}`.
+- Nueva regla para inbox por usuario:
+  - `match /inbox/{userId}/messages/{messageId}`
+  - `allow read: if isSelf(userId)`
+  - `allow write: if false`
+
 ## 2026-04-12
 
 ### Backend / Cloud Functions

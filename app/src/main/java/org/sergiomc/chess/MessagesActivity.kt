@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
 
 class MessagesActivity : ComponentActivity() {
@@ -80,23 +81,32 @@ private fun MessagesScreen(
             return@LaunchedEffect
         }
 
-        firestore.collection("messages")
-            .whereEqualTo("toUid", uid)
+        firestore.collection("inbox")
+            .document(uid)
+            .collection("messages")
+            .orderBy("receivedAt", Query.Direction.DESCENDING)
             .get()
             .addOnSuccessListener { snap ->
                 val rows = snap.documents.mapNotNull { doc ->
                     if (!doc.exists()) return@mapNotNull null
-                    val fromUid = doc.getString("fromUid").orEmpty()
-                    val fromName = doc.getString("fromName").orEmpty()
-                    val subject = doc.getString("subject").orEmpty().ifBlank { "-" }
-                    val content = doc.getString("content")
+                    val sender = doc.getString("emisor")
+                        ?: doc.getString("fromName")
+                        ?: doc.getString("fromUid")
+                        ?: ""
+                    val subject = doc.getString("asunto")
+                        ?: doc.getString("subject")
+                        ?: ""
+                    val content = doc.getString("mensaje")
+                        ?: doc.getString("content")
                         ?: doc.getString("body")
                         ?: ""
-                    val createdAt = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L
+                    val createdAt = doc.getTimestamp("receivedAt")?.toDate()?.time
+                        ?: doc.getTimestamp("createdAt")?.toDate()?.time
+                        ?: 0L
                     MessageItem(
                         id = doc.id,
-                        fromDisplay = fromName.ifBlank { fromUid.ifBlank { "-" } },
-                        subject = subject,
+                        fromDisplay = sender.ifBlank { "-" },
+                        subject = subject.ifBlank { "-" },
                         content = content,
                         createdAtMs = createdAt
                     )

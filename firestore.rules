@@ -92,13 +92,9 @@ service cloud.firestore {
       }
     }
 
-    // --- MESSAGES ---
-    match /messages/{messageId} {
-      allow read: if isSignedIn()
-        && (
-          resource.data.toUid == request.auth.uid
-          || resource.data.fromUid == request.auth.uid
-        );
+    // --- INBOX ---
+    match /inbox/{userId}/messages/{messageId} {
+      allow read: if isSelf(userId);
       allow write: if false;
     }
   }
