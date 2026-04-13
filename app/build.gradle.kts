@@ -13,7 +13,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.sergiomc.chess"
+        applicationId = "org.sergiomc.votechess"
         minSdk = 28
         targetSdk = 36
         versionCode = 2

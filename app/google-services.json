@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:623047003696:android:1e8f5ccf2d206503c467f5",
         "android_client_info": {
-          "package_name": "org.sergiomc.chess"
+          "package_name": "org.sergiomc.votechess"
         }
       },
       "oauth_client": [],
