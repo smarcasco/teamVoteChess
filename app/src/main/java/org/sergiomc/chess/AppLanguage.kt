@@ -694,6 +694,9 @@ object UiText {
     fun closeRoundSuccess(uiLanguage: AppLanguage): String =
         t(uiLanguage, "close_round_success")
 
+    fun userUpdateSuccess(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "user_update_success")
+
     fun gameFinishedYouWin(uiLanguage: AppLanguage): String =
         t(uiLanguage, "game_finished_you_win")
 
