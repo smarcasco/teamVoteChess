@@ -228,12 +228,17 @@ object UiText {
         "open_games_col_name" to "Name",
         "open_games_col_code" to "Code",
         "guess_moves" to "Guess moves",
+        "guess_mode_title" to "Guess moves",
+        "guess_mode_score" to "Correct: %d, Wrong: %d",
+        "guess_mode_progress" to "Move %d of %d",
+        "guess_mode_correct" to "Correct! (%s)",
+        "guess_mode_wrong" to "Incorrect: %s",
+        "guess_mode_retry_title" to "Incorrect move",
+        "guess_mode_retry_message" to "Do you want to try again?",
+        "guess_mode_retry_yes" to "Yes",
+        "guess_mode_retry_no" to "No, show solution",
+        "guess_mode_failed_info" to "The correct move was %s.",
         "select_pgn" to "Select PGN",
-        "pgn_error" to "Error reading PGN",
-        "no_moves_found" to "No moves found in file",
-        "guess_correct" to "CORRECT!",
-        "guess_wrong" to "WRONG!",
-        "guess_score" to "Correct: %d, Wrong: %d"
     )
 
     @Suppress("unused")
@@ -891,11 +896,28 @@ object UiText {
     fun openGamesColCode(uiLanguage: AppLanguage): String =
         t(uiLanguage, "open_games_col_code")
 
-    fun guessMoves(uiLanguage: AppLanguage): String =
-        t(uiLanguage, "guess_moves")
+    fun guessMoves(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_moves")
 
-    fun guessModeTitle(uiLanguage: AppLanguage): String =
-        t(uiLanguage, "guess_moves")
+    fun guessModeTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_title")
+
+    fun guessModeScore(uiLanguage: AppLanguage, correct: Int, wrong: Int): String =
+        t(uiLanguage, "guess_mode_score", correct, wrong)
+
+    fun guessModeProgress(uiLanguage: AppLanguage, current: Int, total: Int): String =
+        t(uiLanguage, "guess_mode_progress", current, total)
+
+    fun guessCorrect(uiLanguage: AppLanguage, move: String): String =
+        t(uiLanguage, "guess_mode_correct", move)
+
+    fun guessWrong(uiLanguage: AppLanguage, move: String): String =
+        t(uiLanguage, "guess_mode_wrong", move)
+
+    fun guessModeRetryTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_retry_title")
+    fun guessModeRetryMessage(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_retry_message")
+    fun guessModeRetryYes(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_retry_yes")
+    fun guessModeRetryNo(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_retry_no")
+    fun guessModeFailedInfo(uiLanguage: AppLanguage, move: String): String =
+        t(uiLanguage, "guess_mode_failed_info", move)
 
     fun selectPgn(uiLanguage: AppLanguage): String =
         t(uiLanguage, "select_pgn")
@@ -905,18 +927,6 @@ object UiText {
 
     fun noMovesFound(uiLanguage: AppLanguage): String =
         t(uiLanguage, "no_moves_found")
-
-    fun guessCorrect(uiLanguage: AppLanguage, move: String): String =
-        t(uiLanguage, "guess_correct") + ": $move"
-
-    fun guessWrong(uiLanguage: AppLanguage, move: String): String =
-        t(uiLanguage, "guess_wrong") + ": $move"
-
-    fun guessModeScore(uiLanguage: AppLanguage, correct: Int, wrong: Int): String =
-        t(uiLanguage, "guess_score", correct, wrong)
-
-    fun guessModeProgress(uiLanguage: AppLanguage, current: Int, total: Int): String =
-        "Progress: $current / $total"
 
     fun teamWhite(uiLanguage: AppLanguage): String = t(uiLanguage, "team_white")
     fun teamBlack(uiLanguage: AppLanguage): String = t(uiLanguage, "team_black")

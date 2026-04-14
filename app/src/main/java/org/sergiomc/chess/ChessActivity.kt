@@ -343,6 +343,9 @@ private fun ChessScreen(
     var correctGuesses by remember { mutableStateOf(0) }
     var wrongGuesses by remember { mutableStateOf(0) }
     var lastGuessFeedback by remember { mutableStateOf<Pair<Boolean, String>?>(null) } // (isCorrect, move)
+    var showRetryDialog by remember { mutableStateOf(false) }
+    var pendingGuessMove by remember { mutableStateOf<Pair<Pair<Int, Int>, Pair<Int, Int>>?>(null) }
+    var hasAlreadyFailedCurrentMove by remember { mutableStateOf(false) }
 
     var botTeam by remember { mutableStateOf<String?>(null) }
     var hasVotedAsBotThisRound by remember { mutableStateOf(false) }
@@ -759,7 +762,9 @@ private fun ChessScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (isOnlineGame) {
+                    text = if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
+                        UiText.guessModeProgress(uiLanguage, currentGuessIndex, pgnMoves.size)
+                    } else if (isOnlineGame) {
                         when {
                             onlineStatus == "finished" && !onlineWinnerTeam.isNullOrBlank() -> {
                                 UiText.gameFinishedWinner(
@@ -948,16 +953,20 @@ private fun ChessScreen(
                         }
 
                         if ((row to col) in validMoves) {
-                            val attemptedMove = encodeVoteMove(selected, row to col)
                             if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
                                 if (currentGuessIndex < pgnMoves.size) {
                                     val expectedMove = pgnMoves[currentGuessIndex]
-                                    if (attemptedMove == expectedMove) {
+                                    if (isMoveMatch(expectedMove, selected, row to col, board)) {
                                         correctGuesses++
-                                        lastGuessFeedback = true to attemptedMove
+                                        lastGuessFeedback = true to expectedMove
+                                        hasAlreadyFailedCurrentMove = false
                                     } else {
-                                        wrongGuesses++
-                                        lastGuessFeedback = false to attemptedMove
+                                        if (!hasAlreadyFailedCurrentMove) {
+                                            wrongGuesses++
+                                            hasAlreadyFailedCurrentMove = true
+                                        }
+                                        pendingGuessMove = selected to (row to col)
+                                        showRetryDialog = true
                                         selectedSquare = null
                                         validMoves = emptySet()
                                         return@ChessBoard
@@ -970,20 +979,29 @@ private fun ChessScreen(
                             moveHistory = moveHistory + listOf(selected to (row to col))
                             selectedSquare = null
                             validMoves = emptySet()
-                            val nextTurn = if (currentTurn == PieceColor.White) PieceColor.Black else PieceColor.White
+                            var nextTurn = if (currentTurn == PieceColor.White) PieceColor.Black else PieceColor.White
                             currentTurn = nextTurn
 
                             if (isGuessMode) {
                                 currentGuessIndex++
+                                // Auto-play the next move if it's the other color's turn in the PGN
                                 if (!pgnMoves.isNullOrEmpty() && currentGuessIndex < pgnMoves.size) {
-                                    // Auto-play the next move if it's the other color?
-                                    // For now, let the user guess ALL moves.
+                                    val opponentMoveSan = pgnMoves[currentGuessIndex]
+                                    val opponentMove = findMoveFromSan(board, opponentMoveSan, nextTurn)
+                                    if (opponentMove != null) {
+                                        val boardAfterOpponent = movePiece(board, opponentMove.first, opponentMove.second)
+                                        board = boardAfterOpponent
+                                        moveHistory = moveHistory + listOf(opponentMove.first to opponentMove.second)
+                                        currentGuessIndex++
+                                        nextTurn = if (nextTurn == PieceColor.White) PieceColor.Black else PieceColor.White
+                                        currentTurn = nextTurn
+                                    }
                                 }
                             }
 
                             gameStatus = when {
-                                isCheckmate(newBoard, nextTurn) -> UiText.checkmateWinner(uiLanguage, whiteWins = nextTurn != PieceColor.White)
-                                isInCheck(newBoard, nextTurn) -> UiText.check(uiLanguage)
+                                isCheckmate(board, nextTurn) -> UiText.checkmateWinner(uiLanguage, whiteWins = nextTurn != PieceColor.White)
+                                isInCheck(board, nextTurn) -> UiText.check(uiLanguage)
                                 else -> ""
                             }
                         } else if (tappedPiece != null && tappedPiece.color == currentTurn) {
@@ -1117,6 +1135,54 @@ private fun ChessScreen(
             onDismiss = {
                 persistBoardSettings(pieceSize, whitePieceColor, blackPieceColor, lightSquareColor, darkSquareColor)
                 showSettingsDialog = false
+            }
+        )
+    }
+
+    if (showRetryDialog && isGuessMode && !pgnMoves.isNullOrEmpty()) {
+        AlertDialog(
+            onDismissRequest = { /* No dismiss */ },
+            title = { Text(UiText.guessModeRetryTitle(uiLanguage)) },
+            text = { Text(UiText.guessModeRetryMessage(uiLanguage)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRetryDialog = false
+                    pendingGuessMove = null
+                }) {
+                    Text(UiText.guessModeRetryYes(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showRetryDialog = false
+                    val move = pgnMoves[currentGuessIndex]
+                    val actualMove = findMoveFromSan(board, move, currentTurn)
+                    if (actualMove != null) {
+                        val nextBoard = movePiece(board, actualMove.first, actualMove.second)
+                        board = nextBoard
+                        moveHistory = moveHistory + listOf(actualMove.first to actualMove.second)
+                        lastGuessFeedback = false to move
+                        currentGuessIndex++
+                        hasAlreadyFailedCurrentMove = false
+
+                        var nextTurn = if (currentTurn == PieceColor.White) PieceColor.Black else PieceColor.White
+                        // Auto-play opponent move
+                        if (currentGuessIndex < pgnMoves.size) {
+                            val oppMoveSan = pgnMoves[currentGuessIndex]
+                            val oppMove = findMoveFromSan(board, oppMoveSan, nextTurn)
+                            if (oppMove != null) {
+                                board = movePiece(board, oppMove.first, oppMove.second)
+                                moveHistory = moveHistory + listOf(oppMove.first to oppMove.second)
+                                currentGuessIndex++
+                                nextTurn = if (nextTurn == PieceColor.White) PieceColor.Black else PieceColor.White
+                            }
+                        }
+                        currentTurn = nextTurn
+                        gameStatus = ""
+                    }
+                }) {
+                    Text(UiText.guessModeRetryNo(uiLanguage))
+                }
             }
         )
     }
@@ -1548,6 +1614,160 @@ private fun squareToRowCol(square: String): Pair<Int, Int>? {
     val file = square[0] - 'a'
     val rank = 8 - (square[1].digitToInt())
     return rank to file
+}
+
+private fun isMoveMatch(san: String, from: Pair<Int, Int>, to: Pair<Int, Int>, board: Array<Array<Piece?>>): Boolean {
+    val piece = board[from.first][from.second] ?: return false
+    val cleanSan = san.replace("+", "").replace("#", "").replace("!", "").replace("?", "")
+
+    // Castling
+    if (cleanSan == "O-O") {
+        if (piece.type != PieceType.King) return false
+        return if (piece.color == PieceColor.White) {
+            from == (7 to 4) && to == (7 to 6)
+        } else {
+            from == (0 to 4) && to == (0 to 6)
+        }
+    }
+    if (cleanSan == "O-O-O") {
+        if (piece.type != PieceType.King) return false
+        return if (piece.color == PieceColor.White) {
+            from == (7 to 4) && to == (7 to 2)
+        } else {
+            from == (0 to 4) && to == (0 to 2)
+        }
+    }
+
+    val destSquare = boardSquare(to.first, to.second)
+
+    // Pawn moves
+    if (piece.type == PieceType.Pawn) {
+        if (cleanSan.contains("x")) {
+            // Capture: e.g., exd5
+            val parts = cleanSan.split("x")
+            val fromFile = parts[0].last() // e.g., 'e' in exd5
+            return fromFile == ('a' + from.second) && cleanSan.contains(destSquare)
+        } else {
+            // Push: e.g., e4 or e8=Q
+            return cleanSan.startsWith(destSquare) || cleanSan.contains(destSquare)
+        }
+    }
+
+    // Piece moves: Nf3, Raxd1, etc.
+    val pieceChar = when (piece.type) {
+        PieceType.Knight -> 'N'
+        PieceType.Bishop -> 'B'
+        PieceType.Rook -> 'R'
+        PieceType.Queen -> 'Q'
+        PieceType.King -> 'K'
+        else -> ' '
+    }
+
+    if (cleanSan[0] != pieceChar) return false
+
+    // Check if it's the right destination
+    if (!cleanSan.contains(destSquare)) return false
+
+    // Handle ambiguity: e.g. Nbd2
+    val movePart = cleanSan.substring(1).replace("x", "").replace(destSquare, "")
+    if (movePart.isNotEmpty()) {
+        val fromFile = ('a' + from.second).toString()
+        val fromRank = (8 - from.first).toString()
+        if (movePart.length == 1) {
+            val part = movePart[0].toString()
+            if (part[0].isDigit()) {
+                if (part != fromRank) return false
+            } else {
+                if (part != fromFile) return false
+            }
+        } else if (movePart.length == 2) {
+            if (movePart != fromFile + fromRank) return false
+        }
+    }
+
+    return true
+}
+
+private fun findMoveFromSan(board: Array<Array<Piece?>>, san: String, color: PieceColor): Pair<Pair<Int, Int>, Pair<Int, Int>>? {
+    val cleanSan = san.replace("+", "").replace("#", "").replace("!", "").replace("?", "")
+
+    // Castling
+    if (cleanSan == "O-O") {
+        val row = if (color == PieceColor.White) 7 else 0
+        return (row to 4) to (row to 6)
+    }
+    if (cleanSan == "O-O-O") {
+        val row = if (color == PieceColor.White) 7 else 0
+        return (row to 4) to (row to 2)
+    }
+
+    // Pawn moves
+    if (cleanSan[0].isLowerCase()) {
+        val destSquareOnly = if (cleanSan.contains("=")) cleanSan.substringBefore("=") else cleanSan
+        val targetStr = destSquareOnly.takeLast(2)
+        val target = squareToRowCol(targetStr) ?: return null
+
+        for (r in 0..7) {
+            for (c in 0..7) {
+                val p = board[r][c]
+                if (p?.type == PieceType.Pawn && p.color == color) {
+                    if (target in legalMovesForPiece(board, r, c)) {
+                        if (cleanSan.contains("x")) {
+                            val fromFile = cleanSan[0]
+                            if (fromFile == ('a' + c)) return (r to c) to target
+                        } else {
+                            if (target.second == c) return (r to c) to target
+                        }
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    // Piece moves
+    val pieceType = when (cleanSan[0]) {
+        'N' -> PieceType.Knight
+        'B' -> PieceType.Bishop
+        'R' -> PieceType.Rook
+        'Q' -> PieceType.Queen
+        'K' -> PieceType.King
+        else -> return null
+    }
+
+    val destStr = cleanSan.filter { it.isLowerCase() || it.isDigit() }.takeLast(2)
+    val target = squareToRowCol(destStr) ?: return null
+
+    val candidates = mutableListOf<Pair<Int, Int>>()
+    for (r in 0..7) {
+        for (c in 0..7) {
+            val p = board[r][c]
+            if (p?.type == pieceType && p.color == color) {
+                if (target in legalMovesForPiece(board, r, c)) {
+                    candidates.add(r to c)
+                }
+            }
+        }
+    }
+
+    if (candidates.isEmpty()) return null
+    if (candidates.size == 1) return candidates[0] to target
+
+    // Handle ambiguity
+    val ambiguityPart = cleanSan.substring(1).removeSuffix(destStr).replace("x", "")
+    if (ambiguityPart.isEmpty()) return candidates[0] to target
+
+    for (cand in candidates) {
+        val f = ('a' + cand.second).toString()
+        val r = (8 - cand.first).toString()
+        if (ambiguityPart.length == 1) {
+            if (ambiguityPart == f || ambiguityPart == r) return cand to target
+        } else if (ambiguityPart.length == 2) {
+            if (ambiguityPart == f + r) return cand to target
+        }
+    }
+
+    return candidates[0] to target
 }
 
 private fun replayBoardAtRound(history: List<RoundVoteHistoryItem>, round: Int): Array<Array<Piece?>> {
