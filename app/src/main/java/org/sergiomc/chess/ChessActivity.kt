@@ -5,16 +5,13 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -32,8 +29,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
-import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
-import java.util.*
 
 class ChessActivity : ComponentActivity() {
     companion object {
@@ -43,99 +38,103 @@ class ChessActivity : ComponentActivity() {
         const val EXTRA_PLAYER_TEAM = "extra_player_team"
         const val EXTRA_IS_GUESS_MODE = "extra_is_guess_mode"
         const val EXTRA_PGN_MOVES = "extra_pgn_moves"
+        const val EXTRA_IS_PREMIUM = "extra_is_premium"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        UiText.init(applicationContext)
-        enableEdgeToEdge()
-        val appLanguage = AppLanguage.fromCode(intent.getStringExtra(EXTRA_LANGUAGE_CODE))
+        val langCode = intent.getStringExtra(EXTRA_LANGUAGE_CODE) ?: "en"
         val gameId = intent.getStringExtra(EXTRA_GAME_ID)
         val gameCode = intent.getStringExtra(EXTRA_GAME_CODE)
         val playerTeam = intent.getStringExtra(EXTRA_PLAYER_TEAM)
         val isGuessMode = intent.getBooleanExtra(EXTRA_IS_GUESS_MODE, false)
         val pgnMoves = intent.getStringArrayListExtra(EXTRA_PGN_MOVES)
+        val isPremium = intent.getBooleanExtra(EXTRA_IS_PREMIUM, false)
+
         setContent {
-            TeamVoteChessTheme {
-                ChessScreen(
-                    uiLanguage = appLanguage,
-                    gameId = gameId,
-                    gameCode = gameCode,
-                    playerTeamExtra = playerTeam,
-                    isGuessMode = isGuessMode,
-                    pgnMoves = pgnMoves,
-                    onExit = { finish() }
-                )
+            MaterialTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    ChessScreen(
+                        uiLanguage = AppLanguage.fromCode(langCode),
+                        gameId = gameId,
+                        gameCode = gameCode,
+                        playerTeamExtra = playerTeam,
+                        isGuessMode = isGuessMode,
+                        pgnMoves = pgnMoves,
+                        isPremium = isPremium,
+                        onExit = { finish() }
+                    )
+                }
             }
         }
     }
 }
 
-private enum class PieceColor { White, Black }
-private enum class PieceType { King, Queen, Rook, Bishop, Knight, Pawn }
-private data class Piece(val color: PieceColor, val type: PieceType)
+enum class PieceColor { White, Black }
+enum class PieceType { King, Queen, Rook, Bishop, Knight, Pawn }
+data class Piece(val color: PieceColor, val type: PieceType)
 
-private data class RoundVoteHistoryItem(
+data class RoundVoteHistoryItem(
     val round: Int,
     val team: String,
     val selectedMove: String,
     val votesByUid: Map<String, String>
 )
 
-private data class GuessResult(
+data class GuessResult(
     val index: Int,
     val expectedSan: String,
     val actualSan: String,
     val isCorrect: Boolean
 )
 
-private data class ColorOption(val key: String, val color: Color)
+data class ColorOption(val key: String, val color: Color)
 
-private val whitePieceOptions = listOf(
+val whitePieceOptions = listOf(
     ColorOption("white", Color.White),
-    ColorOption("off_white", Color(0xFFF0F0F0)),
-    ColorOption("light_gray", Color(0xFFD3D3D3)),
-    ColorOption("yellow", Color(0xFFFFF176)),
-    ColorOption("blue", Color(0xFF81D4FA))
+    ColorOption("light_gray", Color.LightGray),
+    ColorOption("yellow", Color.Yellow),
+    ColorOption("cyan", Color.Cyan),
+    ColorOption("green", Color.Green)
 )
 
-private val blackPieceOptions = listOf(
+val blackPieceOptions = listOf(
     ColorOption("black", Color.Black),
-    ColorOption("dark_gray", Color(0xFF424242)),
-    ColorOption("brown", Color(0xFF5D4037)),
-    ColorOption("red", Color(0xFFC62828)),
-    ColorOption("indigo", Color(0xFF303F9F))
+    ColorOption("dark_gray", Color.DarkGray),
+    ColorOption("blue", Color.Blue),
+    ColorOption("magenta", Color.Magenta),
+    ColorOption("red", Color.Red)
 )
 
-private val lightSquareOptions = listOf(
-    ColorOption("cream", Color(0xFFF0D9B5)),
-    ColorOption("white", Color.White),
-    ColorOption("light_blue", Color(0xFFB3E5FC)),
-    ColorOption("light_green", Color(0xFFDCEDC8)),
-    ColorOption("sand", Color(0xFFF4A460))
+val lightSquareOptions = listOf(
+    ColorOption("classic_light", Color(0xFFEEEED2)),
+    ColorOption("wood_light", Color(0xFFF0D9B5)),
+    ColorOption("blue_light", Color(0xFFEBECD0)),
+    ColorOption("gray_light", Color(0xFFE0E0E0)),
+    ColorOption("green_light", Color(0xFFEBECD0))
 )
 
-private val darkSquareOptions = listOf(
-    ColorOption("brown", Color(0xFFB58863)),
-    ColorOption("dark_gray", Color(0xFF757575)),
-    ColorOption("dark_blue", Color(0xFF0288D1)),
-    ColorOption("dark_green", Color(0xFF689F38)),
-    ColorOption("slate", Color(0xFF708090))
+val darkSquareOptions = listOf(
+    ColorOption("classic_dark", Color(0xFF769656)),
+    ColorOption("wood_dark", Color(0xFFB58863)),
+    ColorOption("blue_dark", Color(0xFF779556)),
+    ColorOption("gray_dark", Color(0xFF808080)),
+    ColorOption("green_dark", Color(0xFF779556))
 )
 
-private const val CHESS_PREFS = "chess_prefs"
-private const val KEY_PIECE_SIZE = "piece_size"
-private const val KEY_WHITE_PIECE = "white_piece"
-private const val KEY_BLACK_PIECE = "black_piece"
-private const val KEY_LIGHT_SQUARE = "light_square"
-private const val KEY_DARK_SQUARE = "dark_square"
+const val CHESS_PREFS = "chess_prefs"
+const val KEY_PIECE_SIZE = "piece_size"
+const val KEY_WHITE_PIECE = "white_piece"
+const val KEY_BLACK_PIECE = "black_piece"
+const val KEY_LIGHT_SQUARE = "light_square"
+const val KEY_DARK_SQUARE = "dark_square"
 
-private const val DEFAULT_WHITE_PIECE_KEY = "white"
-private const val DEFAULT_BLACK_PIECE_KEY = "black"
-private const val DEFAULT_LIGHT_SQUARE_KEY = "cream"
-private const val DEFAULT_DARK_SQUARE_KEY = "brown"
+const val DEFAULT_WHITE_PIECE_KEY = "white"
+const val DEFAULT_BLACK_PIECE_KEY = "black"
+const val DEFAULT_LIGHT_SQUARE_KEY = "classic_light"
+const val DEFAULT_DARK_SQUARE_KEY = "classic_dark"
 
-private data class BoardUiSettings(
+data class BoardUiSettings(
     val pieceSize: Float,
     val whitePieceKey: String,
     val blackPieceKey: String,
@@ -143,10 +142,10 @@ private data class BoardUiSettings(
     val darkSquareKey: String
 )
 
-private fun loadBoardUiSettings(context: Context): BoardUiSettings {
+fun loadBoardUiSettings(context: Context): BoardUiSettings {
     val prefs = context.getSharedPreferences(CHESS_PREFS, Context.MODE_PRIVATE)
     return BoardUiSettings(
-        pieceSize = prefs.getFloat(KEY_PIECE_SIZE, 0.9f),
+        pieceSize = prefs.getFloat(KEY_PIECE_SIZE, 0.8f),
         whitePieceKey = prefs.getString(KEY_WHITE_PIECE, DEFAULT_WHITE_PIECE_KEY) ?: DEFAULT_WHITE_PIECE_KEY,
         blackPieceKey = prefs.getString(KEY_BLACK_PIECE, DEFAULT_BLACK_PIECE_KEY) ?: DEFAULT_BLACK_PIECE_KEY,
         lightSquareKey = prefs.getString(KEY_LIGHT_SQUARE, DEFAULT_LIGHT_SQUARE_KEY) ?: DEFAULT_LIGHT_SQUARE_KEY,
@@ -154,54 +153,47 @@ private fun loadBoardUiSettings(context: Context): BoardUiSettings {
     )
 }
 
-private fun saveBoardUiSettings(context: Context, settings: BoardUiSettings) {
+fun saveBoardUiSettings(context: Context, settings: BoardUiSettings) {
     val prefs = context.getSharedPreferences(CHESS_PREFS, Context.MODE_PRIVATE)
-    prefs.edit()
-        .putFloat(KEY_PIECE_SIZE, settings.pieceSize)
-        .putString(KEY_WHITE_PIECE, settings.whitePieceKey)
-        .putString(KEY_BLACK_PIECE, settings.blackPieceKey)
-        .putString(KEY_LIGHT_SQUARE, settings.lightSquareKey)
-        .putString(KEY_DARK_SQUARE, settings.darkSquareKey)
-        .apply()
-}
-
-private fun colorForKey(options: List<ColorOption>, key: String, defaultKey: String): Color {
-    return options.find { it.key == key }?.color
-        ?: options.find { it.key == defaultKey }?.color
-        ?: options.first().color
-}
-
-private fun keyForColor(options: List<ColorOption>, color: Color, defaultKey: String): String {
-    return options.find { it.color == color }?.key ?: defaultKey
-}
-
-private fun pieceColorFromTeam(team: String): PieceColor? {
-    return when (team) {
-        "white" -> PieceColor.White
-        "black" -> PieceColor.Black
-        else -> null
+    prefs.edit().apply {
+        putFloat(KEY_PIECE_SIZE, settings.pieceSize)
+        putString(KEY_WHITE_PIECE, settings.whitePieceKey)
+        putString(KEY_BLACK_PIECE, settings.blackPieceKey)
+        putString(KEY_LIGHT_SQUARE, settings.lightSquareKey)
+        putString(KEY_DARK_SQUARE, settings.darkSquareKey)
+        apply()
     }
 }
 
-private fun boardSquare(row: Int, col: Int): String {
-    val file = ('a' + col).toString()
-    val rank = (8 - row).toString()
+fun colorForKey(options: List<ColorOption>, key: String, defaultKey: String): Color {
+    return options.find { it.key == key }?.color ?: options.find { it.key == defaultKey }?.color ?: Color.Transparent
+}
+
+fun keyForColor(options: List<ColorOption>, color: Color, defaultKey: String): String {
+    return options.find { it.color == color }?.key ?: defaultKey
+}
+
+fun pieceColorFromTeam(team: String): PieceColor? = when (team) {
+    "white" -> PieceColor.White
+    "black" -> PieceColor.Black
+    else -> null
+}
+
+fun boardSquare(r: Int, c: Int): String {
+    val file = ('a' + c).toString()
+    val rank = (8 - r).toString()
     return file + rank
 }
 
-private fun encodeVoteMove(from: Pair<Int, Int>, to: Pair<Int, Int>): String {
+fun encodeVoteMove(from: Pair<Int, Int>, to: Pair<Int, Int>): String {
     return boardSquare(from.first, from.second) + boardSquare(to.first, to.second)
 }
 
-private fun pieceFromFenChar(c: Char): Piece? {
-    val color = if (c.isUpperCase()) PieceColor.White else PieceColor.Black
-    val type = when (c.lowercaseChar()) {
-        'k' -> PieceType.King
-        'q' -> PieceType.Queen
-        'r' -> PieceType.Rook
-        'b' -> PieceType.Bishop
-        'n' -> PieceType.Knight
-        'p' -> PieceType.Pawn
+private fun pieceFromFenChar(char: Char): Piece? {
+    val color = if (char.isUpperCase()) PieceColor.White else PieceColor.Black
+    val type = when (char.lowercaseChar()) {
+        'k' -> PieceType.King; 'q' -> PieceType.Queen; 'r' -> PieceType.Rook
+        'b' -> PieceType.Bishop; 'n' -> PieceType.Knight; 'p' -> PieceType.Pawn
         else -> return null
     }
     return Piece(color, type)
@@ -289,6 +281,7 @@ private fun ChessScreen(
     playerTeamExtra: String?,
     isGuessMode: Boolean = false,
     pgnMoves: List<String>? = null,
+    isPremium: Boolean = false,
     onExit: () -> Unit
 ) {
     val context = LocalContext.current
@@ -309,6 +302,7 @@ private fun ChessScreen(
     var showMembersDialog by remember { mutableStateOf(false) }
     var showTeamVotesDialog by remember { mutableStateOf(false) }
     var showRoundVotesHistoryDialog by remember { mutableStateOf(false) }
+    var showPremiumRequiredDialog by remember { mutableStateOf(false) }
     var isSubmittingVote by remember { mutableStateOf(false) }
     var isClosingRound by remember { mutableStateOf(false) }
     var isRefreshingGame by remember { mutableStateOf(false) }
@@ -432,7 +426,7 @@ private fun ChessScreen(
 
     DisposableEffect(isOnlineGame, gameId) {
         if (!isOnlineGame || gameId.isNullOrBlank()) return@DisposableEffect onDispose {}
-        val registration = firestore.collection("games").document(gameId)
+        val registration = firestore.collection("games").document(gameId!!)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     transientMessage = UiText.onlineSyncError(uiLanguage)
@@ -447,7 +441,7 @@ private fun ChessScreen(
 
     DisposableEffect(isOnlineGame, gameId) {
         if (!isOnlineGame || gameId.isNullOrBlank()) return@DisposableEffect onDispose {}
-        val registration = firestore.collection("games").document(gameId).collection("members")
+        val registration = firestore.collection("games").document(gameId!!).collection("members")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) return@addSnapshotListener
                 if (snapshot != null) {
@@ -473,7 +467,7 @@ private fun ChessScreen(
 
     DisposableEffect(isOnlineGame, gameId, onlineVoteRound) {
         if (!isOnlineGame || gameId.isNullOrBlank() || onlineVoteRound <= 0) return@DisposableEffect onDispose {}
-        val registration = firestore.collection("games").document(gameId)
+        val registration = firestore.collection("games").document(gameId!!)
             .collection("votes").document(onlineVoteRound.toString())
             .addSnapshotListener { snapshot, error ->
                 if (error != null) return@addSnapshotListener
@@ -495,7 +489,7 @@ private fun ChessScreen(
 
     DisposableEffect(isOnlineGame, gameId) {
         if (!isOnlineGame || gameId.isNullOrBlank()) return@DisposableEffect onDispose {}
-        val registration = firestore.collection("games").document(gameId)
+        val registration = firestore.collection("games").document(gameId!!)
             .collection("votes")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) return@addSnapshotListener
@@ -578,7 +572,7 @@ private fun ChessScreen(
     fun refreshGameState() {
         if (gameId.isNullOrBlank() || isRefreshingGame) return
         isRefreshingGame = true
-        firestore.collection("games").document(gameId).get()
+        firestore.collection("games").document(gameId!!).get()
             .addOnSuccessListener { gameSnapshot ->
                 isRefreshingGame = false
                 if (!gameSnapshot.exists()) {
@@ -802,6 +796,12 @@ private fun ChessScreen(
 
                         if ((row to col) in validMoves) {
                             if (isGuessMode && !pgnMoves.isNullOrEmpty() && currentGuessIndex < pgnMoves.size) {
+                                if (!isPremium && currentGuessIndex >= 10) {
+                                    showPremiumRequiredDialog = true
+                                    selectedSquare = null
+                                    validMoves = emptySet()
+                                    return@ChessBoard
+                                }
                                 val isWhiteTurn = currentGuessIndex % 2 == 0
                                 val shouldGuess = when (guessModeOption) {
                                     "white" -> isWhiteTurn
@@ -901,7 +901,6 @@ private fun ChessScreen(
                         IconButton(onClick = {
                             val next = guessHistoryIndex + 1
                             if (next > currentGuessIndex) {
-                                // Al llegar al final de lo adivinado, volvemos al estado "Live" (currentGuessIndex)
                                 guessHistoryIndex = currentGuessIndex
                             } else {
                                 guessHistoryIndex = next
@@ -942,7 +941,27 @@ private fun ChessScreen(
             currentLightSquareColor = lightSquareColor, onLightSquareChange = { lightSquareColor = it },
             currentDarkSquareColor = darkSquareColor, onDarkSquareChange = { darkSquareColor = it },
             uiLanguage = uiLanguage,
+            isPremium = isPremium,
+            onPremiumRequired = { showPremiumRequiredDialog = true },
             onDismiss = { persistBoardSettings(pieceSize, whitePieceColor, blackPieceColor, lightSquareColor, darkSquareColor); showSettingsDialog = false }
+        )
+    }
+
+    if (showPremiumRequiredDialog) {
+        AlertDialog(
+            onDismissRequest = { showPremiumRequiredDialog = false },
+            title = { Text(UiText.premiumTitle(uiLanguage)) },
+            text = { Text(UiText.premiumFeatures(uiLanguage)) },
+            confirmButton = {
+                Button(onClick = { showPremiumRequiredDialog = false }) {
+                    Text(UiText.premiumBuyButton(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPremiumRequiredDialog = false }) {
+                    Text(UiText.historyClose(uiLanguage))
+                }
+            }
         )
     }
 
@@ -954,6 +973,11 @@ private fun ChessScreen(
             confirmButton = { TextButton(onClick = { showRetryDialog = false }) { Text(UiText.guessModeRetryYes(uiLanguage)) } },
             dismissButton = {
                 TextButton(onClick = {
+                    if (!isPremium && currentGuessIndex >= 10) {
+                        showRetryDialog = false
+                        showPremiumRequiredDialog = true
+                        return@TextButton
+                    }
                     showRetryDialog = false
                     val moveSan = pgnMoves[currentGuessIndex]
                     val actualMove = findMoveFromSan(board, moveSan, currentTurn)
@@ -1151,23 +1175,34 @@ private fun SettingsDialog(
     currentBlackColor: Color, onBlackColorChange: (Color) -> Unit,
     currentLightSquareColor: Color, onLightSquareChange: (Color) -> Unit,
     currentDarkSquareColor: Color, onDarkSquareChange: (Color) -> Unit,
-    uiLanguage: AppLanguage, onDismiss: () -> Unit
+    uiLanguage: AppLanguage,
+    isPremium: Boolean,
+    onPremiumRequired: () -> Unit,
+    onDismiss: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.settings(uiLanguage)) },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 Text(UiText.pieceSize(uiLanguage, (currentSize * 100).toInt()))
-                Slider(value = currentSize, onValueChange = onSizeChange, valueRange = 0.5f..1.2f)
-                Spacer(modifier = Modifier.height(16.dp))
-                ColorSelector(label = UiText.whitePieceColor(uiLanguage), options = whitePieceOptions, selectedColor = currentWhiteColor, onColorSelect = onWhiteColorChange)
+                Slider(value = currentSize, onValueChange = onSizeChange, valueRange = 0.5f..1.0f)
                 Spacer(modifier = Modifier.height(8.dp))
-                ColorSelector(label = UiText.blackPieceColor(uiLanguage), options = blackPieceOptions, selectedColor = currentBlackColor, onColorSelect = onBlackColorChange)
-                Spacer(modifier = Modifier.height(16.dp))
-                ColorSelector(label = UiText.lightSquareColor(uiLanguage), options = lightSquareOptions, selectedColor = currentLightSquareColor, onColorSelect = onLightSquareChange)
+                ColorSelector(UiText.whitePieceColor(uiLanguage), whitePieceOptions, currentWhiteColor) {
+                    if (isPremium || it == whitePieceOptions[0].color) onWhiteColorChange(it) else onPremiumRequired()
+                }
                 Spacer(modifier = Modifier.height(8.dp))
-                ColorSelector(label = UiText.darkSquareColor(uiLanguage), options = darkSquareOptions, selectedColor = currentDarkSquareColor, onColorSelect = onDarkSquareChange)
+                ColorSelector(UiText.blackPieceColor(uiLanguage), blackPieceOptions, currentBlackColor) {
+                    if (isPremium || it == blackPieceOptions[0].color) onBlackColorChange(it) else onPremiumRequired()
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                ColorSelector(UiText.lightSquareColor(uiLanguage), lightSquareOptions, currentLightSquareColor) {
+                    if (isPremium || it == lightSquareOptions[0].color) onLightSquareChange(it) else onPremiumRequired()
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                ColorSelector(UiText.darkSquareColor(uiLanguage), darkSquareOptions, currentDarkSquareColor) {
+                    if (isPremium || it == darkSquareOptions[0].color) onDarkSquareChange(it) else onPremiumRequired()
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(UiText.close(uiLanguage)) } }
@@ -1202,29 +1237,23 @@ private fun isMoveMatch(san: String, from: Pair<Int, Int>, to: Pair<Int, Int>, b
     val cleanSan = san.replace("+", "").replace("#", "").replace("!", "").replace("?", "")
     if (cleanSan == "O-O") return piece.type == PieceType.King && (if (piece.color == PieceColor.White) from == (7 to 4) && to == (7 to 6) else from == (0 to 4) && to == (0 to 6))
     if (cleanSan == "O-O-O") return piece.type == PieceType.King && (if (piece.color == PieceColor.White) from == (7 to 4) && to == (7 to 2) else from == (0 to 4) && to == (0 to 2))
-    val destSquare = boardSquare(to.first, to.second)
-    if (piece.type == PieceType.Pawn) {
-        return if (cleanSan.contains("x")) cleanSan.split("x")[0].last() == ('a' + from.second) && cleanSan.contains(destSquare)
-        else cleanSan.startsWith(destSquare) || cleanSan.contains(destSquare)
-    }
-    val pieceChar = when (piece.type) { PieceType.Knight -> 'N'; PieceType.Bishop -> 'B'; PieceType.Rook -> 'R'; PieceType.Queen -> 'Q'; PieceType.King -> 'K'; else -> ' ' }
-    if (cleanSan[0] != pieceChar || !cleanSan.contains(destSquare)) return false
-    val movePart = cleanSan.substring(1).replace("x", "").replace(destSquare, "")
-    if (movePart.isNotEmpty()) {
-        val f = ('a' + from.second).toString(); val r = (8 - from.first).toString()
-        if (movePart.length == 1) { if (movePart[0].isDigit()) { if (movePart != r) return false } else if (movePart != f) return false }
-        else if (movePart.length == 2 && movePart != f + r) return false
-    }
-    return true
+    
+    val destStr = cleanSan.filter { it.isLowerCase() || it.isDigit() }.takeLast(2)
+    val target = squareToRowCol(destStr) ?: return false
+    if (target != to) return false
+    
+    if (cleanSan[0].isLowerCase()) return piece.type == PieceType.Pawn
+    val type = when (cleanSan[0]) { 'N' -> PieceType.Knight; 'B' -> PieceType.Bishop; 'R' -> PieceType.Rook; 'Q' -> PieceType.Queen; 'K' -> PieceType.King; else -> PieceType.Pawn }
+    return piece.type == type
 }
 
 private fun findMoveFromSan(board: Array<Array<Piece?>>, san: String, color: PieceColor): Pair<Pair<Int, Int>, Pair<Int, Int>>? {
     val cleanSan = san.replace("+", "").replace("#", "").replace("!", "").replace("?", "")
-    if (cleanSan == "O-O") { val r = if (color == PieceColor.White) 7 else 0; return (r to 4) to (r to 6) }
-    if (cleanSan == "O-O-O") { val r = if (color == PieceColor.White) 7 else 0; return (r to 4) to (r to 2) }
+    if (cleanSan == "O-O") return if (color == PieceColor.White) (7 to 4) to (7 to 6) else (0 to 4) to (0 to 6)
+    if (cleanSan == "O-O-O") return if (color == PieceColor.White) (7 to 4) to (7 to 2) else (0 to 4) to (0 to 2)
     if (cleanSan[0].isLowerCase()) {
-        val targetStr = if (cleanSan.contains("=")) cleanSan.substringBefore("=").takeLast(2) else cleanSan.takeLast(2)
-        val target = squareToRowCol(targetStr) ?: return null
+        val destStr = cleanSan.filter { it.isLowerCase() || it.isDigit() }.takeLast(2)
+        val target = squareToRowCol(destStr) ?: return null
         for (r in 0..7) for (c in 0..7) {
             val p = board[r][c]
             if (p?.type == PieceType.Pawn && p.color == color && target in legalMovesForPiece(board, r, c)) {
@@ -1356,9 +1385,6 @@ private fun replayBoardAtMove(pgnMoves: List<String>, index: Int): Array<Array<P
 private fun findSanFromMove(board: Array<Array<Piece?>>, from: Pair<Int, Int>, to: Pair<Int, Int>): String? {
     val piece = board[from.first][from.second] ?: return null
     val dest = boardSquare(to.first, to.second)
-    
-    // Simplificación extrema para el guardado del intento: tipo de pieza + destino
-    // Para peones solo el destino.
     return when (piece.type) {
         PieceType.Pawn -> dest
         PieceType.Knight -> "N$dest"

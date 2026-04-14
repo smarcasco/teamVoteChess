@@ -26,6 +26,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
@@ -186,16 +189,18 @@ private fun isDebuggableApp(context: Context): Boolean {
 private data class UserProfile(
     val name: String,
     val lastName: String,
-    val language: AppLanguage
+    val language: AppLanguage,
+    val isPremium: Boolean = false
 )
 
-private data class ParticipatedGameItem(
+data class ParticipatedGameItem(
     val gameId: String,
     val gameCode: String,
     val gameName: String,
     val timestampMs: Long,
     val result: String,
-    val isActive: Boolean
+    val isActive: Boolean,
+    val createdBy: String? = null
 )
 
 private data class OpenGameItem(
@@ -233,6 +238,7 @@ private fun saveUserProfile(
                 "name" to profile.name.trim(),
                 "lastName" to profile.lastName.trim(),
                 "language" to profile.language.code,
+                "isPremium" to profile.isPremium,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
         )
@@ -252,7 +258,8 @@ private fun loadUserProfile(
                 UserProfile(
                     name = snap.getString("name").orEmpty(),
                     lastName = snap.getString("lastName").orEmpty(),
-                    language = AppLanguage.fromCode(snap.getString("language") ?: fallbackLanguage.code)
+                    language = AppLanguage.fromCode(snap.getString("language") ?: fallbackLanguage.code),
+                    isPremium = snap.getBoolean("isPremium") ?: false
                 )
             )
         }
@@ -283,6 +290,7 @@ class MainActivity : ComponentActivity() {
                 var loggedUserEmail by remember { mutableStateOf(auth.currentUser?.email.orEmpty()) }
                 var profileName by remember { mutableStateOf("") }
                 var profileLastName by remember { mutableStateOf("") }
+                var isPremiumUser by remember { mutableStateOf(false) }
                 var authErrorMessage by remember { mutableStateOf<String?>(null) }
                 var showRecoverPasswordDialog by remember { mutableStateOf(false) }
                 var recoverPasswordEmail by remember { mutableStateOf("") }
@@ -290,6 +298,96 @@ class MainActivity : ComponentActivity() {
                 var isJoiningGame by remember { mutableStateOf(false) }
                 var isUpdatingUser by remember { mutableStateOf(false) }
                 var isChangingPassword by remember { mutableStateOf(false) }
+                var isLoadingMyGames by remember { mutableStateOf(false) }
+                var myGamesError by remember { mutableStateOf<String?>(null) }
+                var myParticipatedGames by remember { mutableStateOf(emptyList<ParticipatedGameItem>()) }
+
+                fun loadMyParticipatedGames() {
+                    val uid = auth.currentUser?.uid
+                    if (uid.isNullOrBlank()) {
+                        myGamesError = UiText.joinGameAuthRequired(appLanguage)
+                        myParticipatedGames = emptyList()
+                        return
+                    }
+
+                    isLoadingMyGames = true
+                    myGamesError = null
+
+                    firestore.collection("users").document(uid).collection("games")
+                        .orderBy("joinedAt", Query.Direction.DESCENDING)
+                        .get()
+                        .addOnSuccessListener { indexSnap ->
+                            val indexDocs = indexSnap.documents
+                            if (indexDocs.isEmpty()) {
+                                isLoadingMyGames = false
+                                myParticipatedGames = emptyList()
+                                return@addOnSuccessListener
+                            }
+
+                            val gameTasks = indexDocs.map { indexDoc ->
+                                firestore.collection("games").document(indexDoc.id).get()
+                            }
+
+                            Tasks.whenAllComplete(gameTasks)
+                                .addOnSuccessListener {
+                                    val rows = indexDocs.mapIndexedNotNull { index, indexDoc ->
+                                        val gameId = indexDoc.id
+                                        val gameDoc = gameTasks[index].result
+                                        if (gameDoc == null || !gameDoc.exists()) return@mapIndexedNotNull null
+                                        val gameCode = indexDoc.getString("gameCode").orEmpty().ifBlank { gameId }
+                                        val gameName = gameDoc.getString("gameName").orEmpty()
+                                        val status = gameDoc.getString("status").orEmpty()
+                                        val winnerTeam = gameDoc.getString("winnerTeam")
+                                        val playerTeam = indexDoc.getString("team").orEmpty()
+                                        val createdBy = gameDoc.getString("createdBy")
+                                        val updatedAt = gameDoc.getTimestamp("updatedAt")?.toDate()?.time
+                                        val createdAt = gameDoc.getTimestamp("createdAt")?.toDate()?.time
+                                        val joinedAt = indexDoc.getTimestamp("joinedAt")?.toDate()?.time
+                                        val timestampMs = updatedAt ?: createdAt ?: joinedAt ?: 0L
+
+                                        val resultLabel = when {
+                                            status != "finished" -> UiText.myGamesResultActive(appLanguage)
+                                            winnerTeam.isNullOrBlank() -> UiText.myGamesResultDraw(appLanguage)
+                                            playerTeam == "white" || playerTeam == "black" -> {
+                                                if (playerTeam == winnerTeam) UiText.myGamesResultWin(appLanguage)
+                                                else UiText.myGamesResultLose(appLanguage)
+                                            }
+                                            else -> UiText.myGamesResultWinnerTeam(
+                                                appLanguage,
+                                                UiText.teamName(appLanguage, winnerTeam)
+                                            )
+                                        }
+
+                                        ParticipatedGameItem(
+                                            gameId = gameId,
+                                            gameCode = gameCode,
+                                            gameName = gameName,
+                                            timestampMs = timestampMs,
+                                            result = resultLabel,
+                                            isActive = status != "finished",
+                                            createdBy = createdBy
+                                        )
+                                    }.sortedWith(
+                                        compareByDescending<ParticipatedGameItem> { it.timestampMs }
+                                            .thenByDescending { it.gameCode }
+                                    )
+
+                                    isLoadingMyGames = false
+                                    myParticipatedGames = rows
+                                }
+                                .addOnFailureListener {
+                                    isLoadingMyGames = false
+                                    myParticipatedGames = emptyList()
+                                    myGamesError = UiText.myGamesError(appLanguage)
+                                }
+                        }
+                        .addOnFailureListener {
+                            isLoadingMyGames = false
+                            myParticipatedGames = emptyList()
+                            myGamesError = UiText.myGamesError(appLanguage)
+                        }
+                }
+
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 LaunchedEffect(authErrorMessage) {
@@ -320,9 +418,11 @@ class MainActivity : ComponentActivity() {
                         ) { profile ->
                             profileName = profile.name
                             profileLastName = profile.lastName
+                            isPremiumUser = profile.isPremium
                             appLanguage = profile.language
                             loggedUsername = displayNameFor(profile, currentEmail.orEmpty())
                         }
+                        loadMyParticipatedGames()
                     }
                 }
 
@@ -360,6 +460,7 @@ class MainActivity : ComponentActivity() {
                                                     ) { profile ->
                                                         profileName = profile.name
                                                         profileLastName = profile.lastName
+                                                        isPremiumUser = profile.isPremium
                                                         appLanguage = profile.language
                                                         loggedUsername = displayNameFor(profile, loggedUserEmail)
                                                     }
@@ -461,8 +562,20 @@ class MainActivity : ComponentActivity() {
                             isJoiningGame = isJoiningGame,
                             isUpdatingUser = isUpdatingUser,
                             isChangingPassword = isChangingPassword,
+                            isPremiumUser = isPremiumUser,
+                            isLoadingMyGames = isLoadingMyGames,
+                            myGamesError = myGamesError,
+                            myParticipatedGames = myParticipatedGames,
+                            onLoadMyGames = { loadMyParticipatedGames() },
                             onCreateGameClick = { requestedTeam, voteDurationSec, botTeam, gameName ->
                                 if (isCreatingGame || isJoiningGame) return@HomeScreen
+                                if (!isPremiumUser) {
+                                    val activeCreatedCount = myParticipatedGames.count { it.isActive && it.createdBy == auth.currentUser?.uid }
+                                    if (activeCreatedCount >= 3) {
+                                        authErrorMessage = UiText.premiumLimitOnlineGames(appLanguage)
+                                        return@HomeScreen
+                                    }
+                                }
                                 isCreatingGame = true
                                 val params = mutableMapOf<String, Any>(
                                     "team" to requestedTeam,
@@ -488,6 +601,7 @@ class MainActivity : ComponentActivity() {
                                         intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
                                         intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
                                         intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, requestedTeam)
+                                        intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
                                         if (!gameCode.isNullOrBlank()) {
                                             intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
                                         }
@@ -541,6 +655,7 @@ class MainActivity : ComponentActivity() {
                                         intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
                                         intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
                                         intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, joinedTeam ?: team)
+                                        intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
                                         startActivity(intent)
                                     }
                                     .addOnFailureListener(this@MainActivity) { exception ->
@@ -1037,6 +1152,11 @@ fun HomeScreen(
     isJoiningGame: Boolean = false,
     isUpdatingUser: Boolean = false,
     isChangingPassword: Boolean = false,
+    isPremiumUser: Boolean = false,
+    isLoadingMyGames: Boolean = false,
+    myGamesError: String? = null,
+    myParticipatedGames: List<ParticipatedGameItem> = emptyList(),
+    onLoadMyGames: () -> Unit = {},
     onCreateGameClick: (String, Int, String?, String) -> Unit = { _, _, _, _ -> },
     onFindGameClick: (String, String) -> Unit = { _, _ -> },
     onUpdateUserClick: (String, String, AppLanguage) -> Unit = { _, _, _ -> },
@@ -1052,10 +1172,11 @@ fun HomeScreen(
     var showFindGameDialog by remember { mutableStateOf(false) }
     var showGuessMovesDialog by remember { mutableStateOf(false) }
     var showSelectGameDialog by remember { mutableStateOf(false) }
-    var availablePgnGames by remember { mutableStateOf(emptyList<List<Pair<String, String?>>>()) }
+    var availablePgnGames by remember { mutableStateOf(emptyList<List<String>>()) }
     var pgnGameTitles by remember { mutableStateOf(emptyList<String>()) }
-    var pgnMoves by remember { mutableStateOf(emptyList<Pair<String, String?>>()) }
+    var pgnMoves by remember { mutableStateOf(emptyList<String>()) }
     var pgnError by remember { mutableStateOf<String?>(null) }
+    var showGuessLimitDialog by remember { mutableStateOf(false) }
 
     val pgnLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -1137,14 +1258,31 @@ fun HomeScreen(
 
                     if (parsedGames.isEmpty()) {
                         pgnError = UiText.noMovesFound(uiLanguage)
-                    } else if (parsedGames.size == 1) {
-                        pgnMoves = parsedGames.first()
-                        pgnError = null
-                        showGuessMovesDialog = true
                     } else {
-                        availablePgnGames = parsedGames
-                        pgnGameTitles = titles
-                        showSelectGameDialog = true
+                        if (!isPremiumUser) {
+                            val prefs = context.getSharedPreferences("guess_mode_prefs", Context.MODE_PRIVATE)
+                            val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
+                            val lastDate = prefs.getString("last_guess_date", "")
+                            var count = prefs.getInt("guess_count", 0)
+
+                            if (lastDate != today) {
+                                count = 0
+                            }
+                            prefs.edit()
+                                .putString("last_guess_date", today)
+                                .putInt("guess_count", count + 1)
+                                .apply()
+                        }
+
+                        if (parsedGames.size == 1) {
+                            pgnMoves = parsedGames.first().flatMap { listOfNotNull(it.first, it.second) }
+                            pgnError = null
+                            showGuessMovesDialog = true
+                        } else {
+                            availablePgnGames = parsedGames.map { it.flatMap { m -> listOfNotNull(m.first, m.second) } }
+                            pgnGameTitles = titles
+                            showSelectGameDialog = true
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -1170,9 +1308,6 @@ fun HomeScreen(
     var joinTeamExpanded by remember { mutableStateOf(false) }
     var showFindGameValidation by remember { mutableStateOf(false) }
     var botOpponent by remember { mutableStateOf(false) }
-    var isLoadingMyGames by remember { mutableStateOf(false) }
-    var myGamesError by remember { mutableStateOf<String?>(null) }
-    var myParticipatedGames by remember { mutableStateOf(emptyList<ParticipatedGameItem>()) }
     var isLoadingOpenGames by remember { mutableStateOf(false) }
     var openGamesError by remember { mutableStateOf<String?>(null) }
     var openGames by remember { mutableStateOf(emptyList<OpenGameItem>()) }
@@ -1180,113 +1315,30 @@ fun HomeScreen(
     val isBusy = isCreatingGame || isJoiningGame
 
     fun loadOpenGames() {
+        if (isLoadingOpenGames) return
         isLoadingOpenGames = true
         openGamesError = null
         functions
             .getHttpsCallable("searchOpenGames")
             .call()
-            .addOnSuccessListener { callResult ->
-                @Suppress("UNCHECKED_CAST")
-                val list = (callResult.data as? Map<*, *>)
-                    ?.get("games") as? List<Map<*, *>> ?: emptyList()
-                openGames = list.map { g ->
-                    OpenGameItem(
-                        gameId = g["gameId"] as? String ?: "",
-                        gameCode = g["gameCode"] as? String ?: "",
-                        gameName = g["gameName"] as? String ?: "",
-                        botTeam = g["botTeam"] as? String
-                    )
-                }
+            .addOnSuccessListener { result ->
                 isLoadingOpenGames = false
-            }
-            .addOnFailureListener {
-                isLoadingOpenGames = false
-                openGames = emptyList()
-                openGamesError = UiText.openGamesError(uiLanguage)
-            }
-    }
-
-    fun loadMyParticipatedGames() {
-        val uid = auth.currentUser?.uid
-        if (uid.isNullOrBlank()) {
-            myGamesError = UiText.joinGameAuthRequired(uiLanguage)
-            myParticipatedGames = emptyList()
-            return
-        }
-
-        isLoadingMyGames = true
-        myGamesError = null
-
-        firestore.collection("users").document(uid).collection("games")
-            .orderBy("joinedAt", Query.Direction.DESCENDING)
-            .get()
-            .addOnSuccessListener { indexSnap ->
-                val indexDocs = indexSnap.documents
-                if (indexDocs.isEmpty()) {
-                    isLoadingMyGames = false
-                    myParticipatedGames = emptyList()
-                    return@addOnSuccessListener
-                }
-
-                val gameTasks = indexDocs.map { indexDoc ->
-                    firestore.collection("games").document(indexDoc.id).get()
-                }
-
-                Tasks.whenAllComplete(gameTasks)
-                    .addOnSuccessListener {
-                        val rows = indexDocs.mapIndexedNotNull { index, indexDoc ->
-                            val gameId = indexDoc.id
-                            val gameDoc = gameTasks[index].result
-                            if (gameDoc == null || !gameDoc.exists()) return@mapIndexedNotNull null
-                            val gameCode = indexDoc.getString("gameCode").orEmpty().ifBlank { gameId }
-                            val gameName = gameDoc.getString("gameName").orEmpty()
-                            val status = gameDoc.getString("status").orEmpty()
-                            val winnerTeam = gameDoc.getString("winnerTeam")
-                            val playerTeam = indexDoc.getString("team").orEmpty()
-                            val updatedAt = gameDoc.getTimestamp("updatedAt")?.toDate()?.time
-                            val createdAt = gameDoc.getTimestamp("createdAt")?.toDate()?.time
-                            val joinedAt = indexDoc.getTimestamp("joinedAt")?.toDate()?.time
-                            val timestampMs = updatedAt ?: createdAt ?: joinedAt ?: 0L
-
-                            val resultLabel = when {
-                                status != "finished" -> UiText.myGamesResultActive(uiLanguage)
-                                winnerTeam.isNullOrBlank() -> UiText.myGamesResultDraw(uiLanguage)
-                                playerTeam == "white" || playerTeam == "black" -> {
-                                    if (playerTeam == winnerTeam) UiText.myGamesResultWin(uiLanguage)
-                                    else UiText.myGamesResultLose(uiLanguage)
-                                }
-                                else -> UiText.myGamesResultWinnerTeam(
-                                    uiLanguage,
-                                    UiText.teamName(uiLanguage, winnerTeam)
-                                )
-                            }
-
-                            ParticipatedGameItem(
-                                gameId = gameId,
-                                gameCode = gameCode,
-                                gameName = gameName,
-                                timestampMs = timestampMs,
-                                result = resultLabel,
-                                isActive = status != "finished"
-                            )
-                        }.sortedWith(
-                            compareByDescending<ParticipatedGameItem> { it.timestampMs }
-                                .thenByDescending { it.gameCode }
+                val data = result.data as? Map<*, *>
+                val gamesList = data?.get("games") as? List<Map<String, Any>>
+                if (gamesList != null) {
+                    openGames = gamesList.map {
+                        OpenGameItem(
+                            gameId = it["gameId"] as? String ?: "",
+                            gameCode = it["gameCode"] as? String ?: "",
+                            gameName = it["gameName"] as? String ?: "",
+                            botTeam = it["botTeam"] as? String
                         )
-
-                        isLoadingMyGames = false
-                        myParticipatedGames = rows
                     }
-                    .addOnFailureListener {
-                        isLoadingMyGames = false
-                        myParticipatedGames = emptyList()
-                        myGamesError = UiText.myGamesError(uiLanguage)
-                    }
+                }
             }
             .addOnFailureListener {
-                isLoadingMyGames = false
-                myParticipatedGames = emptyList()
-                myGamesError = UiText.myGamesError(uiLanguage)
+                isLoadingOpenGames = false
+                openGamesError = it.message ?: "Error loading open games"
             }
     }
 
@@ -1295,10 +1347,30 @@ fun HomeScreen(
             .fillMaxSize()
             .padding(24.dp)
     ) {
-        Text(
-            text = UiText.loggedUser(uiLanguage, username),
-            style = MaterialTheme.typography.labelSmall
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = UiText.loggedUser(uiLanguage, username),
+                style = MaterialTheme.typography.labelSmall
+            )
+            if (isPremiumUser) {
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = CircleShape,
+                    modifier = Modifier.padding(start = 8.dp)
+                ) {
+                    Text(
+                        text = "PREMIUM",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
+            }
+        }
 
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -1338,6 +1410,21 @@ fun HomeScreen(
 
             Button(
                 onClick = {
+                    if (!isPremiumUser) {
+                        val prefs = context.getSharedPreferences("guess_mode_prefs", Context.MODE_PRIVATE)
+                        val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
+                        val lastDate = prefs.getString("last_guess_date", "")
+                        var count = prefs.getInt("guess_count", 0)
+
+                        if (lastDate == today) {
+                            if (count >= 3) {
+                                showGuessLimitDialog = true
+                                return@Button
+                            }
+                        } else {
+                            count = 0
+                        }
+                    }
                     pgnLauncher.launch("*/*")
                 },
                 enabled = !isBusy,
@@ -1453,7 +1540,7 @@ fun HomeScreen(
 
                             IconButton(
                                 onClick = {
-                                    loadMyParticipatedGames()
+                                    onLoadMyGames()
                                     showMyGamesDialog = true
                                 },
                                 enabled = !isJoiningGame,
@@ -1950,7 +2037,9 @@ fun HomeScreen(
                         }
                         HorizontalDivider()
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(pgnMoves) { (white, black) ->
+                            items(pgnMoves.chunked(2)) { pair ->
+                                val white = pair.getOrNull(0) ?: ""
+                                val black = pair.getOrNull(1) ?: ""
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1965,7 +2054,7 @@ fun HomeScreen(
                                     )
                                     VerticalDivider(modifier = Modifier.fillMaxHeight())
                                     Text(
-                                        text = black ?: "",
+                                        text = black,
                                         modifier = Modifier
                                             .weight(1f)
                                             .padding(8.dp),
@@ -1982,11 +2071,18 @@ fun HomeScreen(
                         TextButton(
                             onClick = {
                             showGuessMovesDialog = false
+                            if (!isPremiumUser) {
+                                val prefs = context.getSharedPreferences("guess_mode_prefs", Context.MODE_PRIVATE)
+                                val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
+                                val lastDate = prefs.getString("last_guess_date", "")
+                                var count = if (lastDate == today) prefs.getInt("guess_count", 0) else 0
+                                prefs.edit().putString("last_guess_date", today).putInt("guess_count", count + 1).apply()
+                            }
                             val intent = Intent(context, ChessActivity::class.java).apply {
                                 putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
                                 putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
-                                val flatMoves = pgnMoves.flatMap { listOfNotNull(it.first, it.second) }
-                                putStringArrayListExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(flatMoves))
+                                putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                                putStringArrayListExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(pgnMoves))
                             }
                             context.startActivity(intent)
                         }
@@ -2008,6 +2104,19 @@ fun HomeScreen(
                 text = { Text(pgnError ?: "") },
                 confirmButton = {
                     TextButton(onClick = { pgnError = null }) {
+                        Text(UiText.close(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (showGuessLimitDialog) {
+            AlertDialog(
+                onDismissRequest = { showGuessLimitDialog = false },
+                title = { Text(UiText.premiumTitle(uiLanguage)) },
+                text = { Text(UiText.guessLimitReached(uiLanguage)) },
+                confirmButton = {
+                    TextButton(onClick = { showGuessLimitDialog = false }) {
                         Text(UiText.close(uiLanguage))
                     }
                 }
