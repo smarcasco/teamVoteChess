@@ -691,17 +691,17 @@ object UiText {
     fun closeRoundWaitTimer(uiLanguage: AppLanguage): String =
         t(uiLanguage, "close_round_not_ready")
 
+    fun closeRoundSuccess(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "close_round_success")
+
     fun gameFinishedYouWin(uiLanguage: AppLanguage): String =
-        "You Win!"
+        t(uiLanguage, "game_finished_you_win")
 
     fun gameFinishedYouLose(uiLanguage: AppLanguage): String =
-        "You Lose"
+        t(uiLanguage, "game_finished_you_lose")
 
     fun gameFinishedWinningTeam(uiLanguage: AppLanguage): String =
         t(uiLanguage, "game_finished_members")
-
-    fun userUpdateSuccess(uiLanguage: AppLanguage): String =
-        t(uiLanguage, "user_update_success")
 
     fun userUpdateError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "user_update_error")
@@ -919,9 +919,9 @@ object UiText {
     fun guessModeFailedInfo(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "guess_mode_failed_info", move)
 
-    fun guessModeGuessWhite(uiLanguage: AppLanguage): String = "Adivinar blancas"
-    fun guessModeGuessBlack(uiLanguage: AppLanguage): String = "Adivinar negras"
-    fun guessModeGuessBoth(uiLanguage: AppLanguage): String = "Adivinar todas"
+    fun guessModeGuessWhite(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_white")
+    fun guessModeGuessBlack(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_black")
+    fun guessModeGuessBoth(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_both")
 
     fun selectPgn(uiLanguage: AppLanguage): String =
         t(uiLanguage, "select_pgn")
@@ -939,12 +939,11 @@ object UiText {
     fun noVotesHistory(uiLanguage: AppLanguage): String = t(uiLanguage, "round_votes_history_empty")
     fun historyRoundMove(uiLanguage: AppLanguage, round: Int, move: String): String = roundVotesHistoryRound(uiLanguage, round, move)
     fun historyRoundTeam(uiLanguage: AppLanguage, team: String): String = t(uiLanguage, "your_team", team)
-    fun historyRoundTotalVotes(uiLanguage: AppLanguage, count: Int): String = "Votes: $count"
+    fun historyRoundTotalVotes(uiLanguage: AppLanguage, count: Int): String = t(uiLanguage, "history_round_total_votes", count)
     fun historyRound(uiLanguage: AppLanguage, round: Int): String = historyRoundLabel(uiLanguage, round)
     fun historyClose(uiLanguage: AppLanguage): String = t(uiLanguage, "close")
     fun refreshGame(uiLanguage: AppLanguage): String = t(uiLanguage, "refresh")
     fun exitGame(uiLanguage: AppLanguage): String = t(uiLanguage, "exit")
-    fun closeRoundSuccess(uiLanguage: AppLanguage): String = "Round closed"
     fun whitePieceColor(uiLanguage: AppLanguage): String = t(uiLanguage, "white_pieces_color")
     fun blackPieceColor(uiLanguage: AppLanguage): String = t(uiLanguage, "black_pieces_color")
     fun lightSquareColor(uiLanguage: AppLanguage): String = t(uiLanguage, "light_squares")
