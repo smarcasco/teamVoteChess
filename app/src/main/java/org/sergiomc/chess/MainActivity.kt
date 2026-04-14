@@ -1063,18 +1063,51 @@ fun HomeScreen(
                 context.contentResolver.openInputStream(uri)?.use { inputStream ->
                     val reader = BufferedReader(InputStreamReader(inputStream))
                     val content = reader.readText()
-                    // Basic PGN parser: look for move text after tags
-                    val moveText = content.replace(Regex("\\[.*?\\]"), "").replace("\n", " ")
-                    val tokens = moveText.split(Regex("\\s+")).filter { it.isNotBlank() }
-                    val moves = mutableListOf<String>()
-                    tokens.forEach { token ->
-                        if (!token.contains(".") && !token.contains("{") && !token.contains("}")) {
-                            // Check if it's a move (not a result like 1-0, 0-1, 1/2-1/2)
-                            if (token != "1-0" && token != "0-1" && token != "1/2-1/2" && token != "*") {
-                                moves.add(token)
+
+                    // Robust PGN parser
+                    var text = content.replace(Regex("\\[.*?\\]"), "") // Remove tags
+                    text = text.replace(Regex(";.*"), "") // Remove ; comments
+
+                    // Remove { ... } comments (handling multi-line)
+                    while (text.contains("{")) {
+                        val start = text.indexOf("{")
+                        val end = text.indexOf("}", start)
+                        if (end == -1) break
+                        text = text.substring(0, start) + " " + text.substring(end + 1)
+                    }
+
+                    // Remove ( ... ) variations (handling nested variations)
+                    while (text.contains("(")) {
+                        var depth = 0
+                        var firstOpen = -1
+                        var lastClose = -1
+                        for (idx in text.indices) {
+                            if (text[idx] == '(') {
+                                if (depth == 0) firstOpen = idx
+                                depth++
+                            } else if (text[idx] == ')') {
+                                depth--
+                                if (depth == 0) {
+                                    lastClose = idx
+                                    break
+                                }
                             }
                         }
+                        if (firstOpen != -1 && lastClose != -1) {
+                            text = text.substring(0, firstOpen) + " " + text.substring(lastClose + 1)
+                        } else break
                     }
+
+                    // Clean up move numbers, NAGs and annotations
+                    text = text.replace(Regex("\\d+\\.+"), " ") // 1. or 1...
+                    text = text.replace(Regex("\\$\\d+"), " ")  // NAGs
+                    text = text.replace(Regex("!|\\?"), "")    // Annotations
+
+                    val moves = text.split(Regex("\\s+"))
+                        .filter { it.isNotBlank() }
+                        .filter { token ->
+                            token != "1-0" && token != "0-1" && token != "1/2-1/2" && token != "*"
+                        }
 
                     val pairs = mutableListOf<Pair<String, String?>>()
                     for (i in moves.indices step 2) {

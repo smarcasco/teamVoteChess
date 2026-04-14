@@ -864,6 +864,25 @@ private fun ChessScreen(
                     }
             }
 
+            if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
+                Text(
+                    text = UiText.guessModeScore(uiLanguage, correctGuesses, wrongGuesses),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+
+                lastGuessFeedback?.let { (isCorrect, move) ->
+                    Text(
+                        text = if (isCorrect) UiText.guessCorrect(uiLanguage, move)
+                               else UiText.guessWrong(uiLanguage, move),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (isCorrect) Color(0xFF2E7D32) else Color.Red,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+            }
+
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -880,6 +899,13 @@ private fun ChessScreen(
                     lightSquareColor = lightSquareColor,
                     darkSquareColor = darkSquareColor,
                     onSquareClick = { row, col ->
+                        if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
+                            if (currentGuessIndex >= pgnMoves.size) {
+                                // Game finished
+                                return@ChessBoard
+                            }
+                        }
+
                         if (isOnlineGame) {
                             if (isInHistoryMode) return@ChessBoard  // read-only in history view
                             if (onlineStatus != "active") {
@@ -1506,7 +1532,7 @@ private fun SettingsDialog(
         title = { Text(UiText.settings(uiLanguage)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(UiText.pieceSize(uiLanguage) + ": ${(currentSize * 100).toInt()}%")
+                Text(UiText.pieceSize(uiLanguage, (currentSize * 100).toInt()))
                 Slider(
                     value = currentSize,
                     onValueChange = onSizeChange,

@@ -476,8 +476,8 @@ object UiText {
     fun gameNameNoName(uiLanguage: AppLanguage): String =
         t(uiLanguage, "game_name_no_name")
 
-    fun pieceSize(uiLanguage: AppLanguage): String =
-        t(uiLanguage, "piece_size", "")
+    fun pieceSize(uiLanguage: AppLanguage, percentage: Int): String =
+        t(uiLanguage, "piece_size", percentage)
 
     fun whitePiecesColor(uiLanguage: AppLanguage): String =
         t(uiLanguage, "white_pieces_color")
