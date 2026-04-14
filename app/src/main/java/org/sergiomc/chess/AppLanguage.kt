@@ -919,6 +919,10 @@ object UiText {
     fun guessModeFailedInfo(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "guess_mode_failed_info", move)
 
+    fun guessModeGuessWhite(uiLanguage: AppLanguage): String = "Adivinar blancas"
+    fun guessModeGuessBlack(uiLanguage: AppLanguage): String = "Adivinar negras"
+    fun guessModeGuessBoth(uiLanguage: AppLanguage): String = "Adivinar todas"
+
     fun selectPgn(uiLanguage: AppLanguage): String =
         t(uiLanguage, "select_pgn")
 
