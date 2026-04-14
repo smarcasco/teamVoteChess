@@ -230,7 +230,10 @@ object UiText {
         "guess_moves" to "Guess moves",
         "select_pgn" to "Select PGN",
         "pgn_error" to "Error reading PGN",
-        "no_moves_found" to "No moves found in file"
+        "no_moves_found" to "No moves found in file",
+        "guess_correct" to "CORRECT!",
+        "guess_wrong" to "WRONG!",
+        "guess_score" to "Correct: %d, Wrong: %d"
     )
 
     @Suppress("unused")
@@ -468,8 +471,8 @@ object UiText {
     fun gameNameNoName(uiLanguage: AppLanguage): String =
         t(uiLanguage, "game_name_no_name")
 
-    fun pieceSize(uiLanguage: AppLanguage, size: Int): String =
-        t(uiLanguage, "piece_size", size)
+    fun pieceSize(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "piece_size", "")
 
     fun whitePiecesColor(uiLanguage: AppLanguage): String =
         t(uiLanguage, "white_pieces_color")
@@ -677,8 +680,20 @@ object UiText {
     fun voteSubmitted(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "vote_submitted", move)
 
-    fun voteError(uiLanguage: AppLanguage): String =
+    fun voteSubmitError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "vote_error")
+
+    fun closeRoundWaitTimer(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "close_round_not_ready")
+
+    fun gameFinishedYouWin(uiLanguage: AppLanguage): String =
+        "You Win!"
+
+    fun gameFinishedYouLose(uiLanguage: AppLanguage): String =
+        "You Lose"
+
+    fun gameFinishedWinningTeam(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "game_finished_members")
 
     fun userUpdateSuccess(uiLanguage: AppLanguage): String =
         t(uiLanguage, "user_update_success")
@@ -879,6 +894,9 @@ object UiText {
     fun guessMoves(uiLanguage: AppLanguage): String =
         t(uiLanguage, "guess_moves")
 
+    fun guessModeTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "guess_moves")
+
     fun selectPgn(uiLanguage: AppLanguage): String =
         t(uiLanguage, "select_pgn")
 
@@ -887,4 +905,34 @@ object UiText {
 
     fun noMovesFound(uiLanguage: AppLanguage): String =
         t(uiLanguage, "no_moves_found")
+
+    fun guessCorrect(uiLanguage: AppLanguage, move: String): String =
+        t(uiLanguage, "guess_correct") + ": $move"
+
+    fun guessWrong(uiLanguage: AppLanguage, move: String): String =
+        t(uiLanguage, "guess_wrong") + ": $move"
+
+    fun guessModeScore(uiLanguage: AppLanguage, correct: Int, wrong: Int): String =
+        t(uiLanguage, "guess_score", correct, wrong)
+
+    fun guessModeProgress(uiLanguage: AppLanguage, current: Int, total: Int): String =
+        "Progress: $current / $total"
+
+    fun teamWhite(uiLanguage: AppLanguage): String = t(uiLanguage, "team_white")
+    fun teamBlack(uiLanguage: AppLanguage): String = t(uiLanguage, "team_black")
+    fun noMembers(uiLanguage: AppLanguage): String = t(uiLanguage, "members_none")
+    fun noVotes(uiLanguage: AppLanguage): String = t(uiLanguage, "round_votes_history_no_votes")
+    fun noVotesHistory(uiLanguage: AppLanguage): String = t(uiLanguage, "round_votes_history_empty")
+    fun historyRoundMove(uiLanguage: AppLanguage, round: Int, move: String): String = roundVotesHistoryRound(uiLanguage, round, move)
+    fun historyRoundTeam(uiLanguage: AppLanguage, team: String): String = t(uiLanguage, "your_team", team)
+    fun historyRoundTotalVotes(uiLanguage: AppLanguage, count: Int): String = "Votes: $count"
+    fun historyRound(uiLanguage: AppLanguage, round: Int): String = historyRoundLabel(uiLanguage, round)
+    fun historyClose(uiLanguage: AppLanguage): String = t(uiLanguage, "close")
+    fun refreshGame(uiLanguage: AppLanguage): String = t(uiLanguage, "refresh")
+    fun exitGame(uiLanguage: AppLanguage): String = t(uiLanguage, "exit")
+    fun closeRoundSuccess(uiLanguage: AppLanguage): String = "Round closed"
+    fun whitePieceColor(uiLanguage: AppLanguage): String = t(uiLanguage, "white_pieces_color")
+    fun blackPieceColor(uiLanguage: AppLanguage): String = t(uiLanguage, "black_pieces_color")
+    fun lightSquareColor(uiLanguage: AppLanguage): String = t(uiLanguage, "light_squares")
+    fun darkSquareColor(uiLanguage: AppLanguage): String = t(uiLanguage, "dark_squares")
 }

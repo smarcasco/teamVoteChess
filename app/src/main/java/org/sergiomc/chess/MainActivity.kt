@@ -73,6 +73,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat.startActivity
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.text.SimpleDateFormat
@@ -1042,6 +1044,7 @@ fun HomeScreen(
     onMessagesClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val auth = remember { FirebaseAuth.getInstance() }
     val firestore = remember { FirebaseFirestore.getInstance() }
     val functions = remember { FirebaseFunctions.getInstance("europe-west1") }
@@ -1919,8 +1922,24 @@ fun HomeScreen(
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showGuessMovesDialog = false }) {
-                        Text(UiText.close(uiLanguage))
+                    Row {
+                        TextButton(
+                            onClick = {
+                            showGuessMovesDialog = false
+                            val intent = Intent(context, ChessActivity::class.java).apply {
+                                putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                                val flatMoves = pgnMoves.flatMap { listOfNotNull(it.first, it.second) }
+                                putStringArrayListExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(flatMoves))
+                            }
+                            context.startActivity(intent)
+                        }
+                        ) {
+                            Text(UiText.startGame(uiLanguage))
+                        }
+                        TextButton(onClick = { showGuessMovesDialog = false }) {
+                            Text(UiText.close(uiLanguage))
+                        }
                     }
                 }
             )
