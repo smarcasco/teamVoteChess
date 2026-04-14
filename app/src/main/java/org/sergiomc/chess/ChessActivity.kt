@@ -898,7 +898,15 @@ private fun ChessScreen(
                             Icon(Icons.Filled.ChevronLeft, contentDescription = "Prev")
                         }
                         Text(text = if (guessHistoryIndex == currentGuessIndex) UiText.historyLive(uiLanguage) else UiText.guessModeProgress(uiLanguage, guessHistoryIndex + 1, pgnMoves.size), style = MaterialTheme.typography.labelMedium)
-                        IconButton(onClick = { guessHistoryIndex = (guessHistoryIndex + 1).coerceAtLeast(0).coerceAtMost(currentGuessIndex) }, enabled = guessHistoryIndex < currentGuessIndex) {
+                        IconButton(onClick = {
+                            val next = guessHistoryIndex + 1
+                            if (next > currentGuessIndex) {
+                                // Al llegar al final de lo adivinado, volvemos al estado "Live" (currentGuessIndex)
+                                guessHistoryIndex = currentGuessIndex
+                            } else {
+                                guessHistoryIndex = next
+                            }
+                        }, enabled = guessHistoryIndex < currentGuessIndex) {
                             Icon(Icons.Filled.ChevronRight, contentDescription = "Next")
                         }
                         if (guessHistoryIndex < currentGuessIndex) {
