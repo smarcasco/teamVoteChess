@@ -63,6 +63,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.VerticalDivider
+import java.io.BufferedReader
+import java.io.InputStreamReader
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -1035,6 +1047,54 @@ fun HomeScreen(
     val functions = remember { FirebaseFunctions.getInstance("europe-west1") }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showFindGameDialog by remember { mutableStateOf(false) }
+    var showGuessMovesDialog by remember { mutableStateOf(false) }
+    var pgnMoves by remember { mutableStateOf(emptyList<Pair<String, String?>>()) }
+    var pgnError by remember { mutableStateOf<String?>(null) }
+
+    val pgnLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: android.net.Uri? ->
+        if (uri != null) {
+            try {
+                val context = auth.app.applicationContext
+                context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    val reader = BufferedReader(InputStreamReader(inputStream))
+                    val content = reader.readText()
+                    // Basic PGN parser: look for move text after tags
+                    val moveText = content.replace(Regex("\\[.*?\\]"), "").replace("\n", " ")
+                    val tokens = moveText.split(Regex("\\s+")).filter { it.isNotBlank() }
+                    val moves = mutableListOf<String>()
+                    tokens.forEach { token ->
+                        if (!token.contains(".") && !token.contains("{") && !token.contains("}")) {
+                            // Check if it's a move (not a result like 1-0, 0-1, 1/2-1/2)
+                            if (token != "1-0" && token != "0-1" && token != "1/2-1/2" && token != "*") {
+                                moves.add(token)
+                            }
+                        }
+                    }
+
+                    val pairs = mutableListOf<Pair<String, String?>>()
+                    for (i in moves.indices step 2) {
+                        val white = moves[i]
+                        val black = if (i + 1 < moves.size) moves[i + 1] else null
+                        pairs.add(white to black)
+                    }
+
+                    if (pairs.isEmpty()) {
+                        pgnError = UiText.noMovesFound(uiLanguage)
+                    } else {
+                        pgnMoves = pairs
+                        pgnError = null
+                        showGuessMovesDialog = true
+                    }
+                }
+            } catch (e: Exception) {
+                pgnError = UiText.pgnError(uiLanguage)
+                Log.e("VoteChess", "Error reading PGN", e)
+            }
+        }
+    }
+
     var showMyGamesDialog by remember { mutableStateOf(false) }
     var showActiveGamesDialog by remember { mutableStateOf(false) }
     var showModifyUserDialog by remember { mutableStateOf(false) }
@@ -1215,6 +1275,18 @@ fun HomeScreen(
                     .padding(top = 12.dp)
             ) {
                 Text(if (isJoiningGame) UiText.joiningGame(uiLanguage) else UiText.findGame(uiLanguage))
+            }
+
+            Button(
+                onClick = {
+                    pgnLauncher.launch("*/*")
+                },
+                enabled = !isBusy,
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .padding(top = 12.dp)
+            ) {
+                Text(UiText.guessMoves(uiLanguage))
             }
 
             Button(
@@ -1787,6 +1859,82 @@ fun HomeScreen(
                 },
                 onConfirm = { currentPassword, newPassword, confirmPassword ->
                     onChangePasswordClick(currentPassword, newPassword, confirmPassword)
+                }
+            )
+        }
+
+        if (showGuessMovesDialog) {
+            AlertDialog(
+                onDismissRequest = { showGuessMovesDialog = false },
+                title = { Text(UiText.guessMoves(uiLanguage)) },
+                text = {
+                    Column(modifier = Modifier.height(400.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            Text(
+                                text = UiText.teamName(uiLanguage, "white"),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                            VerticalDivider(modifier = Modifier.height(24.dp))
+                            Text(
+                                text = UiText.teamName(uiLanguage, "black"),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                        HorizontalDivider()
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            items(pgnMoves) { (white, black) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(IntrinsicSize.Min)
+                                ) {
+                                    Text(
+                                        text = white,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(8.dp),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                    VerticalDivider(modifier = Modifier.fillMaxHeight())
+                                    Text(
+                                        text = black ?: "",
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(8.dp),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                }
+                                HorizontalDivider()
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showGuessMovesDialog = false }) {
+                        Text(UiText.close(uiLanguage))
+                    }
+                }
+            )
+        }
+
+        if (pgnError != null) {
+            AlertDialog(
+                onDismissRequest = { pgnError = null },
+                title = { Text(UiText.pgnError(uiLanguage)) },
+                text = { Text(pgnError ?: "") },
+                confirmButton = {
+                    TextButton(onClick = { pgnError = null }) {
+                        Text(UiText.close(uiLanguage))
+                    }
                 }
             )
         }

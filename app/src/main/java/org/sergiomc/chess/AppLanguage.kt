@@ -226,7 +226,11 @@ object UiText {
         "open_games_empty" to "No open games available.",
         "open_games_error" to "Could not load open games.",
         "open_games_col_name" to "Name",
-        "open_games_col_code" to "Code"
+        "open_games_col_code" to "Code",
+        "guess_moves" to "Guess moves",
+        "select_pgn" to "Select PGN",
+        "pgn_error" to "Error reading PGN",
+        "no_moves_found" to "No moves found in file"
     )
 
     @Suppress("unused")
@@ -871,4 +875,16 @@ object UiText {
 
     fun openGamesColCode(uiLanguage: AppLanguage): String =
         t(uiLanguage, "open_games_col_code")
+
+    fun guessMoves(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "guess_moves")
+
+    fun selectPgn(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "select_pgn")
+
+    fun pgnError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "pgn_error")
+
+    fun noMovesFound(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "no_moves_found")
 }
