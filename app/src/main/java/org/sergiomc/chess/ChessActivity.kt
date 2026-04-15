@@ -415,21 +415,28 @@ private fun ChessScreen(
         boardAtRound to lastMove
     }
     val displayBoard = if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
-        remember(guessHistoryIndex, pgnMoves) {
-            replayBoardAtMove(pgnMoves, guessHistoryIndex)
+        if (guessHistoryIndex < currentGuessIndex) {
+            remember(guessHistoryIndex, pgnMoves) {
+                replayBoardAtMove(pgnMoves, guessHistoryIndex)
+            }
+        } else {
+            board
         }
     } else {
         historyData?.first ?: board
     }
     val displayLastMove = if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
-        remember(guessHistoryIndex, pgnMoves) {
-            if (guessHistoryIndex > 0) {
-                val prevMoveSan = pgnMoves[guessHistoryIndex - 1]
-                val prevBoard = replayBoardAtMove(pgnMoves, guessHistoryIndex - 1)
-                val turn = if ((guessHistoryIndex - 1) % 2 == 0) PieceColor.White else PieceColor.Black
-                // We don't have full history here for all possible moves, but findMoveFromSan should work for simple cases
-                findMoveFromSan(prevBoard, prevMoveSan, turn, emptyList())
-            } else null
+        if (guessHistoryIndex < currentGuessIndex) {
+            remember(guessHistoryIndex, pgnMoves) {
+                if (guessHistoryIndex > 0) {
+                    val prevMoveSan = pgnMoves[guessHistoryIndex - 1]
+                    val prevBoard = replayBoardAtMove(pgnMoves, guessHistoryIndex - 1)
+                    val turn = if ((guessHistoryIndex - 1) % 2 == 0) PieceColor.White else PieceColor.Black
+                    findMoveFromSan(prevBoard, prevMoveSan, turn, emptyList())
+                } else null
+            }
+        } else {
+            moveHistory.lastOrNull()
         }
     } else {
         historyData?.second ?: moveHistory.lastOrNull()
@@ -776,7 +783,7 @@ private fun ChessScreen(
                     lightSquareColor = lightSquareColor,
                     darkSquareColor = darkSquareColor,
                     onSquareClick = { row, col ->
-                        if (isGuessMode && !pgnMoves.isNullOrEmpty() && currentGuessIndex >= pgnMoves.size) return@ChessBoard
+                        if (isGuessMode && !pgnMoves.isNullOrEmpty() && guessHistoryIndex < currentGuessIndex) return@ChessBoard
                         if (isOnlineGame) {
                             if (isInHistoryMode) return@ChessBoard
                             if (onlineStatus != "active") { transientMessage = UiText.joinGameClosed(uiLanguage); selectedSquare = null; validMoves = emptySet(); return@ChessBoard }
@@ -875,29 +882,33 @@ private fun ChessScreen(
                             currentTurn = if (currentTurn == PieceColor.White) PieceColor.Black else PieceColor.White
 
                             if (isGuessMode) {
-                                currentGuessIndex++
-                                guessHistoryIndex = currentGuessIndex
-                                var tempTurn = currentTurn
-                                while (!pgnMoves.isNullOrEmpty() && currentGuessIndex < pgnMoves.size) {
-                                    val isNextWhiteTurn = currentGuessIndex % 2 == 0
-                                    val shouldGuessNext = when (guessModeOption) {
-                                        "white" -> isNextWhiteTurn
-                                        "black" -> !isNextWhiteTurn
-                                        "both" -> true
-                                        else -> false
-                                    }
-                                    if (!shouldGuessNext) {
-                                        val moveSan = pgnMoves[currentGuessIndex]
-                                        val move = findMoveFromSan(board, moveSan, tempTurn, moveHistory)
-                                        if (move != null) {
-                                            board = movePiece(board, move.first, move.second)
-                                            moveHistory = moveHistory + listOf(move.first to move.second)
-                                            currentGuessIndex++
-                                            guessHistoryIndex = currentGuessIndex
-                                            tempTurn = if (tempTurn == PieceColor.White) PieceColor.Black else PieceColor.White
-                                            currentTurn = tempTurn
+                                if (currentGuessIndex < (pgnMoves?.size ?: 0)) {
+                                    currentGuessIndex++
+                                    guessHistoryIndex = currentGuessIndex
+                                    var tempTurn = currentTurn
+                                    while (!pgnMoves.isNullOrEmpty() && currentGuessIndex < pgnMoves.size) {
+                                        val isNextWhiteTurn = currentGuessIndex % 2 == 0
+                                        val shouldGuessNext = when (guessModeOption) {
+                                            "white" -> isNextWhiteTurn
+                                            "black" -> !isNextWhiteTurn
+                                            "both" -> true
+                                            else -> false
+                                        }
+                                        if (!shouldGuessNext) {
+                                            val moveSan = pgnMoves[currentGuessIndex]
+                                            val move = findMoveFromSan(board, moveSan, tempTurn, moveHistory)
+                                            if (move != null) {
+                                                board = movePiece(board, move.first, move.second)
+                                                moveHistory = moveHistory + listOf(move.first to move.second)
+                                                currentGuessIndex++
+                                                guessHistoryIndex = currentGuessIndex
+                                                tempTurn = if (tempTurn == PieceColor.White) PieceColor.Black else PieceColor.White
+                                                currentTurn = tempTurn
+                                            } else break
                                         } else break
-                                    } else break
+                                    }
+                                } else {
+                                    guessHistoryIndex = currentGuessIndex
                                 }
                             }
                             gameStatus = when {
@@ -935,24 +946,46 @@ private fun ChessScreen(
                 }
 
                 if (isGuessMode && !pgnMoves.isNullOrEmpty() && currentGuessIndex > 0) {
+                    val isFreePlay = currentGuessIndex == pgnMoves.size && moveHistory.size > currentGuessIndex
                     Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { guessHistoryIndex = (guessHistoryIndex - 1).coerceAtLeast(0) }, enabled = guessHistoryIndex > 0) {
-                            Icon(Icons.Filled.ChevronLeft, contentDescription = "Prev")
-                        }
-                        Text(text = if (guessHistoryIndex == currentGuessIndex) UiText.historyLive(uiLanguage) else UiText.guessModeProgress(uiLanguage, guessHistoryIndex + 1, pgnMoves.size), style = MaterialTheme.typography.labelMedium)
-                        IconButton(onClick = {
-                            val next = guessHistoryIndex + 1
-                            if (next > currentGuessIndex) {
+                        if (isFreePlay) {
+                            Text(text = UiText.freePlay(uiLanguage), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            TextButton(onClick = {
+                                val size = pgnMoves.size
+                                board = replayBoardAtMove(pgnMoves, size)
+                                moveHistory = moveHistory.take(size)
+                                currentTurn = if (size % 2 == 0) PieceColor.White else PieceColor.Black
+                                gameStatus = when {
+                                    isCheckmate(board, currentTurn, moveHistory) -> UiText.checkmateWinner(uiLanguage, whiteWins = currentTurn != PieceColor.White)
+                                    isStalemate(board, currentTurn, moveHistory) -> UiText.gameFinishedDraw(uiLanguage, "stalemate")
+                                    isInsufficientMaterial(board) -> UiText.gameFinishedDraw(uiLanguage, "insufficient_material")
+                                    isInCheck(board, currentTurn) -> UiText.check(uiLanguage)
+                                    else -> ""
+                                }
                                 guessHistoryIndex = currentGuessIndex
-                            } else {
-                                guessHistoryIndex = next
+                            }) {
+                                Text(UiText.close(uiLanguage))
                             }
-                        }, enabled = guessHistoryIndex < currentGuessIndex) {
-                            Icon(Icons.Filled.ChevronRight, contentDescription = "Next")
-                        }
-                        if (guessHistoryIndex < currentGuessIndex) {
-                            TextButton(onClick = { guessHistoryIndex = currentGuessIndex }) {
-                                Text(UiText.historyClose(uiLanguage))
+                        } else {
+                            IconButton(onClick = { guessHistoryIndex = (guessHistoryIndex - 1).coerceAtLeast(0) }, enabled = guessHistoryIndex > 0) {
+                                Icon(Icons.Filled.ChevronLeft, contentDescription = "Prev")
+                            }
+                            Text(text = if (guessHistoryIndex == currentGuessIndex) UiText.historyLive(uiLanguage) else UiText.guessModeProgress(uiLanguage, guessHistoryIndex + 1, pgnMoves.size), style = MaterialTheme.typography.labelMedium)
+                            IconButton(onClick = {
+                                val next = guessHistoryIndex + 1
+                                if (next > currentGuessIndex) {
+                                    guessHistoryIndex = currentGuessIndex
+                                } else {
+                                    guessHistoryIndex = next
+                                }
+                            }, enabled = guessHistoryIndex < currentGuessIndex) {
+                                Icon(Icons.Filled.ChevronRight, contentDescription = "Next")
+                            }
+                            if (guessHistoryIndex < currentGuessIndex) {
+                                TextButton(onClick = { guessHistoryIndex = currentGuessIndex }) {
+                                    Text(UiText.historyClose(uiLanguage))
+                                }
                             }
                         }
                     }

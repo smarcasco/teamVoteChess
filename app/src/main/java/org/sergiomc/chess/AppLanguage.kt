@@ -254,6 +254,7 @@ object UiText {
         "guess_mode_guess_white" to "Guess moves for White",
         "guess_mode_guess_black" to "Guess moves for Black",
         "guess_mode_guess_both" to "Guess moves for Both",
+        "free_play" to "FREE PLAY",
     )
 
     @Suppress("unused")
@@ -996,4 +997,6 @@ object UiText {
     fun premiumLimitOnlineGames(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_limit_online_games")
     fun numGames(uiLanguage: AppLanguage, n: Int): String = t(uiLanguage, "num_games", n)
     fun gameNumberLabel(uiLanguage: AppLanguage, max: Int): String = t(uiLanguage, "game_number_label", max)
+
+    fun freePlay(uiLanguage: AppLanguage): String = t(uiLanguage, "free_play")
 }
