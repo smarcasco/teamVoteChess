@@ -1466,7 +1466,7 @@ fun HomeScreen(
                     .fillMaxWidth(0.85f)
                     .padding(top = 12.dp)
             ) {
-                Text(UiText.guessMoves(uiLanguage))
+                Text(UiText.viewMoves(uiLanguage))
             }
 
             Button(
@@ -2105,93 +2105,11 @@ fun HomeScreen(
                             HorizontalDivider()
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedCard(
-                            onClick = { isGuessModeOptionExpanded = true },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = when (guessModeOption) {
-                                    "white" -> UiText.guessModeGuessWhite(uiLanguage)
-                                    "black" -> UiText.guessModeGuessBlack(uiLanguage)
-                                    else -> UiText.guessModeGuessBoth(uiLanguage)
-                                },
-                                modifier = Modifier.padding(16.dp)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = isGuessModeOptionExpanded,
-                            onDismissRequest = { isGuessModeOptionExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(UiText.guessModeGuessWhite(uiLanguage)) },
-                                onClick = {
-                                    guessModeOption = "white"; isGuessModeOptionExpanded = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(UiText.guessModeGuessBlack(uiLanguage)) },
-                                onClick = {
-                                    guessModeOption = "black"; isGuessModeOptionExpanded = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(UiText.guessModeGuessBoth(uiLanguage)) },
-                                onClick = {
-                                    guessModeOption = "both"; isGuessModeOptionExpanded = false
-                                }
-                            )
-                        }
-                    }
                 }
             },
             confirmButton = {
-                Row {
-                    TextButton(
-                        onClick = {
-                            if (!isPremiumUser) {
-                                val prefs = context.getSharedPreferences(
-                                    "guess_mode_prefs",
-                                    Context.MODE_PRIVATE
-                                )
-                                val today = SimpleDateFormat(
-                                    "yyyyMMdd",
-                                    Locale.getDefault()
-                                ).format(Date())
-                                val lastDate = prefs.getString("last_guess_date", "")
-                                val count =
-                                    if (lastDate == today) prefs.getInt("guess_count", 0) else 0
-                                if (count >= 3 && !isPremiumUser) {
-                                    showGuessLimitDialog = true
-                                    showGuessMovesDialog = false
-                                    return@TextButton
-                                }
-                                if (!isPremiumUser) {
-                                    prefs.edit().putString("last_guess_date", today)
-                                        .putInt("guess_count", count + 1).apply()
-                                }
-                            }
-                            showGuessMovesDialog = false
-                            val intent = Intent(context, ChessActivity::class.java).apply {
-                                putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                                putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
-                                putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
-                                putStringArrayListExtra(
-                                    ChessActivity.EXTRA_PGN_MOVES,
-                                    ArrayList(pgnMoves)
-                                )
-                                putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
-                            }
-                            context.startActivity(intent)
-                        }
-                    ) {
-                        Text(UiText.createGame(uiLanguage))
-                    }
-                    TextButton(onClick = { showGuessMovesDialog = false }) {
-                        Text(UiText.close(uiLanguage))
-                    }
+                TextButton(onClick = { showGuessMovesDialog = false }) {
+                    Text(UiText.close(uiLanguage))
                 }
             }
         )
@@ -2243,7 +2161,7 @@ fun HomeScreen(
                     showSelectGameDialog = false
                 }
             },
-            title = { Text(UiText.guessMoves(uiLanguage)) },
+            title = { Text(UiText.viewMoves(uiLanguage)) },
             text = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (isParsingPgn) {
@@ -2274,7 +2192,7 @@ fun HomeScreen(
                                         pgnGameNumberInput = it
                                     }
                                 },
-                                label = { Text(UiText.gameNumberLabel(uiLanguage)) },
+                                label = { Text(UiText.gameNumberLabel(uiLanguage, pgnGameTitles.size)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -2286,6 +2204,57 @@ fun HomeScreen(
                                     modifier = Modifier.padding(top = 16.dp)
                                 )
                             }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                OutlinedCard(
+                                    onClick = { isGuessModeOptionExpanded = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = when (guessModeOption) {
+                                            "white" -> UiText.guessModeGuessWhite(uiLanguage)
+                                            "black" -> UiText.guessModeGuessBlack(uiLanguage)
+                                            else -> UiText.guessModeGuessBoth(uiLanguage)
+                                        },
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = isGuessModeOptionExpanded,
+                                    onDismissRequest = { isGuessModeOptionExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(UiText.guessModeGuessWhite(uiLanguage)) },
+                                        onClick = {
+                                            guessModeOption = "white"; isGuessModeOptionExpanded = false
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(UiText.guessModeGuessBlack(uiLanguage)) },
+                                        onClick = {
+                                            guessModeOption = "black"; isGuessModeOptionExpanded = false
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(UiText.guessModeGuessBoth(uiLanguage)) },
+                                        onClick = {
+                                            guessModeOption = "both"; isGuessModeOptionExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (pgnGameTitles.isNotEmpty()) {
+                        TextButton(
+                            onClick = {
+                                pgnMoves = availablePgnGames[selectedPgnGameIndex]
+                                showGuessMovesDialog = true
+                            },
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text(UiText.viewMoves(uiLanguage))
                         }
                     }
                 }
@@ -2293,13 +2262,45 @@ fun HomeScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        if (!isPremiumUser) {
+                            val prefs = context.getSharedPreferences(
+                                "guess_mode_prefs",
+                                Context.MODE_PRIVATE
+                            )
+                            val today = SimpleDateFormat(
+                                "yyyyMMdd",
+                                Locale.getDefault()
+                            ).format(Date())
+                            val lastDate = prefs.getString("last_guess_date", "")
+                            val count =
+                                if (lastDate == today) prefs.getInt("guess_count", 0) else 0
+                            if (count >= 3 && !isPremiumUser) {
+                                showGuessLimitDialog = true
+                                showSelectGameDialog = false
+                                return@TextButton
+                            }
+                            if (!isPremiumUser) {
+                                prefs.edit().putString("last_guess_date", today)
+                                    .putInt("guess_count", count + 1).apply()
+                            }
+                        }
                         pgnMoves = availablePgnGames[selectedPgnGameIndex]
                         showSelectGameDialog = false
-                        showGuessMovesDialog = true
+                        val intent = Intent(context, ChessActivity::class.java).apply {
+                            putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                            putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                            putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                            putStringArrayListExtra(
+                                ChessActivity.EXTRA_PGN_MOVES,
+                                ArrayList(pgnMoves)
+                            )
+                            putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
+                        }
+                        context.startActivity(intent)
                     },
                     enabled = selectedPgnGameIndex >= 0 && !isParsingPgn
                 ) {
-                    Text(UiText.createGame(uiLanguage))
+                    Text(UiText.startGame(uiLanguage))
                 }
             },
             dismissButton = {

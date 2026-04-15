@@ -382,7 +382,14 @@ private fun ChessScreen(
                 board = syncedBoard
                 selectedSquare = null
                 validMoves = emptySet()
-                moveHistory = emptyList()
+                // For Online games, we at least try to recover the last move for En Passant
+                moveHistory = onlineLastMove?.let { moveStr ->
+                    if (moveStr.length == 4) {
+                        val from = squareToRowCol(moveStr.substring(0, 2))
+                        val to = squareToRowCol(moveStr.substring(2, 4))
+                        if (from != null && to != null) listOf(from to to) else emptyList()
+                    } else emptyList()
+                } ?: emptyList()
                 gameStatus = ""
             }
         }
@@ -408,6 +415,16 @@ private fun ChessScreen(
         historyBoard ?: board
     }
     val isInHistoryMode = historyViewRound != null || (isGuessMode && guessHistoryIndex < currentGuessIndex)
+
+    var halfMoveClock by remember { mutableIntStateOf(0) }
+    var boardHistory by remember { mutableStateOf(listOf<String>()) }
+
+    LaunchedEffect(board, currentTurn) {
+        if (!isOnlineGame && !isGuessMode) {
+            val state = boardToRepetitionState(board, currentTurn, moveHistory)
+            boardHistory = boardHistory + state
+        }
+    }
 
     LaunchedEffect(transientMessage) {
         val message = transientMessage
@@ -664,7 +681,7 @@ private fun ChessScreen(
                             val baseProgress = UiText.guessModeProgress(uiLanguage, currentGuessIndex, pgnMoves.size)
                             if (currentGuessIndex < pgnMoves.size) {
                                 val expectedSan = pgnMoves[currentGuessIndex]
-                                val moveParts = findMoveFromSan(displayBoard, expectedSan, currentTurn)
+                                val moveParts = findMoveFromSan(displayBoard, expectedSan, currentTurn, moveHistory)
                                 if (moveParts != null) {
                                     val (from, _) = moveParts
                                     val piece = displayBoard[from.first][from.second]
@@ -788,6 +805,8 @@ private fun ChessScreen(
 
                         if ((row to col) in validMoves) {
                             val targetSquare = row to col
+                            val movingPiece = board[selected.first][selected.second]
+                            val isCapture = board[targetSquare.first][targetSquare.second] != null || (movingPiece?.type == PieceType.Pawn && selected.second != targetSquare.second)
 
                             if (isGuessMode && !pgnMoves.isNullOrEmpty() && currentGuessIndex < pgnMoves.size) {
                                 if (!isPremium && currentGuessIndex >= 10) {
@@ -826,6 +845,13 @@ private fun ChessScreen(
 
                             board = movePiece(board, selected, targetSquare)
                             moveHistory = moveHistory + listOf(selected to targetSquare)
+                            
+                            if (movingPiece?.type == PieceType.Pawn || isCapture) {
+                                halfMoveClock = 0
+                            } else {
+                                halfMoveClock++
+                            }
+
                             selectedSquare = null
                             validMoves = emptySet()
                             currentTurn = if (currentTurn == PieceColor.White) PieceColor.Black else PieceColor.White
@@ -844,7 +870,7 @@ private fun ChessScreen(
                                     }
                                     if (!shouldGuessNext) {
                                         val moveSan = pgnMoves[currentGuessIndex]
-                                        val move = findMoveFromSan(board, moveSan, tempTurn)
+                                        val move = findMoveFromSan(board, moveSan, tempTurn, moveHistory)
                                         if (move != null) {
                                             board = movePiece(board, move.first, move.second)
                                             moveHistory = moveHistory + listOf(move.first to move.second)
@@ -857,7 +883,11 @@ private fun ChessScreen(
                                 }
                             }
                             gameStatus = when {
-                                isCheckmate(board, currentTurn) -> UiText.checkmateWinner(uiLanguage, whiteWins = currentTurn != PieceColor.White)
+                                isCheckmate(board, currentTurn, moveHistory) -> UiText.checkmateWinner(uiLanguage, whiteWins = currentTurn != PieceColor.White)
+                                isStalemate(board, currentTurn, moveHistory) -> UiText.gameFinishedDraw(uiLanguage, "stalemate")
+                                halfMoveClock >= 100 -> UiText.gameFinishedDraw(uiLanguage, "fifty_move")
+                                boardHistory.count { it == boardToRepetitionState(board, currentTurn, moveHistory) } >= 3 -> UiText.gameFinishedDraw(uiLanguage, "threefold_repetition")
+                                isInsufficientMaterial(board) -> UiText.gameFinishedDraw(uiLanguage, "insufficient_material")
                                 isInCheck(board, currentTurn) -> UiText.check(uiLanguage)
                                 else -> ""
                             }
@@ -974,7 +1004,7 @@ private fun ChessScreen(
                     }
                     showRetryDialog = false
                     val moveSan = pgnMoves[currentGuessIndex]
-                    val actualMove = findMoveFromSan(board, moveSan, currentTurn)
+                    val actualMove = findMoveFromSan(board, moveSan, currentTurn, moveHistory)
                     if (actualMove != null) {
                         board = movePiece(board, actualMove.first, actualMove.second)
                         moveHistory = moveHistory + listOf(actualMove.first to actualMove.second)
@@ -989,7 +1019,7 @@ private fun ChessScreen(
                             val shouldGuessNext = when (guessModeOption) { "white" -> isNextWhite; "black" -> !isNextWhite; else -> false }
                             if (!shouldGuessNext) {
                                 val oppMoveSan = pgnMoves[currentGuessIndex]
-                                val oppMove = findMoveFromSan(board, oppMoveSan, tempTurn)
+                                val oppMove = findMoveFromSan(board, oppMoveSan, tempTurn, moveHistory)
                                 if (oppMove != null) {
                                     board = movePiece(board, oppMove.first, oppMove.second)
                                     moveHistory = moveHistory + listOf(oppMove.first to oppMove.second)
@@ -1254,7 +1284,7 @@ private fun isMoveMatch(san: String, from: Pair<Int, Int>, to: Pair<Int, Int>, b
     return piece.type == type
 }
 
-private fun findMoveFromSan(board: Array<Array<Piece?>>, san: String, color: PieceColor): Pair<Pair<Int, Int>, Pair<Int, Int>>? {
+private fun findMoveFromSan(board: Array<Array<Piece?>>, san: String, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Pair<Pair<Int, Int>, Pair<Int, Int>>? {
     val cleanSan = san.replace("+", "").replace("#", "").replace("!", "").replace("?", "")
     if (cleanSan == "O-O") return if (color == PieceColor.White) (7 to 4) to (7 to 6) else (0 to 4) to (0 to 6)
     if (cleanSan == "O-O-O") return if (color == PieceColor.White) (7 to 4) to (7 to 2) else (0 to 4) to (0 to 2)
@@ -1263,7 +1293,7 @@ private fun findMoveFromSan(board: Array<Array<Piece?>>, san: String, color: Pie
         val target = squareToRowCol(destStr) ?: return null
         for (r in 0..7) for (c in 0..7) {
             val p = board[r][c]
-            if (p?.type == PieceType.Pawn && p.color == color && target in legalMovesForPiece(board, r, c)) {
+            if (p?.type == PieceType.Pawn && p.color == color && target in legalMovesForPiece(board, r, c, moveHistory)) {
                 if (cleanSan.contains("x")) { if (cleanSan[0] == ('a' + c)) return (r to c) to target }
                 else if (target.second == c) return (r to c) to target
             }
@@ -1276,7 +1306,7 @@ private fun findMoveFromSan(board: Array<Array<Piece?>>, san: String, color: Pie
     val candidates = mutableListOf<Pair<Int, Int>>()
     for (r in 0..7) for (c in 0..7) {
         val p = board[r][c]
-        if (p?.type == pieceType && p.color == color && target in legalMovesForPiece(board, r, c)) candidates.add(r to c)
+        if (p?.type == pieceType && p.color == color && target in legalMovesForPiece(board, r, c, moveHistory)) candidates.add(r to c)
     }
     if (candidates.isEmpty()) return null
     if (candidates.size == 1) return candidates[0] to target
@@ -1315,7 +1345,7 @@ private fun initialBoard(): Array<Array<Piece?>> {
 private fun legalMovesForPiece(board: Array<Array<Piece?>>, row: Int, col: Int, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): List<Pair<Int, Int>> {
     val piece = board[row][col] ?: return emptyList()
     val moves = when (piece.type) {
-        PieceType.Pawn -> pawnMoves(board, row, col, piece.color)
+        PieceType.Pawn -> pawnMoves(board, row, col, piece.color, moveHistory)
         PieceType.Knight -> knightMoves(board, row, col, piece.color)
         PieceType.King -> kingMoves(board, row, col, piece.color, moveHistory)
         PieceType.Bishop -> slidingMoves(board, row, col, piece.color, listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1))
@@ -1325,15 +1355,25 @@ private fun legalMovesForPiece(board: Array<Array<Piece?>>, row: Int, col: Int, 
     return moves.filter { (tr, tc) -> !isInCheck(movePiece(board, row to col, tr to tc), piece.color) }
 }
 
-private fun pawnMoves(board: Array<Array<Piece?>>, row: Int, col: Int, color: PieceColor): List<Pair<Int, Int>> {
+private fun pawnMoves(board: Array<Array<Piece?>>, row: Int, col: Int, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): List<Pair<Int, Int>> {
     val moves = mutableListOf<Pair<Int, Int>>(); val d = if (color == PieceColor.White) -1 else 1; val start = if (color == PieceColor.White) 6 else 1
     if (isInside(row + d, col) && board[row + d][col] == null) {
         moves.add(row + d to col)
-        if (row == start && board[row + 2 * d][col] == null) moves.add(row + 2 * d to col)
+        if (row == start && isInside(row + 2 * d, col) && board[row + 2 * d][col] == null) moves.add(row + 2 * d to col)
     }
     for (dc in listOf(-1, 1)) if (isInside(row + d, col + dc)) {
         val t = board[row + d][col + dc]
         if (t != null && t.color != color) moves.add(row + d to col + dc)
+        else if (t == null && moveHistory.isNotEmpty()) {
+            val lastMove = moveHistory.last()
+            val (lastFrom, lastTo) = lastMove
+            val lastPiece = board[lastTo.first][lastTo.second]
+            if (lastPiece?.type == PieceType.Pawn && lastPiece.color != color &&
+                Math.abs(lastFrom.first - lastTo.first) == 2 &&
+                lastTo.first == row && lastTo.second == col + dc) {
+                moves.add(row + d to col + dc)
+            }
+        }
     }
     return moves
 }
@@ -1412,6 +1452,11 @@ private fun movePiece(board: Array<Array<Piece?>>, from: Pair<Int, Int>, to: Pai
         }
     }
     
+    // Check for En Passant
+    if (p.type == PieceType.Pawn && from.second != to.second && board[to.first][to.second] == null) {
+        new[from.first][to.second] = null
+    }
+
     new[to.first][to.second] = if (p.type == PieceType.Pawn && (to.first == 0 || to.first == 7)) p.copy(type = PieceType.Queen) else p
     new[from.first][from.second] = null
     return new
@@ -1421,12 +1466,14 @@ private fun isInside(r: Int, c: Int) = r in 0..7 && c in 0..7
 
 private fun replayBoardAtMove(pgnMoves: List<String>, index: Int): Array<Array<Piece?>> {
     var board = initialBoard()
+    val history = mutableListOf<Pair<Pair<Int, Int>, Pair<Int, Int>>>()
     for (i in 0 until index) {
         val moveSan = pgnMoves[i]
         val turn = if (i % 2 == 0) PieceColor.White else PieceColor.Black
-        val move = findMoveFromSan(board, moveSan, turn)
+        val move = findMoveFromSan(board, moveSan, turn, history)
         if (move != null) {
             board = movePiece(board, move.first, move.second)
+            history.add(move.first to move.second)
         }
     }
     return board
@@ -1468,11 +1515,97 @@ private fun isInCheck(board: Array<Array<Piece?>>, color: PieceColor): Boolean {
     return false
 }
 
-private fun isCheckmate(board: Array<Array<Piece?>>, color: PieceColor): Boolean {
+private fun isCheckmate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
     if (!isInCheck(board, color)) return false
     for (r in 0..7) for (c in 0..7) {
         val p = board[r][c]
-        if (p != null && p.color == color && legalMovesForPiece(board, r, c).isNotEmpty()) return false
+        if (p != null && p.color == color && legalMovesForPiece(board, r, c, moveHistory).isNotEmpty()) return false
     }
     return true
+}
+
+private fun isStalemate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
+    if (isInCheck(board, color)) return false
+    for (r in 0..7) for (c in 0..7) {
+        val p = board[r][c]
+        if (p != null && p.color == color && legalMovesForPiece(board, r, c, moveHistory).isNotEmpty()) return false
+    }
+    return true
+}
+
+private fun isInsufficientMaterial(board: Array<Array<Piece?>>): Boolean {
+    val whitePieces = mutableListOf<Triple<Piece, Int, Int>>()
+    val blackPieces = mutableListOf<Triple<Piece, Int, Int>>()
+    for (r in 0..7) for (c in 0..7) {
+        board[r][c]?.let {
+            if (it.color == PieceColor.White) whitePieces.add(Triple(it, r, c))
+            else blackPieces.add(Triple(it, r, c))
+        }
+    }
+    val total = whitePieces.size + blackPieces.size
+    if (total == 2) return true // K vs K
+    if (total == 3) {
+        val minor = (whitePieces + blackPieces).find { it.first.type == PieceType.Bishop || it.first.type == PieceType.Knight }
+        if (minor != null) return true // K+B vs K or K+N vs K
+    }
+    if (total == 4) {
+        val wMinor = whitePieces.find { it.first.type != PieceType.King }
+        val bMinor = blackPieces.find { it.first.type != PieceType.King }
+        if (wMinor?.first?.type == PieceType.Bishop && bMinor?.first?.type == PieceType.Bishop) {
+            // Check if bishops are on same color squares
+            if ((wMinor.second + wMinor.third) % 2 == (bMinor.second + bMinor.third) % 2) return true
+        }
+    }
+    return false
+}
+
+private fun boardToRepetitionState(board: Array<Array<Piece?>>, turn: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>>): String {
+    val sb = StringBuilder()
+    // Board position
+    for (r in 0..7) {
+        var empty = 0
+        for (c in 0..7) {
+            val p = board[r][c]
+            if (p == null) empty++
+            else {
+                if (empty > 0) { sb.append(empty); empty = 0 }
+                val char = when (p.type) {
+                    PieceType.Pawn -> 'p'; PieceType.Knight -> 'n'; PieceType.Bishop -> 'b'
+                    PieceType.Rook -> 'r'; PieceType.Queen -> 'q'; PieceType.King -> 'k'
+                }
+                sb.append(if (p.color == PieceColor.White) char.uppercaseChar() else char)
+            }
+        }
+        if (empty > 0) sb.append(empty)
+        if (r < 7) sb.append('/')
+    }
+    sb.append(" ").append(if (turn == PieceColor.White) "w" else "b")
+    
+    // Castling rights (simplified check)
+    var castling = ""
+    // White
+    val wKing = board[7][4]; val wRookK = board[7][7]; val wRookQ = board[7][0]
+    if (wKing?.type == PieceType.King && wKing.color == PieceColor.White && !moveHistory.any { it.first == (7 to 4) }) {
+        if (wRookK?.type == PieceType.Rook && wRookK.color == PieceColor.White && !moveHistory.any { it.first == (7 to 7) }) castling += "K"
+        if (wRookQ?.type == PieceType.Rook && wRookQ.color == PieceColor.White && !moveHistory.any { it.first == (7 to 0) }) castling += "Q"
+    }
+    // Black
+    val bKing = board[0][4]; val bRookK = board[0][7]; val bRookQ = board[0][0]
+    if (bKing?.type == PieceType.King && bKing.color == PieceColor.Black && !moveHistory.any { it.first == (0 to 4) }) {
+        if (bRookK?.type == PieceType.Rook && bRookK.color == PieceColor.Black && !moveHistory.any { it.first == (0 to 7) }) castling += "k"
+        if (bRookQ?.type == PieceType.Rook && bRookQ.color == PieceColor.Black && !moveHistory.any { it.first == (0 to 0) }) castling += "q"
+    }
+    sb.append(" ").append(if (castling.isEmpty()) "-" else castling)
+    
+    // En Passant square
+    if (moveHistory.isNotEmpty()) {
+        val last = moveHistory.last()
+        val p = board[last.second.first][last.second.second]
+        if (p?.type == PieceType.Pawn && Math.abs(last.first.first - last.second.first) == 2) {
+            val epRow = (last.first.first + last.second.first) / 2
+            sb.append(" ").append(boardSquare(epRow, last.first.second))
+        } else sb.append(" -")
+    } else sb.append(" -")
+    
+    return sb.toString()
 }

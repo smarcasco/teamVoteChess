@@ -228,6 +228,7 @@ object UiText {
         "open_games_col_name" to "Name",
         "open_games_col_code" to "Code",
         "guess_moves" to "Guess moves",
+        "view_moves" to "Analyze / Guess moves",
         "guess_mode_title" to "Guess moves",
         "guess_mode_score" to "Correct: %d, Wrong: %d",
         "guess_mode_progress" to "Move %d of %d",
@@ -244,8 +245,14 @@ object UiText {
         "premium_features" to "Upgrade to Premium to see solutions for more than 10 moves and unlock all visual themes.",
         "premium_buy_button" to "Buy Premium",
         "guess_limit_reached" to "Daily limit reached: 3 games per day for free users.",
-        "upload_pgn" to "Upload PGN",
+        "upload_pgn" to "Open PGN file",
         "loading_pgn" to "Loading PGN...",
+        "premium_limit_online_games" to "Free users can only have 3 active games they created.",
+        "num_games" to "Games found: %d",
+        "game_number_label" to "Game number (1-%d)",
+        "guess_mode_guess_white" to "Guess moves for White",
+        "guess_mode_guess_black" to "Guess moves for Black",
+        "guess_mode_guess_both" to "Guess moves for Both",
     )
 
     @Suppress("unused")
@@ -907,6 +914,7 @@ object UiText {
         t(uiLanguage, "open_games_col_code")
 
     fun guessMoves(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_moves")
+    fun viewMoves(uiLanguage: AppLanguage): String = t(uiLanguage, "view_moves")
 
     fun pieceName(uiLanguage: AppLanguage, type: PieceType): String {
         val key = when (type) {
@@ -984,5 +992,5 @@ object UiText {
     fun loadingPgn(uiLanguage: AppLanguage): String = t(uiLanguage, "loading_pgn")
     fun premiumLimitOnlineGames(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_limit_online_games")
     fun numGames(uiLanguage: AppLanguage, n: Int): String = t(uiLanguage, "num_games", n)
-    fun gameNumberLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "game_number_label")
+    fun gameNumberLabel(uiLanguage: AppLanguage, max: Int): String = t(uiLanguage, "game_number_label", max)
 }
