@@ -1,11 +1,73 @@
 package org.sergiomc.chess
 
-import android.util.Patterns
-import android.util.Log
-import android.os.Bundle
-import android.content.Intent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.os.Bundle
+import android.util.Log
+import android.util.Patterns
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.edit
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.EmailAuthProvider
@@ -17,67 +79,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Surface
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat.startActivity
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.text.SimpleDateFormat
@@ -133,16 +135,24 @@ private fun mapAuthErrorMessage(
     return when (errorCode) {
         "ERROR_INVALID_EMAIL" -> UiText.authInvalidEmail(language)
         "ERROR_USER_NOT_FOUND" -> UiText.authUserNotFound(language)
-        "ERROR_WRONG_PASSWORD", "ERROR_INVALID_LOGIN_CREDENTIALS", "ERROR_INVALID_CREDENTIAL" -> UiText.authWrongPassword(language)
+        "ERROR_WRONG_PASSWORD", "ERROR_INVALID_LOGIN_CREDENTIALS", "ERROR_INVALID_CREDENTIAL" -> UiText.authWrongPassword(
+            language
+        )
+
         "ERROR_USER_DISABLED" -> UiText.authUserDisabled(language)
         "ERROR_EMAIL_ALREADY_IN_USE" -> UiText.authEmailInUse(language)
         "ERROR_WEAK_PASSWORD" -> UiText.authWeakPassword(language)
         "ERROR_TOO_MANY_REQUESTS" -> UiText.authTooManyRequests(language)
         "ERROR_NETWORK_REQUEST_FAILED" -> UiText.authNetwork(language)
         "ERROR_OPERATION_NOT_ALLOWED" -> when (flow) {
-            AuthFlow.Login, AuthFlow.Register -> UiText.authOperationNotAllowed(language, isAnonymous = false)
+            AuthFlow.Login, AuthFlow.Register -> UiText.authOperationNotAllowed(
+                language,
+                isAnonymous = false
+            )
+
             AuthFlow.Anonymous -> UiText.authOperationNotAllowed(language, isAnonymous = true)
         }
+
         else -> when (flow) {
             AuthFlow.Login -> UiText.authLoginDefault(language)
             AuthFlow.Register -> UiText.authRegisterDefault(language)
@@ -154,8 +164,8 @@ private fun mapAuthErrorMessage(
 private fun isWrongPasswordError(exception: Exception?): Boolean {
     val code = (exception as? FirebaseAuthException)?.errorCode
     return code == "ERROR_WRONG_PASSWORD" ||
-        code == "ERROR_INVALID_LOGIN_CREDENTIALS" ||
-        code == "ERROR_INVALID_CREDENTIAL"
+            code == "ERROR_INVALID_LOGIN_CREDENTIALS" ||
+            code == "ERROR_INVALID_CREDENTIAL"
 }
 
 private fun mapJoinGameErrorMessage(exception: Exception?, language: AppLanguage): String {
@@ -168,8 +178,10 @@ private fun mapJoinGameErrorMessage(exception: Exception?, language: AppLanguage
             errorMessage.contains("bot team") -> UiText.joinGameBotTeam(language)
             else -> UiText.joinGameClosed(language)
         }
+
         FirebaseFunctionsException.Code.PERMISSION_DENIED,
         FirebaseFunctionsException.Code.UNAUTHENTICATED -> UiText.joinGameAuthRequired(language)
+
         else -> UiText.joinGameError(language)
     }
 }
@@ -213,7 +225,8 @@ private data class OpenGameItem(
 private fun formatGameDate(uiLanguage: AppLanguage, timestampMs: Long): String {
     if (timestampMs <= 0L) return "-"
     val pattern = if (uiLanguage == AppLanguage.Spanish) "dd/MM/yyyy HH:mm" else "yyyy-MM-dd HH:mm"
-    val locale = if (uiLanguage == AppLanguage.Spanish) Locale.forLanguageTag("es-ES") else Locale.US
+    val locale =
+        if (uiLanguage == AppLanguage.Spanish) Locale.forLanguageTag("es-ES") else Locale.US
     return SimpleDateFormat(pattern, locale).format(Date(timestampMs))
 }
 
@@ -258,7 +271,9 @@ private fun loadUserProfile(
                 UserProfile(
                     name = snap.getString("name").orEmpty(),
                     lastName = snap.getString("lastName").orEmpty(),
-                    language = AppLanguage.fromCode(snap.getString("language") ?: fallbackLanguage.code),
+                    language = AppLanguage.fromCode(
+                        snap.getString("language") ?: fallbackLanguage.code
+                    ),
                     isPremium = snap.getBoolean("isPremium") ?: false
                 )
             )
@@ -334,24 +349,37 @@ class MainActivity : ComponentActivity() {
                                         val gameId = indexDoc.id
                                         val gameDoc = gameTasks[index].result
                                         if (gameDoc == null || !gameDoc.exists()) return@mapIndexedNotNull null
-                                        val gameCode = indexDoc.getString("gameCode").orEmpty().ifBlank { gameId }
+                                        val gameCode = indexDoc.getString("gameCode").orEmpty()
+                                            .ifBlank { gameId }
                                         val gameName = gameDoc.getString("gameName").orEmpty()
                                         val status = gameDoc.getString("status").orEmpty()
                                         val winnerTeam = gameDoc.getString("winnerTeam")
                                         val playerTeam = indexDoc.getString("team").orEmpty()
                                         val createdBy = gameDoc.getString("createdBy")
-                                        val updatedAt = gameDoc.getTimestamp("updatedAt")?.toDate()?.time
-                                        val createdAt = gameDoc.getTimestamp("createdAt")?.toDate()?.time
-                                        val joinedAt = indexDoc.getTimestamp("joinedAt")?.toDate()?.time
+                                        val updatedAt =
+                                            gameDoc.getTimestamp("updatedAt")?.toDate()?.time
+                                        val createdAt =
+                                            gameDoc.getTimestamp("createdAt")?.toDate()?.time
+                                        val joinedAt =
+                                            indexDoc.getTimestamp("joinedAt")?.toDate()?.time
                                         val timestampMs = updatedAt ?: createdAt ?: joinedAt ?: 0L
 
                                         val resultLabel = when {
-                                            status != "finished" -> UiText.myGamesResultActive(appLanguage)
-                                            winnerTeam.isNullOrBlank() -> UiText.myGamesResultDraw(appLanguage)
+                                            status != "finished" -> UiText.myGamesResultActive(
+                                                appLanguage
+                                            )
+
+                                            winnerTeam.isNullOrBlank() -> UiText.myGamesResultDraw(
+                                                appLanguage
+                                            )
+
                                             playerTeam == "white" || playerTeam == "black" -> {
-                                                if (playerTeam == winnerTeam) UiText.myGamesResultWin(appLanguage)
+                                                if (playerTeam == winnerTeam) UiText.myGamesResultWin(
+                                                    appLanguage
+                                                )
                                                 else UiText.myGamesResultLose(appLanguage)
                                             }
+
                                             else -> UiText.myGamesResultWinnerTeam(
                                                 appLanguage,
                                                 UiText.teamName(appLanguage, winnerTeam)
@@ -448,9 +476,14 @@ class MainActivity : ComponentActivity() {
                                         .addOnCompleteListener(this@MainActivity) { task ->
                                             if (task.isSuccessful) {
                                                 authErrorMessage = null
-                                                saveLanguageForUser(this@MainActivity, normalizedEmail, appLanguage)
+                                                saveLanguageForUser(
+                                                    this@MainActivity,
+                                                    normalizedEmail,
+                                                    appLanguage
+                                                )
                                                 saveLastLanguage(this@MainActivity, appLanguage)
-                                                loggedUserEmail = auth.currentUser?.email ?: normalizedEmail
+                                                loggedUserEmail =
+                                                    auth.currentUser?.email ?: normalizedEmail
                                                 val uid = auth.currentUser?.uid
                                                 if (!uid.isNullOrBlank()) {
                                                     loadUserProfile(
@@ -462,7 +495,8 @@ class MainActivity : ComponentActivity() {
                                                         profileLastName = profile.lastName
                                                         isPremiumUser = profile.isPremium
                                                         appLanguage = profile.language
-                                                        loggedUsername = displayNameFor(profile, loggedUserEmail)
+                                                        loggedUsername =
+                                                            displayNameFor(profile, loggedUserEmail)
                                                     }
                                                 } else {
                                                     loggedUsername = loggedUserEmail
@@ -478,7 +512,8 @@ class MainActivity : ComponentActivity() {
 
                                                 if (
                                                     isWrongPasswordError(loginException) &&
-                                                    Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()
+                                                    Patterns.EMAIL_ADDRESS.matcher(normalizedEmail)
+                                                        .matches()
                                                 ) {
                                                     recoverPasswordEmail = normalizedEmail
                                                     showRecoverPasswordDialog = true
@@ -505,19 +540,29 @@ class MainActivity : ComponentActivity() {
                             },
                             onCreateUserClick = { email, registerPassword, name, lastName, registerLanguage ->
                                 val normalizedEmail = email.trim()
-                                auth.createUserWithEmailAndPassword(normalizedEmail, registerPassword)
+                                auth.createUserWithEmailAndPassword(
+                                    normalizedEmail,
+                                    registerPassword
+                                )
                                     .addOnCompleteListener(this@MainActivity) { task ->
                                         if (task.isSuccessful) {
                                             authErrorMessage = null
                                             appLanguage = registerLanguage
-                                            saveLanguageForUser(this@MainActivity, normalizedEmail, registerLanguage)
+                                            saveLanguageForUser(
+                                                this@MainActivity,
+                                                normalizedEmail,
+                                                registerLanguage
+                                            )
                                             saveLastLanguage(this@MainActivity, registerLanguage)
-                                            loggedUserEmail = auth.currentUser?.email ?: normalizedEmail
+                                            loggedUserEmail =
+                                                auth.currentUser?.email ?: normalizedEmail
                                             val uid = auth.currentUser?.uid
-                                            val newProfile = UserProfile(name, lastName, registerLanguage)
+                                            val newProfile =
+                                                UserProfile(name, lastName, registerLanguage)
                                             profileName = name
                                             profileLastName = lastName
-                                            loggedUsername = displayNameFor(newProfile, loggedUserEmail)
+                                            loggedUsername =
+                                                displayNameFor(newProfile, loggedUserEmail)
 
                                             if (!uid.isNullOrBlank()) {
                                                 auth.currentUser?.updateProfile(
@@ -532,7 +577,10 @@ class MainActivity : ComponentActivity() {
                                                     profile = newProfile,
                                                     onDone = { ok ->
                                                         if (!ok) {
-                                                            Log.w("VoteChess", "Could not save profile during registration")
+                                                            Log.w(
+                                                                "VoteChess",
+                                                                "Could not save profile during registration"
+                                                            )
                                                         }
                                                     }
                                                 )
@@ -570,9 +618,11 @@ class MainActivity : ComponentActivity() {
                             onCreateGameClick = { requestedTeam, voteDurationSec, botTeam, gameName ->
                                 if (isCreatingGame || isJoiningGame) return@HomeScreen
                                 if (!isPremiumUser) {
-                                    val activeCreatedCount = myParticipatedGames.count { it.isActive && it.createdBy == auth.currentUser?.uid }
+                                    val activeCreatedCount =
+                                        myParticipatedGames.count { it.isActive && it.createdBy == auth.currentUser?.uid }
                                     if (activeCreatedCount >= 3) {
-                                        authErrorMessage = UiText.premiumLimitOnlineGames(appLanguage)
+                                        authErrorMessage =
+                                            UiText.premiumLimitOnlineGames(appLanguage)
                                         return@HomeScreen
                                     }
                                 }
@@ -597,11 +647,21 @@ class MainActivity : ComponentActivity() {
                                             return@addOnSuccessListener
                                         }
 
-                                        val intent = Intent(this@MainActivity, ChessActivity::class.java)
-                                        intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
+                                        val intent =
+                                            Intent(this@MainActivity, ChessActivity::class.java)
+                                        intent.putExtra(
+                                            ChessActivity.EXTRA_LANGUAGE_CODE,
+                                            appLanguage.code
+                                        )
                                         intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
-                                        intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, requestedTeam)
-                                        intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                                        intent.putExtra(
+                                            ChessActivity.EXTRA_PLAYER_TEAM,
+                                            requestedTeam
+                                        )
+                                        intent.putExtra(
+                                            ChessActivity.EXTRA_IS_PREMIUM,
+                                            isPremiumUser
+                                        )
                                         if (!gameCode.isNullOrBlank()) {
                                             intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
                                         }
@@ -615,7 +675,11 @@ class MainActivity : ComponentActivity() {
                                         )
                                         isCreatingGame = false
                                         authErrorMessage = if (isDebuggableApp(this@MainActivity)) {
-                                            "${UiText.createGameError(appLanguage)} (${createGameDebugInfo(it)})"
+                                            "${UiText.createGameError(appLanguage)} (${
+                                                createGameDebugInfo(
+                                                    it
+                                                )
+                                            })"
                                         } else {
                                             UiText.createGameError(appLanguage)
                                         }
@@ -643,24 +707,36 @@ class MainActivity : ComponentActivity() {
                                         isJoiningGame = false
                                         val data = result.data as? Map<*, *>
                                         val gameId = data?.get("gameId") as? String
-                                        val joinedTeam = (data?.get("playerTeam") as? String)?.lowercase()
+                                        val joinedTeam =
+                                            (data?.get("playerTeam") as? String)?.lowercase()
 
                                         if (gameId.isNullOrBlank()) {
                                             authErrorMessage = UiText.joinGameError(appLanguage)
                                             return@addOnSuccessListener
                                         }
 
-                                        val intent = Intent(this@MainActivity, ChessActivity::class.java)
-                                        intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
+                                        val intent =
+                                            Intent(this@MainActivity, ChessActivity::class.java)
+                                        intent.putExtra(
+                                            ChessActivity.EXTRA_LANGUAGE_CODE,
+                                            appLanguage.code
+                                        )
                                         intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
                                         intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
-                                        intent.putExtra(ChessActivity.EXTRA_PLAYER_TEAM, joinedTeam ?: team)
-                                        intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                                        intent.putExtra(
+                                            ChessActivity.EXTRA_PLAYER_TEAM,
+                                            joinedTeam ?: team
+                                        )
+                                        intent.putExtra(
+                                            ChessActivity.EXTRA_IS_PREMIUM,
+                                            isPremiumUser
+                                        )
                                         startActivity(intent)
                                     }
                                     .addOnFailureListener(this@MainActivity) { exception ->
                                         isJoiningGame = false
-                                        authErrorMessage = mapJoinGameErrorMessage(exception, appLanguage)
+                                        authErrorMessage =
+                                            mapJoinGameErrorMessage(exception, appLanguage)
                                     }
                             },
                             onUpdateUserClick = { name, lastName, language ->
@@ -719,7 +795,8 @@ class MainActivity : ComponentActivity() {
                                 val currentUser = auth.currentUser
                                 val email = currentUser?.email.orEmpty()
                                 if (currentUser == null || email.isBlank()) {
-                                    authErrorMessage = UiText.passwordChangeNotAvailable(appLanguage)
+                                    authErrorMessage =
+                                        UiText.passwordChangeNotAvailable(appLanguage)
                                     return@HomeScreen
                                 }
 
@@ -739,16 +816,18 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 isChangingPassword = true
-                                val credential = EmailAuthProvider.getCredential(email, currentPassword)
+                                val credential =
+                                    EmailAuthProvider.getCredential(email, currentPassword)
                                 currentUser.reauthenticate(credential)
                                     .addOnCompleteListener(this@MainActivity) { authTask ->
                                         if (!authTask.isSuccessful) {
                                             isChangingPassword = false
-                                            authErrorMessage = if (isWrongPasswordError(authTask.exception)) {
-                                                UiText.passwordChangeWrongCurrent(appLanguage)
-                                            } else {
-                                                UiText.passwordChangeError(appLanguage)
-                                            }
+                                            authErrorMessage =
+                                                if (isWrongPasswordError(authTask.exception)) {
+                                                    UiText.passwordChangeWrongCurrent(appLanguage)
+                                                } else {
+                                                    UiText.passwordChangeError(appLanguage)
+                                                }
                                             return@addOnCompleteListener
                                         }
 
@@ -774,7 +853,10 @@ class MainActivity : ComponentActivity() {
                             },
                             onMessagesClick = {
                                 val intent = Intent(this@MainActivity, MessagesActivity::class.java)
-                                intent.putExtra(MessagesActivity.EXTRA_LANGUAGE_CODE, appLanguage.code)
+                                intent.putExtra(
+                                    MessagesActivity.EXTRA_LANGUAGE_CODE,
+                                    appLanguage.code
+                                )
                                 startActivity(intent)
                             }
                         )
@@ -1166,7 +1248,7 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val auth = remember { FirebaseAuth.getInstance() }
-    val firestore = remember { FirebaseFirestore.getInstance() }
+    remember { FirebaseFirestore.getInstance() }
     val functions = remember { FirebaseFunctions.getInstance("europe-west1") }
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showFindGameDialog by remember { mutableStateOf(false) }
@@ -1177,6 +1259,8 @@ fun HomeScreen(
     var pgnMoves by remember { mutableStateOf(emptyList<String>()) }
     var pgnError by remember { mutableStateOf<String?>(null) }
     var showGuessLimitDialog by remember { mutableStateOf(false) }
+    var guessModeOption by remember { mutableStateOf("both") }
+    var isGuessModeOptionExpanded by remember { mutableStateOf(false) }
 
     val pgnLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -1190,15 +1274,22 @@ fun HomeScreen(
 
                     // Split PGN content into individual games
                     // A new game usually starts with a [Event tag or after a result if multiple games exist
-                    val gamesRaw = fullText.split(Regex("(?=\\[Event \")")).filter { it.isNotBlank() }
+                    val gamesRaw =
+                        fullText.split(Regex("(?=\\[Event \")")).filter { it.isNotBlank() }
                     val parsedGames = mutableListOf<List<Pair<String, String?>>>()
                     val titles = mutableListOf<String>()
 
                     gamesRaw.forEachIndexed { index, gameContent ->
                         // Extract basic title info (White vs Black)
-                        val white = Regex("\\[White \"(.*?)\"\\]").find(gameContent)?.groupValues?.get(1) ?: "White"
-                        val black = Regex("\\[Black \"(.*?)\"\\]").find(gameContent)?.groupValues?.get(1) ?: "Black"
-                        val date = Regex("\\[Date \"(.*?)\"\\]").find(gameContent)?.groupValues?.get(1) ?: ""
+                        val white =
+                            Regex("\\[White \"(.*?)\"\\]").find(gameContent)?.groupValues?.get(1)
+                                ?: "White"
+                        val black =
+                            Regex("\\[Black \"(.*?)\"\\]").find(gameContent)?.groupValues?.get(1)
+                                ?: "Black"
+                        val date =
+                            Regex("\\[Date \"(.*?)\"\\]").find(gameContent)?.groupValues?.get(1)
+                                ?: ""
                         titles.add("$white vs $black ($date)".trim())
 
                         // Robust PGN parser logic for each game
@@ -1229,7 +1320,10 @@ fun HomeScreen(
                                 }
                             }
                             if (firstOpen != -1 && lastClose != -1) {
-                                text = text.substring(0, firstOpen) + " " + text.substring(lastClose + 1)
+                                text = text.substring(
+                                    0,
+                                    firstOpen
+                                ) + " " + text.substring(lastClose + 1)
                             } else break
                         }
 
@@ -1260,8 +1354,12 @@ fun HomeScreen(
                         pgnError = UiText.noMovesFound(uiLanguage)
                     } else {
                         if (!isPremiumUser) {
-                            val prefs = context.getSharedPreferences("guess_mode_prefs", Context.MODE_PRIVATE)
-                            val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
+                            val prefs = context.getSharedPreferences(
+                                "guess_mode_prefs",
+                                Context.MODE_PRIVATE
+                            )
+                            val today =
+                                SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
                             val lastDate = prefs.getString("last_guess_date", "")
                             var count = prefs.getInt("guess_count", 0)
 
@@ -1275,11 +1373,19 @@ fun HomeScreen(
                         }
 
                         if (parsedGames.size == 1) {
-                            pgnMoves = parsedGames.first().flatMap { listOfNotNull(it.first, it.second) }
+                            pgnMoves =
+                                parsedGames.first().flatMap { listOfNotNull(it.first, it.second) }
                             pgnError = null
                             showGuessMovesDialog = true
                         } else {
-                            availablePgnGames = parsedGames.map { it.flatMap { m -> listOfNotNull(m.first, m.second) } }
+                            availablePgnGames = parsedGames.map {
+                                it.flatMap { m ->
+                                    listOfNotNull(
+                                        m.first,
+                                        m.second
+                                    )
+                                }
+                            }
                             pgnGameTitles = titles
                             showSelectGameDialog = true
                         }
@@ -1405,13 +1511,18 @@ fun HomeScreen(
                     .fillMaxWidth(0.85f)
                     .padding(top = 12.dp)
             ) {
-                Text(if (isJoiningGame) UiText.joiningGame(uiLanguage) else UiText.findGame(uiLanguage))
+                Text(
+                    if (isJoiningGame) UiText.joiningGame(uiLanguage) else UiText.findGame(
+                        uiLanguage
+                    )
+                )
             }
 
             Button(
                 onClick = {
                     if (!isPremiumUser) {
-                        val prefs = context.getSharedPreferences("guess_mode_prefs", Context.MODE_PRIVATE)
+                        val prefs =
+                            context.getSharedPreferences("guess_mode_prefs", Context.MODE_PRIVATE)
                         val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
                         val lastDate = prefs.getString("last_guess_date", "")
                         var count = prefs.getInt("guess_count", 0)
@@ -1472,696 +1583,766 @@ fun HomeScreen(
             }
         }
 
-        if (showLogoutDialog) {
-            AlertDialog(
-                onDismissRequest = { showLogoutDialog = false },
-                title = { Text(UiText.logout(uiLanguage)) },
-                text = { Text(UiText.logoutQuestion(uiLanguage)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            showLogoutDialog = false
-                            onLogoutClick()
-                        }
-                    ) {
-                        Text(UiText.logout(uiLanguage))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showLogoutDialog = false }) {
-                        Text(UiText.cancel(uiLanguage))
-                    }
+        AlertDialog(
+            onDismissRequest = { showGuessLimitDialog = false },
+            title = { Text(UiText.premiumTitle(uiLanguage)) },
+            text = { Text(UiText.guessLimitReached(uiLanguage)) },
+            confirmButton = {
+                TextButton(onClick = { showGuessLimitDialog = false }) {
+                    Text(UiText.close(uiLanguage))
                 }
-            )
-        }
+            }
+        )
+    }
 
-        if (showFindGameDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    if (!isJoiningGame) {
-                        showFindGameDialog = false
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text(UiText.logout(uiLanguage)) },
+            text = { Text(UiText.logoutQuestion(uiLanguage)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutDialog = false
+                        onLogoutClick()
                     }
-                },
-                title = { Text(UiText.findGame(uiLanguage)) },
-                text = {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = gameCodeInput,
-                                onValueChange = {
-                                    gameCodeInput = it.uppercase()
-                                    showFindGameValidation = false
-                                },
-                                label = { Text(UiText.gameCodeLabel(uiLanguage)) },
-                                isError = showFindGameValidation && gameCodeInput.trim().isBlank(),
-                                supportingText = {
-                                    if (showFindGameValidation && gameCodeInput.trim().isBlank()) {
-                                        Text(UiText.joinGameNeedCode(uiLanguage))
-                                    }
-                                },
-                                singleLine = true,
-                                enabled = !isJoiningGame,
-                                modifier = Modifier.weight(1f)
-                            )
+                ) {
+                    Text(UiText.logout(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
+        )
+    }
 
-                            IconButton(
-                                onClick = {
-                                    loadOpenGames()
-                                    showOpenGamesDialog = true
-                                },
-                                enabled = !isJoiningGame,
-                                modifier = Modifier.padding(start = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Search,
-                                    contentDescription = UiText.openGamesTitle(uiLanguage)
-                                )
-                            }
-
-                            IconButton(
-                                onClick = {
-                                    onLoadMyGames()
-                                    showMyGamesDialog = true
-                                },
-                                enabled = !isJoiningGame,
-                                modifier = Modifier.padding(start = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Person,
-                                    contentDescription = UiText.myGamesTitle(uiLanguage)
-                                )
-                            }
-                        }
-
-                        ExposedDropdownMenuBox(
-                            expanded = joinTeamExpanded,
-                            onExpandedChange = {
-                                if (!isJoiningGame) {
-                                    joinTeamExpanded = !joinTeamExpanded
+    if (showFindGameDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isJoiningGame) {
+                    showFindGameDialog = false
+                }
+            },
+            title = { Text(UiText.findGame(uiLanguage)) },
+            text = {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = gameCodeInput,
+                            onValueChange = {
+                                gameCodeInput = it.uppercase()
+                                showFindGameValidation = false
+                            },
+                            label = { Text(UiText.gameCodeLabel(uiLanguage)) },
+                            isError = showFindGameValidation && gameCodeInput.trim().isBlank(),
+                            supportingText = {
+                                if (showFindGameValidation && gameCodeInput.trim().isBlank()) {
+                                    Text(UiText.joinGameNeedCode(uiLanguage))
                                 }
                             },
-                            modifier = Modifier.padding(top = 12.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = UiText.teamName(uiLanguage, selectedJoinTeam),
-                                onValueChange = {},
-                                readOnly = true,
-                                enabled = !isJoiningGame,
-                                label = { Text(UiText.joinTeamLabel(uiLanguage)) },
-                                trailingIcon = {
-                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = joinTeamExpanded)
-                                },
-                                modifier = Modifier
-                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                                    .fillMaxWidth()
-                            )
-
-                            ExposedDropdownMenu(
-                                expanded = joinTeamExpanded,
-                                onDismissRequest = { joinTeamExpanded = false }
-                            ) {
-                                joinTeamOptions.forEach { team ->
-                                    DropdownMenuItem(
-                                        text = { Text(UiText.teamName(uiLanguage, team)) },
-                                        onClick = {
-                                            selectedJoinTeam = team
-                                            joinTeamExpanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            if (gameCodeInput.trim().isBlank()) {
-                                showFindGameValidation = true
-                                return@TextButton
-                            }
-
-                            showFindGameDialog = false
-                            onFindGameClick(gameCodeInput, selectedJoinTeam)
-                        },
-                        enabled = !isJoiningGame
-                    ) {
-                        Text(UiText.findGame(uiLanguage))
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = { showFindGameDialog = false },
-                        enabled = !isJoiningGame
-                    ) {
-                        Text(UiText.cancel(uiLanguage))
-                    }
-                }
-            )
-        }
-
-        if (showMyGamesDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    if (!isLoadingMyGames) {
-                        showMyGamesDialog = false
-                    }
-                },
-                title = { Text(UiText.myGamesTitle(uiLanguage)) },
-                text = {
-                    val finishedGames = myParticipatedGames.filter { !it.isActive }
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        if (isLoadingMyGames) {
-                            Text(UiText.myGamesLoading(uiLanguage))
-                        } else if (!myGamesError.isNullOrBlank()) {
-                            Text(myGamesError.orEmpty())
-                        } else if (finishedGames.isEmpty()) {
-                            Text(UiText.myGamesEmpty(uiLanguage))
-                        } else {
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    text = UiText.myGamesColCode(uiLanguage),
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                                Text(
-                                    text = UiText.myGamesColName(uiLanguage),
-                                    modifier = Modifier.weight(2f),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                                Text(
-                                    text = UiText.myGamesColDate(uiLanguage),
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                                Text(
-                                    text = UiText.myGamesColResult(uiLanguage),
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-
-                            finishedGames.forEach { game ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 8.dp)
-                                        .clickable {
-                                            gameCodeInput = game.gameCode.uppercase()
-                                            showFindGameValidation = false
-                                            showMyGamesDialog = false
-                                        }
-                                ) {
-                                    Text(
-                                        text = game.gameCode,
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                    Text(
-                                        text = game.gameName.ifBlank { UiText.gameNameNoName(uiLanguage) },
-                                        modifier = Modifier.weight(2f),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                    Text(
-                                        text = formatGameDate(uiLanguage, game.timestampMs),
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                    Text(
-                                        text = game.result,
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showMyGamesDialog = false }, enabled = !isLoadingMyGames) {
-                        Text(UiText.close(uiLanguage))
-                    }
-                }
-            )
-        }
-
-        if (showOpenGamesDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    if (!isLoadingOpenGames) {
-                        showOpenGamesDialog = false
-                    }
-                },
-                title = { Text(UiText.openGamesTitle(uiLanguage)) },
-                text = {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        if (isLoadingOpenGames) {
-                            Text(UiText.openGamesLoading(uiLanguage))
-                        } else if (!openGamesError.isNullOrBlank()) {
-                            Text(openGamesError.orEmpty())
-                        } else if (openGames.isEmpty()) {
-                            Text(UiText.openGamesEmpty(uiLanguage))
-                        } else {
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    text = UiText.openGamesColName(uiLanguage),
-                                    modifier = Modifier.weight(2f),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                                Text(
-                                    text = UiText.openGamesColCode(uiLanguage),
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                            openGames.forEach { game ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 8.dp)
-                                        .clickable {
-                                            gameCodeInput = game.gameCode.uppercase()
-                                            showFindGameValidation = false
-                                            showOpenGamesDialog = false
-                                        }
-                                ) {
-                                    val displayName = game.gameName.ifBlank {
-                                        UiText.gameNameNoName(uiLanguage)
-                                    } + if (game.botTeam != null) " 🤖" else ""
-                                    Text(
-                                        text = displayName,
-                                        modifier = Modifier.weight(2f),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                    Text(
-                                        text = game.gameCode,
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showOpenGamesDialog = false }, enabled = !isLoadingOpenGames) {
-                        Text(UiText.close(uiLanguage))
-                    }
-                }
-            )
-        }
-
-        if (showActiveGamesDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    if (!isLoadingMyGames) {
-                        showActiveGamesDialog = false
-                    }
-                },
-                title = { Text(UiText.myActiveGamesTitle(uiLanguage)) },
-                text = {
-                    val activeGames = myParticipatedGames.filter { it.isActive }
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        if (isLoadingMyGames) {
-                            Text(UiText.myGamesLoading(uiLanguage))
-                        } else if (!myGamesError.isNullOrBlank()) {
-                            Text(myGamesError.orEmpty())
-                        } else if (activeGames.isEmpty()) {
-                            Text(UiText.myActiveGamesEmpty(uiLanguage))
-                        } else {
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    text = UiText.myGamesColCode(uiLanguage),
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                                Text(
-                                    text = UiText.myGamesColName(uiLanguage),
-                                    modifier = Modifier.weight(2f),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                                Text(
-                                    text = UiText.myGamesColDate(uiLanguage),
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-
-                            activeGames.forEach { game ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 8.dp)
-                                        .clickable {
-                                            gameCodeInput = game.gameCode.uppercase()
-                                            showFindGameValidation = false
-                                            showActiveGamesDialog = false
-                                        }
-                                ) {
-                                    Text(
-                                        text = game.gameCode,
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                    Text(
-                                        text = game.gameName.ifBlank { UiText.gameNameNoName(uiLanguage) },
-                                        modifier = Modifier.weight(2f),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                    Text(
-                                        text = formatGameDate(uiLanguage, game.timestampMs),
-                                        modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showActiveGamesDialog = false }, enabled = !isLoadingMyGames) {
-                        Text(UiText.close(uiLanguage))
-                    }
-                }
-            )
-        }
-
-        if (showCreateGameDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    if (!isCreatingGame) {
-                        showCreateGameDialog = false
-                    }
-                },
-                title = { Text(UiText.createGame(uiLanguage)) },
-                text = {
-                    Column {
-                        OutlinedTextField(
-                            value = createGameName,
-                            onValueChange = { if (it.length <= 50) createGameName = it },
-                            label = { Text(UiText.gameNameLabel(uiLanguage)) },
-                            placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
                             singleLine = true,
-                            enabled = !isCreatingGame,
-                            modifier = Modifier.fillMaxWidth()
+                            enabled = !isJoiningGame,
+                            modifier = Modifier.weight(1f)
                         )
 
-                        ExposedDropdownMenuBox(
-                            expanded = createTeamExpanded,
-                            onExpandedChange = {
-                                if (!isCreatingGame) {
-                                    createTeamExpanded = !createTeamExpanded
-                                }
-                            }
+                        IconButton(
+                            onClick = {
+                                loadOpenGames()
+                                showOpenGamesDialog = true
+                            },
+                            enabled = !isJoiningGame,
+                            modifier = Modifier.padding(start = 4.dp)
                         ) {
-                            OutlinedTextField(
-                                value = UiText.teamName(uiLanguage, selectedCreateTeam),
-                                onValueChange = {},
-                                readOnly = true,
-                                enabled = !isCreatingGame,
-                                label = { Text(UiText.joinTeamLabel(uiLanguage)) },
-                                trailingIcon = {
-                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = createTeamExpanded)
-                                },
-                                modifier = Modifier
-                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                                    .fillMaxWidth()
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = UiText.openGamesTitle(uiLanguage)
                             )
-
-                            ExposedDropdownMenu(
-                                expanded = createTeamExpanded,
-                                onDismissRequest = { createTeamExpanded = false }
-                            ) {
-                                createTeamOptions.forEach { team ->
-                                    DropdownMenuItem(
-                                        text = { Text(UiText.teamName(uiLanguage, team)) },
-                                        onClick = {
-                                            selectedCreateTeam = team
-                                            createTeamExpanded = false
-                                        }
-                                    )
-                                }
-                            }
                         }
 
-                        Text(
-                            text = UiText.roundDuration(uiLanguage, createVoteDurationSec.toInt()),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 12.dp)
+                        IconButton(
+                            onClick = {
+                                onLoadMyGames()
+                                showMyGamesDialog = true
+                            },
+                            enabled = !isJoiningGame,
+                            modifier = Modifier.padding(start = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Person,
+                                contentDescription = UiText.myGamesTitle(uiLanguage)
+                            )
+                        }
+                    }
+
+                    ExposedDropdownMenuBox(
+                        expanded = joinTeamExpanded,
+                        onExpandedChange = {
+                            if (!isJoiningGame) {
+                                joinTeamExpanded = !joinTeamExpanded
+                            }
+                        },
+                        modifier = Modifier.padding(top = 12.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = UiText.teamName(uiLanguage, selectedJoinTeam),
+                            onValueChange = {},
+                            readOnly = true,
+                            enabled = !isJoiningGame,
+                            label = { Text(UiText.joinTeamLabel(uiLanguage)) },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = joinTeamExpanded)
+                            },
+                            modifier = Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
                         )
 
-                        Slider(
-                            value = createVoteDurationSec,
-                            onValueChange = { createVoteDurationSec = it },
-                            valueRange = 10f..120f,
+                        ExposedDropdownMenu(
+                            expanded = joinTeamExpanded,
+                            onDismissRequest = { joinTeamExpanded = false }
+                        ) {
+                            joinTeamOptions.forEach { team ->
+                                DropdownMenuItem(
+                                    text = { Text(UiText.teamName(uiLanguage, team)) },
+                                    onClick = {
+                                        selectedJoinTeam = team
+                                        joinTeamExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (gameCodeInput.trim().isBlank()) {
+                            showFindGameValidation = true
+                            return@TextButton
+                        }
+
+                        showFindGameDialog = false
+                        onFindGameClick(gameCodeInput, selectedJoinTeam)
+                    },
+                    enabled = !isJoiningGame
+                ) {
+                    Text(UiText.findGame(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showFindGameDialog = false },
+                    enabled = !isJoiningGame
+                ) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
+        )
+    }
+
+    if (showMyGamesDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isLoadingMyGames) {
+                    showMyGamesDialog = false
+                }
+            },
+            title = { Text(UiText.myGamesTitle(uiLanguage)) },
+            text = {
+                val finishedGames = myParticipatedGames.filter { !it.isActive }
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    if (isLoadingMyGames) {
+                        Text(UiText.myGamesLoading(uiLanguage))
+                    } else if (!myGamesError.isNullOrBlank()) {
+                        Text(myGamesError.orEmpty())
+                    } else if (finishedGames.isEmpty()) {
+                        Text(UiText.myGamesEmpty(uiLanguage))
+                    } else {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = UiText.myGamesColCode(uiLanguage),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Text(
+                                text = UiText.myGamesColName(uiLanguage),
+                                modifier = Modifier.weight(2f),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Text(
+                                text = UiText.myGamesColDate(uiLanguage),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Text(
+                                text = UiText.myGamesColResult(uiLanguage),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+
+                        finishedGames.forEach { game ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp)
+                                    .clickable {
+                                        gameCodeInput = game.gameCode.uppercase()
+                                        showFindGameValidation = false
+                                        showMyGamesDialog = false
+                                    }
+                            ) {
+                                Text(
+                                    text = game.gameCode,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = game.gameName.ifBlank { UiText.gameNameNoName(uiLanguage) },
+                                    modifier = Modifier.weight(2f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = formatGameDate(uiLanguage, game.timestampMs),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = game.result,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showMyGamesDialog = false }, enabled = !isLoadingMyGames) {
+                    Text(UiText.close(uiLanguage))
+                }
+            }
+        )
+    }
+
+    if (showOpenGamesDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isLoadingOpenGames) {
+                    showOpenGamesDialog = false
+                }
+            },
+            title = { Text(UiText.openGamesTitle(uiLanguage)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    if (isLoadingOpenGames) {
+                        Text(UiText.openGamesLoading(uiLanguage))
+                    } else if (!openGamesError.isNullOrBlank()) {
+                        Text(openGamesError.orEmpty())
+                    } else if (openGames.isEmpty()) {
+                        Text(UiText.openGamesEmpty(uiLanguage))
+                    } else {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = UiText.openGamesColName(uiLanguage),
+                                modifier = Modifier.weight(2f),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Text(
+                                text = UiText.openGamesColCode(uiLanguage),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        openGames.forEach { game ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp)
+                                    .clickable {
+                                        gameCodeInput = game.gameCode.uppercase()
+                                        showFindGameValidation = false
+                                        showOpenGamesDialog = false
+                                    }
+                            ) {
+                                val displayName = game.gameName.ifBlank {
+                                    UiText.gameNameNoName(uiLanguage)
+                                } + if (game.botTeam != null) " 🤖" else ""
+                                Text(
+                                    text = displayName,
+                                    modifier = Modifier.weight(2f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = game.gameCode,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showOpenGamesDialog = false },
+                    enabled = !isLoadingOpenGames
+                ) {
+                    Text(UiText.close(uiLanguage))
+                }
+            }
+        )
+    }
+
+    if (showActiveGamesDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isLoadingMyGames) {
+                    showActiveGamesDialog = false
+                }
+            },
+            title = { Text(UiText.myActiveGamesTitle(uiLanguage)) },
+            text = {
+                val activeGames = myParticipatedGames.filter { it.isActive }
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    if (isLoadingMyGames) {
+                        Text(UiText.myGamesLoading(uiLanguage))
+                    } else if (!myGamesError.isNullOrBlank()) {
+                        Text(myGamesError.orEmpty())
+                    } else if (activeGames.isEmpty()) {
+                        Text(UiText.myActiveGamesEmpty(uiLanguage))
+                    } else {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = UiText.myGamesColCode(uiLanguage),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Text(
+                                text = UiText.myGamesColName(uiLanguage),
+                                modifier = Modifier.weight(2f),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Text(
+                                text = UiText.myGamesColDate(uiLanguage),
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+
+                        activeGames.forEach { game ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp)
+                                    .clickable {
+                                        gameCodeInput = game.gameCode.uppercase()
+                                        showFindGameValidation = false
+                                        showActiveGamesDialog = false
+                                    }
+                            ) {
+                                Text(
+                                    text = game.gameCode,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = game.gameName.ifBlank { UiText.gameNameNoName(uiLanguage) },
+                                    modifier = Modifier.weight(2f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    text = formatGameDate(uiLanguage, game.timestampMs),
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showActiveGamesDialog = false },
+                    enabled = !isLoadingMyGames
+                ) {
+                    Text(UiText.close(uiLanguage))
+                }
+            }
+        )
+    }
+
+    if (showCreateGameDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isCreatingGame) {
+                    showCreateGameDialog = false
+                }
+            },
+            title = { Text(UiText.createGame(uiLanguage)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = createGameName,
+                        onValueChange = { if (it.length <= 50) createGameName = it },
+                        label = { Text(UiText.gameNameLabel(uiLanguage)) },
+                        placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
+                        singleLine = true,
+                        enabled = !isCreatingGame,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    ExposedDropdownMenuBox(
+                        expanded = createTeamExpanded,
+                        onExpandedChange = {
+                            if (!isCreatingGame) {
+                                createTeamExpanded = !createTeamExpanded
+                            }
+                        }
+                    ) {
+                        OutlinedTextField(
+                            value = UiText.teamName(uiLanguage, selectedCreateTeam),
+                            onValueChange = {},
+                            readOnly = true,
+                            enabled = !isCreatingGame,
+                            label = { Text(UiText.joinTeamLabel(uiLanguage)) },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = createTeamExpanded)
+                            },
+                            modifier = Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
+                        )
+
+                        ExposedDropdownMenu(
+                            expanded = createTeamExpanded,
+                            onDismissRequest = { createTeamExpanded = false }
+                        ) {
+                            createTeamOptions.forEach { team ->
+                                DropdownMenuItem(
+                                    text = { Text(UiText.teamName(uiLanguage, team)) },
+                                    onClick = {
+                                        selectedCreateTeam = team
+                                        createTeamExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = UiText.roundDuration(uiLanguage, createVoteDurationSec.toInt()),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
+
+                    Slider(
+                        value = createVoteDurationSec,
+                        onValueChange = { createVoteDurationSec = it },
+                        valueRange = 10f..120f,
+                        enabled = !isCreatingGame
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = UiText.botOpponent(uiLanguage),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Switch(
+                            checked = botOpponent,
+                            onCheckedChange = { botOpponent = it },
                             enabled = !isCreatingGame
                         )
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = UiText.botOpponent(uiLanguage),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Switch(
-                                checked = botOpponent,
-                                onCheckedChange = { botOpponent = it },
-                                enabled = !isCreatingGame
-                            )
-                        }
                     }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            showCreateGameDialog = false
-                            val computedBotTeam = if (botOpponent) {
-                                if (selectedCreateTeam == "white") "black" else "white"
-                            } else null
-                            onCreateGameClick(
-                                selectedCreateTeam,
-                                createVoteDurationSec.toInt().coerceIn(10, 120),
-                                computedBotTeam,
-                                createGameName.trim()
-                            )
-                        },
-                        enabled = !isCreatingGame
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCreateGameDialog = false
+                        val computedBotTeam = if (botOpponent) {
+                            if (selectedCreateTeam == "white") "black" else "white"
+                        } else null
+                        onCreateGameClick(
+                            selectedCreateTeam,
+                            createVoteDurationSec.toInt().coerceIn(10, 120),
+                            computedBotTeam,
+                            createGameName.trim()
+                        )
+                    },
+                    enabled = !isCreatingGame
+                ) {
+                    Text(UiText.createGame(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showCreateGameDialog = false },
+                    enabled = !isCreatingGame
+                ) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
+        )
+    }
+
+    if (showModifyUserDialog) {
+        ModifyUserDialog(
+            email = userEmail,
+            initialName = initialName,
+            initialLastName = initialLastName,
+            initialLanguage = initialLanguage,
+            uiLanguage = uiLanguage,
+            isSaving = isUpdatingUser,
+            isPasswordBusy = isChangingPassword,
+            onDismiss = {
+                if (!isUpdatingUser) {
+                    showModifyUserDialog = false
+                }
+            },
+            onConfirm = { name, lastName, language ->
+                onUpdateUserClick(name, lastName, language)
+                if (!isUpdatingUser) {
+                    showModifyUserDialog = false
+                }
+            },
+            onChangePasswordRequest = {
+                if (!isChangingPassword) {
+                    showChangePasswordDialog = true
+                }
+            }
+        )
+    }
+
+    if (showChangePasswordDialog) {
+        ChangePasswordDialog(
+            uiLanguage = uiLanguage,
+            isSaving = isChangingPassword,
+            onDismiss = {
+                if (!isChangingPassword) {
+                    showChangePasswordDialog = false
+                }
+            },
+            onConfirm = { currentPassword, newPassword, confirmPassword ->
+                onChangePasswordClick(currentPassword, newPassword, confirmPassword)
+            }
+        )
+    }
+
+    if (showGuessMovesDialog) {
+        AlertDialog(
+            onDismissRequest = { showGuessMovesDialog = false },
+            title = { Text(UiText.guessMoves(uiLanguage)) },
+            text = {
+                Column(modifier = Modifier.height(400.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        Text(UiText.createGame(uiLanguage))
+                        Text(
+                            text = UiText.teamName(uiLanguage, "white"),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        VerticalDivider(modifier = Modifier.height(24.dp))
+                        Text(
+                            text = UiText.teamName(uiLanguage, "black"),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
                     }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = { showCreateGameDialog = false },
-                        enabled = !isCreatingGame
-                    ) {
-                        Text(UiText.cancel(uiLanguage))
-                    }
-                }
-            )
-        }
-
-        if (showModifyUserDialog) {
-            ModifyUserDialog(
-                email = userEmail,
-                initialName = initialName,
-                initialLastName = initialLastName,
-                initialLanguage = initialLanguage,
-                uiLanguage = uiLanguage,
-                isSaving = isUpdatingUser,
-                isPasswordBusy = isChangingPassword,
-                onDismiss = {
-                    if (!isUpdatingUser) {
-                        showModifyUserDialog = false
-                    }
-                },
-                onConfirm = { name, lastName, language ->
-                    onUpdateUserClick(name, lastName, language)
-                    if (!isUpdatingUser) {
-                        showModifyUserDialog = false
-                    }
-                },
-                onChangePasswordRequest = {
-                    if (!isChangingPassword) {
-                        showChangePasswordDialog = true
-                    }
-                }
-            )
-        }
-
-        if (showChangePasswordDialog) {
-            ChangePasswordDialog(
-                uiLanguage = uiLanguage,
-                isSaving = isChangingPassword,
-                onDismiss = {
-                    if (!isChangingPassword) {
-                        showChangePasswordDialog = false
-                    }
-                },
-                onConfirm = { currentPassword, newPassword, confirmPassword ->
-                    onChangePasswordClick(currentPassword, newPassword, confirmPassword)
-                }
-            )
-        }
-
-        if (showGuessMovesDialog) {
-            AlertDialog(
-                onDismissRequest = { showGuessMovesDialog = false },
-                title = { Text(UiText.guessMoves(uiLanguage)) },
-                text = {
-                    Column(modifier = Modifier.height(400.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            Text(
-                                text = UiText.teamName(uiLanguage, "white"),
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.weight(1f),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                            VerticalDivider(modifier = Modifier.height(24.dp))
-                            Text(
-                                text = UiText.teamName(uiLanguage, "black"),
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.weight(1f),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        }
-                        HorizontalDivider()
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(pgnMoves.chunked(2)) { pair ->
-                                val white = pair.getOrNull(0) ?: ""
-                                val black = pair.getOrNull(1) ?: ""
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(IntrinsicSize.Min)
-                                ) {
-                                    Text(
-                                        text = white,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(8.dp),
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                    )
-                                    VerticalDivider(modifier = Modifier.fillMaxHeight())
-                                    Text(
-                                        text = black,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(8.dp),
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                    )
-                                }
-                                HorizontalDivider()
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    Row {
-                        TextButton(
-                            onClick = {
-                                if (!isPremiumUser) {
-                                    val prefs = context.getSharedPreferences("guess_mode_prefs", Context.MODE_PRIVATE)
-                                    val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.getDefault()).format(java.util.Date())
-                                    val lastDate = prefs.getString("last_guess_date", "")
-                                    val count = if (lastDate == today) prefs.getInt("guess_count", 0) else 0
-                                    if (count >= 3) {
-                                        onPremiumRequired()
-                                        showGuessMovesDialog = false
-                                        return@TextButton
-                                    }
-                                    prefs.edit().putString("last_guess_date", today).putInt("guess_count", count + 1).apply()
-                                }
-                                showGuessMovesDialog = false
-                                val intent = Intent(context, ChessActivity::class.java).apply {
-                                    putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                                    putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
-                                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
-                                    putStringArrayListExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(pgnMoves))
-                                }
-                                context.startActivity(intent)
-                            }
-                        ) {
-                            Text(UiText.startGame(uiLanguage))
-                        }
-                        TextButton(onClick = { showGuessMovesDialog = false }) {
-                            Text(UiText.close(uiLanguage))
-                        }
-                    }
-                }
-            )
-        }
-
-        if (pgnError != null) {
-            AlertDialog(
-                onDismissRequest = { pgnError = null },
-                title = { Text(UiText.pgnError(uiLanguage)) },
-                text = { Text(pgnError ?: "") },
-                confirmButton = {
-                    TextButton(onClick = { pgnError = null }) {
-                        Text(UiText.close(uiLanguage))
-                    }
-                }
-            )
-        }
-
-        if (showGuessLimitDialog) {
-            AlertDialog(
-                onDismissRequest = { showGuessLimitDialog = false },
-                title = { Text(UiText.premiumTitle(uiLanguage)) },
-                text = { Text(UiText.guessLimitReached(uiLanguage)) },
-                confirmButton = {
-                    TextButton(onClick = { showGuessLimitDialog = false }) {
-                        Text(UiText.close(uiLanguage))
-                    }
-                }
-            )
-        }
-
-        if (showSelectGameDialog) {
-            AlertDialog(
-                onDismissRequest = { showSelectGameDialog = false },
-                title = { Text(UiText.guessMoves(uiLanguage)) },
-                text = {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        pgnGameTitles.forEachIndexed { index, title ->
-                            Text(
-                                text = title,
+                    HorizontalDivider()
+                    LazyColumn(modifier = Modifier.weight(1f)) {
+                        items(pgnMoves.chunked(2)) { pair ->
+                            val white = pair.getOrNull(0) ?: ""
+                            val black = pair.getOrNull(1) ?: ""
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
-                                        pgnMoves = availablePgnGames[index]
-                                        showSelectGameDialog = false
-                                        showGuessMovesDialog = true
-                                    }
-                                    .padding(vertical = 12.dp),
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            if (index < pgnGameTitles.size - 1) {
-                                HorizontalDivider()
+                                    .height(IntrinsicSize.Min)
+                            ) {
+                                Text(
+                                    text = white,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(8.dp),
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                )
+                                VerticalDivider(modifier = Modifier.fillMaxHeight())
+                                Text(
+                                    text = black,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(8.dp),
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                )
                             }
+                            HorizontalDivider()
                         }
                     }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showSelectGameDialog = false }) {
-                        Text(UiText.cancel(uiLanguage))
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedCard(
+                            onClick = { isGuessModeOptionExpanded = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = when (guessModeOption) {
+                                    "white" -> UiText.guessModeGuessWhite(uiLanguage)
+                                    "black" -> UiText.guessModeGuessBlack(uiLanguage)
+                                    else -> UiText.guessModeGuessBoth(uiLanguage)
+                                },
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = isGuessModeOptionExpanded,
+                            onDismissRequest = { isGuessModeOptionExpanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(UiText.guessModeGuessWhite(uiLanguage)) },
+                                onClick = {
+                                    guessModeOption = "white"; isGuessModeOptionExpanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(UiText.guessModeGuessBlack(uiLanguage)) },
+                                onClick = {
+                                    guessModeOption = "black"; isGuessModeOptionExpanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(UiText.guessModeGuessBoth(uiLanguage)) },
+                                onClick = {
+                                    guessModeOption = "both"; isGuessModeOptionExpanded = false
+                                }
+                            )
+                        }
                     }
                 }
-            )
-        }
+            },
+            confirmButton = {
+                Row {
+                    TextButton(
+                        onClick = {
+                            if (!isPremiumUser) {
+                                val prefs = context.getSharedPreferences(
+                                    "guess_mode_prefs",
+                                    Context.MODE_PRIVATE
+                                )
+                                val today = SimpleDateFormat(
+                                    "yyyyMMdd",
+                                    Locale.getDefault()
+                                ).format(Date())
+                                val lastDate = prefs.getString("last_guess_date", "")
+                                val count =
+                                    if (lastDate == today) prefs.getInt("guess_count", 0) else 0
+                                if (count >= 3) {
+                                    showGuessLimitDialog = true
+                                    showGuessMovesDialog = false
+                                    return@TextButton
+                                }
+                                prefs.edit().putString("last_guess_date", today)
+                                    .putInt("guess_count", count + 1).apply()
+                            }
+                            showGuessMovesDialog = false
+                            val intent = Intent(context, ChessActivity::class.java).apply {
+                                putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                                putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                                putStringArrayListExtra(
+                                    ChessActivity.EXTRA_PGN_MOVES,
+                                    ArrayList(pgnMoves)
+                                )
+                                putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
+                            }
+                            context.startActivity(intent)
+                        }
+                    ) {
+                        Text(UiText.startGame(uiLanguage))
+                    }
+                    TextButton(onClick = { showGuessMovesDialog = false }) {
+                        Text(UiText.close(uiLanguage))
+                    }
+                }
+            }
+        )
+    }
+
+    if (pgnError != null) {
+        AlertDialog(
+            onDismissRequest = { pgnError = null },
+            title = { Text(UiText.pgnError(uiLanguage)) },
+            text = { Text(pgnError ?: "") },
+            confirmButton = {
+                TextButton(onClick = { pgnError = null }) {
+                    Text(UiText.close(uiLanguage))
+                }
+            }
+        )
+    }
+
+    if (showGuessLimitDialog) {
+        AlertDialog(
+            onDismissRequest = { showGuessLimitDialog = false },
+            title = { Text(UiText.premiumTitle(uiLanguage)) },
+            text = { Text(UiText.guessLimitReached(uiLanguage)) },
+            confirmButton = {
+                TextButton(onClick = { showGuessLimitDialog = false }) {
+                    Text(UiText.close(uiLanguage))
+                }
+            }
+        )
+    }
+
+    if (showSelectGameDialog) {
+        AlertDialog(
+            onDismissRequest = { showSelectGameDialog = false },
+            title = { Text(UiText.guessMoves(uiLanguage)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    pgnGameTitles.forEachIndexed { index, title ->
+                        Text(
+                            text = title,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    pgnMoves = availablePgnGames[index]
+                                    showSelectGameDialog = false
+                                    showGuessMovesDialog = true
+                                }
+                                .padding(vertical = 12.dp),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        if (index < pgnGameTitles.size - 1) {
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSelectGameDialog = false }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
+        )
     }
 }
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

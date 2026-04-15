@@ -39,6 +39,7 @@ class ChessActivity : ComponentActivity() {
         const val EXTRA_IS_GUESS_MODE = "extra_is_guess_mode"
         const val EXTRA_PGN_MOVES = "extra_pgn_moves"
         const val EXTRA_IS_PREMIUM = "extra_is_premium"
+        const val EXTRA_GUESS_MODE_OPTION = "extra_guess_mode_option"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,6 +51,7 @@ class ChessActivity : ComponentActivity() {
         val isGuessMode = intent.getBooleanExtra(EXTRA_IS_GUESS_MODE, false)
         val pgnMoves = intent.getStringArrayListExtra(EXTRA_PGN_MOVES)
         val isPremium = intent.getBooleanExtra(EXTRA_IS_PREMIUM, false)
+        val guessModeOption = intent.getStringExtra(EXTRA_GUESS_MODE_OPTION) ?: "both"
 
         setContent {
             MaterialTheme {
@@ -62,6 +64,7 @@ class ChessActivity : ComponentActivity() {
                         isGuessMode = isGuessMode,
                         pgnMoves = pgnMoves,
                         isPremium = isPremium,
+                        guessModeOption = guessModeOption,
                         onExit = { finish() }
                     )
                 }
@@ -282,6 +285,7 @@ private fun ChessScreen(
     isGuessMode: Boolean = false,
     pgnMoves: List<String>? = null,
     isPremium: Boolean = false,
+    guessModeOption: String = "both",
     onExit: () -> Unit
 ) {
     val context = LocalContext.current
@@ -330,8 +334,6 @@ private fun ChessScreen(
     var lastGuessFeedback by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var showRetryDialog by remember { mutableStateOf(false) }
     var hasAlreadyFailedCurrentMove by remember { mutableStateOf(false) }
-    var guessModeOption by remember { mutableStateOf("both") }
-    var isGuessModeOptionExpanded by remember { mutableStateOf(false) }
 
     var botTeam by remember { mutableStateOf<String?>(null) }
     var hasVotedAsBotThisRound by remember { mutableStateOf(false) }
@@ -657,36 +659,6 @@ private fun ChessScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    if (isGuessMode) {
-                        ExposedDropdownMenuBox(
-                            expanded = isGuessModeOptionExpanded,
-                            onExpandedChange = { isGuessModeOptionExpanded = !isGuessModeOptionExpanded }
-                        ) {
-                            val currentLabel = when (guessModeOption) {
-                                "white" -> UiText.guessModeGuessWhite(uiLanguage)
-                                "black" -> UiText.guessModeGuessBlack(uiLanguage)
-                                else -> UiText.guessModeGuessBoth(uiLanguage)
-                            }
-                            OutlinedTextField(
-                                value = currentLabel,
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text(UiText.guessModeTitle(uiLanguage)) },
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isGuessModeOptionExpanded) },
-                                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-                            )
-                            ExposedDropdownMenu(
-                                expanded = isGuessModeOptionExpanded,
-                                onDismissRequest = { isGuessModeOptionExpanded = false }
-                            ) {
-                                DropdownMenuItem(text = { Text(UiText.guessModeGuessWhite(uiLanguage)) }, onClick = { guessModeOption = "white"; isGuessModeOptionExpanded = false })
-                                DropdownMenuItem(text = { Text(UiText.guessModeGuessBlack(uiLanguage)) }, onClick = { guessModeOption = "black"; isGuessModeOptionExpanded = false })
-                                DropdownMenuItem(text = { Text(UiText.guessModeGuessBoth(uiLanguage)) }, onClick = { guessModeOption = "both"; isGuessModeOptionExpanded = false })
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-
                     Text(
                         text = if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
                             val baseProgress = UiText.guessModeProgress(uiLanguage, currentGuessIndex, pgnMoves.size)
