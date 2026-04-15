@@ -1340,14 +1340,14 @@ private fun knightMoves(board: Array<Array<Piece?>>, row: Int, col: Int, color: 
     return moves
 }
 
-private fun kingMoves(board: Array<Array<Piece?>>, row: Int, col: Int, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): List<Pair<Int, Int>> {
+private fun kingMoves(board: Array<Array<Piece?>>, row: Int, col: Int, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList(), includeCastling: Boolean = true): List<Pair<Int, Int>> {
     val moves = mutableListOf<Pair<Int, Int>>()
     for (dr in -1..1) for (dc in -1..1) if (dr != 0 || dc != 0) {
         if (isInside(row + dr, col + dc)) { val t = board[row + dr][col + dc]; if (t == null || t.color != color) moves.add(row + dr to col + dc) }
     }
 
     // Castling logic
-    if (!isInCheck(board, color)) {
+    if (includeCastling && !isInCheck(board, color)) {
         val hasKingMoved = moveHistory.any { it.first == (row to col) }
         if (!hasKingMoved) {
             // Kingside
@@ -1452,7 +1452,7 @@ private fun isInCheck(board: Array<Array<Piece?>>, color: PieceColor): Boolean {
         if (p != null && p.color == other) {
             val moves = when (p.type) {
                 PieceType.Pawn -> pawnMoves(board, r, c, p.color); PieceType.Knight -> knightMoves(board, r, c, p.color)
-                PieceType.King -> kingMoves(board, r, c, p.color); PieceType.Bishop -> slidingMoves(board, r, c, p.color, listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1))
+                PieceType.King -> kingMoves(board, r, c, p.color, includeCastling = false); PieceType.Bishop -> slidingMoves(board, r, c, p.color, listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1))
                 PieceType.Rook -> slidingMoves(board, r, c, p.color, listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1))
                 PieceType.Queen -> slidingMoves(board, r, c, p.color, listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1, -1 to 0, 1 to 0, 0 to -1, 0 to 1))
             }
