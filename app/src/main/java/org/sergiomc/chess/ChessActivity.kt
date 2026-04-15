@@ -948,9 +948,6 @@ private fun ChessScreen(
                             if (isClosingRound) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White) else Text(UiText.closeRound(uiLanguage))
                         }
                     }
-                    Button(onClick = { refreshGameState() }, enabled = !isRefreshingGame, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)) {
-                        if (isRefreshingGame) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White) else Text(UiText.refreshGame(uiLanguage))
-                    }
                 }
                 TextButton(onClick = onExit) { Text(UiText.exitGame(uiLanguage)) }
             }

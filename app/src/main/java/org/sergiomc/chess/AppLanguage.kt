@@ -976,7 +976,6 @@ object UiText {
     fun historyRoundTotalVotes(uiLanguage: AppLanguage, count: Int): String = t(uiLanguage, "history_round_total_votes", count)
     fun historyRound(uiLanguage: AppLanguage, round: Int): String = historyRoundLabel(uiLanguage, round)
     fun historyClose(uiLanguage: AppLanguage): String = t(uiLanguage, "close")
-    fun refreshGame(uiLanguage: AppLanguage): String = t(uiLanguage, "refresh")
     fun exitGame(uiLanguage: AppLanguage): String = t(uiLanguage, "exit")
     fun whitePieceColor(uiLanguage: AppLanguage): String = t(uiLanguage, "white_pieces_color")
     fun blackPieceColor(uiLanguage: AppLanguage): String = t(uiLanguage, "black_pieces_color")
