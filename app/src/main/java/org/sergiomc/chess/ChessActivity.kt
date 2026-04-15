@@ -751,22 +751,9 @@ private fun ChessScreen(
                                 if (!isCreatorControllingBot && playerTeam != onlineTurn) { transientMessage = UiText.voteWaitTurn(uiLanguage); return@ChessBoard }
                                 if (selectableColor != null && tappedPiece != null && tappedPiece.color == selectableColor) {
                                     selectedSquare = row to col
-                                    validMoves = legalMovesForPiece(board, row, col).toSet()
+                                    validMoves = legalMovesForPiece(board, row, col, moveHistory).toSet()
                                 }
                                 return@ChessBoard
-                            }
-
-                            // Castling logic: if King is selected and a Rook of same color is tapped
-                            if (board[selected.first][selected.second]?.type == PieceType.King &&
-                                tappedPiece?.type == PieceType.Rook && tappedPiece.color == selectableColor) {
-                                val targetCol = if (col == 7) 6 else 2
-                                val castlingMove = selected.first to targetCol
-                                if (castlingMove in validMoves) {
-                                    submitVote(encodeVoteMove(selected, castlingMove))
-                                    selectedSquare = null
-                                    validMoves = emptySet()
-                                    return@ChessBoard
-                                }
                             }
 
                             if ((row to col) in validMoves) {
@@ -775,7 +762,7 @@ private fun ChessScreen(
                                 validMoves = emptySet()
                             } else if (selectableColor != null && tappedPiece != null && tappedPiece.color == selectableColor) {
                                 selectedSquare = row to col
-                                validMoves = legalMovesForPiece(board, row, col).toSet()
+                                validMoves = legalMovesForPiece(board, row, col, moveHistory).toSet()
                             } else {
                                 selectedSquare = null
                                 validMoves = emptySet()
@@ -788,33 +775,13 @@ private fun ChessScreen(
                         if (selected == null) {
                             if (tappedPiece != null && tappedPiece.color == currentTurn) {
                                 selectedSquare = row to col
-                                validMoves = legalMovesForPiece(board, row, col).toSet()
+                                validMoves = legalMovesForPiece(board, row, col, moveHistory).toSet()
                             }
                             return@ChessBoard
                         }
 
-                        // Castling logic: if King is selected and a Rook of same color is tapped
-                        if (board[selected.first][selected.second]?.type == PieceType.King &&
-                            tappedPiece?.type == PieceType.Rook && tappedPiece.color == currentTurn) {
-                            val targetCol = if (col == 7) 6 else 2
-                            val castlingMove = selected.first to targetCol
-                            if (castlingMove in validMoves) {
-                                // proceed with move below
-                            } else {
-                                // not a valid castling or just selecting the rook
-                                if (tappedPiece.color == currentTurn) {
-                                    selectedSquare = row to col
-                                    validMoves = legalMovesForPiece(board, row, col).toSet()
-                                } else {
-                                    selectedSquare = null
-                                    validMoves = emptySet()
-                                }
-                                return@ChessBoard
-                            }
-                        }
-
-                        if ((row to col) in validMoves || (board[selected.first][selected.second]?.type == PieceType.King && Math.abs(selected.second - col) > 1 && (selected.first to (if (col == 7) 6 else 2)) in validMoves)) {
-                            val targetSquare = if (board[selected.first][selected.second]?.type == PieceType.King && Math.abs(selected.second - col) > 1) (selected.first to (if (col == 7) 6 else 2)) else (row to col)
+                        if ((row to col) in validMoves) {
+                            val targetSquare = row to col
 
                             if (isGuessMode && !pgnMoves.isNullOrEmpty() && currentGuessIndex < pgnMoves.size) {
                                 if (!isPremium && currentGuessIndex >= 10) {
@@ -890,7 +857,7 @@ private fun ChessScreen(
                             }
                         } else if (tappedPiece != null && tappedPiece.color == currentTurn) {
                             selectedSquare = row to col
-                            validMoves = legalMovesForPiece(board, row, col).toSet()
+                            validMoves = legalMovesForPiece(board, row, col, moveHistory).toSet()
                         } else {
                             selectedSquare = null
                             validMoves = emptySet()
@@ -1339,12 +1306,12 @@ private fun initialBoard(): Array<Array<Piece?>> {
     return board
 }
 
-private fun legalMovesForPiece(board: Array<Array<Piece?>>, row: Int, col: Int): List<Pair<Int, Int>> {
+private fun legalMovesForPiece(board: Array<Array<Piece?>>, row: Int, col: Int, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): List<Pair<Int, Int>> {
     val piece = board[row][col] ?: return emptyList()
     val moves = when (piece.type) {
         PieceType.Pawn -> pawnMoves(board, row, col, piece.color)
         PieceType.Knight -> knightMoves(board, row, col, piece.color)
-        PieceType.King -> kingMoves(board, row, col, piece.color)
+        PieceType.King -> kingMoves(board, row, col, piece.color, moveHistory)
         PieceType.Bishop -> slidingMoves(board, row, col, piece.color, listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1))
         PieceType.Rook -> slidingMoves(board, row, col, piece.color, listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1))
         PieceType.Queen -> slidingMoves(board, row, col, piece.color, listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1, -1 to 0, 1 to 0, 0 to -1, 0 to 1))
@@ -1373,10 +1340,37 @@ private fun knightMoves(board: Array<Array<Piece?>>, row: Int, col: Int, color: 
     return moves
 }
 
-private fun kingMoves(board: Array<Array<Piece?>>, row: Int, col: Int, color: PieceColor): List<Pair<Int, Int>> {
+private fun kingMoves(board: Array<Array<Piece?>>, row: Int, col: Int, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): List<Pair<Int, Int>> {
     val moves = mutableListOf<Pair<Int, Int>>()
     for (dr in -1..1) for (dc in -1..1) if (dr != 0 || dc != 0) {
         if (isInside(row + dr, col + dc)) { val t = board[row + dr][col + dc]; if (t == null || t.color != color) moves.add(row + dr to col + dc) }
+    }
+
+    // Castling logic
+    if (!isInCheck(board, color)) {
+        val hasKingMoved = moveHistory.any { it.first == (row to col) }
+        if (!hasKingMoved) {
+            // Kingside
+            val rookPosK = row to 7
+            val hasRookMovedK = moveHistory.any { it.first == rookPosK }
+            if (!hasRookMovedK && board[row][7]?.type == PieceType.Rook && board[row][7]?.color == color) {
+                if (board[row][5] == null && board[row][6] == null) {
+                    if (!isInCheck(movePiece(board, (row to col), (row to 5)), color)) {
+                        moves.add(row to 6)
+                    }
+                }
+            }
+            // Queenside
+            val rookPosQ = row to 0
+            val hasRookMovedQ = moveHistory.any { it.first == rookPosQ }
+            if (!hasRookMovedQ && board[row][0]?.type == PieceType.Rook && board[row][0]?.color == color) {
+                if (board[row][1] == null && board[row][2] == null && board[row][3] == null) {
+                    if (!isInCheck(movePiece(board, (row to col), (row to 3)), color)) {
+                        moves.add(row to 2)
+                    }
+                }
+            }
+        }
     }
     return moves
 }
