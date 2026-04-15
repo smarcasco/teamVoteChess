@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
@@ -66,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -2222,7 +2224,19 @@ fun HomeScreen(
     }
 
     if (showSelectGameDialog) {
-        var isGameListExpanded by remember { mutableStateOf(false) }
+        var pgnGameNumberInput by remember { mutableStateOf("1") }
+        
+        // Update selected index when input changes and is valid
+        LaunchedEffect(pgnGameNumberInput, pgnGameTitles) {
+            val num = pgnGameNumberInput.toIntOrNull()
+            if (num != null && num >= 1 && num <= pgnGameTitles.size) {
+                selectedPgnGameIndex = num - 1
+            } else if (pgnGameTitles.isNotEmpty()) {
+                // If invalid input but list is not empty, keep previous or default to 0 if nothing selected
+                if (selectedPgnGameIndex < 0) selectedPgnGameIndex = 0
+            }
+        }
+
         AlertDialog(
             onDismissRequest = {
                 if (!isParsingPgn) {
@@ -2246,38 +2260,31 @@ fun HomeScreen(
                             Text(UiText.uploadPgn(uiLanguage))
                         }
 
-                        ExposedDropdownMenuBox(
-                            expanded = isGameListExpanded,
-                            onExpandedChange = { isGameListExpanded = !isGameListExpanded },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            OutlinedTextField(
-                                value = if (selectedPgnGameIndex >= 0) pgnGameTitles[selectedPgnGameIndex] else "",
-                                onValueChange = {},
-                                readOnly = true,
-                                enabled = pgnGameTitles.isNotEmpty(),
-                                label = { Text(UiText.selectPgn(uiLanguage)) },
-                                trailingIcon = {
-                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = isGameListExpanded)
-                                },
-                                modifier = Modifier
-                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                                    .fillMaxWidth()
+                        if (pgnGameTitles.isNotEmpty()) {
+                            Text(
+                                text = UiText.numGames(uiLanguage, pgnGameTitles.size),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(bottom = 8.dp)
                             )
 
-                            ExposedDropdownMenu(
-                                expanded = isGameListExpanded,
-                                onDismissRequest = { isGameListExpanded = false }
-                            ) {
-                                pgnGameTitles.forEachIndexed { index, title ->
-                                    DropdownMenuItem(
-                                        text = { Text(title) },
-                                        onClick = {
-                                            selectedPgnGameIndex = index
-                                            isGameListExpanded = false
-                                        }
-                                    )
-                                }
+                            OutlinedTextField(
+                                value = pgnGameNumberInput,
+                                onValueChange = {
+                                    if (it.isEmpty() || it.all { char -> char.isDigit() }) {
+                                        pgnGameNumberInput = it
+                                    }
+                                },
+                                label = { Text(UiText.gameNumberLabel(uiLanguage)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            if (selectedPgnGameIndex >= 0 && selectedPgnGameIndex < pgnGameTitles.size) {
+                                Text(
+                                    text = pgnGameTitles[selectedPgnGameIndex],
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(top = 16.dp)
+                                )
                             }
                         }
                     }

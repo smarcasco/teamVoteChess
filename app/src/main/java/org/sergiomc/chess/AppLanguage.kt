@@ -983,4 +983,6 @@ object UiText {
     fun uploadPgn(uiLanguage: AppLanguage): String = t(uiLanguage, "upload_pgn")
     fun loadingPgn(uiLanguage: AppLanguage): String = t(uiLanguage, "loading_pgn")
     fun premiumLimitOnlineGames(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_limit_online_games")
+    fun numGames(uiLanguage: AppLanguage, n: Int): String = t(uiLanguage, "num_games", n)
+    fun gameNumberLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "game_number_label")
 }
