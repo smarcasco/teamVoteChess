@@ -494,6 +494,7 @@ class MainActivity : ComponentActivity() {
                                                         profileName = profile.name
                                                         profileLastName = profile.lastName
                                                         isPremiumUser = profile.isPremium
+                                                        Log.d("VoteChess", "Login success, isPremium: ${profile.isPremium}")
                                                         appLanguage = profile.language
                                                         loggedUsername =
                                                             displayNameFor(profile, loggedUserEmail)
@@ -1275,25 +1276,25 @@ fun HomeScreen(
                     // Split PGN content into individual games
                     // A new game usually starts with a [Event tag or after a result if multiple games exist
                     val gamesRaw =
-                        fullText.split(Regex("(?=\\[Event \")")).filter { it.isNotBlank() }
+                        fullText.split(Regex("""(?=\[Event ")""")).filter { it.isNotBlank() }
                     val parsedGames = mutableListOf<List<Pair<String, String?>>>()
                     val titles = mutableListOf<String>()
 
                     gamesRaw.forEachIndexed { index, gameContent ->
                         // Extract basic title info (White vs Black)
                         val white =
-                            Regex("\\[White \"(.*?)\"\\]").find(gameContent)?.groupValues?.get(1)
+                            Regex("""\[White "(.*?)"\]""").find(gameContent)?.groupValues?.get(1)
                                 ?: "White"
                         val black =
-                            Regex("\\[Black \"(.*?)\"\\]").find(gameContent)?.groupValues?.get(1)
+                            Regex("""\[Black "(.*?)"\]""").find(gameContent)?.groupValues?.get(1)
                                 ?: "Black"
                         val date =
-                            Regex("\\[Date \"(.*?)\"\\]").find(gameContent)?.groupValues?.get(1)
+                            Regex("""\[Date "(.*?)"\]""").find(gameContent)?.groupValues?.get(1)
                                 ?: ""
                         titles.add("$white vs $black ($date)".trim())
 
                         // Robust PGN parser logic for each game
-                        var text = gameContent.replace(Regex("\\[.*?\\]"), "") // Remove tags
+                        var text = gameContent.replace(Regex("""\[.*?\]"""), "") // Remove tags
                         text = text.replace(Regex(";.*"), "") // Remove ; comments
 
                         while (text.contains("{")) {
@@ -1327,11 +1328,11 @@ fun HomeScreen(
                             } else break
                         }
 
-                        text = text.replace(Regex("\\d+\\.+"), " ")
-                        text = text.replace(Regex("\\$\\d+"), " ")
-                        text = text.replace(Regex("!|\\?"), "")
+                        text = text.replace(Regex("""\d+\.+"""), " ")
+                        text = text.replace(Regex("""\$\d+"""), " ")
+                        text = text.replace(Regex("""!|\?"""), "")
 
-                        val moves = text.split(Regex("\\s+"))
+                        val moves = text.split(Regex("""\s+"""))
                             .filter { it.isNotBlank() }
                             .filter { token ->
                                 token != "1-0" && token != "0-1" && token != "1/2-1/2" && token != "*"
@@ -2251,13 +2252,15 @@ fun HomeScreen(
                                 val lastDate = prefs.getString("last_guess_date", "")
                                 val count =
                                     if (lastDate == today) prefs.getInt("guess_count", 0) else 0
-                                if (count >= 3) {
+                                if (count >= 3 && !isPremiumUser) {
                                     showGuessLimitDialog = true
                                     showGuessMovesDialog = false
                                     return@TextButton
                                 }
-                                prefs.edit().putString("last_guess_date", today)
-                                    .putInt("guess_count", count + 1).apply()
+                                if (!isPremiumUser) {
+                                    prefs.edit().putString("last_guess_date", today)
+                                        .putInt("guess_count", count + 1).apply()
+                                }
                             }
                             showGuessMovesDialog = false
                             val intent = Intent(context, ChessActivity::class.java).apply {

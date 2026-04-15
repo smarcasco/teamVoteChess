@@ -240,6 +240,7 @@ object UiText {
         "guess_mode_failed_info" to "The correct move was %s.",
         "select_pgn" to "Select PGN",
         "premium_title" to "Premium Required",
+        "premium_message" to "This feature requires a Premium subscription.",
         "premium_features" to "Upgrade to Premium to see solutions for more than 10 moves and unlock all visual themes.",
         "premium_buy_button" to "Buy Premium",
         "guess_limit_reached" to "Daily limit reached: 3 games per day for free users.",
@@ -973,6 +974,7 @@ object UiText {
     fun darkSquareColor(uiLanguage: AppLanguage): String = t(uiLanguage, "dark_squares")
 
     fun premiumTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_title")
+    fun premiumMessage(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_message")
     fun premiumFeatures(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_features")
     fun premiumBuyButton(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_buy_button")
     fun guessLimitReached(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_limit_reached")

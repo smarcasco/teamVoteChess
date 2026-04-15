@@ -1115,6 +1115,19 @@ private fun ChessScreen(
         )
     }
 
+    if (showPremiumRequiredDialog) {
+        AlertDialog(
+            onDismissRequest = { showPremiumRequiredDialog = false },
+            title = { Text(UiText.premiumTitle(uiLanguage)) },
+            text = { Text(UiText.premiumMessage(uiLanguage)) },
+            confirmButton = {
+                TextButton(onClick = { showPremiumRequiredDialog = false }) {
+                    Text(UiText.close(uiLanguage))
+                }
+            }
+        )
+    }
+
     if (showGameFinishedDialog) {
         AlertDialog(
             onDismissRequest = { showGameFinishedDialog = false },
