@@ -675,6 +675,12 @@ private fun ChessScreen(
                                     } else baseProgress
                                 } else baseProgress
                             } else baseProgress
+                        } else if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
+                            val baseProgress = UiText.guessModeProgress(uiLanguage, guessHistoryIndex, pgnMoves.size)
+                            if (guessHistoryIndex > 0) {
+                                val lastMoveStr = pgnMoves[guessHistoryIndex - 1]
+                                "$baseProgress\n${UiText.lastMove(uiLanguage, lastMoveStr)}"
+                            } else baseProgress
                         } else if (isOnlineGame) {
                             when {
                                 onlineStatus == "finished" && !onlineWinnerTeam.isNullOrBlank() -> UiText.gameFinishedWinner(uiLanguage, UiText.teamName(uiLanguage, onlineWinnerTeam!!))

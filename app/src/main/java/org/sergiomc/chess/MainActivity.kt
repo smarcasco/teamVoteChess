@@ -1287,77 +1287,10 @@ fun HomeScreen(
                     val context = auth.app.applicationContext
                     context.contentResolver.openInputStream(uri)?.use { inputStream ->
                         val reader = BufferedReader(InputStreamReader(inputStream))
-                        val fullText = reader.readText()
-
-                        // Split PGN content into individual games
-                        val gamesRaw =
-                            fullText.split(Regex("""(?=\[Event ")""")).filter { it.isNotBlank() }
-                        val parsedGames = mutableListOf<List<String>>()
-                        val titles = mutableListOf<String>()
-
-                        gamesRaw.forEach { gameContent ->
-                            val white =
-                                Regex("""\[White "(.*?)"\]""").find(gameContent)?.groupValues?.get(
-                                    1
-                                ) ?: "White"
-                            val black =
-                                Regex("""\[Black "(.*?)"\]""").find(gameContent)?.groupValues?.get(
-                                    1
-                                ) ?: "Black"
-                            val date =
-                                Regex("""\[Date "(.*?)"\]""").find(gameContent)?.groupValues?.get(1)
-                                    ?: ""
-                            val title = "$white vs $black ($date)".trim()
-
-                            var text = gameContent.replace(Regex("""\[.*?\]"""), "")
-                            text = text.replace(Regex(";.*"), "")
-
-                            while (text.contains("{")) {
-                                val start = text.indexOf("{")
-                                val end = text.indexOf("}", start)
-                                if (end == -1) break
-                                text = text.substring(0, start) + " " + text.substring(end + 1)
-                            }
-
-                            while (text.contains("(")) {
-                                var depth = 0
-                                var firstOpen = -1
-                                var lastClose = -1
-                                for (idx in text.indices) {
-                                    if (text[idx] == '(') {
-                                        if (depth == 0) firstOpen = idx
-                                        depth++
-                                    } else if (text[idx] == ')') {
-                                        depth--
-                                        if (depth == 0) {
-                                            lastClose = idx
-                                            break
-                                        }
-                                    }
-                                }
-                                if (firstOpen != -1 && lastClose != -1) {
-                                    text = text.substring(
-                                        0,
-                                        firstOpen
-                                    ) + " " + text.substring(lastClose + 1)
-                                } else break
-                            }
-
-                            text = text.replace(Regex("""\d+\.+"""), " ")
-                            text = text.replace(Regex("""\$\d+"""), " ")
-                            text = text.replace(Regex("""!|\?"""), "")
-
-                            val moves = text.split(Regex("""\s+"""))
-                                .filter { it.isNotBlank() }
-                                .filter { token ->
-                                    token != "1-0" && token != "0-1" && token != "1/2-1/2" && token != "*"
-                                }
-
-                            if (moves.isNotEmpty()) {
-                                parsedGames.add(moves)
-                                titles.add(title)
-                            }
-                        }
+                        val games = PgnParser().parse(reader)
+                        
+                        val parsedGames = games.map { it.moves }
+                        val titles = games.map { it.title }
 
                         withContext(Dispatchers.Main) {
                             isParsingPgn = false
@@ -2252,7 +2185,7 @@ fun HomeScreen(
                             context.startActivity(intent)
                         }
                     ) {
-                        Text(UiText.startGame(uiLanguage))
+                        Text(UiText.createGame(uiLanguage))
                     }
                     TextButton(onClick = { showGuessMovesDialog = false }) {
                         Text(UiText.close(uiLanguage))
@@ -2359,7 +2292,7 @@ fun HomeScreen(
                     },
                     enabled = selectedPgnGameIndex >= 0 && !isParsingPgn
                 ) {
-                    Text(UiText.startGame(uiLanguage))
+                    Text(UiText.createGame(uiLanguage))
                 }
             },
             dismissButton = {
