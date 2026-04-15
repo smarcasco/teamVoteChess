@@ -1466,7 +1466,7 @@ fun HomeScreen(
                     .fillMaxWidth(0.85f)
                     .padding(top = 12.dp)
             ) {
-                Text(UiText.viewMoves(uiLanguage))
+                Text(UiText.guessMoves(uiLanguage))
             }
 
             Button(
@@ -2161,7 +2161,7 @@ fun HomeScreen(
                     showSelectGameDialog = false
                 }
             },
-            title = { Text(UiText.viewMoves(uiLanguage)) },
+            title = { Text(UiText.guessMoves(uiLanguage)) },
             text = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (isParsingPgn) {
