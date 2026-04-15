@@ -1583,17 +1583,6 @@ fun HomeScreen(
                 Text(UiText.logout(uiLanguage))
             }
         }
-
-        AlertDialog(
-            onDismissRequest = { showGuessLimitDialog = false },
-            title = { Text(UiText.premiumTitle(uiLanguage)) },
-            text = { Text(UiText.guessLimitReached(uiLanguage)) },
-            confirmButton = {
-                TextButton(onClick = { showGuessLimitDialog = false }) {
-                    Text(UiText.close(uiLanguage))
-                }
-            }
-        )
     }
 
     if (showLogoutDialog) {
