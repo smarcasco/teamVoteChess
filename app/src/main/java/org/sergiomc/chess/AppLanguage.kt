@@ -238,6 +238,13 @@ object UiText {
         "guess_mode_retry_yes" to "Yes",
         "guess_mode_retry_no" to "No, show solution",
         "guess_mode_failed_info" to "The correct move was %s.",
+        "guess_hint" to "Hint: %s on %s",
+        "piece_pawn" to "Pawn",
+        "piece_knight" to "Knight",
+        "piece_bishop" to "Bishop",
+        "piece_rook" to "Rook",
+        "piece_queen" to "Queen",
+        "piece_king" to "King",
         "select_pgn" to "Select PGN",
         "premium_title" to "Premium Required",
         "premium_features" to "Upgrade to Premium to see solutions for more than 10 moves and unlock all visual themes.",
@@ -925,6 +932,18 @@ object UiText {
     fun guessModeRetryNo(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_retry_no")
     fun guessModeFailedInfo(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "guess_mode_failed_info", move)
+
+    fun guessHint(uiLanguage: AppLanguage, type: PieceType, square: String): String {
+        val typeStr = when (type) {
+            PieceType.Pawn -> t(uiLanguage, "piece_pawn")
+            PieceType.Knight -> t(uiLanguage, "piece_knight")
+            PieceType.Bishop -> t(uiLanguage, "piece_bishop")
+            PieceType.Rook -> t(uiLanguage, "piece_rook")
+            PieceType.Queen -> t(uiLanguage, "piece_queen")
+            PieceType.King -> t(uiLanguage, "piece_king")
+        }
+        return t(uiLanguage, "guess_hint", typeStr, square)
+    }
 
     fun guessModeGuessWhite(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_white")
     fun guessModeGuessBlack(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_black")

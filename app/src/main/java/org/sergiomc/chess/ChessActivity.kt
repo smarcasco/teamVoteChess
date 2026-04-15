@@ -689,7 +689,20 @@ private fun ChessScreen(
 
                     Text(
                         text = if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
-                            UiText.guessModeProgress(uiLanguage, currentGuessIndex, pgnMoves.size)
+                            val baseProgress = UiText.guessModeProgress(uiLanguage, currentGuessIndex, pgnMoves.size)
+                            if (currentGuessIndex < pgnMoves.size) {
+                                val expectedSan = pgnMoves[currentGuessIndex]
+                                val moveParts = findMoveFromSan(displayBoard, expectedSan, currentTurn)
+                                if (moveParts != null) {
+                                    val (from, to) = moveParts
+                                    val piece = displayBoard[from.first][from.second]
+                                    if (piece != null) {
+                                        val toSquare = "${('a' + to.second)}${8 - to.first}"
+                                        val hint = UiText.guessHint(uiLanguage, piece.type, toSquare)
+                                        "$baseProgress\n$hint"
+                                    } else baseProgress
+                                } else baseProgress
+                            } else baseProgress
                         } else if (isOnlineGame) {
                             when {
                                 onlineStatus == "finished" && !onlineWinnerTeam.isNullOrBlank() -> UiText.gameFinishedWinner(uiLanguage, UiText.teamName(uiLanguage, onlineWinnerTeam!!))
