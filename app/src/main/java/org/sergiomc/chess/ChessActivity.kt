@@ -403,16 +403,37 @@ private fun ChessScreen(
     val sortedHistoryRounds = remember(roundVotesHistory) {
         roundVotesHistory.map { it.round }.sorted()
     }
-    val historyBoard = remember(historyViewRound, roundVotesHistory) {
+    val historyData = remember(historyViewRound, roundVotesHistory) {
         val round = historyViewRound ?: return@remember null
-        replayBoardAtRound(roundVotesHistory, round)
+        val boardAtRound = replayBoardAtRound(roundVotesHistory, round)
+        val lastMove = roundVotesHistory.find { it.round == round - 1 }?.let { item ->
+            if (item.selectedMove.length == 4) {
+                val from = squareToRowCol(item.selectedMove.substring(0, 2))
+                val to = squareToRowCol(item.selectedMove.substring(2, 4))
+                if (from != null && to != null) from to to else null
+            } else null
+        }
+        boardAtRound to lastMove
     }
     val displayBoard = if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
         remember(guessHistoryIndex, pgnMoves) {
             replayBoardAtMove(pgnMoves, guessHistoryIndex)
         }
     } else {
-        historyBoard ?: board
+        historyData?.first ?: board
+    }
+    val displayLastMove = if (isGuessMode && !pgnMoves.isNullOrEmpty()) {
+        remember(guessHistoryIndex, pgnMoves) {
+            if (guessHistoryIndex > 0) {
+                val prevMoveSan = pgnMoves[guessHistoryIndex - 1]
+                val prevBoard = replayBoardAtMove(pgnMoves, guessHistoryIndex - 1)
+                val turn = if ((guessHistoryIndex - 1) % 2 == 0) PieceColor.White else PieceColor.Black
+                // We don't have full history here for all possible moves, but findMoveFromSan should work for simple cases
+                findMoveFromSan(prevBoard, prevMoveSan, turn, emptyList())
+            } else null
+        }
+    } else {
+        historyData?.second ?: moveHistory.lastOrNull()
     }
     val isInHistoryMode = historyViewRound != null || (isGuessMode && guessHistoryIndex < currentGuessIndex)
 
@@ -751,6 +772,7 @@ private fun ChessScreen(
                     board = displayBoard,
                     selectedSquare = if (isInHistoryMode) null else selectedSquare,
                     validMoves = if (isInHistoryMode) emptySet() else validMoves,
+                    lastMove = displayLastMove,
                     pieceSize = pieceSize,
                     whitePieceColor = whitePieceColor,
                     blackPieceColor = blackPieceColor,
@@ -1159,6 +1181,7 @@ private fun ChessBoard(
     board: Array<Array<Piece?>>,
     selectedSquare: Pair<Int, Int>?,
     validMoves: Set<Pair<Int, Int>>,
+    lastMove: Pair<Pair<Int, Int>, Pair<Int, Int>>? = null,
     pieceSize: Float,
     whitePieceColor: Color,
     blackPieceColor: Color,
@@ -1176,6 +1199,13 @@ private fun ChessBoard(
                         topLeft = Offset(c * squareSize.toPx(), r * squareSize.toPx()),
                         size = Size(squareSize.toPx(), squareSize.toPx())
                     )
+                    if (lastMove?.first == (r to c) || lastMove?.second == (r to c)) {
+                        drawRect(
+                            color = Color.Blue.copy(alpha = 0.2f),
+                            topLeft = Offset(c * squareSize.toPx(), r * squareSize.toPx()),
+                            size = Size(squareSize.toPx(), squareSize.toPx())
+                        )
+                    }
                     if (selectedSquare == (r to c)) {
                         drawRect(color = Color.Yellow.copy(alpha = 0.4f), topLeft = Offset(c * squareSize.toPx(), r * squareSize.toPx()), size = Size(squareSize.toPx(), squareSize.toPx()))
                     }
