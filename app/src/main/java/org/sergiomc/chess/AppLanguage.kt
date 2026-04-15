@@ -8,11 +8,37 @@ enum class AppLanguage(val code: String) {
     English("en");
 
     companion object {
+        private const val PREFS_NAME = "votechess_prefs"
+        private const val KEY_LAST_LANGUAGE = "last_language_code"
+        private const val KEY_USER_LANGUAGE_PREFIX = "user_language_"
+
         fun fromCode(code: String?): AppLanguage {
             return when (code?.lowercase()) {
                 English.code -> English
                 else -> Spanish
             }
+        }
+
+        fun saveLastLanguage(context: Context, language: AppLanguage) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit().putString(KEY_LAST_LANGUAGE, language.code).apply()
+        }
+
+        fun getLastLanguage(context: Context): AppLanguage {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val code = prefs.getString(KEY_LAST_LANGUAGE, null) ?: English.code
+            return fromCode(code)
+        }
+
+        fun saveLanguageForUser(context: Context, email: String, language: AppLanguage) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit().putString(KEY_USER_LANGUAGE_PREFIX + email, language.code).apply()
+        }
+
+        fun getLanguageForUser(context: Context, email: String): AppLanguage? {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val code = prefs.getString(KEY_USER_LANGUAGE_PREFIX + email, null) ?: return null
+            return fromCode(code)
         }
     }
 }
@@ -255,6 +281,15 @@ object UiText {
         "guess_mode_guess_black" to "Guess moves for Black",
         "guess_mode_guess_both" to "Guess moves for Both",
         "free_play" to "FREE PLAY",
+        "attention" to "Attention",
+        "join" to "Join",
+        "confirm" to "Confirm",
+        "create_game_title" to "Create New Game",
+        "vote_duration" to "Vote Duration",
+        "select_team" to "Select Team",
+        "guess_mode_subtitle" to "Guess the next move from famous games",
+        "join_game_already_in" to "You are already a member of this game.",
+        "join_game_team_full" to "This team is already full.",
     )
 
     @Suppress("unused")
@@ -333,13 +368,22 @@ object UiText {
     fun language(uiLanguage: AppLanguage): String =
         t(uiLanguage, "language")
 
+    fun selectLanguage(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "language")
+
     fun registerTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "register_title")
+
+    fun register(uiLanguage: AppLanguage): String =
         t(uiLanguage, "register_title")
 
     fun validEmail(uiLanguage: AppLanguage): String =
         t(uiLanguage, "valid_email")
 
     fun passwordLength(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_length")
+
+    fun authPasswordTooShort(uiLanguage: AppLanguage): String =
         t(uiLanguage, "password_length")
 
     fun name(uiLanguage: AppLanguage): String =
@@ -416,6 +460,9 @@ object UiText {
     fun authEmailInUse(uiLanguage: AppLanguage): String =
         t(uiLanguage, "auth_email_in_use")
 
+    fun authInvalidCredentials(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "auth_wrong_password")
+
     fun authWeakPassword(uiLanguage: AppLanguage): String =
         t(uiLanguage, "auth_weak_password")
 
@@ -423,6 +470,9 @@ object UiText {
         t(uiLanguage, "auth_too_many_requests")
 
     fun authNetwork(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "auth_network")
+
+    fun authNetworkError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "auth_network")
 
     fun authOperationNotAllowed(uiLanguage: AppLanguage, isAnonymous: Boolean): String {
@@ -436,7 +486,13 @@ object UiText {
     fun authLoginDefault(uiLanguage: AppLanguage): String =
         t(uiLanguage, "auth_login_default")
 
+    fun authLoginError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "auth_login_default")
+
     fun authRegisterDefault(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "auth_register_default")
+
+    fun authRegisterError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "auth_register_default")
 
     fun authAnonymousDefault(uiLanguage: AppLanguage): String =
@@ -524,6 +580,15 @@ object UiText {
 
     fun joinGameClosed(uiLanguage: AppLanguage): String =
         t(uiLanguage, "join_game_closed")
+
+    fun joinGameNotActive(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_game_closed")
+
+    fun joinGameAlreadyIn(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_game_already_in")
+
+    fun joinGameTeamFull(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "join_game_team_full")
 
     fun joinGameAuthRequired(uiLanguage: AppLanguage): String =
         t(uiLanguage, "join_game_auth_required")
@@ -734,13 +799,25 @@ object UiText {
     fun passwordChangeMismatch(uiLanguage: AppLanguage): String =
         t(uiLanguage, "password_change_mismatch")
 
+    fun authPasswordsNoMatch(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_change_mismatch")
+
     fun passwordChangeWrongCurrent(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_change_wrong_current")
+
+    fun authWrongOldPassword(uiLanguage: AppLanguage): String =
         t(uiLanguage, "password_change_wrong_current")
 
     fun passwordChangeSuccess(uiLanguage: AppLanguage): String =
         t(uiLanguage, "password_change_success")
 
+    fun authPasswordChanged(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_change_success")
+
     fun passwordChangeError(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "password_change_error")
+
+    fun authPasswordChangeError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "password_change_error")
 
     fun passwordChangeNotAvailable(uiLanguage: AppLanguage): String =
@@ -934,6 +1011,9 @@ object UiText {
         return t(uiLanguage, "guess_hint", pieceName(uiLanguage, pieceType), square)
     }
 
+    fun selectTeam(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "select_team")
+
     fun guessModeTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_title")
 
     fun guessModeScore(uiLanguage: AppLanguage, correct: Int, wrong: Int): String =
@@ -999,4 +1079,15 @@ object UiText {
     fun gameNumberLabel(uiLanguage: AppLanguage, max: Int): String = t(uiLanguage, "game_number_label", max)
 
     fun freePlay(uiLanguage: AppLanguage): String = t(uiLanguage, "free_play")
+
+    fun attention(uiLanguage: AppLanguage): String = t(uiLanguage, "attention")
+    fun join(uiLanguage: AppLanguage): String = t(uiLanguage, "join")
+    fun confirm(uiLanguage: AppLanguage): String = t(uiLanguage, "confirm")
+    fun createGameTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "create_game_title")
+    fun voteDuration(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_duration")
+    fun guessModeSubtitle(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_subtitle")
+    fun myGames(uiLanguage: AppLanguage): String = t(uiLanguage, "my_games_title")
+    fun noGamesYet(uiLanguage: AppLanguage): String = t(uiLanguage, "my_games_empty")
+    fun white(uiLanguage: AppLanguage): String = t(uiLanguage, "team_white")
+    fun black(uiLanguage: AppLanguage): String = t(uiLanguage, "team_black")
 }
