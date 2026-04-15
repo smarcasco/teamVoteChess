@@ -2070,22 +2070,27 @@ fun HomeScreen(
                     Row {
                         TextButton(
                             onClick = {
-                            showGuessMovesDialog = false
-                            if (!isPremiumUser) {
-                                val prefs = context.getSharedPreferences("guess_mode_prefs", Context.MODE_PRIVATE)
-                                val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
-                                val lastDate = prefs.getString("last_guess_date", "")
-                                var count = if (lastDate == today) prefs.getInt("guess_count", 0) else 0
-                                prefs.edit().putString("last_guess_date", today).putInt("guess_count", count + 1).apply()
+                                if (!isPremiumUser) {
+                                    val prefs = context.getSharedPreferences("guess_mode_prefs", Context.MODE_PRIVATE)
+                                    val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.getDefault()).format(java.util.Date())
+                                    val lastDate = prefs.getString("last_guess_date", "")
+                                    val count = if (lastDate == today) prefs.getInt("guess_count", 0) else 0
+                                    if (count >= 3) {
+                                        onPremiumRequired()
+                                        showGuessMovesDialog = false
+                                        return@TextButton
+                                    }
+                                    prefs.edit().putString("last_guess_date", today).putInt("guess_count", count + 1).apply()
+                                }
+                                showGuessMovesDialog = false
+                                val intent = Intent(context, ChessActivity::class.java).apply {
+                                    putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                    putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                                    putStringArrayListExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(pgnMoves))
+                                }
+                                context.startActivity(intent)
                             }
-                            val intent = Intent(context, ChessActivity::class.java).apply {
-                                putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                                putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
-                                putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
-                                putStringArrayListExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(pgnMoves))
-                            }
-                            context.startActivity(intent)
-                        }
                         ) {
                             Text(UiText.startGame(uiLanguage))
                         }
