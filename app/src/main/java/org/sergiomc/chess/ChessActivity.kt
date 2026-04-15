@@ -192,7 +192,7 @@ fun encodeVoteMove(from: Pair<Int, Int>, to: Pair<Int, Int>): String {
     return boardSquare(from.first, from.second) + boardSquare(to.first, to.second)
 }
 
-private fun pieceFromFenChar(char: Char): Piece? {
+internal fun pieceFromFenChar(char: Char): Piece? {
     val color = if (char.isUpperCase()) PieceColor.White else PieceColor.Black
     val type = when (char.lowercaseChar()) {
         'k' -> PieceType.King; 'q' -> PieceType.Queen; 'r' -> PieceType.Rook
@@ -202,7 +202,7 @@ private fun pieceFromFenChar(char: Char): Piece? {
     return Piece(color, type)
 }
 
-private fun boardFromFen(fen: String): Array<Array<Piece?>>? {
+internal fun boardFromFen(fen: String): Array<Array<Piece?>>? {
     try {
         val board = Array(8) { arrayOfNulls<Piece>(8) }
         val parts = fen.split(" ")
@@ -1318,13 +1318,13 @@ private fun pieceSymbol(piece: Piece): String = when (piece.type) {
     PieceType.King -> "♚"; PieceType.Queen -> "♛"; PieceType.Rook -> "♜"; PieceType.Bishop -> "♝"; PieceType.Knight -> "♞"; PieceType.Pawn -> "♟"
 }
 
-private fun squareToRowCol(square: String): Pair<Int, Int>? {
+internal fun squareToRowCol(square: String): Pair<Int, Int>? {
     if (square.length != 2) return null
     val file = square[0] - 'a'; val rank = 8 - (square[1].digitToInt())
     return if (file in 0..7 && rank in 0..7) rank to file else null
 }
 
-private fun isMoveMatch(san: String, from: Pair<Int, Int>, to: Pair<Int, Int>, board: Array<Array<Piece?>>): Boolean {
+internal fun isMoveMatch(san: String, from: Pair<Int, Int>, to: Pair<Int, Int>, board: Array<Array<Piece?>>): Boolean {
     val piece = board[from.first][from.second] ?: return false
     val cleanSan = san.replace("+", "").replace("#", "").replace("!", "").replace("?", "")
     if (cleanSan == "O-O") return piece.type == PieceType.King && (if (piece.color == PieceColor.White) from == (7 to 4) && to == (7 to 6) else from == (0 to 4) && to == (0 to 6))
@@ -1339,7 +1339,7 @@ private fun isMoveMatch(san: String, from: Pair<Int, Int>, to: Pair<Int, Int>, b
     return piece.type == type
 }
 
-private fun findMoveFromSan(board: Array<Array<Piece?>>, san: String, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Pair<Pair<Int, Int>, Pair<Int, Int>>? {
+internal fun findMoveFromSan(board: Array<Array<Piece?>>, san: String, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Pair<Pair<Int, Int>, Pair<Int, Int>>? {
     val cleanSan = san.replace("+", "").replace("#", "").replace("!", "").replace("?", "")
     if (cleanSan == "O-O") return if (color == PieceColor.White) (7 to 4) to (7 to 6) else (0 to 4) to (0 to 6)
     if (cleanSan == "O-O-O") return if (color == PieceColor.White) (7 to 4) to (7 to 2) else (0 to 4) to (0 to 2)
@@ -1387,7 +1387,7 @@ private fun replayBoardAtRound(history: List<RoundVoteHistoryItem>, round: Int):
     return board
 }
 
-private fun initialBoard(): Array<Array<Piece?>> {
+internal fun initialBoard(): Array<Array<Piece?>> {
     val board = Array(8) { arrayOfNulls<Piece>(8) }
     val back = arrayOf(PieceType.Rook, PieceType.Knight, PieceType.Bishop, PieceType.Queen, PieceType.King, PieceType.Bishop, PieceType.Knight, PieceType.Rook)
     for (i in 0 until 8) {
@@ -1397,7 +1397,7 @@ private fun initialBoard(): Array<Array<Piece?>> {
     return board
 }
 
-private fun legalMovesForPiece(board: Array<Array<Piece?>>, row: Int, col: Int, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): List<Pair<Int, Int>> {
+internal fun legalMovesForPiece(board: Array<Array<Piece?>>, row: Int, col: Int, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): List<Pair<Int, Int>> {
     val piece = board[row][col] ?: return emptyList()
     val moves = when (piece.type) {
         PieceType.Pawn -> pawnMoves(board, row, col, piece.color, moveHistory)
@@ -1489,7 +1489,7 @@ private fun slidingMoves(board: Array<Array<Piece?>>, row: Int, col: Int, color:
     return moves
 }
 
-private fun movePiece(board: Array<Array<Piece?>>, from: Pair<Int, Int>, to: Pair<Int, Int>): Array<Array<Piece?>> {
+internal fun movePiece(board: Array<Array<Piece?>>, from: Pair<Int, Int>, to: Pair<Int, Int>): Array<Array<Piece?>> {
     val new = Array(8) { r -> board[r].copyOf() }
     val p = new[from.first][from.second] ?: return new
     
@@ -1519,7 +1519,7 @@ private fun movePiece(board: Array<Array<Piece?>>, from: Pair<Int, Int>, to: Pai
 
 private fun isInside(r: Int, c: Int) = r in 0..7 && c in 0..7
 
-private fun replayBoardAtMove(pgnMoves: List<String>, index: Int): Array<Array<Piece?>> {
+internal fun replayBoardAtMove(pgnMoves: List<String>, index: Int): Array<Array<Piece?>> {
     var board = initialBoard()
     val history = mutableListOf<Pair<Pair<Int, Int>, Pair<Int, Int>>>()
     for (i in 0 until index) {
@@ -1550,7 +1550,7 @@ private fun findSanFromMove(board: Array<Array<Piece?>>, from: Pair<Int, Int>, t
     }
 }
 
-private fun isInCheck(board: Array<Array<Piece?>>, color: PieceColor): Boolean {
+internal fun isInCheck(board: Array<Array<Piece?>>, color: PieceColor): Boolean {
     var kr = -1; var kc = -1
     for (r in 0..7) for (c in 0..7) { val p = board[r][c]; if (p?.type == PieceType.King && p.color == color) { kr = r; kc = c; break } }
     if (kr == -1) return false
@@ -1570,7 +1570,7 @@ private fun isInCheck(board: Array<Array<Piece?>>, color: PieceColor): Boolean {
     return false
 }
 
-private fun isCheckmate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
+internal fun isCheckmate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
     if (!isInCheck(board, color)) return false
     for (r in 0..7) for (c in 0..7) {
         val p = board[r][c]
@@ -1579,7 +1579,7 @@ private fun isCheckmate(board: Array<Array<Piece?>>, color: PieceColor, moveHist
     return true
 }
 
-private fun isStalemate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
+internal fun isStalemate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
     if (isInCheck(board, color)) return false
     for (r in 0..7) for (c in 0..7) {
         val p = board[r][c]
@@ -1588,7 +1588,7 @@ private fun isStalemate(board: Array<Array<Piece?>>, color: PieceColor, moveHist
     return true
 }
 
-private fun isInsufficientMaterial(board: Array<Array<Piece?>>): Boolean {
+internal fun isInsufficientMaterial(board: Array<Array<Piece?>>): Boolean {
     val whitePieces = mutableListOf<Triple<Piece, Int, Int>>()
     val blackPieces = mutableListOf<Triple<Piece, Int, Int>>()
     for (r in 0..7) for (c in 0..7) {
@@ -1614,7 +1614,7 @@ private fun isInsufficientMaterial(board: Array<Array<Piece?>>): Boolean {
     return false
 }
 
-private fun boardToRepetitionState(board: Array<Array<Piece?>>, turn: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>>): String {
+internal fun boardToRepetitionState(board: Array<Array<Piece?>>, turn: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>>): String {
     val sb = StringBuilder()
     // Board position
     for (r in 0..7) {
