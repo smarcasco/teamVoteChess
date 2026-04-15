@@ -694,11 +694,11 @@ private fun ChessScreen(
                                 val expectedSan = pgnMoves[currentGuessIndex]
                                 val moveParts = findMoveFromSan(displayBoard, expectedSan, currentTurn)
                                 if (moveParts != null) {
-                                    val (from, to) = moveParts
+                                    val (from, _) = moveParts
                                     val piece = displayBoard[from.first][from.second]
                                     if (piece != null) {
-                                        val toSquare = "${('a' + to.second)}${8 - to.first}"
-                                        val hint = UiText.guessHint(uiLanguage, piece.type, toSquare)
+                                        val fromSquare = "${('a' + from.second)}${8 - from.first}"
+                                        val hint = UiText.guessHint(uiLanguage, piece.type, fromSquare)
                                         "$baseProgress\n$hint"
                                     } else baseProgress
                                 } else baseProgress
