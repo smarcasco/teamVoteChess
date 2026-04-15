@@ -331,7 +331,6 @@ private fun ChessScreen(
     var guessResults by remember { mutableStateOf(mapOf<Int, GuessResult>()) }
     var correctGuesses by remember { mutableIntStateOf(0) }
     var wrongGuesses by remember { mutableIntStateOf(0) }
-    var lastGuessFeedback by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var showRetryDialog by remember { mutableStateOf(false) }
     var hasAlreadyFailedCurrentMove by remember { mutableStateOf(false) }
 
@@ -657,15 +656,13 @@ private fun ChessScreen(
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                     )
-                } else if (guessHistoryIndex == currentGuessIndex) {
-                    lastGuessFeedback?.let { (isCorrect, move) ->
-                        Text(
-                            text = if (isCorrect) UiText.guessCorrect(uiLanguage, move) else UiText.guessWrong(uiLanguage, move),
-                            color = if (isCorrect) Color(0xFF4CAF50) else Color(0xFFF44336),
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                        )
-                    }
+                } else if (guessHistoryIndex > 0) {
+                    val playedMoveSan = pgnMoves[guessHistoryIndex - 1]
+                    Text(
+                        text = UiText.guessModePlayed(uiLanguage, playedMoveSan),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    )
                 }
             }
 
@@ -848,7 +845,6 @@ private fun ChessScreen(
                                     val actualMoveSan = findSanFromMove(board, selected, targetSquare) ?: ""
                                     if (isMoveMatch(expectedMoveSan, selected, targetSquare, board)) {
                                         correctGuesses++
-                                        lastGuessFeedback = true to expectedMoveSan
                                         guessResults = guessResults + (currentGuessIndex to GuessResult(currentGuessIndex, expectedMoveSan, actualMoveSan, true))
                                         hasAlreadyFailedCurrentMove = false
                                     } else {
@@ -1027,7 +1023,6 @@ private fun ChessScreen(
                     if (actualMove != null) {
                         board = movePiece(board, actualMove.first, actualMove.second)
                         moveHistory = moveHistory + listOf(actualMove.first to actualMove.second)
-                        lastGuessFeedback = false to moveSan
                         currentGuessIndex++
                         guessHistoryIndex = currentGuessIndex
                         hasAlreadyFailedCurrentMove = false

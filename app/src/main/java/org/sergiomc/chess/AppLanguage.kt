@@ -239,6 +239,7 @@ object UiText {
         "guess_mode_retry_yes" to "Yes",
         "guess_mode_retry_no" to "No, show solution",
         "guess_mode_failed_info" to "The correct move was %s.",
+        "guess_mode_played" to "Played: %s",
         "select_pgn" to "Select PGN",
         "premium_title" to "Premium Required",
         "premium_message" to "This feature requires a Premium subscription.",
@@ -952,6 +953,9 @@ object UiText {
     fun guessModeRetryNo(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_retry_no")
     fun guessModeFailedInfo(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "guess_mode_failed_info", move)
+
+    fun guessModePlayed(uiLanguage: AppLanguage, move: String): String =
+        t(uiLanguage, "guess_mode_played", move)
 
     fun guessModeGuessWhite(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_white")
     fun guessModeGuessBlack(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_black")
