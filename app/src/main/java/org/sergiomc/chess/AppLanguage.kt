@@ -244,6 +244,8 @@ object UiText {
         "premium_features" to "Upgrade to Premium to see solutions for more than 10 moves and unlock all visual themes.",
         "premium_buy_button" to "Buy Premium",
         "guess_limit_reached" to "Daily limit reached: 3 games per day for free users.",
+        "upload_pgn" to "Upload PGN",
+        "loading_pgn" to "Loading PGN...",
     )
 
     @Suppress("unused")
@@ -978,5 +980,7 @@ object UiText {
     fun premiumFeatures(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_features")
     fun premiumBuyButton(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_buy_button")
     fun guessLimitReached(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_limit_reached")
+    fun uploadPgn(uiLanguage: AppLanguage): String = t(uiLanguage, "upload_pgn")
+    fun loadingPgn(uiLanguage: AppLanguage): String = t(uiLanguage, "loading_pgn")
     fun premiumLimitOnlineGames(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_limit_online_games")
 }

@@ -54,11 +54,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +81,9 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -1257,144 +1262,123 @@ fun HomeScreen(
     var showSelectGameDialog by remember { mutableStateOf(false) }
     var availablePgnGames by remember { mutableStateOf(emptyList<List<String>>()) }
     var pgnGameTitles by remember { mutableStateOf(emptyList<String>()) }
+    var selectedPgnGameIndex by remember { mutableStateOf(-1) }
     var pgnMoves by remember { mutableStateOf(emptyList<String>()) }
     var pgnError by remember { mutableStateOf<String?>(null) }
+    var isParsingPgn by remember { mutableStateOf(false) }
     var showGuessLimitDialog by remember { mutableStateOf(false) }
     var guessModeOption by remember { mutableStateOf("both") }
     var isGuessModeOptionExpanded by remember { mutableStateOf(false) }
 
+    val scope = rememberCoroutineScope()
     val pgnLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: android.net.Uri? ->
         if (uri != null) {
-            try {
-                val context = auth.app.applicationContext
-                context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    val reader = BufferedReader(InputStreamReader(inputStream))
-                    val fullText = reader.readText()
+            isParsingPgn = true
+            pgnError = null
+            availablePgnGames = emptyList()
+            pgnGameTitles = emptyList()
+            selectedPgnGameIndex = -1
+            
+            // Use a coroutine to not block the UI thread during parsing
+            scope.launch(Dispatchers.IO) {
+                try {
+                    val context = auth.app.applicationContext
+                    context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                        val reader = BufferedReader(InputStreamReader(inputStream))
+                        val fullText = reader.readText()
 
-                    // Split PGN content into individual games
-                    // A new game usually starts with a [Event tag or after a result if multiple games exist
-                    val gamesRaw =
-                        fullText.split(Regex("""(?=\[Event ")""")).filter { it.isNotBlank() }
-                    val parsedGames = mutableListOf<List<Pair<String, String?>>>()
-                    val titles = mutableListOf<String>()
+                        // Split PGN content into individual games
+                        val gamesRaw =
+                            fullText.split(Regex("""(?=\[Event ")""")).filter { it.isNotBlank() }
+                        val parsedGames = mutableListOf<List<String>>()
+                        val titles = mutableListOf<String>()
 
-                    gamesRaw.forEachIndexed { index, gameContent ->
-                        // Extract basic title info (White vs Black)
-                        val white =
-                            Regex("""\[White "(.*?)"\]""").find(gameContent)?.groupValues?.get(1)
-                                ?: "White"
-                        val black =
-                            Regex("""\[Black "(.*?)"\]""").find(gameContent)?.groupValues?.get(1)
-                                ?: "Black"
-                        val date =
-                            Regex("""\[Date "(.*?)"\]""").find(gameContent)?.groupValues?.get(1)
-                                ?: ""
-                        titles.add("$white vs $black ($date)".trim())
+                        gamesRaw.forEach { gameContent ->
+                            val white =
+                                Regex("""\[White "(.*?)"\]""").find(gameContent)?.groupValues?.get(
+                                    1
+                                ) ?: "White"
+                            val black =
+                                Regex("""\[Black "(.*?)"\]""").find(gameContent)?.groupValues?.get(
+                                    1
+                                ) ?: "Black"
+                            val date =
+                                Regex("""\[Date "(.*?)"\]""").find(gameContent)?.groupValues?.get(1)
+                                    ?: ""
+                            val title = "$white vs $black ($date)".trim()
 
-                        // Robust PGN parser logic for each game
-                        var text = gameContent.replace(Regex("""\[.*?\]"""), "") // Remove tags
-                        text = text.replace(Regex(";.*"), "") // Remove ; comments
+                            var text = gameContent.replace(Regex("""\[.*?\]"""), "")
+                            text = text.replace(Regex(";.*"), "")
 
-                        while (text.contains("{")) {
-                            val start = text.indexOf("{")
-                            val end = text.indexOf("}", start)
-                            if (end == -1) break
-                            text = text.substring(0, start) + " " + text.substring(end + 1)
-                        }
+                            while (text.contains("{")) {
+                                val start = text.indexOf("{")
+                                val end = text.indexOf("}", start)
+                                if (end == -1) break
+                                text = text.substring(0, start) + " " + text.substring(end + 1)
+                            }
 
-                        while (text.contains("(")) {
-                            var depth = 0
-                            var firstOpen = -1
-                            var lastClose = -1
-                            for (idx in text.indices) {
-                                if (text[idx] == '(') {
-                                    if (depth == 0) firstOpen = idx
-                                    depth++
-                                } else if (text[idx] == ')') {
-                                    depth--
-                                    if (depth == 0) {
-                                        lastClose = idx
-                                        break
+                            while (text.contains("(")) {
+                                var depth = 0
+                                var firstOpen = -1
+                                var lastClose = -1
+                                for (idx in text.indices) {
+                                    if (text[idx] == '(') {
+                                        if (depth == 0) firstOpen = idx
+                                        depth++
+                                    } else if (text[idx] == ')') {
+                                        depth--
+                                        if (depth == 0) {
+                                            lastClose = idx
+                                            break
+                                        }
                                     }
                                 }
-                            }
-                            if (firstOpen != -1 && lastClose != -1) {
-                                text = text.substring(
-                                    0,
-                                    firstOpen
-                                ) + " " + text.substring(lastClose + 1)
-                            } else break
-                        }
-
-                        text = text.replace(Regex("""\d+\.+"""), " ")
-                        text = text.replace(Regex("""\$\d+"""), " ")
-                        text = text.replace(Regex("""!|\?"""), "")
-
-                        val moves = text.split(Regex("""\s+"""))
-                            .filter { it.isNotBlank() }
-                            .filter { token ->
-                                token != "1-0" && token != "0-1" && token != "1/2-1/2" && token != "*"
+                                if (firstOpen != -1 && lastClose != -1) {
+                                    text = text.substring(
+                                        0,
+                                        firstOpen
+                                    ) + " " + text.substring(lastClose + 1)
+                                } else break
                             }
 
-                        val pairs = mutableListOf<Pair<String, String?>>()
-                        for (i in moves.indices step 2) {
-                            val w = moves[i]
-                            val b = if (i + 1 < moves.size) moves[i + 1] else null
-                            pairs.add(w to b)
-                        }
-                        if (pairs.isNotEmpty()) {
-                            parsedGames.add(pairs)
-                        } else {
-                            titles.removeAt(titles.size - 1)
-                        }
-                    }
+                            text = text.replace(Regex("""\d+\.+"""), " ")
+                            text = text.replace(Regex("""\$\d+"""), " ")
+                            text = text.replace(Regex("""!|\?"""), "")
 
-                    if (parsedGames.isEmpty()) {
-                        pgnError = UiText.noMovesFound(uiLanguage)
-                    } else {
-                        if (!isPremiumUser) {
-                            val prefs = context.getSharedPreferences(
-                                "guess_mode_prefs",
-                                Context.MODE_PRIVATE
-                            )
-                            val today =
-                                SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
-                            val lastDate = prefs.getString("last_guess_date", "")
-                            var count = prefs.getInt("guess_count", 0)
+                            val moves = text.split(Regex("""\s+"""))
+                                .filter { it.isNotBlank() }
+                                .filter { token ->
+                                    token != "1-0" && token != "0-1" && token != "1/2-1/2" && token != "*"
+                                }
 
-                            if (lastDate != today) {
-                                count = 0
+                            if (moves.isNotEmpty()) {
+                                parsedGames.add(moves)
+                                titles.add(title)
                             }
-                            prefs.edit()
-                                .putString("last_guess_date", today)
-                                .putInt("guess_count", count + 1)
-                                .apply()
                         }
 
-                        if (parsedGames.size == 1) {
-                            pgnMoves =
-                                parsedGames.first().flatMap { listOfNotNull(it.first, it.second) }
-                            pgnError = null
-                            showGuessMovesDialog = true
-                        } else {
-                            availablePgnGames = parsedGames.map {
-                                it.flatMap { m ->
-                                    listOfNotNull(
-                                        m.first,
-                                        m.second
-                                    )
+                        withContext(Dispatchers.Main) {
+                            isParsingPgn = false
+                            if (parsedGames.isEmpty()) {
+                                pgnError = UiText.noMovesFound(uiLanguage)
+                            } else {
+                                availablePgnGames = parsedGames
+                                pgnGameTitles = titles
+                                if (parsedGames.size == 1) {
+                                    selectedPgnGameIndex = 0
                                 }
                             }
-                            pgnGameTitles = titles
-                            showSelectGameDialog = true
                         }
                     }
+                } catch (e: Exception) {
+                    withContext(Dispatchers.Main) {
+                        isParsingPgn = false
+                        pgnError = UiText.pgnError(uiLanguage)
+                    }
+                    Log.e("VoteChess", "Error reading PGN", e)
                 }
-            } catch (e: Exception) {
-                pgnError = UiText.pgnError(uiLanguage)
-                Log.e("VoteChess", "Error reading PGN", e)
             }
         }
     }
@@ -1537,7 +1521,10 @@ fun HomeScreen(
                             count = 0
                         }
                     }
-                    pgnLauncher.launch("*/*")
+                    availablePgnGames = emptyList()
+                    pgnGameTitles = emptyList()
+                    selectedPgnGameIndex = -1
+                    showSelectGameDialog = true
                 },
                 enabled = !isBusy,
                 modifier = Modifier
@@ -2302,32 +2289,84 @@ fun HomeScreen(
     }
 
     if (showSelectGameDialog) {
+        var isGameListExpanded by remember { mutableStateOf(false) }
         AlertDialog(
-            onDismissRequest = { showSelectGameDialog = false },
+            onDismissRequest = {
+                if (!isParsingPgn) {
+                    showSelectGameDialog = false
+                }
+            },
             title = { Text(UiText.guessMoves(uiLanguage)) },
             text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    pgnGameTitles.forEachIndexed { index, title ->
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (isParsingPgn) {
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
                         Text(
-                            text = title,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    pgnMoves = availablePgnGames[index]
-                                    showSelectGameDialog = false
-                                    showGuessMovesDialog = true
-                                }
-                                .padding(vertical = 12.dp),
-                            style = MaterialTheme.typography.bodyLarge
+                            text = UiText.loadingPgn(uiLanguage),
+                            modifier = Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally)
                         )
-                        if (index < pgnGameTitles.size - 1) {
-                            HorizontalDivider()
+                    } else {
+                        Button(
+                            onClick = { pgnLauncher.launch("*/*") },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                        ) {
+                            Text(UiText.uploadPgn(uiLanguage))
+                        }
+
+                        ExposedDropdownMenuBox(
+                            expanded = isGameListExpanded,
+                            onExpandedChange = { isGameListExpanded = !isGameListExpanded },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedTextField(
+                                value = if (selectedPgnGameIndex >= 0) pgnGameTitles[selectedPgnGameIndex] else "",
+                                onValueChange = {},
+                                readOnly = true,
+                                enabled = pgnGameTitles.isNotEmpty(),
+                                label = { Text(UiText.selectPgn(uiLanguage)) },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = isGameListExpanded)
+                                },
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth()
+                            )
+
+                            ExposedDropdownMenu(
+                                expanded = isGameListExpanded,
+                                onDismissRequest = { isGameListExpanded = false }
+                            ) {
+                                pgnGameTitles.forEachIndexed { index, title ->
+                                    DropdownMenuItem(
+                                        text = { Text(title) },
+                                        onClick = {
+                                            selectedPgnGameIndex = index
+                                            isGameListExpanded = false
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showSelectGameDialog = false }) {
+                TextButton(
+                    onClick = {
+                        pgnMoves = availablePgnGames[selectedPgnGameIndex]
+                        showSelectGameDialog = false
+                        showGuessMovesDialog = true
+                    },
+                    enabled = selectedPgnGameIndex >= 0 && !isParsingPgn
+                ) {
+                    Text(UiText.startGame(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showSelectGameDialog = false },
+                    enabled = !isParsingPgn
+                ) {
                     Text(UiText.cancel(uiLanguage))
                 }
             }
