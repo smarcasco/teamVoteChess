@@ -136,7 +136,12 @@ fun MainContent(
                 onFindGameClick = { code, team -> viewModel.joinGame(code, team) },
                 onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },
                 onChangePasswordClick = { old, new, _ -> viewModel.changePassword(old, new) },
-                onLogoutClick = { viewModel.logout() }
+                onLogoutClick = { viewModel.logout() },
+                myTeams = uiState.myTeams,
+                publicTeams = uiState.publicTeams,
+                onCreateTeam = { name, isPublic -> viewModel.createTeam(name, isPublic) },
+                onJoinTeam = { team -> viewModel.joinTeam(team) },
+                onLeaveTeam = { teamId -> viewModel.leaveTeam(teamId) }
             )
         }
 

@@ -302,6 +302,19 @@ object UiText {
         "num_moves" to "%d moves",
         "join_game_already_in" to "You are already a member of this game.",
         "join_game_team_full" to "This team is already full.",
+        "manage_teams" to "Manage Teams",
+        "teams_title" to "Teams",
+        "my_teams" to "My Teams",
+        "public_teams" to "Public Teams",
+        "create_team" to "Create Team",
+        "team_name_label" to "Team Name",
+        "team_public" to "Public",
+        "team_private" to "Private",
+        "team_join" to "Join Team",
+        "team_leave" to "Leave Team",
+        "team_leave_confirm" to "Are you sure you want to leave this team?",
+        "team_elo" to "ELO: %d",
+        "premium_team_limit" to "Only premium users can belong to multiple teams.",
     )
 
     @Suppress("unused")
@@ -1116,4 +1129,18 @@ object UiText {
 
     fun white(uiLanguage: AppLanguage): String = t(uiLanguage, "team_white")
     fun black(uiLanguage: AppLanguage): String = t(uiLanguage, "team_black")
+
+    fun manageTeams(uiLanguage: AppLanguage): String = t(uiLanguage, "manage_teams")
+    fun teamsTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "teams_title")
+    fun myTeams(uiLanguage: AppLanguage): String = t(uiLanguage, "my_teams")
+    fun publicTeams(uiLanguage: AppLanguage): String = t(uiLanguage, "public_teams")
+    fun createTeam(uiLanguage: AppLanguage): String = t(uiLanguage, "create_team")
+    fun teamNameLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "team_name_label")
+    fun teamPublic(uiLanguage: AppLanguage): String = t(uiLanguage, "team_public")
+    fun teamPrivate(uiLanguage: AppLanguage): String = t(uiLanguage, "team_private")
+    fun teamJoin(uiLanguage: AppLanguage): String = t(uiLanguage, "team_join")
+    fun teamLeave(uiLanguage: AppLanguage): String = t(uiLanguage, "team_leave")
+    fun teamLeaveConfirm(uiLanguage: AppLanguage): String = t(uiLanguage, "team_leave_confirm")
+    fun teamElo(uiLanguage: AppLanguage, elo: Int): String = t(uiLanguage, "team_elo", elo)
+    fun premiumTeamLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_team_limit")
 }

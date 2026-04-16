@@ -10,14 +10,15 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.SettingsRepository
-
+import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val chessRepository: ChessRepository,
     private val settingsRepository: SettingsRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val teamRepository: TeamRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MainUiState())
@@ -35,8 +36,66 @@ class MainViewModel @Inject constructor(
                 _uiState.update { it.copy(currentUser = user, isLoading = false) }
                 if (user != null) {
                     loadGames(user.uid)
+                    loadTeams(user.uid)
                 }
             }
+        }
+    }
+
+    private fun loadTeams(userId: String) {
+        viewModelScope.launch {
+            teamRepository.getMyTeams(userId).collect { teams ->
+                _uiState.update { it.copy(myTeams = teams) }
+            }
+        }
+        viewModelScope.launch {
+            teamRepository.getPublicTeams().collect { teams ->
+                _uiState.update { it.copy(publicTeams = teams) }
+            }
+        }
+    }
+
+    fun createTeam(name: String, isPublic: Boolean) {
+        val user = _uiState.value.currentUser ?: return
+        
+        // Premium check: only one team if not premium
+        if (!user.isPremium && _uiState.value.myTeams.isNotEmpty()) {
+            _uiState.update { it.copy(error = "Only premium users can create more than one team") }
+            return
+        }
+
+        viewModelScope.launch {
+            teamRepository.createTeam(name, isPublic, user.uid, user.displayName)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
+    fun joinTeam(team: Team) {
+        val user = _uiState.value.currentUser ?: return
+        
+        // Premium check: only one team if not premium
+        if (!user.isPremium && _uiState.value.myTeams.isNotEmpty()) {
+            _uiState.update { it.copy(error = "Only premium users can join more than one team") }
+            return
+        }
+
+        viewModelScope.launch {
+            teamRepository.joinTeam(team.id, user.uid, user.displayName)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
+    fun leaveTeam(teamId: String) {
+        val user = _uiState.value.currentUser ?: return
+        viewModelScope.launch {
+            teamRepository.leaveTeam(teamId, user.uid)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
         }
     }
 
@@ -164,6 +223,8 @@ data class MainUiState(
     val language: AppLanguage = AppLanguage.English,
     val participatedGames: List<ParticipatedGameItem> = emptyList(),
     val openGames: List<OpenGameItem> = emptyList(),
+    val myTeams: List<Team> = emptyList(),
+    val publicTeams: List<Team> = emptyList(),
     val isLoading: Boolean = false,
     val isCreatingGame: Boolean = false,
     val isJoiningGame: Boolean = false,

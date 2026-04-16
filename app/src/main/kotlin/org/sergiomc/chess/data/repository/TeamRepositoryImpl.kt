@@ -1,0 +1,141 @@
+package org.sergiomc.chess.data.repository
+
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import org.sergiomc.chess.domain.model.Team
+import org.sergiomc.chess.domain.model.TeamMember
+import org.sergiomc.chess.domain.repository.TeamRepository
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class TeamRepositoryImpl @Inject constructor(
+    private val firestore: FirebaseFirestore
+) : TeamRepository {
+
+    override fun getMyTeams(userId: String): Flow<List<Team>> = callbackFlow {
+        // Since we can't easily query across subcollections in a simple way for "teams where I am a member"
+        // without collection group queries (which might be overkill),
+        // let's assume we also store team IDs in the user document or just use a collection group query if needed.
+        // For now, let's use a simpler approach: query teams where creatorId is userId OR 
+        // use a collection group query for the 'members' subcollection.
+        
+        val registration = firestore.collectionGroup("members")
+            .whereEqualTo("userId", userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                if (snapshot == null) return@addSnapshotListener
+                
+                val teamIds = snapshot.documents.map { it.reference.parent.parent?.id }.filterNotNull()
+                if (teamIds.isEmpty()) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                
+                // Fetch full team data for these IDs
+                // Note: Firestore 'in' query is limited to 10 items.
+                // For this exercise, we'll keep it simple.
+                firestore.collection("teams")
+                    .whereIn("__name__", teamIds)
+                    .get()
+                    .addOnSuccessListener { teamSnaps ->
+                        val teams = teamSnaps.documents.map { doc ->
+                            Team(
+                                id = doc.id,
+                                name = doc.getString("name") ?: "",
+                                elo = doc.getLong("elo")?.toInt() ?: 1200,
+                                isPublic = doc.getBoolean("public") ?: true,
+                                creatorId = doc.getString("creatorId") ?: ""
+                            )
+                        }
+                        trySend(teams)
+                    }
+            }
+        awaitClose { registration.remove() }
+    }
+
+    override fun getPublicTeams(): Flow<List<Team>> = callbackFlow {
+        val registration = firestore.collection("teams")
+            .whereEqualTo("public", true)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val teams = snapshot?.documents?.map { doc ->
+                    Team(
+                        id = doc.id,
+                        name = doc.getString("name") ?: "",
+                        elo = doc.getLong("elo")?.toInt() ?: 1200,
+                        isPublic = doc.getBoolean("public") ?: true,
+                        creatorId = doc.getString("creatorId") ?: ""
+                    )
+                } ?: emptyList()
+                trySend(teams)
+            }
+        awaitClose { registration.remove() }
+    }
+
+    override suspend fun createTeam(name: String, isPublic: Boolean, creatorId: String, creatorName: String): Result<String> = runCatching {
+        val teamData = mapOf(
+            "name" to name,
+            "public" to isPublic,
+            "elo" to 1200,
+            "creatorId" to creatorId,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+        val teamRef = firestore.collection("teams").add(teamData).await()
+        
+        // Add creator as the first member
+        val memberData = mapOf(
+            "userId" to creatorId,
+            "userName" to creatorName,
+            "joinedAt" to FieldValue.serverTimestamp()
+        )
+        teamRef.collection("members").document(creatorId).set(memberData).await()
+        
+        teamRef.id
+    }
+
+    override suspend fun joinTeam(teamId: String, userId: String, userName: String): Result<Unit> = runCatching {
+        val memberData = mapOf(
+            "userId" to userId,
+            "userName" to userName,
+            "joinedAt" to FieldValue.serverTimestamp()
+        )
+        firestore.collection("teams").document(teamId)
+            .collection("members").document(userId).set(memberData).await()
+    }
+
+    override suspend fun leaveTeam(teamId: String, userId: String): Result<Unit> = runCatching {
+        firestore.collection("teams").document(teamId)
+            .collection("members").document(userId).delete().await()
+    }
+
+    override suspend fun deleteTeam(teamId: String): Result<Unit> = runCatching {
+        // In a real app, we'd delete members subcollection too, but for now:
+        firestore.collection("teams").document(teamId).delete().await()
+    }
+
+    override fun getTeamMembers(teamId: String): Flow<List<TeamMember>> = callbackFlow {
+        val registration = firestore.collection("teams").document(teamId)
+            .collection("members")
+            .orderBy("joinedAt", Query.Direction.ASCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val members = snapshot?.documents?.map { doc ->
+                    TeamMember(
+                        userId = doc.getString("userId") ?: "",
+                        userName = doc.getString("userName") ?: "",
+                        joinedAtMs = (doc.getTimestamp("joinedAt")?.seconds ?: 0L) * 1000
+                    )
+                } ?: emptyList()
+                trySend(members)
+            }
+        awaitClose { registration.remove() }
+    }
+
+    override suspend fun addMemberToPrivateTeam(teamId: String, userId: String, userName: String): Result<Unit> = joinTeam(teamId, userId, userName)
+}

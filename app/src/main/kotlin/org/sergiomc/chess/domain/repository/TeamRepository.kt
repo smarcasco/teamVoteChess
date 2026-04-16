@@ -1,0 +1,16 @@
+package org.sergiomc.chess.domain.repository
+
+import kotlinx.coroutines.flow.Flow
+import org.sergiomc.chess.domain.model.Team
+import org.sergiomc.chess.domain.model.TeamMember
+
+interface TeamRepository {
+    fun getMyTeams(userId: String): Flow<List<Team>>
+    fun getPublicTeams(): Flow<List<Team>>
+    suspend fun createTeam(name: String, isPublic: Boolean, creatorId: String, creatorName: String): Result<String>
+    suspend fun joinTeam(teamId: String, userId: String, userName: String): Result<Unit>
+    suspend fun leaveTeam(teamId: String, userId: String): Result<Unit>
+    suspend fun deleteTeam(teamId: String): Result<Unit>
+    fun getTeamMembers(teamId: String): Flow<List<TeamMember>>
+    suspend fun addMemberToPrivateTeam(teamId: String, userId: String, userName: String): Result<Unit>
+}

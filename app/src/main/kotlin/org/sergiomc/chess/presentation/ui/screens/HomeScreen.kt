@@ -31,6 +31,7 @@ import org.sergiomc.chess.data.PgnParser
 import org.sergiomc.chess.domain.model.OpenGameItem
 import org.sergiomc.chess.domain.model.ParticipatedGameItem
 import org.sergiomc.chess.domain.model.PgnGame
+import org.sergiomc.chess.domain.model.Team
 import org.sergiomc.chess.formatGameDate
 import org.sergiomc.chess.presentation.ui.components.GuessOptionsDialog
 import org.sergiomc.chess.presentation.ui.components.MembersDialog
@@ -62,7 +63,13 @@ fun HomeScreen(
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
     onLogoutClick: () -> Unit,
-    onLanguageChange: () -> Unit = {}
+    onLanguageChange: () -> Unit = {},
+    // Team management
+    myTeams: List<Team> = emptyList(),
+    publicTeams: List<Team> = emptyList(),
+    onCreateTeam: (String, Boolean) -> Unit = { _, _ -> },
+    onJoinTeam: (Team) -> Unit = {},
+    onLeaveTeam: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -73,6 +80,7 @@ fun HomeScreen(
     var showJoinGameDialog by remember { mutableStateOf(false) }
     var showModifyUserDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var showTeamsDialog by remember { mutableStateOf(false) }
     var showGuessModeDialog by remember { mutableStateOf(false) }
 
     // PGN / Guess Mode state
@@ -176,6 +184,17 @@ fun HomeScreen(
                         scope.launch {
                             drawerState.close()
                             showChangePasswordDialog = true
+                        }
+                    }
+                )
+                NavigationDrawerItem(
+                    icon = { Icon(Icons.Default.People, contentDescription = null) },
+                    label = { Text(UiText.manageTeams(uiLanguage)) },
+                    selected = false,
+                    onClick = {
+                        scope.launch {
+                            drawerState.close()
+                            showTeamsDialog = true
                         }
                     }
                 )
@@ -582,6 +601,19 @@ fun HomeScreen(
                 onChangePasswordClick(old, new, confirm)
                 showChangePasswordDialog = false
             }
+        )
+    }
+
+    if (showTeamsDialog) {
+        TeamsDialog(
+            uiLanguage = uiLanguage,
+            myTeams = myTeams,
+            publicTeams = publicTeams,
+            isPremium = isPremiumUser,
+            onDismiss = { showTeamsDialog = false },
+            onCreateTeam = onCreateTeam,
+            onJoinTeam = onJoinTeam,
+            onLeaveTeam = onLeaveTeam
         )
     }
 }

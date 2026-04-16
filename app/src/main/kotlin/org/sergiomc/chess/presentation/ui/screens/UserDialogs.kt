@@ -1,14 +1,23 @@
 package org.sergiomc.chess.presentation.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
+import org.sergiomc.chess.domain.model.Team
 
 @Composable
 fun ModifyUserDialog(
@@ -129,4 +138,119 @@ fun ChangePasswordDialog(
             TextButton(onClick = onDismiss) { Text(UiText.cancel(uiLanguage)) }
         }
     )
+}
+
+@Composable
+fun TeamsDialog(
+    uiLanguage: AppLanguage,
+    myTeams: List<Team>,
+    publicTeams: List<Team>,
+    isPremium: Boolean,
+    onDismiss: () -> Unit,
+    onCreateTeam: (String, Boolean) -> Unit,
+    onJoinTeam: (Team) -> Unit,
+    onLeaveTeam: (String) -> Unit
+) {
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableIntStateOf(0) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(UiText.teamsTitle(uiLanguage))
+                IconButton(onClick = { showCreateDialog = true }) {
+                    Icon(Icons.Default.Add, contentDescription = UiText.createTeam(uiLanguage))
+                }
+            }
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth().height(400.dp)) {
+                TabRow(selectedTabIndex = selectedTab) {
+                    Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text(UiText.myTeams(uiLanguage)) })
+                    Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text(UiText.publicTeams(uiLanguage)) })
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                if (selectedTab == 0) {
+                    LazyColumn {
+                        items(myTeams) { team ->
+                            ListItem(
+                                headlineContent = { Text(team.name) },
+                                supportingContent = { Text(UiText.teamElo(uiLanguage, team.elo)) },
+                                trailingContent = {
+                                    IconButton(onClick = { onLeaveTeam(team.id) }) {
+                                        Icon(Icons.Default.Delete, contentDescription = UiText.teamLeave(uiLanguage), tint = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn {
+                        val availableTeams = publicTeams.filter { pt -> myTeams.none { it.id == pt.id } }
+                        items(availableTeams) { team ->
+                            ListItem(
+                                headlineContent = { Text(team.name) },
+                                supportingContent = { Text(UiText.teamElo(uiLanguage, team.elo)) },
+                                trailingContent = {
+                                    Button(onClick = { onJoinTeam(team) }) {
+                                        Text(UiText.teamJoin(uiLanguage))
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(UiText.close(uiLanguage)) }
+        }
+    )
+
+    if (showCreateDialog) {
+        var teamName by remember { mutableStateOf("") }
+        var isPublic by remember { mutableStateOf(true) }
+
+        AlertDialog(
+            onDismissRequest = { showCreateDialog = false },
+            title = { Text(UiText.createTeam(uiLanguage)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = teamName,
+                        onValueChange = { teamName = it },
+                        label = { Text(UiText.teamNameLabel(uiLanguage)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = isPublic, onClick = { isPublic = true })
+                        Text(UiText.teamPublic(uiLanguage), modifier = Modifier.clickable { isPublic = true })
+                        Spacer(modifier = Modifier.width(16.dp))
+                        RadioButton(selected = !isPublic, onClick = { isPublic = false })
+                        Text(UiText.teamPrivate(uiLanguage), modifier = Modifier.clickable { isPublic = false })
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onCreateTeam(teamName, isPublic)
+                        showCreateDialog = false
+                    },
+                    enabled = teamName.isNotBlank()
+                ) {
+                    Text(UiText.confirm(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateDialog = false }) { Text(UiText.cancel(uiLanguage)) }
+            }
+        )
+    }
 }

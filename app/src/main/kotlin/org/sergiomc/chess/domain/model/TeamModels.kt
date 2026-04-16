@@ -1,0 +1,15 @@
+package org.sergiomc.chess.domain.model
+
+data class Team(
+    val id: String = "",
+    val name: String = "",
+    val elo: Int = 1200,
+    val isPublic: Boolean = true,
+    val creatorId: String = ""
+)
+
+data class TeamMember(
+    val userId: String = "",
+    val userName: String = "",
+    val joinedAtMs: Long = System.currentTimeMillis()
+)

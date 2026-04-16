@@ -10,9 +10,11 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.sergiomc.chess.data.repository.ChessRepositoryImpl
 import org.sergiomc.chess.data.repository.SettingsRepositoryImpl
+import org.sergiomc.chess.data.repository.TeamRepositoryImpl
 import org.sergiomc.chess.data.repository.UserRepositoryImpl
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.SettingsRepository
+import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
 import javax.inject.Singleton
 
@@ -31,6 +33,10 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindSettingsRepository(impl: SettingsRepositoryImpl): SettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTeamRepository(impl: TeamRepositoryImpl): TeamRepository
 
     companion object {
         @Provides
