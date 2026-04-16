@@ -44,7 +44,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.launch
-import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
+import org.sergiomc.chess.presentation.ui.theme.TeamVoteChessTheme
 
 data class ChatMessage(val uid: String, val name: String, val message: String)
 

@@ -1,6 +1,7 @@
 package org.sergiomc.chess
 
 import android.content.Context
+import org.sergiomc.chess.domain.model.PieceType
 import java.util.Properties
 
 enum class AppLanguage(val code: String) {

@@ -30,21 +30,6 @@ data class BoardUiSettings(
     val darkSquareKey: String
 )
 
-data class UserProfile(
-    val uid: String,
-    val email: String,
-    val name: String,
-    val lastName: String,
-    val isPremium: Boolean = false
-) {
-    fun getDisplayName(): String {
-        val fullName = listOf(name.trim(), lastName.trim())
-            .filter { it.isNotBlank() }
-            .joinToString(" ")
-        return fullName.ifBlank { email }
-    }
-}
-
 data class ParticipatedGameItem(
     val gameId: String,
     val gameCode: String,
