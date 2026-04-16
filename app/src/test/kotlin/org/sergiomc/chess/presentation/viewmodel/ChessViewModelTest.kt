@@ -24,6 +24,7 @@ class ChessViewModelTest {
 
     private lateinit var viewModel: ChessViewModel
     private val chessRepository: ChessRepository = mock()
+    private val userRepository: org.sergiomc.chess.domain.repository.UserRepository = mock()
     private val settingsRepository: SettingsRepository = mock()
     private val testDispatcher = UnconfinedTestDispatcher()
 
@@ -31,6 +32,7 @@ class ChessViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         whenever(settingsRepository.getLanguage()).thenReturn(AppLanguage.English)
+        whenever(userRepository.getCurrentUser()).thenReturn(kotlinx.coroutines.flow.flowOf(null))
     }
 
     @After
@@ -46,7 +48,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, settingsRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, settingsRepository, savedStateHandle)
 
         val state = viewModel.uiState.value
         assertTrue(state.isGuessMode)
@@ -66,7 +68,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, settingsRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, settingsRepository, savedStateHandle)
 
         // For navigation to work in the test, we need currentMoveIndex to be > 0.
         // In this implementation, currentMoveIndex starts at 0 and increases when a correct guess is made.
