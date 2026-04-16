@@ -1,19 +1,19 @@
 [versions]
-agp = "9.1.1"
+agp = "8.7.3"
 billingVersion = "8.3.0"
-coreKtx = "1.10.1"
+coreKtx = "1.15.0"
 junit = "4.13.2"
-junitVersion = "1.1.5"
-espressoCore = "3.5.1"
-lifecycleRuntimeKtx = "2.6.1"
-activityCompose = "1.8.0"
-kotlin = "2.2.10"
-composeBom = "2026.02.01"
-googleServices = "4.4.4"
-firebaseBom = "34.4.0"
-mockito = "5.11.0"
-mockito-kotlin = "5.2.1"
-hilt = "2.51.1"
+junitVersion = "1.2.1"
+espressoCore = "3.6.1"
+lifecycleRuntimeKtx = "2.8.7"
+activityCompose = "1.9.3"
+kotlin = "2.1.0"
+composeBom = "2024.12.01"
+googleServices = "4.4.2"
+firebaseBom = "33.7.0"
+mockito = "5.14.2"
+mockito-kotlin = "5.4.0"
+hilt = "2.52"
 ksp = "2.1.0-1.0.29"
 
 [libraries]
@@ -50,4 +50,5 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 google-gms-google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 
