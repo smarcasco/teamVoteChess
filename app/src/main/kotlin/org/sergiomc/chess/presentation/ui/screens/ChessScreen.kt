@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -116,6 +117,14 @@ fun ChessScreen(
 
                 // Game Status Info
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    if (!uiState.isGuessMode && snapshot != null) {
+                        Text(
+                            text = UiText.gameCode(uiLanguage, snapshot.gameCode),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage), fontWeight = FontWeight.Bold)
                         if (!uiState.isGuessMode) {
@@ -141,6 +150,24 @@ fun ChessScreen(
                                 color = MaterialTheme.colorScheme.outline,
                                 modifier = Modifier.padding(top = 2.dp)
                             )
+                        }
+                    }
+
+                    if (!uiState.isGuessMode && uiState.isCreator && (snapshot?.voteRound ?: 0) == 0) {
+                        Button(
+                            onClick = { viewModel.closeVoteRound(force = true) },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            enabled = !uiState.isClosingRound
+                        ) {
+                            if (uiState.isClosingRound) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.width(16.dp).height(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                            }
+                            Text(UiText.startGame(uiLanguage))
                         }
                     }
                 }

@@ -15,12 +15,14 @@ import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.domain.repository.ChessRepository
+import org.sergiomc.chess.domain.repository.UserRepository
 import org.sergiomc.chess.domain.repository.GameSnapshot
 import org.sergiomc.chess.domain.repository.SettingsRepository
 
 @HiltViewModel
 class ChessViewModel @Inject constructor(
     private val chessRepository: ChessRepository,
+    private val userRepository: UserRepository,
     private val settingsRepository: SettingsRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -32,6 +34,7 @@ class ChessViewModel @Inject constructor(
     private val guessModeOption: String? = savedStateHandle["extra_guess_mode_option"]
 
     private val language: AppLanguage = settingsRepository.getLanguage()
+    private var currentUserUid: String? = null
 
     private val _uiState = MutableStateFlow(ChessUiState(isGuessMode = isGuessMode, gameTitle = gameTitle))
     val uiState: StateFlow<ChessUiState> = _uiState.asStateFlow()
@@ -46,6 +49,12 @@ class ChessViewModel @Inject constructor(
         private set
 
     init {
+        viewModelScope.launch {
+            userRepository.getCurrentUser().collect { user ->
+                currentUserUid = user?.uid
+                updateCreatorStatus()
+            }
+        }
         if (isGuessMode && pgnMoves != null) {
             setupGuessMode()
         } else if (gameId != null) {
@@ -158,12 +167,21 @@ class ChessViewModel @Inject constructor(
                         board = boardFromFen(snapshot.fen) ?: initialBoard(),
                         turn = snapshot.turn,
                         isLoading = false,
-                        error = null
+                        error = null,
+                        isCreator = snapshot.createdBy.isNotEmpty() && snapshot.createdBy == currentUserUid
                     ) }
                 }.onFailure { error ->
                     _uiState.update { it.copy(error = error.message, isLoading = false) }
                 }
             }
+        }
+    }
+
+    private fun updateCreatorStatus() {
+        val snapshot = _uiState.value.gameSnapshot ?: return
+        val isCreator = snapshot.createdBy.isNotEmpty() && snapshot.createdBy == currentUserUid
+        if (isCreator != _uiState.value.isCreator) {
+            _uiState.update { it.copy(isCreator = isCreator) }
         }
     }
 
@@ -379,7 +397,8 @@ data class ChessUiState(
     val canGoForward: Boolean = false,
     val previousMoveSan: String? = null,
     val totalMoves: Int = 0,
-    val canShowSolution: Boolean = false
+    val canShowSolution: Boolean = false,
+    val isCreator: Boolean = false
 )
 
 // Helper functions moved from ChessActivity or implemented here
