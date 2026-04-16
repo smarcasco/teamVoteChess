@@ -91,4 +91,40 @@ class ChessViewModelTest {
         assertEquals(1, viewModel.uiState.value.viewingMoveIndex)
         assertEquals(Piece(PieceColor.White, PieceType.Pawn), viewModel.uiState.value.board[4][4])
     }
+
+    @Test
+    fun `test auto-close round when snapshot has expired deadline`() = kotlinx.coroutines.test.runTest {
+        val gameId = "test-game-id"
+        val savedStateHandle = SavedStateHandle(mapOf("extra_game_id" to gameId))
+        
+        // Deadline in the past
+        val deadline = System.currentTimeMillis() - 5000 
+        val snapshot = org.sergiomc.chess.domain.repository.GameSnapshot(
+            gameId = gameId,
+            gameCode = "CODE12",
+            fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+            status = "active",
+            turn = "white",
+            winner = null,
+            pgnMoves = emptyList(),
+            votes = emptyMap(),
+            myVote = null,
+            timeLeftSec = 0,
+            players = emptyMap(),
+            roundVotesHistory = emptyList(),
+            voteRound = 1,
+            createdBy = "creator-uid",
+            voteDeadlineMs = deadline
+        )
+
+        // Mock repository to return the expired snapshot
+        whenever(chessRepository.getGameById(gameId)).thenReturn(kotlinx.coroutines.flow.flowOf(Result.success(snapshot)))
+        whenever(chessRepository.closeVoteRound(gameId, false)).thenReturn(Result.success(Unit))
+
+        // Initializing ViewModel should trigger observeGame which finds timeLeft == 0 and calls closeVoteRound
+        viewModel = ChessViewModel(chessRepository, userRepository, settingsRepository, savedStateHandle)
+        
+        // Verify that closeVoteRound was called because of the expired deadline in the snapshot
+        org.mockito.kotlin.verify(chessRepository).closeVoteRound(gameId, false)
+    }
 }

@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.*
 import org.sergiomc.chess.domain.model.Piece
@@ -167,6 +168,11 @@ class ChessViewModel @Inject constructor(
                         ((snapshot.voteDeadlineMs - now) / 1000).toInt().coerceAtLeast(0)
                     } else 0
 
+                    // Auto-close round if time is up and we are not already closing it
+                    if (timeLeft == 0 && snapshot.status == "active" && snapshot.voteRound > 0 && !_uiState.value.isClosingRound) {
+                        closeVoteRound()
+                    }
+
                     val oldSnapshot = _uiState.value.gameSnapshot
                     val roundChanged = oldSnapshot != null && oldSnapshot.voteRound != snapshot.voteRound
 
@@ -188,18 +194,27 @@ class ChessViewModel @Inject constructor(
 
         // Timer for real-time countdown
         viewModelScope.launch {
-            while (true) {
-                kotlinx.coroutines.delay(1000)
-                val snapshot = _uiState.value.gameSnapshot
-                val now = System.currentTimeMillis()
-                val timeLeft = if (snapshot?.voteDeadlineMs != null) {
-                    ((snapshot.voteDeadlineMs - now) / 1000).toInt().coerceAtLeast(0)
-                } else {
-                    0
+            try {
+                while (true) {
+                    kotlinx.coroutines.delay(1000)
+                    val snapshot = _uiState.value.gameSnapshot
+                    val now = System.currentTimeMillis()
+                    val timeLeft = if (snapshot?.voteDeadlineMs != null) {
+                        ((snapshot.voteDeadlineMs - now) / 1000).toInt().coerceAtLeast(0)
+                    } else {
+                        0
+                    }
+                    if (timeLeft != _uiState.value.timeLeftSec) {
+                        _uiState.update { it.copy(timeLeftSec = timeLeft) }
+
+                        // Auto-close round if time is up and we are not already closing it
+                        if (timeLeft == 0 && snapshot?.status == "active" && snapshot.voteRound > 0 && !_uiState.value.isClosingRound) {
+                            closeVoteRound()
+                        }
+                    }
                 }
-                if (timeLeft != _uiState.value.timeLeftSec) {
-                    _uiState.update { it.copy(timeLeftSec = timeLeft) }
-                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // Normal cancellation
             }
         }
     }
