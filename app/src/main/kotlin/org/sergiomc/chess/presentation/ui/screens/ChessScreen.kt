@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -62,6 +64,7 @@ fun ChessScreen(
     
     // UI Local state (Dialogs)
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showMembersDialog by remember { mutableStateOf(false) }
     
     // Board settings state
     val boardSettings = remember { viewModel.getBoardSettings() }
@@ -99,6 +102,23 @@ fun ChessScreen(
                     }
                 },
                 actions = {
+                    if (!uiState.isGuessMode) {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        IconButton(onClick = { 
+                            val intent = android.content.Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {
+                                putExtra(org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID, uiState.gameSnapshot?.gameId)
+                                putExtra(org.sergiomc.chess.ChatActivity.EXTRA_TEAM, uiState.gameSnapshot?.players?.get(viewModel.currentUserUid) ?: "white")
+                                putExtra(org.sergiomc.chess.ChatActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                putExtra(org.sergiomc.chess.ChatActivity.EXTRA_CURRENT_USER_NAME, uiState.gameSnapshot?.players?.get(viewModel.currentUserUid) ?: "")
+                            }
+                            context.startActivity(intent)
+                        }) {
+                            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = UiText.teamChat(uiLanguage))
+                        }
+                        IconButton(onClick = { showMembersDialog = true }) {
+                            Icon(Icons.Default.Group, contentDescription = UiText.members(uiLanguage))
+                        }
+                    }
                     IconButton(onClick = { showSettingsDialog = true }) {
                         Icon(Icons.Default.Settings, contentDescription = UiText.settings(uiLanguage))
                     }
@@ -135,9 +155,11 @@ fun ChessScreen(
                     }
 
                     if (!uiState.isGuessMode && snapshot != null && snapshot.votes.isNotEmpty()) {
+                        val votesText = snapshot.votes.entries.sortedByDescending { it.value }
+                            .joinToString(", ") { "${it.key} (${it.value})" }
+                        val myVoteText = snapshot.myVote?.let { " [${UiText.voteSubmitted(uiLanguage, it)}]" } ?: ""
                         Text(
-                            text = UiText.teamVotes(uiLanguage) + ": " + snapshot.votes.entries.sortedByDescending { it.value }
-                                .joinToString(", ") { "${it.key} (${it.value})" },
+                            text = UiText.teamVotes(uiLanguage) + ": " + votesText + myVoteText,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.padding(top = 4.dp)
@@ -274,6 +296,14 @@ fun ChessScreen(
             darkSquareOptions = ColorOptions.DarkSquare,
             onUpgrade = { /* TODO */ },
             onDismiss = { showSettingsDialog = false }
+        )
+    }
+
+    if (showMembersDialog) {
+        org.sergiomc.chess.presentation.ui.components.MembersDialog(
+            uiLanguage = uiLanguage,
+            members = uiState.gameSnapshot?.players ?: emptyMap(),
+            onDismiss = { showMembersDialog = false }
         )
     }
 

@@ -3,8 +3,11 @@ package org.sergiomc.chess.presentation.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.*
@@ -41,7 +44,7 @@ class ChessViewModelTest {
     }
 
     @Test
-    fun `test guess mode initialization`() {
+    fun `test guess mode initialization`() = runTest {
         val pgnMoves = listOf("e4", "e5", "Nf3")
         val savedStateHandle = SavedStateHandle(mapOf(
             "extra_is_guess_mode" to true,
@@ -58,10 +61,12 @@ class ChessViewModelTest {
         assertNotNull(state.board[7][4])
         assertEquals(PieceType.King, state.board[7][4]?.type)
         assertEquals(PieceColor.White, state.board[7][4]?.color)
+        
+        this.coroutineContext.job.cancelChildren()
     }
 
     @Test
-    fun `test navigation in guess mode`() {
+    fun `test navigation in guess mode`() = runTest {
         val pgnMoves = listOf("e4", "e5", "Nf3")
         val savedStateHandle = SavedStateHandle(mapOf(
             "extra_is_guess_mode" to true,
@@ -90,10 +95,12 @@ class ChessViewModelTest {
         viewModel.navigateForward()
         assertEquals(1, viewModel.uiState.value.viewingMoveIndex)
         assertEquals(Piece(PieceColor.White, PieceType.Pawn), viewModel.uiState.value.board[4][4])
+
+        this.coroutineContext.job.cancelChildren()
     }
 
     @Test
-    fun `test auto-close round when snapshot has expired deadline`() = kotlinx.coroutines.test.runTest {
+    fun `test auto-close round when snapshot has expired deadline`() = runTest {
         val gameId = "test-game-id"
         val savedStateHandle = SavedStateHandle(mapOf("extra_game_id" to gameId))
         
@@ -126,5 +133,8 @@ class ChessViewModelTest {
         
         // Verify that closeVoteRound was called because of the expired deadline in the snapshot
         org.mockito.kotlin.verify(chessRepository).closeVoteRound(gameId, false)
+
+        // Cancel the timer coroutine so runTest can finish
+        this.coroutineContext.job.cancelChildren()
     }
 }

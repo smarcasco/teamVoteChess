@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -35,7 +37,9 @@ class ChessViewModel @Inject constructor(
     private val guessModeOption: String? = savedStateHandle["extra_guess_mode_option"]
 
     private val language: AppLanguage = settingsRepository.getLanguage()
-    private var currentUserUid: String? = null
+    val currentUserUid: String?
+        get() = _currentUserUid
+    private var _currentUserUid: String? = null
 
     private val _uiState = MutableStateFlow(ChessUiState(isGuessMode = isGuessMode, gameTitle = gameTitle))
     val uiState: StateFlow<ChessUiState> = _uiState.asStateFlow()
@@ -52,7 +56,7 @@ class ChessViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             userRepository.getCurrentUser().collect { user ->
-                currentUserUid = user?.uid
+                _currentUserUid = user?.uid
                 updateCreatorStatus()
             }
         }
@@ -195,7 +199,7 @@ class ChessViewModel @Inject constructor(
         // Timer for real-time countdown
         viewModelScope.launch {
             try {
-                while (true) {
+                while (currentCoroutineContext().isActive) {
                     kotlinx.coroutines.delay(1000)
                     val snapshot = _uiState.value.gameSnapshot
                     val now = System.currentTimeMillis()
