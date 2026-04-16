@@ -128,10 +128,20 @@ fun ChessScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage), fontWeight = FontWeight.Bold)
                         if (!uiState.isGuessMode) {
-                            Text(UiText.timeRemaining(uiLanguage, snapshot?.timeLeftSec?.toLong() ?: 0))
+                            Text(UiText.timeRemaining(uiLanguage, uiState.timeLeftSec.toLong()))
                         } else {
                             Text(UiText.guessModeProgress(uiLanguage, uiState.viewingMoveIndex + 1, uiState.totalMoves))
                         }
+                    }
+
+                    if (!uiState.isGuessMode && snapshot != null && snapshot.votes.isNotEmpty()) {
+                        Text(
+                            text = UiText.teamVotes(uiLanguage) + ": " + snapshot.votes.entries.sortedByDescending { it.value }
+                                .joinToString(", ") { "${it.key} (${it.value})" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
                     
                     if (uiState.isGuessMode) {

@@ -162,16 +162,43 @@ class ChessViewModel @Inject constructor(
         viewModelScope.launch {
             chessRepository.getGameById(id).collect { result ->
                 result.onSuccess { snapshot ->
+                    val now = System.currentTimeMillis()
+                    val timeLeft = if (snapshot.voteDeadlineMs != null) {
+                        ((snapshot.voteDeadlineMs - now) / 1000).toInt().coerceAtLeast(0)
+                    } else 0
+
+                    val oldSnapshot = _uiState.value.gameSnapshot
+                    val roundChanged = oldSnapshot != null && oldSnapshot.voteRound != snapshot.voteRound
+
                     _uiState.update { it.copy(
                         gameSnapshot = snapshot,
                         board = boardFromFen(snapshot.fen) ?: initialBoard(),
                         turn = snapshot.turn,
                         isLoading = false,
                         error = null,
-                        isCreator = snapshot.createdBy.isNotEmpty() && snapshot.createdBy == currentUserUid
+                        isCreator = snapshot.createdBy.isNotEmpty() && snapshot.createdBy == currentUserUid,
+                        timeLeftSec = timeLeft,
+                        lastMoveResult = if (roundChanged) null else it.lastMoveResult
                     ) }
                 }.onFailure { error ->
                     _uiState.update { it.copy(error = error.message, isLoading = false) }
+                }
+            }
+        }
+
+        // Timer for real-time countdown
+        viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(1000)
+                val snapshot = _uiState.value.gameSnapshot
+                val now = System.currentTimeMillis()
+                val timeLeft = if (snapshot?.voteDeadlineMs != null) {
+                    ((snapshot.voteDeadlineMs - now) / 1000).toInt().coerceAtLeast(0)
+                } else {
+                    0
+                }
+                if (timeLeft != _uiState.value.timeLeftSec) {
+                    _uiState.update { it.copy(timeLeftSec = timeLeft) }
                 }
             }
         }
@@ -328,7 +355,10 @@ class ChessViewModel @Inject constructor(
             _uiState.update { it.copy(isSubmittingVote = true) }
             chessRepository.submitVote(id, move)
                 .onSuccess {
-                    _uiState.update { it.copy(isSubmittingVote = false) }
+                    _uiState.update { it.copy(
+                        isSubmittingVote = false,
+                        lastMoveResult = UiText.voteSubmitted(language, move)
+                    ) }
                 }
                 .onFailure { error ->
                     _uiState.update { it.copy(isSubmittingVote = false, error = error.message) }
@@ -398,7 +428,8 @@ data class ChessUiState(
     val previousMoveSan: String? = null,
     val totalMoves: Int = 0,
     val canShowSolution: Boolean = false,
-    val isCreator: Boolean = false
+    val isCreator: Boolean = false,
+    val timeLeftSec: Int = 0
 )
 
 // Helper functions moved from ChessActivity or implemented here

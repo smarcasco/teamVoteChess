@@ -174,7 +174,13 @@ class ChessRepositoryImpl @Inject constructor(
                         k.toString() to ((v as? Number)?.toInt() ?: 0)
                     }
                     
-                    val timeLeftSec = (snapshot.getLong("timeLeftSec") ?: 0L).toInt()
+                    val voteDeadline = snapshot.getTimestamp("voteDeadline")
+                    val voteDeadlineMs = voteDeadline?.toDate()?.time
+                    val now = System.currentTimeMillis()
+                    val timeLeftSec = if (voteDeadlineMs != null) {
+                        ((voteDeadlineMs - now) / 1000).toInt().coerceAtLeast(0)
+                    } else 0
+
                     val voteRound = (snapshot.getLong("voteRound") ?: 0L).toInt()
                     val createdBy = snapshot.getString("createdBy") ?: ""
 
@@ -205,7 +211,8 @@ class ChessRepositoryImpl @Inject constructor(
                         players = emptyMap(),
                         roundVotesHistory = roundVotesHistory,
                         voteRound = voteRound,
-                        createdBy = createdBy
+                        createdBy = createdBy,
+                        voteDeadlineMs = voteDeadlineMs
                     )))
                 } catch (e: Exception) {
                     trySend(Result.failure(e))
