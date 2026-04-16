@@ -54,7 +54,7 @@ fun ModifyUserDialog(
                             modifier = Modifier.weight(1f).padding(4.dp),
                             border = if (selectedLang == lang) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
                         ) {
-                            Text(if (lang == AppLanguage.Spanish) "ESP" else "ENG")
+                            Text(UiText.languageName(lang, uiLanguage))
                         }
                     }
                 }

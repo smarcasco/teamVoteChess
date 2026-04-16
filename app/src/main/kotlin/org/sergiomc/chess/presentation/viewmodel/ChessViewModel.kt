@@ -67,7 +67,8 @@ class ChessViewModel @Inject constructor(
             isLoading = false,
             canGoBack = false,
             canGoForward = false,
-            previousMoveSan = null
+            previousMoveSan = null,
+            totalMoves = moves.size
         ) }
         updateHint(0, board)
     }
@@ -231,7 +232,8 @@ class ChessViewModel @Inject constructor(
                 error = null,
                 canGoBack = nextIndex > 0,
                 canGoForward = false,
-                previousMoveSan = expectedMoveSan
+                previousMoveSan = expectedMoveSan,
+                canShowSolution = false
             ) }
             
             updateHint(nextIndex, nextBoard)
@@ -242,7 +244,8 @@ class ChessViewModel @Inject constructor(
             // Convert coordinate move to something more readable if possible, or just use the input
             _uiState.update { it.copy(
                 error = UiText.guessWrong(language, move),
-                lastMoveResult = null
+                lastMoveResult = null,
+                canShowSolution = true
             ) }
         }
     }
@@ -280,7 +283,8 @@ class ChessViewModel @Inject constructor(
                     lastMove = lastMoveCoords,
                     canGoBack = nextIndex > 0,
                     canGoForward = false,
-                    previousMoveSan = expectedMoveSan
+                    previousMoveSan = expectedMoveSan,
+                    canShowSolution = false
                 ) }
                 updateHint(nextIndex, nextBoard)
                 checkAutoPlayNextMove(nextIndex)
@@ -324,8 +328,31 @@ class ChessViewModel @Inject constructor(
         }
     }
 
+    fun revealSolution() {
+        val moves = pgnMoves ?: return
+        val currentIdx = _uiState.value.currentMoveIndex
+        val expectedMoveSan = moves.getOrNull(currentIdx) ?: return
+        
+        _uiState.update { it.copy(
+            error = UiText.guessModeFailedInfo(language, expectedMoveSan),
+            canShowSolution = false
+        ) }
+    }
+
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    fun getBoardSettings() = settingsRepository.getBoardSettings()
+    
+    fun saveBoardSettings(pieceSize: Float, white: String, black: String, light: String, dark: String) {
+        settingsRepository.saveBoardSettings(org.sergiomc.chess.domain.model.BoardUiSettings(
+            pieceSize = pieceSize,
+            whitePieceKey = white,
+            blackPieceKey = black,
+            lightSquareKey = light,
+            darkSquareKey = dark
+        ))
     }
 }
 
@@ -346,7 +373,9 @@ data class ChessUiState(
     val hint: String? = null,
     val canGoBack: Boolean = false,
     val canGoForward: Boolean = false,
-    val previousMoveSan: String? = null
+    val previousMoveSan: String? = null,
+    val totalMoves: Int = 0,
+    val canShowSolution: Boolean = false
 )
 
 // Helper functions moved from ChessActivity or implemented here

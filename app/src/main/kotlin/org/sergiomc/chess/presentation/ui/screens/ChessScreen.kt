@@ -2,10 +2,8 @@ package org.sergiomc.chess.presentation.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.*
+import org.sergiomc.chess.domain.model.ColorOptions
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.SettingsDialog
@@ -29,26 +28,47 @@ fun ChessScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     
-    // UI Local state (Board settings)
+    // UI Local state (Dialogs)
     var showSettingsDialog by remember { mutableStateOf(false) }
-    var pieceSize by remember { mutableFloatStateOf(1.0f) }
-    var whitePieceColor by remember { mutableStateOf(Color.White) }
-    var blackPieceColor by remember { mutableStateOf(Color.Black) }
-    var lightSquareColor by remember { mutableStateOf(Color(0xFFF0D9B5)) }
-    var darkSquareColor by remember { mutableStateOf(Color(0xFFB58863)) }
+    
+    // Board settings state
+    val boardSettings = remember { viewModel.getBoardSettings() }
+    var pieceSize by remember { mutableFloatStateOf(boardSettings.pieceSize) }
+    var whitePieceColor by remember { 
+        mutableStateOf(ColorOptions.getColor(boardSettings.whitePieceKey, ColorOptions.WhitePiece, Color.White)) 
+    }
+    var blackPieceColor by remember { 
+        mutableStateOf(ColorOptions.getColor(boardSettings.blackPieceKey, ColorOptions.BlackPiece, Color.Black)) 
+    }
+    var lightSquareColor by remember { 
+        mutableStateOf(ColorOptions.getColor(boardSettings.lightSquareKey, ColorOptions.LightSquare, Color(0xFFF0D9B5))) 
+    }
+    var darkSquareColor by remember { 
+        mutableStateOf(ColorOptions.getColor(boardSettings.darkSquareKey, ColorOptions.DarkSquare, Color(0xFFB58863))) 
+    }
+
+    // Save settings when changed
+    LaunchedEffect(pieceSize, whitePieceColor, blackPieceColor, lightSquareColor, darkSquareColor) {
+        val whiteKey = ColorOptions.WhitePiece.find { it.color == whitePieceColor }?.key ?: "white"
+        val blackKey = ColorOptions.BlackPiece.find { it.color == blackPieceColor }?.key ?: "black"
+        val lightKey = ColorOptions.LightSquare.find { it.color == lightSquareColor }?.key ?: "classic_light"
+        val darkKey = ColorOptions.DarkSquare.find { it.color == darkSquareColor }?.key ?: "classic_dark"
+        
+        viewModel.saveBoardSettings(pieceSize, whiteKey, blackKey, lightKey, darkKey)
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(uiState.gameTitle ?: uiState.gameSnapshot?.gameId ?: "Chess Game") },
+                title = { Text(uiState.gameTitle ?: uiState.gameSnapshot?.gameId ?: UiText.chessGame(uiLanguage)) },
                 navigationIcon = {
                     IconButton(onClick = onExit) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = UiText.back(uiLanguage))
                     }
                 },
                 actions = {
                     IconButton(onClick = { showSettingsDialog = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                        Icon(Icons.Default.Settings, contentDescription = UiText.settings(uiLanguage))
                     }
                 }
             )
@@ -68,9 +88,9 @@ fun ChessScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage), fontWeight = FontWeight.Bold)
                         if (!uiState.isGuessMode) {
-                            Text("${UiText.timeRemaining(uiLanguage, snapshot?.timeLeftSec?.toLong() ?: 0)}s")
+                            Text(UiText.timeRemaining(uiLanguage, snapshot?.timeLeftSec?.toLong() ?: 0))
                         } else {
-                            Text(UiText.guessModeProgress(uiLanguage, uiState.viewingMoveIndex + 1, 0))
+                            Text(UiText.guessModeProgress(uiLanguage, uiState.viewingMoveIndex + 1, uiState.totalMoves))
                         }
                     }
                     
@@ -127,8 +147,14 @@ fun ChessScreen(
                             Text(
                                 text = uiState.lastMoveResult ?: uiState.error ?: "",
                                 color = if (uiState.lastMoveResult != null) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
                             )
+                            if (uiState.isGuessMode && uiState.error != null && uiState.canShowSolution) {
+                                TextButton(onClick = { viewModel.revealSolution() }) {
+                                    Text(UiText.guessModeRetryNo(uiLanguage), color = MaterialTheme.colorScheme.error)
+                                }
+                            }
                         }
                     }
                 }
@@ -139,18 +165,18 @@ fun ChessScreen(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FilledTonalButton(
+                        FilledTonalIconButton(
                             onClick = { viewModel.navigateBack() },
                             enabled = uiState.canGoBack
                         ) {
-                            Text("<")
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
                         }
                         Spacer(modifier = Modifier.width(16.dp))
-                        FilledTonalButton(
+                        FilledTonalIconButton(
                             onClick = { viewModel.navigateForward() },
                             enabled = uiState.canGoForward
                         ) {
-                            Text(">")
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                         }
                     }
                 }
@@ -174,10 +200,10 @@ fun ChessScreen(
             onDarkSquareColorChange = { darkSquareColor = it },
             uiLanguage = uiLanguage,
             isPremium = isPremium,
-            whitePieceOptions = emptyList(), // TODO
-            blackPieceOptions = emptyList(), // TODO
-            lightSquareOptions = emptyList(), // TODO
-            darkSquareOptions = emptyList(), // TODO
+            whitePieceOptions = ColorOptions.WhitePiece,
+            blackPieceOptions = ColorOptions.BlackPiece,
+            lightSquareOptions = ColorOptions.LightSquare,
+            darkSquareOptions = ColorOptions.DarkSquare,
             onUpgrade = { /* TODO */ },
             onDismiss = { showSettingsDialog = false }
         )

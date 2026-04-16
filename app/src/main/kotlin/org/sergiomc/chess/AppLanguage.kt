@@ -330,6 +330,14 @@ object UiText {
         return if (args.isNotEmpty()) String.format(value, *args) else value
     }
 
+    fun back(uiLanguage: AppLanguage): String = t(uiLanguage, "back")
+    fun home(uiLanguage: AppLanguage): String = t(uiLanguage, "home")
+    fun premium(uiLanguage: AppLanguage): String = t(uiLanguage, "premium")
+    fun none(uiLanguage: AppLanguage): String = t(uiLanguage, "none")
+    fun bot(uiLanguage: AppLanguage): String = t(uiLanguage, "bot")
+    fun chessGame(uiLanguage: AppLanguage): String = t(uiLanguage, "chess_game")
+    fun gameCodeShort(uiLanguage: AppLanguage, code: String): String = t(uiLanguage, "game_code_short", code)
+
     fun languageName(language: AppLanguage, uiLanguage: AppLanguage): String {
         val key = if (language == AppLanguage.English) "language_name.en" else "language_name.es"
         return t(uiLanguage, key)

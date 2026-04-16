@@ -115,7 +115,7 @@ fun LoginScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = if (currentLanguage == AppLanguage.Spanish) "Español" else "English",
+                text = UiText.languageName(currentLanguage, currentLanguage),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -243,7 +243,7 @@ fun CreateUserDialog(
                             ) else null,
                             modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
                         ) {
-                            Text(if (lang == AppLanguage.Spanish) "ESP" else "ENG")
+                            Text(UiText.languageName(lang, uiLanguage))
                         }
                     }
                 }

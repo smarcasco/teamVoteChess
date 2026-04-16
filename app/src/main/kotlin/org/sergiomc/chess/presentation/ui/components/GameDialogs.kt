@@ -40,31 +40,32 @@ fun SettingsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Settings") },
+        title = { Text(UiText.settings(uiLanguage)) },
         text = {
             Column {
-                Text("Piece Size: ${pieceSize}")
+                Text(UiText.pieceSize(uiLanguage, (pieceSize * 100).toInt()))
                 Slider(
                     value = pieceSize,
                     onValueChange = onPieceSizeChange,
                     valueRange = 0.5f..1.5f
                 )
                 
-                ColorSelector("White Piece", whitePieceOptions, whitePieceColor, onWhitePieceColorChange)
-                ColorSelector("Black Piece", blackPieceOptions, blackPieceColor, onBlackPieceColorChange)
-                ColorSelector("Light Square", lightSquareOptions, lightSquareColor, onLightSquareColorChange)
-                ColorSelector("Dark Square", darkSquareOptions, darkSquareColor, onDarkSquareColorChange)
+                ColorSelector(UiText.whitePiecesColor(uiLanguage), whitePieceOptions, whitePieceColor, onWhitePieceColorChange)
+                ColorSelector(UiText.blackPiecesColor(uiLanguage), blackPieceOptions, blackPieceColor, onBlackPieceColorChange)
+                ColorSelector(UiText.lightSquares(uiLanguage), lightSquareOptions, lightSquareColor, onLightSquareColorChange)
+                ColorSelector(UiText.darkSquares(uiLanguage), darkSquareOptions, darkSquareColor, onDarkSquareColorChange)
                 
                 if (!isPremium) {
-                    Button(onClick = onUpgrade) {
-                        Text("Upgrade to Premium")
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(onClick = onUpgrade, modifier = Modifier.fillMaxWidth()) {
+                        Text(UiText.premiumBuyButton(uiLanguage))
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close")
+                Text(UiText.close(uiLanguage))
             }
         }
     )
@@ -77,8 +78,8 @@ fun ColorSelector(
     selectedColor: Color,
     onColorSelected: (Color) -> Unit
 ) {
-    Column {
-        Text(label)
+    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium)
         LazyRow {
             items(options) { option ->
                 Box(
@@ -146,14 +147,14 @@ fun GameFinishedDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(UiText.gameOver(uiLanguage)) },
+        title = { Text(UiText.gameFinishedTitle(uiLanguage)) },
         text = {
             Text(
                 when (winner) {
-                    "white" -> UiText.whiteWins(uiLanguage)
-                    "black" -> UiText.blackWins(uiLanguage)
-                    "draw" -> UiText.draw(uiLanguage)
-                    else -> UiText.gameOver(uiLanguage)
+                    "white" -> UiText.gameFinishedWinner(uiLanguage, UiText.teamWhite(uiLanguage))
+                    "black" -> UiText.gameFinishedWinner(uiLanguage, UiText.teamBlack(uiLanguage))
+                    "draw" -> UiText.gameFinishedDraw(uiLanguage)
+                    else -> UiText.gameFinishedTitle(uiLanguage)
                 }
             )
         },
@@ -189,9 +190,3 @@ fun MembersDialog(
         }
     )
 }
-
-fun UiText.gameOver(lang: AppLanguage): String = if (lang == AppLanguage.Spanish) "Juego Terminado" else "Game Over"
-fun UiText.whiteWins(lang: AppLanguage): String = if (lang == AppLanguage.Spanish) "Ganan las blancas" else "White wins"
-fun UiText.blackWins(lang: AppLanguage): String = if (lang == AppLanguage.Spanish) "Ganan las negras" else "Black wins"
-fun UiText.draw(lang: AppLanguage): String = if (lang == AppLanguage.Spanish) "Tablas" else "Draw"
-fun UiText.membersTitle(lang: AppLanguage): String = if (lang == AppLanguage.Spanish) "Miembros" else "Members"

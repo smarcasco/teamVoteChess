@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.ChessActivity
@@ -30,6 +31,9 @@ import org.sergiomc.chess.domain.model.OpenGameItem
 import org.sergiomc.chess.domain.model.ParticipatedGameItem
 import org.sergiomc.chess.domain.model.PgnGame
 import org.sergiomc.chess.formatGameDate
+import org.sergiomc.chess.presentation.ui.components.GuessOptionsDialog
+import org.sergiomc.chess.presentation.ui.components.MembersDialog
+import org.sergiomc.chess.presentation.ui.components.SettingsDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,7 +142,7 @@ fun HomeScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFFD700))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(text = "Premium", style = MaterialTheme.typography.labelSmall, color = Color(0xFFB8860B))
+                                    Text(text = UiText.premium(uiLanguage), style = MaterialTheme.typography.labelSmall, color = Color(0xFFB8860B))
                                 }
                             }
                         }
@@ -148,7 +152,7 @@ fun HomeScreen(
 
                 NavigationDrawerItem(
                     icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                    label = { Text("Home") },
+                    label = { Text(UiText.home(uiLanguage)) },
                     selected = false,
                     onClick = { scope.launch { drawerState.close() } }
                 )
@@ -214,7 +218,7 @@ fun HomeScreen(
                     },
                     actions = {
                         IconButton(onClick = { onLoadGames() }) {
-                            Icon(Icons.Default.Search, contentDescription = "Refresh")
+                            Icon(Icons.Default.Refresh, contentDescription = UiText.refresh(uiLanguage))
                         }
                     }
                 )
@@ -253,7 +257,8 @@ fun HomeScreen(
                             ) {
                                 Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(text = game.gameName.ifBlank { "Game ${game.gameCode}" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                        val displayName = if (game.gameName.isNotBlank()) game.gameName else "${UiText.createGame(uiLanguage)} ${game.gameCode}"
+                                        Text(text = displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                         Text(text = formatGameDate(uiLanguage, game.timestampMs), style = MaterialTheme.typography.bodySmall)
                                     }
                                     Text(text = game.result, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (game.isActive) MaterialTheme.colorScheme.primary else Color.Gray)
@@ -289,7 +294,7 @@ fun HomeScreen(
                                 Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(game.gameName, fontWeight = FontWeight.Bold)
-                                        Text("Code: ${game.gameCode}", style = MaterialTheme.typography.bodySmall)
+                                        Text(UiText.gameCodeShort(uiLanguage, game.gameCode), style = MaterialTheme.typography.bodySmall)
                                     }
                                     if (game.botTeam != null) Icon(Icons.Default.Star, contentDescription = "Bot", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                                 }
@@ -339,11 +344,11 @@ fun HomeScreen(
                     }
                     if (isPremiumUser) {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Bot Opponent (Premium)", style = MaterialTheme.typography.bodySmall)
+                        Text("${UiText.botOpponent(uiLanguage)} (${UiText.premium(uiLanguage)})", style = MaterialTheme.typography.bodySmall)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            OutlinedButton(onClick = { botTeam = null }, modifier = Modifier.weight(1f).padding(2.dp), border = if (botTeam == null) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("None") }
+                            OutlinedButton(onClick = { botTeam = null }, modifier = Modifier.weight(1f).padding(2.dp), border = if (botTeam == null) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text(UiText.none(uiLanguage)) }
                             val opponentTeam = if (selectedTeam == "white") "black" else "white"
-                            OutlinedButton(onClick = { botTeam = opponentTeam }, modifier = Modifier.weight(1f).padding(2.dp), border = if (botTeam == opponentTeam) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("Bot") }
+                            OutlinedButton(onClick = { botTeam = opponentTeam }, modifier = Modifier.weight(1f).padding(2.dp), border = if (botTeam == opponentTeam) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text(UiText.bot(uiLanguage)) }
                         }
                     }
                 }
@@ -501,3 +506,4 @@ fun HomeScreen(
         )
     }
 }
+

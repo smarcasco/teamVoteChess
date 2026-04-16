@@ -4,4 +4,9 @@ import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
-class VoteChessApp : Application()
+class VoteChessApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        UiText.init(this)
+    }
+}
