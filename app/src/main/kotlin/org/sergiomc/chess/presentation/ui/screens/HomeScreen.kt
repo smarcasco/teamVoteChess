@@ -29,8 +29,6 @@ import org.sergiomc.chess.domain.model.OpenGameItem
 import org.sergiomc.chess.domain.model.ParticipatedGameItem
 import org.sergiomc.chess.domain.model.PgnGame
 import org.sergiomc.chess.formatGameDate
-import java.text.SimpleDateFormat
-import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,11 +61,15 @@ fun HomeScreen(
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    
+    // UI States
     var showCreateGameDialog by remember { mutableStateOf(false) }
     var showJoinGameDialog by remember { mutableStateOf(false) }
     var showModifyUserDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var showGuessModeDialog by remember { mutableStateOf(false) }
 
+    // PGN / Guess Mode state
     var parsedGames by remember { mutableStateOf<List<PgnGame>>(emptyList()) }
     var showGameSelectionDialog by remember { mutableStateOf(false) }
     var showGuessOptionsDialog by remember { mutableStateOf(false) }
@@ -79,12 +81,10 @@ fun HomeScreen(
                 context.contentResolver.openInputStream(it)?.use { inputStream ->
                     val reader = inputStream.bufferedReader()
                     val games = PgnParser().parse(reader)
-                    if (games.isEmpty()) {
-                        // TODO: show error "No games found in PGN"
-                    } else if (games.size == 1) {
+                    if (games.size == 1) {
                         selectedGameMoves = games[0].moves
                         showGuessOptionsDialog = true
-                    } else {
+                    } else if (games.isNotEmpty()) {
                         parsedGames = games
                         showGameSelectionDialog = true
                     }
@@ -128,30 +128,13 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(16.dp))
                         Column {
-                            Text(
-                                text = username,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = userEmail,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text(text = username, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(text = userEmail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (isPremiumUser) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.Star,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = Color(0xFFFFD700)
-                                    )
+                                    Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFFD700))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Premium",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFFB8860B)
-                                    )
+                                    Text(text = "Premium", style = MaterialTheme.typography.labelSmall, color = Color(0xFFB8860B))
                                 }
                             }
                         }
@@ -187,7 +170,6 @@ fun HomeScreen(
                         }
                     }
                 )
-                
                 NavigationDrawerItem(
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                     label = { Text(UiText.messagesTitle(uiLanguage)) },
@@ -244,71 +226,33 @@ fun HomeScreen(
                     .padding(padding)
                     .fillMaxSize()
             ) {
-                // Participated Games Section
-                Text(
-                    text = UiText.myGames(uiLanguage),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(16.dp),
-                    fontWeight = FontWeight.Bold
-                )
-
+                // Participated Games
+                Text(UiText.myGames(uiLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp), fontWeight = FontWeight.Bold)
                 if (isLoadingMyGames && myParticipatedGames.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 } else if (myParticipatedGames.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-                        Text(UiText.noGamesYet(uiLanguage), color = Color.Gray)
-                    }
+                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { Text(UiText.noGamesYet(uiLanguage), color = Color.Gray) }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                    ) {
+                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
                         items(myParticipatedGames) { game ->
-                            val ctx = LocalContext.current
                             Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                                    .clickable {
-                                        val intent = Intent(ctx, ChessActivity::class.java)
-                                        intent.putExtra(ChessActivity.EXTRA_GAME_ID, game.gameId)
-                                        intent.putExtra(ChessActivity.EXTRA_GAME_CODE, game.gameCode)
-                                        intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                                        intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
-                                        ctx.startActivity(intent)
-                                    },
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (game.isActive) MaterialTheme.colorScheme.surfaceVariant
-                                    else MaterialTheme.colorScheme.surface
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .padding(16.dp)
-                                        .fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = game.gameName.ifBlank { "Game ${game.gameCode}" },
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = formatGameDate(uiLanguage, game.timestampMs),
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable {
+                                    val intent = Intent(context, ChessActivity::class.java).apply {
+                                        putExtra(ChessActivity.EXTRA_GAME_ID, game.gameId)
+                                        putExtra(ChessActivity.EXTRA_GAME_CODE, game.gameCode)
+                                        putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                        putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
                                     }
-                                    Text(
-                                        text = game.result,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (game.isActive) MaterialTheme.colorScheme.primary else Color.Gray
-                                    )
+                                    context.startActivity(intent)
+                                },
+                                colors = CardDefaults.cardColors(containerColor = if (game.isActive) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface)
+                            ) {
+                                Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(text = game.gameName.ifBlank { "Game ${game.gameCode}" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                        Text(text = formatGameDate(uiLanguage, game.timestampMs), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Text(text = game.result, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (game.isActive) MaterialTheme.colorScheme.primary else Color.Gray)
                                 }
                             }
                         }
@@ -317,32 +261,12 @@ fun HomeScreen(
 
                 HorizontalDivider()
 
-                // Open Games Section
-                Text(
-                    text = UiText.findGame(uiLanguage),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(16.dp),
-                    fontWeight = FontWeight.Bold
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = joinGameCode,
-                        onValueChange = { joinGameCode = it },
-                        label = { Text(UiText.gameCodeLabel(uiLanguage)) },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true
-                    )
+                // Join Game
+                Text(UiText.findGame(uiLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp), fontWeight = FontWeight.Bold)
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(value = joinGameCode, onValueChange = { joinGameCode = it }, label = { Text(UiText.gameCodeLabel(uiLanguage)) }, modifier = Modifier.weight(1f), singleLine = true)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Button(
-                        onClick = { showJoinGameDialog = true },
-                        modifier = Modifier.height(56.dp)
-                    ) {
+                    Button(onClick = { showJoinGameDialog = true }, modifier = Modifier.height(56.dp)) {
                         Icon(Icons.Default.Search, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(UiText.join(uiLanguage))
@@ -350,176 +274,82 @@ fun HomeScreen(
                 }
 
                 if (isLoadingOpenGames && openGames.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                    ) {
+                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
                         items(openGames) { game ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                                    .clickable {
-                                        joinGameCode = game.gameCode
-                                        showJoinGameDialog = true
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable {
+                                joinGameCode = game.gameCode
+                                showJoinGameDialog = true
+                            }) {
+                                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(game.gameName, fontWeight = FontWeight.Bold)
                                         Text("Code: ${game.gameCode}", style = MaterialTheme.typography.bodySmall)
                                     }
-                                    if (game.botTeam != null) {
-                                        Icon(
-                                            Icons.Default.Star,
-                                            contentDescription = "Bot",
-                                            modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
+                                    if (game.botTeam != null) Icon(Icons.Default.Star, contentDescription = "Bot", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
                     }
                 }
-                
-    var showGuessModeDialog by remember { mutableStateOf(false) }
 
-    // Guess Mode Entry
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .clickable {
-                showGuessModeDialog = true
-            },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.Edit, contentDescription = null)
-            Spacer(modifier = Modifier.width(16.dp))
-            Column {
-                Text(UiText.guessModeTitle(uiLanguage), fontWeight = FontWeight.Bold)
-                Text(UiText.guessModeSubtitle(uiLanguage), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-
-    if (showGuessModeDialog) {
-        AlertDialog(
-            onDismissRequest = { showGuessModeDialog = false },
-            title = { Text(UiText.guessModeTitle(uiLanguage)) },
-            text = {
-                Column {
-                    Text(UiText.guessModeSubtitle(uiLanguage))
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = {
-                            showGuessModeDialog = false
-                            pgnLauncher.launch("*/*")
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                // Guess Mode Entry
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp).clickable { showGuessModeDialog = true },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                ) {
+                    Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Edit, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Cargar PGN")
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text(UiText.guessModeTitle(uiLanguage), fontWeight = FontWeight.Bold)
+                            Text(UiText.guessModeSubtitle(uiLanguage), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showGuessModeDialog = false }) { Text(UiText.cancel(uiLanguage)) }
-            }
-        )
-    }
             }
         }
     }
 
+    // Dialogs
     if (showCreateGameDialog) {
         AlertDialog(
             onDismissRequest = { showCreateGameDialog = false },
             title = { Text(UiText.createGameTitle(uiLanguage)) },
             text = {
                 Column {
-                    OutlinedTextField(
-                        value = gameName,
-                        onValueChange = { gameName = it },
-                        label = { Text(UiText.gameNameLabel(uiLanguage)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
+                    OutlinedTextField(value = gameName, onValueChange = { gameName = it }, label = { Text(UiText.gameNameLabel(uiLanguage)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(UiText.selectTeam(uiLanguage), style = MaterialTheme.typography.bodySmall)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        OutlinedButton(
-                            onClick = { selectedTeam = "white" },
-                            modifier = Modifier.weight(1f).padding(4.dp),
-                            border = if (selectedTeam == "white") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                        ) { Text(UiText.white(uiLanguage)) }
-                        OutlinedButton(
-                            onClick = { selectedTeam = "black" },
-                            modifier = Modifier.weight(1f).padding(4.dp),
-                            border = if (selectedTeam == "black") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                        ) { Text(UiText.black(uiLanguage)) }
+                        OutlinedButton(onClick = { selectedTeam = "white" }, modifier = Modifier.weight(1f).padding(4.dp), border = if (selectedTeam == "white") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text(UiText.white(uiLanguage)) }
+                        OutlinedButton(onClick = { selectedTeam = "black" }, modifier = Modifier.weight(1f).padding(4.dp), border = if (selectedTeam == "black") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text(UiText.black(uiLanguage)) }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text("${UiText.voteDuration(uiLanguage)}: $voteDurationSec s", style = MaterialTheme.typography.bodySmall)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         listOf(10, 30, 60, 300).forEach { sec ->
-                            OutlinedButton(
-                                onClick = { voteDurationSec = sec },
-                                modifier = Modifier.weight(1f).padding(2.dp),
-                                border = if (voteDurationSec == sec) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                            ) { Text("${if (sec >= 60) sec / 60 else sec}${if (sec >= 60) "m" else "s"}") }
+                            OutlinedButton(onClick = { voteDurationSec = sec }, modifier = Modifier.weight(1f).padding(2.dp), border = if (voteDurationSec == sec) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("${if (sec >= 60) sec / 60 else sec}${if (sec >= 60) "m" else "s"}") }
                         }
                     }
-                    
                     if (isPremiumUser) {
                         Spacer(modifier = Modifier.height(16.dp))
                         Text("Bot Opponent (Premium)", style = MaterialTheme.typography.bodySmall)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            OutlinedButton(
-                                onClick = { botTeam = null },
-                                modifier = Modifier.weight(1f).padding(2.dp),
-                                border = if (botTeam == null) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                            ) { Text("None") }
+                            OutlinedButton(onClick = { botTeam = null }, modifier = Modifier.weight(1f).padding(2.dp), border = if (botTeam == null) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("None") }
                             val opponentTeam = if (selectedTeam == "white") "black" else "white"
-                            OutlinedButton(
-                                onClick = { botTeam = opponentTeam },
-                                modifier = Modifier.weight(1f).padding(2.dp),
-                                border = if (botTeam == opponentTeam) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                            ) { Text("Bot") }
+                            OutlinedButton(onClick = { botTeam = opponentTeam }, modifier = Modifier.weight(1f).padding(2.dp), border = if (botTeam == opponentTeam) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("Bot") }
                         }
                     }
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        onCreateGameClick(selectedTeam, voteDurationSec, botTeam, gameName)
-                        showCreateGameDialog = false
-                    },
-                    enabled = !isCreatingGame
-                ) {
-                    if (isCreatingGame) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
-                    else Text(UiText.confirm(uiLanguage))
+                Button(onClick = { onCreateGameClick(selectedTeam, voteDurationSec, botTeam, gameName); showCreateGameDialog = false }, enabled = !isCreatingGame) {
+                    if (isCreatingGame) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White) else Text(UiText.confirm(uiLanguage))
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showCreateGameDialog = false }) { Text(UiText.cancel(uiLanguage)) }
-            }
+            dismissButton = { TextButton(onClick = { showCreateGameDialog = false }) { Text(UiText.cancel(uiLanguage)) } }
         )
     }
 
@@ -531,38 +361,40 @@ fun HomeScreen(
                 Column {
                     Text(UiText.selectTeam(uiLanguage), style = MaterialTheme.typography.bodySmall)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        OutlinedButton(
-                            onClick = { joinTeam = "white" },
-                            modifier = Modifier.weight(1f).padding(4.dp),
-                            border = if (joinTeam == "white") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                        ) { Text(UiText.white(uiLanguage)) }
-                        OutlinedButton(
-                            onClick = { joinTeam = "black" },
-                            modifier = Modifier.weight(1f).padding(4.dp),
-                            border = if (joinTeam == "black") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                        ) { Text(UiText.black(uiLanguage)) }
+                        OutlinedButton(onClick = { joinTeam = "white" }, modifier = Modifier.weight(1f).padding(4.dp), border = if (joinTeam == "white") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text(UiText.white(uiLanguage)) }
+                        OutlinedButton(onClick = { joinTeam = "black" }, modifier = Modifier.weight(1f).padding(4.dp), border = if (joinTeam == "black") androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text(UiText.black(uiLanguage)) }
                     }
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        onFindGameClick(joinGameCode, joinTeam)
-                        showJoinGameDialog = false
-                    },
-                    enabled = !isJoiningGame
-                ) {
-                    if (isJoiningGame) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
-                    else Text(UiText.confirm(uiLanguage))
+                Button(onClick = { onFindGameClick(joinGameCode, joinTeam); showJoinGameDialog = false }, enabled = !isJoiningGame) {
+                    if (isJoiningGame) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White) else Text(UiText.confirm(uiLanguage))
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showJoinGameDialog = false }) { Text(UiText.cancel(uiLanguage)) }
-            }
+            dismissButton = { TextButton(onClick = { showJoinGameDialog = false }) { Text(UiText.cancel(uiLanguage)) } }
         )
     }
 
-    // Note: ModifyUserDialog and ChangePasswordDialog should also be moved to screens or components.
+    if (showGuessModeDialog) {
+        AlertDialog(
+            onDismissRequest = { showGuessModeDialog = false },
+            title = { Text(UiText.guessModeTitle(uiLanguage)) },
+            text = {
+                Column {
+                    Text(UiText.guessModeSubtitle(uiLanguage))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(onClick = { showGuessModeDialog = false; pgnLauncher.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Edit, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Cargar PGN")
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { showGuessModeDialog = false }) { Text(UiText.cancel(uiLanguage)) } }
+        )
+    }
+
     if (showModifyUserDialog) {
         ModifyUserDialog(
             initialName = initialName,
