@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -253,74 +254,135 @@ fun HomeScreen(
                 }
             }
         ) { padding ->
+            var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+            
             Column(
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize()
             ) {
-                // Participated Games
-                Text(UiText.myGames(uiLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp), fontWeight = FontWeight.Bold)
-                if (isLoadingMyGames && myParticipatedGames.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                } else if (myParticipatedGames.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { Text(UiText.noGamesYet(uiLanguage), color = Color.Gray) }
-                } else {
-                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                        items(myParticipatedGames) { game ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable {
-                                    val intent = Intent(context, ChessActivity::class.java).apply {
-                                        putExtra(ChessActivity.EXTRA_GAME_ID, game.gameId)
-                                        putExtra(ChessActivity.EXTRA_GAME_CODE, game.gameCode)
-                                        putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                                        putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
-                                    }
-                                    context.startActivity(intent)
-                                },
-                                colors = CardDefaults.cardColors(containerColor = if (game.isActive) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface)
+                // Join Game
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(UiText.findGame(uiLanguage), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = joinGameCode,
+                                onValueChange = { joinGameCode = it },
+                                label = { Text(UiText.gameCodeLabel(uiLanguage)) },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                shape = MaterialTheme.shapes.medium
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(
+                                onClick = { showJoinGameDialog = true },
+                                modifier = Modifier.height(56.dp),
+                                shape = MaterialTheme.shapes.medium
                             ) {
-                                Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        val displayName = if (game.gameName.isNotBlank()) game.gameName else "${UiText.createGame(uiLanguage)} ${game.gameCode}"
-                                        Text(text = displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                        Text(text = formatGameDate(uiLanguage, game.timestampMs), style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    Text(text = game.result, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (game.isActive) MaterialTheme.colorScheme.primary else Color.Gray)
-                                }
+                                Icon(Icons.Default.Search, contentDescription = null)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(UiText.join(uiLanguage))
                             }
                         }
                     }
                 }
 
-                HorizontalDivider()
-
-                // Join Game
-                Text(UiText.findGame(uiLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp), fontWeight = FontWeight.Bold)
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(value = joinGameCode, onValueChange = { joinGameCode = it }, label = { Text(UiText.gameCodeLabel(uiLanguage)) }, modifier = Modifier.weight(1f), singleLine = true)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(onClick = { showJoinGameDialog = true }, modifier = Modifier.height(56.dp)) {
-                        Icon(Icons.Default.Search, contentDescription = null)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(UiText.join(uiLanguage))
-                    }
+                // Tabs for Games
+                TabRow(selectedTabIndex = selectedTab) {
+                    Tab(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        text = { Text(UiText.openGamesTitle(uiLanguage)) }
+                    )
+                    Tab(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        text = { Text(UiText.myGames(uiLanguage)) }
+                    )
                 }
 
-                if (isLoadingOpenGames && openGames.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                } else {
-                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                        items(openGames) { game ->
-                            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable {
-                                joinGameCode = game.gameCode
-                                showJoinGameDialog = true
-                            }) {
-                                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(game.gameName, fontWeight = FontWeight.Bold)
-                                        Text(UiText.gameCodeShort(uiLanguage, game.gameCode), style = MaterialTheme.typography.bodySmall)
+                if (selectedTab == 0) {
+                    // Open Games (Active Games to Join)
+                    if (isLoadingOpenGames && openGames.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    } else if (openGames.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(UiText.openGamesEmpty(uiLanguage), color = Color.Gray)
+                        }
+                    } else {
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            items(openGames) { game ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable {
+                                        joinGameCode = game.gameCode
+                                        showJoinGameDialog = true
                                     }
-                                    if (game.botTeam != null) Icon(Icons.Default.Star, contentDescription = "Bot", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                                ) {
+                                    Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(game.gameName, fontWeight = FontWeight.Bold)
+                                            Text(UiText.gameCodeShort(uiLanguage, game.gameCode), style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        if (game.botTeam != null) {
+                                            Icon(Icons.Default.Star, contentDescription = "Bot", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Participated Games (My Games)
+                    if (isLoadingMyGames && myParticipatedGames.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    } else if (myParticipatedGames.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(UiText.noGamesYet(uiLanguage), color = Color.Gray)
+                        }
+                    } else {
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            items(myParticipatedGames) { game ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable {
+                                        val intent = Intent(context, ChessActivity::class.java).apply {
+                                            putExtra(ChessActivity.EXTRA_GAME_ID, game.gameId)
+                                            putExtra(ChessActivity.EXTRA_GAME_CODE, game.gameCode)
+                                            putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                            putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                                        }
+                                        context.startActivity(intent)
+                                    },
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (game.isActive) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            val displayName = if (game.gameName.isNotBlank()) game.gameName else "${UiText.createGame(uiLanguage)} ${game.gameCode}"
+                                            Text(text = displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                            Text(text = formatGameDate(uiLanguage, game.timestampMs), style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = game.result,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (game.isActive) MaterialTheme.colorScheme.primary else Color.Gray
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color.LightGray)
+                                        }
+                                    }
                                 }
                             }
                         }
