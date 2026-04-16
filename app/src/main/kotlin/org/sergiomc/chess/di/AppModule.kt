@@ -1,15 +1,12 @@
 package org.sergiomc.chess.di
 
-import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import dagger.Binds
-import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import org.sergiomc.chess.data.repository.ChessRepositoryImpl
 import org.sergiomc.chess.data.repository.SettingsRepositoryImpl

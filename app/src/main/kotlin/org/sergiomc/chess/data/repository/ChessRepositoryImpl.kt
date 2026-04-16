@@ -21,15 +21,14 @@ class ChessRepositoryImpl @Inject constructor(
 ) : ChessRepository {
 
     override fun getParticipatedGames(userId: String): Flow<List<ParticipatedGameItem>> = callbackFlow {
-        val subscription = firestore.collection("gamePlayers")
-            .whereEqualTo("userId", userId)
+        val subscription = firestore.collection("users").document(userId).collection("games")
             .addSnapshotListener { querySnapshot, error ->
                 if (error != null) {
                     close(error)
                     return@addSnapshotListener
                 }
 
-                val gameIds = querySnapshot?.documents?.mapNotNull { it.getString("gameId") } ?: emptyList()
+                val gameIds = querySnapshot?.documents?.map { it.id } ?: emptyList()
                 if (gameIds.isEmpty()) {
                     trySend(emptyList())
                     return@addSnapshotListener
@@ -86,7 +85,7 @@ class ChessRepositoryImpl @Inject constructor(
     override fun getOpenGames(): Flow<List<OpenGameItem>> = callbackFlow {
         val subscription = firestore.collection("games")
             .whereEqualTo("status", "active")
-            .whereEqualTo("isPublic", true)
+            .whereEqualTo("voteRound", 0)
             .limit(10)
             .addSnapshotListener { snap, error ->
                 if (error != null) {
@@ -120,7 +119,7 @@ class ChessRepositoryImpl @Inject constructor(
         if (name.isNotBlank()) params["gameName"] = name
 
         val result = functions.getHttpsCallable("createGame").call(params).await()
-        val data = result.data as? Map<*, *>
+        val data = result.getData() as? Map<*, *>
         val gameId = data?.get("gameId") as? String
         val gameCode = data?.get("gameCode") as? String
 
@@ -135,7 +134,7 @@ class ChessRepositoryImpl @Inject constructor(
             .call(mapOf("gameCode" to gameCode, "team" to team))
             .await()
 
-        val data = result.data as? Map<*, *>
+        val data = result.getData() as? Map<*, *>
         val gameId = data?.get("gameId") as? String
         val playerTeam = (data?.get("playerTeam") as? String)?.lowercase() ?: team
 
