@@ -1,0 +1,127 @@
+package org.sergiomc.chess.data.repository
+
+import android.util.Log
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import org.sergiomc.chess.domain.model.UserProfile
+import org.sergiomc.chess.domain.repository.UserRepository
+
+class UserRepositoryImpl(
+    private val auth: FirebaseAuth,
+    private val firestore: FirebaseFirestore
+) : UserRepository {
+
+    override fun getCurrentUser(): Flow<UserProfile?> = callbackFlow {
+        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            val user = firebaseAuth.currentUser
+            if (user == null) {
+                trySend(null)
+            } else {
+                // We could also listen to Firestore profile changes here
+                firestore.collection("users").document(user.uid).get()
+                    .addOnSuccessListener { snap ->
+                        trySend(
+                            UserProfile(
+                                uid = user.uid,
+                                email = user.email ?: "",
+                                name = snap.getString("name").orEmpty(),
+                                lastName = snap.getString("lastName").orEmpty(),
+                                isPremium = snap.getBoolean("isPremium") ?: false
+                            )
+                        )
+                    }
+                    .addOnFailureListener {
+                        trySend(UserProfile(user.uid, user.email ?: "", "", "", false))
+                    }
+            }
+        }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
+    }
+
+    override suspend fun login(email: String, password: String): Result<UserProfile> = runCatching {
+        val result = auth.signInWithEmailAndPassword(email, password).await()
+        val user = result.user ?: throw Exception("Login failed")
+        loadProfile(user.uid).getOrThrow()
+    }
+
+    override suspend fun register(email: String, password: String, name: String, lastName: String): Result<UserProfile> = runCatching {
+        val result = auth.createUserWithEmailAndPassword(email, password).await()
+        val user = result.user ?: throw Exception("Registration failed")
+        
+        val profile = UserProfile(user.uid, email, name, lastName, false)
+        
+        firestore.collection("users").document(user.uid)
+            .set(mapOf(
+                "email" to email,
+                "name" to name.trim(),
+                "lastName" to lastName.trim(),
+                "isPremium" to false,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )).await()
+            
+        user.updateProfile(UserProfileChangeRequest.Builder()
+            .setDisplayName(profile.getDisplayName())
+            .build()).await()
+            
+        profile
+    }
+
+    override suspend fun loginAnonymously(): Result<UserProfile> = runCatching {
+        val result = auth.signInAnonymously().await()
+        val user = result.user ?: throw Exception("Anonymous login failed")
+        UserProfile(user.uid, "anonymous@votechess.com", "Anonymous", "", false)
+    }
+
+    override suspend fun logout() {
+        auth.signOut()
+    }
+
+    override suspend fun updateProfile(name: String, lastName: String): Result<Unit> = runCatching {
+        val user = auth.currentUser ?: throw Exception("No user logged in")
+        
+        firestore.collection("users").document(user.uid)
+            .update(mapOf(
+                "name" to name.trim(),
+                "lastName" to lastName.trim(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )).await()
+            
+        val displayName = listOf(name.trim(), lastName.trim())
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+            .ifBlank { user.email ?: "" }
+            
+        user.updateProfile(UserProfileChangeRequest.Builder()
+            .setDisplayName(displayName)
+            .build()).await()
+    }
+
+    override suspend fun changePassword(oldPassword: String, newPassword: String): Result<Unit> = runCatching {
+        val user = auth.currentUser ?: throw Exception("No user logged in")
+        val email = user.email ?: throw Exception("User email not found")
+        
+        val credential = EmailAuthProvider.getCredential(email, oldPassword)
+        user.reauthenticate(credential).await()
+        user.updatePassword(newPassword).await()
+    }
+
+    override suspend fun loadProfile(uid: String): Result<UserProfile> = runCatching {
+        val snap = firestore.collection("users").document(uid).get().await()
+        val user = auth.currentUser
+        UserProfile(
+            uid = uid,
+            email = user?.email ?: snap.getString("email").orEmpty(),
+            name = snap.getString("name").orEmpty(),
+            lastName = snap.getString("lastName").orEmpty(),
+            isPremium = snap.getBoolean("isPremium") ?: false
+        )
+    }
+}

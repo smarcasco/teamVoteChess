@@ -1,6 +1,5 @@
 package org.sergiomc.chess
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -27,8 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Home
@@ -64,8 +61,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -76,19 +73,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.UserProfileChangeRequest
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.launch
-import org.sergiomc.chess.ui.theme.TeamVoteChessTheme
+import org.sergiomc.chess.data.PgnParser
+import org.sergiomc.chess.data.repository.ChessRepositoryImpl
+import org.sergiomc.chess.data.repository.SettingsRepositoryImpl
+import org.sergiomc.chess.data.repository.UserRepositoryImpl
+import org.sergiomc.chess.domain.model.ParticipatedGameItem
+import org.sergiomc.chess.domain.model.PgnGame
+import org.sergiomc.chess.presentation.ui.theme.TeamVoteChessTheme
+import org.sergiomc.chess.presentation.viewmodel.MainEvent
+import org.sergiomc.chess.presentation.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -97,85 +98,7 @@ enum class AppScreen {
     Login, Home
 }
 
-enum class AuthFlow {
-    Login, Register, Anonymous
-}
-
-private const val PREFS_NAME = "votechess_prefs"
-
-private fun mapAuthErrorMessage(exception: Exception?, flow: AuthFlow, language: AppLanguage): String {
-    val message = exception?.message ?: "Unknown error"
-    return when {
-        message.contains("INVALID_LOGIN_CREDENTIALS") -> UiText.authInvalidCredentials(language)
-        message.contains("email address is already in use") -> UiText.authEmailInUse(language)
-        message.contains("badly formatted") -> UiText.authInvalidEmail(language)
-        message.contains("network error") -> UiText.authNetworkError(language)
-        else -> {
-            if (flow == AuthFlow.Login) UiText.authLoginError(language)
-            else UiText.authRegisterError(language)
-        }
-    }
-}
-
-private fun isWrongPasswordError(exception: Exception?): Boolean {
-    val message = exception?.message ?: ""
-    return message.contains("INVALID_LOGIN_CREDENTIALS") ||
-            message.contains("wrong-password") ||
-            message.contains("WRONG_PASSWORD")
-}
-
-private fun mapJoinGameErrorMessage(exception: Exception?, language: AppLanguage): String {
-    val message = exception?.message ?: ""
-    return when {
-        message.contains("Game not found") -> UiText.joinGameNotFound(language)
-        message.contains("Game is not active") -> UiText.joinGameNotActive(language)
-        message.contains("Player already in game") -> UiText.joinGameAlreadyIn(language)
-        message.contains("unauthenticated") -> UiText.joinGameAuthRequired(language)
-        message.contains("Team full") -> UiText.joinGameTeamFull(language)
-        message.contains("User is banned") -> "Usuario baneado"
-        message.contains("Game code is required") -> UiText.joinGameNeedCode(language)
-        message.contains("Invalid team") -> "Equipo inválido"
-        else -> UiText.joinGameError(language)
-    }
-}
-
-private fun createGameDebugInfo(exception: Exception?): String {
-    val message = exception?.message ?: "Unknown"
-    return if (message.length > 50) {
-        message.take(50) + "..."
-    } else {
-        message
-    }
-}
-
-private fun isDebuggableApp(context: Context): Boolean {
-    return (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-}
-
-private data class UserProfile(
-    val name: String,
-    val lastName: String,
-    val isPremium: Boolean = false
-)
-
-data class ParticipatedGameItem(
-    val gameId: String,
-    val gameCode: String,
-    val gameName: String,
-    val timestampMs: Long,
-    val result: String,
-    val isActive: Boolean,
-    val createdBy: String? = null
-)
-
-private data class OpenGameItem(
-    val gameId: String,
-    val gameCode: String,
-    val gameName: String,
-    val botTeam: String?
-)
-
-private fun formatGameDate(uiLanguage: AppLanguage, timestampMs: Long): String {
+fun formatGameDate(uiLanguage: AppLanguage, timestampMs: Long): String {
     if (timestampMs <= 0L) return "-"
     val pattern = if (uiLanguage == AppLanguage.Spanish) "dd/MM/yyyy HH:mm" else "yyyy-MM-dd HH:mm"
     val locale =
@@ -183,166 +106,43 @@ private fun formatGameDate(uiLanguage: AppLanguage, timestampMs: Long): String {
     return SimpleDateFormat(pattern, locale).format(Date(timestampMs))
 }
 
-private fun displayNameFor(profile: UserProfile, email: String): String {
-    val fullName = listOf(profile.name.trim(), profile.lastName.trim())
-        .filter { it.isNotBlank() }
-        .joinToString(" ")
-    return fullName.ifBlank { email }
-}
-
-private fun saveUserProfile(
-    firestore: FirebaseFirestore,
-    uid: String,
-    email: String,
-    profile: UserProfile,
-    onDone: (Boolean) -> Unit
-) {
-    firestore.collection("users").document(uid)
-        .set(
-            mapOf(
-                "email" to email,
-                "name" to profile.name.trim(),
-                "lastName" to profile.lastName.trim(),
-                "isPremium" to profile.isPremium,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-        )
-        .addOnSuccessListener { onDone(true) }
-        .addOnFailureListener { onDone(false) }
-}
-
-private fun loadUserProfile(
-    firestore: FirebaseFirestore,
-    uid: String,
-    fallbackLanguage: AppLanguage,
-    onLoaded: (UserProfile) -> Unit
-) {
-    firestore.collection("users").document(uid).get()
-        .addOnSuccessListener { snap ->
-            onLoaded(
-                UserProfile(
-                    name = snap.getString("name").orEmpty(),
-                    lastName = snap.getString("lastName").orEmpty(),
-                    isPremium = snap.getBoolean("isPremium") ?: false
-                )
-            )
-        }
-        .addOnFailureListener {
-            onLoaded(UserProfile("", ""))
-        }
-}
-
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         FirebaseApp.initializeApp(this)
+        
+        // Manual DI for now until Hilt/Koin is implemented
         val auth = FirebaseAuth.getInstance()
         val firestore = FirebaseFirestore.getInstance()
         val functions = FirebaseFunctions.getInstance()
+        
+        val userRepository = UserRepositoryImpl(auth, firestore)
+        val chessRepository = ChessRepositoryImpl(firestore, functions)
+        val settingsRepository = SettingsRepositoryImpl(this)
+        
+        val viewModel = MainViewModel(chessRepository, settingsRepository, userRepository)
 
         enableEdgeToEdge()
         setContent {
             TeamVoteChessTheme {
-                var currentScreen by remember { mutableStateOf(AppScreen.Login) }
-                var appLanguage by remember { mutableStateOf(AppLanguage.getLastLanguage(this)) }
-                var authErrorMessage by remember { mutableStateOf<String?>(null) }
-                var loggedUsername by remember { mutableStateOf("") }
-                var loggedUserEmail by remember { mutableStateOf("") }
-                var profileName by remember { mutableStateOf("") }
-                var profileLastName by remember { mutableStateOf("") }
-                var isPremiumUser by remember { mutableStateOf(false) }
-
-                var isCreatingGame by remember { mutableStateOf(false) }
-                var isJoiningGame by remember { mutableStateOf(false) }
-                var isUpdatingUser by remember { mutableStateOf(false) }
-                var isChangingPassword by remember { mutableStateOf(false) }
-
-                val myParticipatedGames = remember { mutableStateListOf<ParticipatedGameItem>() }
-                var isLoadingMyGames by remember { mutableStateOf(false) }
-                var myGamesError by remember { mutableStateOf<String?>(null) }
-
-                fun loadMyParticipatedGames() {
-                    val uid = auth.currentUser?.uid ?: return
-                    isLoadingMyGames = true
-                    myGamesError = null
-                    firestore.collection("gamePlayers")
-                        .whereEqualTo("userId", uid)
-                        .get()
-                        .addOnSuccessListener { querySnapshot ->
-                            val gameIds = querySnapshot.documents.mapNotNull { it.getString("gameId") }
-                            if (gameIds.isEmpty()) {
-                                myParticipatedGames.clear()
-                                isLoadingMyGames = false
-                                return@addOnSuccessListener
-                            }
-
-                            firestore.collection("games")
-                                .whereIn("__name__", gameIds.take(10))
-                                .get()
-                                .addOnSuccessListener { gamesSnap ->
-                                    val items = gamesSnap.documents.map { doc ->
-                                        val gameId = doc.id
-                                        val gameCode = doc.getString("gameCode") ?: ""
-                                        val gameName = doc.getString("gameName") ?: ""
-                                        val status = doc.getString("status") ?: "active"
-                                        val winner = doc.getString("winner") ?: ""
-                                        val createdBy = doc.getString("createdBy")
-
-                                        val result = if (status == "completed") {
-                                            when (winner) {
-                                                "white" -> "1-0"
-                                                "black" -> "0-1"
-                                                "draw" -> "1/2-1/2"
-                                                else -> "0-0"
-                                            }
-                                        } else {
-                                            "..."
-                                        }
-
-                                        val timestampMs = try {
-                                            doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L
-                                        } catch (e: Exception) {
-                                            0L
-                                        }
-
-                                        ParticipatedGameItem(
-                                            gameId = gameId,
-                                            gameCode = gameCode,
-                                            gameName = gameName,
-                                            timestampMs = timestampMs,
-                                            result = result,
-                                            isActive = status == "active",
-                                            createdBy = createdBy
-                                        )
-                                    }.sortedByDescending { it.timestampMs }
-
-                                    myParticipatedGames.clear()
-                                    myParticipatedGames.addAll(items)
-                                    isLoadingMyGames = false
-                                }
-                                .addOnFailureListener {
-                                    isLoadingMyGames = false
-                                    myGamesError = "Error loading games"
-                                }
-                        }
-                        .addOnFailureListener {
-                            isLoadingMyGames = false
-                            myGamesError = "Error loading participations"
-                        }
-                }
+                val uiState by viewModel.uiState.collectAsState()
+                val currentScreen = if (uiState.currentUser == null) AppScreen.Login else AppScreen.Home
+                val appLanguage = uiState.language
 
                 LaunchedEffect(Unit) {
-                    val currentUser = auth.currentUser
-                    if (currentUser != null) {
-                        loggedUserEmail = currentUser.email ?: ""
-                        appLanguage = AppLanguage.getLanguageForUser(this@MainActivity, loggedUserEmail) ?: AppLanguage.getLastLanguage(this@MainActivity)
-                        loadUserProfile(firestore, currentUser.uid, appLanguage) { profile ->
-                            profileName = profile.name
-                            profileLastName = profile.lastName
-                            isPremiumUser = profile.isPremium
-                            loggedUsername = displayNameFor(profile, loggedUserEmail)
-                            currentScreen = AppScreen.Home
+                    viewModel.events.collect { event ->
+                        when (event) {
+                            is MainEvent.NavigateToGame -> {
+                                val intent = Intent(this@MainActivity, ChessActivity::class.java).apply {
+                                    putExtra(ChessActivity.EXTRA_GAME_ID, event.gameId)
+                                    putExtra(ChessActivity.EXTRA_GAME_CODE, event.gameCode)
+                                    putExtra(ChessActivity.EXTRA_PLAYER_TEAM, event.team)
+                                    putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiState.language.code)
+                                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, uiState.currentUser?.isPremium ?: false)
+                                }
+                                startActivity(intent)
+                            }
                         }
                     }
                 }
@@ -352,364 +152,51 @@ class MainActivity : ComponentActivity() {
                         AppScreen.Login -> LoginScreen(
                             modifier = Modifier.padding(innerPadding),
                             currentLanguage = appLanguage,
-                            onLanguageChange = {
-                                appLanguage = it
-                                AppLanguage.saveLastLanguage(this@MainActivity, it)
+                            isLoading = uiState.isLoading,
+                            onLanguageChange = { viewModel.selectLanguage(it) },
+                            onLoginClick = { email, password -> viewModel.login(email, password) },
+                            onRegisterClick = { email, pass, name, last, lang -> 
+                                viewModel.register(email, pass, name, last, lang) 
                             },
-                            onLoginClick = { email, password ->
-                                authErrorMessage = null
-                                auth.signInWithEmailAndPassword(email, password)
-                                    .addOnCompleteListener(this@MainActivity) { task ->
-                                        if (task.isSuccessful) {
-                                            loggedUserEmail = auth.currentUser?.email ?: email
-                                            appLanguage = AppLanguage.getLanguageForUser(
-                                                this@MainActivity,
-                                                loggedUserEmail
-                                            ) ?: appLanguage
-                                            AppLanguage.saveLastLanguage(this@MainActivity, appLanguage)
-                                            val uid = auth.currentUser?.uid
-                                            if (uid != null) {
-                                                loadUserProfile(
-                                                    firestore,
-                                                    uid,
-                                                    appLanguage
-                                                ) { profile ->
-                                                    profileName = profile.name
-                                                    profileLastName = profile.lastName
-                                                    isPremiumUser = profile.isPremium
-                                                    loggedUsername =
-                                                        displayNameFor(profile, loggedUserEmail)
-                                                    currentScreen = AppScreen.Home
-                                                }
-                                            }
-                                        } else {
-                                            authErrorMessage = mapAuthErrorMessage(
-                                                task.exception,
-                                                AuthFlow.Login,
-                                                appLanguage
-                                            )
-                                        }
-                                    }
-                            },
-                            onAnonymousLoginClick = {
-                                authErrorMessage = null
-                                auth.signInAnonymously()
-                                    .addOnCompleteListener(this@MainActivity) { task ->
-                                        if (task.isSuccessful) {
-                                            loggedUsername = "Anonymous"
-                                            loggedUserEmail = "anonymous@votechess.com"
-                                            profileName = "Anonymous"
-                                            profileLastName = ""
-                                            currentScreen = AppScreen.Home
-                                        } else {
-                                            authErrorMessage = "Anonymous login failed"
-                                        }
-                                    }
-                            },
-                            onRegisterClick = { email, registerPassword, name, lastName, registerLanguage ->
-                                val normalizedEmail = email.trim()
-                                auth.createUserWithEmailAndPassword(
-                                    normalizedEmail,
-                                    registerPassword
-                                )
-                                    .addOnCompleteListener(this@MainActivity) { task ->
-                                        if (task.isSuccessful) {
-                                            authErrorMessage = null
-                                            appLanguage = registerLanguage
-                                            AppLanguage.saveLanguageForUser(
-                                                this@MainActivity,
-                                                normalizedEmail,
-                                                registerLanguage
-                                            )
-                                            AppLanguage.saveLastLanguage(this@MainActivity, registerLanguage)
-                                            loggedUserEmail =
-                                                auth.currentUser?.email ?: normalizedEmail
-                                            val uid = auth.currentUser?.uid
-                                            val newProfile =
-                                                UserProfile(name, lastName)
-                                            profileName = name
-                                            profileLastName = lastName
-                                            loggedUsername =
-                                                displayNameFor(newProfile, loggedUserEmail)
-
-                                            if (!uid.isNullOrBlank()) {
-                                                auth.currentUser?.updateProfile(
-                                                    UserProfileChangeRequest.Builder()
-                                                        .setDisplayName(loggedUsername)
-                                                        .build()
-                                                )
-                                                saveUserProfile(
-                                                    firestore = firestore,
-                                                    uid = uid,
-                                                    email = loggedUserEmail,
-                                                    profile = newProfile,
-                                                    onDone = { ok ->
-                                                        if (!ok) {
-                                                            Log.w(
-                                                                "VoteChess",
-                                                                "Could not save profile during registration"
-                                                            )
-                                                        }
-                                                    }
-                                                )
-                                            }
-                                            currentScreen = AppScreen.Home
-                                        } else {
-                                            authErrorMessage = mapAuthErrorMessage(
-                                                task.exception,
-                                                AuthFlow.Register,
-                                                appLanguage
-                                            )
-                                        }
-                                    }
-                            },
-                            onClearError = { authErrorMessage = null }
+                            onClearError = { viewModel.clearError() }
                         )
 
-                        AppScreen.Home -> HomeScreen(
+                        AppScreen.Home -> org.sergiomc.chess.presentation.ui.screens.HomeScreen(
                             modifier = Modifier.padding(innerPadding),
                             uiLanguage = appLanguage,
-                            username = loggedUsername,
-                            userEmail = loggedUserEmail,
-                            initialName = profileName,
-                            initialLastName = profileLastName,
+                            username = uiState.currentUser?.getDisplayName() ?: "",
+                            userEmail = uiState.currentUser?.email ?: "",
+                            initialName = uiState.currentUser?.name ?: "",
+                            initialLastName = uiState.currentUser?.lastName ?: "",
                             initialLanguage = appLanguage,
-                            isCreatingGame = isCreatingGame,
-                            isJoiningGame = isJoiningGame,
-                            isUpdatingUser = isUpdatingUser,
-                            isChangingPassword = isChangingPassword,
-                            isPremiumUser = isPremiumUser,
-                            isLoadingMyGames = isLoadingMyGames,
-                            myGamesError = myGamesError,
-                            myParticipatedGames = myParticipatedGames,
-                            onLoadMyGames = { loadMyParticipatedGames() },
-                            onCreateGameClick = { requestedTeam, voteDurationSec, botTeam, gameName ->
-                                if (isCreatingGame || isJoiningGame) return@HomeScreen
-                                if (!isPremiumUser) {
-                                    val activeCreatedCount =
-                                        myParticipatedGames.count { it.isActive && it.createdBy == auth.currentUser?.uid }
-                                    if (activeCreatedCount >= 3) {
-                                        authErrorMessage =
-                                            UiText.premiumLimitOnlineGames(appLanguage)
-                                        return@HomeScreen
-                                    }
-                                }
-                                isCreatingGame = true
-                                val params = mutableMapOf<String, Any>(
-                                    "team" to requestedTeam,
-                                    "voteDurationSec" to voteDurationSec
-                                )
-                                if (botTeam != null) params["botTeam"] = botTeam
-                                if (gameName.isNotBlank()) params["gameName"] = gameName
-                                functions
-                                    .getHttpsCallable("createGame")
-                                    .call(params)
-                                    .addOnSuccessListener(this@MainActivity) { result ->
-                                        isCreatingGame = false
-                                        val data = result.data as? Map<*, *>
-                                        val gameId = data?.get("gameId") as? String
-                                        val gameCode = data?.get("gameCode") as? String
-
-                                        if (gameId.isNullOrBlank()) {
-                                            authErrorMessage = UiText.createGameError(appLanguage)
-                                            return@addOnSuccessListener
-                                        }
-
-                                        val intent =
-                                            Intent(this@MainActivity, ChessActivity::class.java)
-                                        intent.putExtra(
-                                            ChessActivity.EXTRA_LANGUAGE_CODE,
-                                            appLanguage.code
-                                        )
-                                        intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
-                                        intent.putExtra(
-                                            ChessActivity.EXTRA_PLAYER_TEAM,
-                                            requestedTeam
-                                        )
-                                        intent.putExtra(
-                                            ChessActivity.EXTRA_IS_PREMIUM,
-                                            isPremiumUser
-                                        )
-                                        if (!gameCode.isNullOrBlank()) {
-                                            intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
-                                        }
-                                        startActivity(intent)
-                                    }
-                                    .addOnFailureListener(this@MainActivity) {
-                                        Log.e(
-                                            "VoteChess",
-                                            "createGame failed: ${createGameDebugInfo(it)}",
-                                            it
-                                        )
-                                        isCreatingGame = false
-                                        authErrorMessage = if (isDebuggableApp(this@MainActivity)) {
-                                            "${UiText.createGameError(appLanguage)} (${
-                                                createGameDebugInfo(
-                                                    it
-                                                )
-                                            })"
-                                        } else {
-                                            UiText.createGameError(appLanguage)
-                                        }
-                                    }
+                            isCreatingGame = uiState.isCreatingGame,
+                            isJoiningGame = uiState.isJoiningGame,
+                            isUpdatingUser = uiState.isUpdatingUser,
+                            isChangingPassword = uiState.isChangingPassword,
+                            isPremiumUser = uiState.currentUser?.isPremium ?: false,
+                            isLoadingMyGames = uiState.isLoading,
+                            myGamesError = null,
+                            myParticipatedGames = uiState.participatedGames,
+                            openGames = uiState.openGames,
+                            isLoadingOpenGames = uiState.isLoading,
+                            onLoadGames = { /* ViewModel loads automatically */ },
+                            onCreateGameClick = { team, duration, bot, name -> 
+                                viewModel.createGame(name, team, duration, bot)
                             },
-                            onFindGameClick = { rawCode, requestedTeam ->
-                                if (isCreatingGame || isJoiningGame) return@HomeScreen
-                                val gameCode = rawCode.trim().uppercase()
-                                val team = requestedTeam.lowercase()
-                                if (gameCode.isBlank()) {
-                                    authErrorMessage = UiText.joinGameNeedCode(appLanguage)
-                                    return@HomeScreen
-                                }
-
-                                isJoiningGame = true
-                                functions
-                                    .getHttpsCallable("joinGameByCode")
-                                    .call(
-                                        mapOf(
-                                            "gameCode" to gameCode,
-                                            "team" to team
-                                        )
-                                    )
-                                    .addOnSuccessListener(this@MainActivity) { result ->
-                                        isJoiningGame = false
-                                        val data = result.data as? Map<*, *>
-                                        val gameId = data?.get("gameId") as? String
-                                        val joinedTeam =
-                                            (data?.get("playerTeam") as? String)?.lowercase()
-
-                                        if (gameId.isNullOrBlank()) {
-                                            authErrorMessage = UiText.joinGameError(appLanguage)
-                                            return@addOnSuccessListener
-                                        }
-
-                                        val intent =
-                                            Intent(this@MainActivity, ChessActivity::class.java)
-                                        intent.putExtra(
-                                            ChessActivity.EXTRA_LANGUAGE_CODE,
-                                            appLanguage.code
-                                        )
-                                        intent.putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
-                                        intent.putExtra(ChessActivity.EXTRA_GAME_CODE, gameCode)
-                                        intent.putExtra(
-                                            ChessActivity.EXTRA_PLAYER_TEAM,
-                                            joinedTeam ?: team
-                                        )
-                                        intent.putExtra(
-                                            ChessActivity.EXTRA_IS_PREMIUM,
-                                            isPremiumUser
-                                        )
-                                        startActivity(intent)
-                                    }
-                                    .addOnFailureListener(this@MainActivity) { exception ->
-                                        isJoiningGame = false
-                                        authErrorMessage =
-                                            mapJoinGameErrorMessage(exception, appLanguage)
-                                    }
-                            },
-                            onUpdateUserClick = { name, lastName, language ->
-                                val currentUser = auth.currentUser
-                                val uid = currentUser?.uid
-                                val email = currentUser?.email.orEmpty()
-
-                                if (uid.isNullOrBlank() || email.isBlank()) {
-                                    authErrorMessage = UiText.joinGameAuthRequired(appLanguage)
-                                    return@HomeScreen
-                                }
-
-                                isUpdatingUser = true
-                                val updatedProfile = UserProfile(name, lastName)
-                                val displayName = displayNameFor(updatedProfile, email)
-
-                                saveUserProfile(
-                                    firestore = firestore,
-                                    uid = uid,
-                                    email = email,
-                                    profile = updatedProfile
-                                ) { saveOk ->
-                                    if (!saveOk) {
-                                        isUpdatingUser = false
-                                        authErrorMessage = UiText.userUpdateError(appLanguage)
-                                        return@saveUserProfile
-                                    }
-
-                                    currentUser.updateProfile(
-                                        UserProfileChangeRequest.Builder()
-                                            .setDisplayName(displayName)
-                                            .build()
-                                    ).addOnCompleteListener(this@MainActivity) { profileTask ->
-                                        if (!profileTask.isSuccessful) {
-                                            isUpdatingUser = false
-                                            authErrorMessage = UiText.userUpdateError(appLanguage)
-                                            return@addOnCompleteListener
-                                        }
-
-                                        val finish = {
-                                            profileName = name
-                                            profileLastName = lastName
-                                            appLanguage = language
-                                            loggedUserEmail = email
-                                            loggedUsername = displayName
-                                            AppLanguage.saveLanguageForUser(this@MainActivity, email, language)
-                                            AppLanguage.saveLastLanguage(this@MainActivity, language)
-                                            isUpdatingUser = false
-                                            authErrorMessage = UiText.userUpdateSuccess(language)
-                                        }
-                                        finish()
-                                    }
-                                }
-                            },
-                            onChangePasswordClick = { oldPass, newPass, confirmPass ->
-                                if (newPass != confirmPass) {
-                                    authErrorMessage = UiText.authPasswordsNoMatch(appLanguage)
-                                    return@HomeScreen
-                                }
-                                if (newPass.length < 6) {
-                                    authErrorMessage = UiText.authPasswordTooShort(appLanguage)
-                                    return@HomeScreen
-                                }
-                                isChangingPassword = true
-                                val user = auth.currentUser
-                                if (user == null || user.email == null) {
-                                    isChangingPassword = false
-                                    return@HomeScreen
-                                }
-                                val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(
-                                    user.email!!,
-                                    oldPass
-                                )
-                                user.reauthenticate(credential).addOnCompleteListener { reauth ->
-                                    if (reauth.isSuccessful) {
-                                        user.updatePassword(newPass).addOnCompleteListener { update ->
-                                            isChangingPassword = false
-                                            if (update.isSuccessful) {
-                                                authErrorMessage = UiText.authPasswordChanged(appLanguage)
-                                            } else {
-                                                authErrorMessage = UiText.authPasswordChangeError(appLanguage)
-                                            }
-                                        }
-                                    } else {
-                                        isChangingPassword = false
-                                        authErrorMessage = if (isWrongPasswordError(reauth.exception))
-                                            UiText.authWrongOldPassword(appLanguage)
-                                        else UiText.authPasswordChangeError(appLanguage)
-                                    }
-                                }
-                            },
-                            onLogoutClick = {
-                                auth.signOut()
-                                currentScreen = AppScreen.Login
-                            }
+                            onFindGameClick = { code, team -> viewModel.joinGame(code, team) },
+                            onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },
+                            onChangePasswordClick = { old, new, _ -> viewModel.changePassword(old, new) },
+                            onLogoutClick = { viewModel.logout() }
                         )
                     }
 
-                    authErrorMessage?.let { msg ->
+                    uiState.error?.let { msg ->
                         AlertDialog(
-                            onDismissRequest = { authErrorMessage = null },
+                            onDismissRequest = { viewModel.clearError() },
                             title = { Text(UiText.attention(appLanguage)) },
                             text = { Text(msg) },
                             confirmButton = {
-                                TextButton(onClick = { authErrorMessage = null }) {
+                                TextButton(onClick = { viewModel.clearError() }) {
                                     Text("OK")
                                 }
                             }
@@ -726,9 +213,9 @@ class MainActivity : ComponentActivity() {
 fun LoginScreen(
     modifier: Modifier = Modifier,
     currentLanguage: AppLanguage,
+    isLoading: Boolean = false,
     onLanguageChange: (AppLanguage) -> Unit,
     onLoginClick: (String, String) -> Unit,
-    onAnonymousLoginClick: () -> Unit,
     onRegisterClick: (String, String, String, String, AppLanguage) -> Unit,
     onClearError: () -> Unit
 ) {
@@ -788,16 +275,19 @@ fun LoginScreen(
 
         Button(
             onClick = { onLoginClick(email, password) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
         ) {
-            Text(UiText.login(currentLanguage))
+            if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+            else Text(UiText.login(currentLanguage))
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedButton(
             onClick = { showRegisterDialog = true },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
         ) {
             Text(UiText.createUser(currentLanguage))
         }
@@ -848,7 +338,7 @@ fun LoginScreen(
             onClearError = onClearError,
             showPremiumOption = false,
             isUpdating = false,
-            isLoading = false,
+            isLoading = isLoading,
             isPremiumUser = false
         )
     }
@@ -974,8 +464,9 @@ fun CreateUserDialog(
                         Text(UiText.cancel(uiLanguage))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Button(onClick = onConfirm) {
-                        Text(UiText.confirm(uiLanguage))
+                    Button(onClick = onConfirm, enabled = !isLoading) {
+                        if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+                        else Text(UiText.confirm(uiLanguage))
                     }
                 }
             }
@@ -1017,7 +508,7 @@ fun HomeScreen(
     var showModifyUserDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
 
-    var parsedGames by remember { mutableStateOf<List<PgnParser.PgnGame>>(emptyList()) }
+    var parsedGames by remember { mutableStateOf<List<PgnGame>>(emptyList()) }
     var showGameSelectionDialog by remember { mutableStateOf(false) }
     var showGuessOptionsDialog by remember { mutableStateOf(false) }
     var selectedGameMoves by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -1028,14 +519,14 @@ fun HomeScreen(
                 context.contentResolver.openInputStream(it)?.use { inputStream ->
                     val reader = inputStream.bufferedReader()
                     val games = PgnParser().parse(reader)
-                    if (games.isEmpty()) {
-                        // TODO: show error "No games found in PGN"
-                    } else if (games.size == 1) {
-                        selectedGameMoves = games[0].moves
-                        showGuessOptionsDialog = true
-                    } else {
-                        parsedGames = games
-                        showGameSelectionDialog = true
+                    if (games.isNotEmpty()) {
+                        if (games.size == 1) {
+                            selectedGameMoves = games[0].moves
+                            showGuessOptionsDialog = true
+                        } else {
+                            parsedGames = games
+                            showGameSelectionDialog = true
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -1054,40 +545,9 @@ fun HomeScreen(
     var joinGameCode by remember { mutableStateOf("") }
     var joinTeam by remember { mutableStateOf("white") }
 
-    val openGames = remember { mutableStateListOf<OpenGameItem>() }
-    var isLoadingOpenGames by remember { mutableStateOf(false) }
-
-    val firestore = FirebaseFirestore.getInstance()
-
-    fun loadOpenGames() {
-        isLoadingOpenGames = true
-        firestore.collection("games")
-            .whereEqualTo("status", "active")
-            .whereEqualTo("isPublic", true)
-            .limit(10)
-            .get()
-            .addOnSuccessListener { snap ->
-                val items = snap.documents.map { doc ->
-                    OpenGameItem(
-                        gameId = doc.id,
-                        gameCode = doc.getString("gameCode") ?: "",
-                        gameName = doc.getString("gameName") ?: "Unnamed",
-                        botTeam = doc.getString("botTeam")
-                    )
-                }
-                openGames.clear()
-                openGames.addAll(items)
-                isLoadingOpenGames = false
-            }
-            .addOnFailureListener {
-                isLoadingOpenGames = false
-            }
-    }
-
-    LaunchedEffect(Unit) {
-        onLoadMyGames()
-        loadOpenGames()
-    }
+    // Open games are managed by ViewModel in a real refactor, 
+    // but for now we keep it simple or use the one from UI state if available.
+    // Assuming UI state should have openGames too.
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -1168,7 +628,6 @@ fun HomeScreen(
                     }
                 )
                 
-                val context = LocalContext.current
                 NavigationDrawerItem(
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                     label = { Text(UiText.messagesTitle(uiLanguage)) },
@@ -1208,7 +667,7 @@ fun HomeScreen(
                         }
                     },
                     actions = {
-                        IconButton(onClick = { onLoadMyGames(); loadOpenGames() }) {
+                        IconButton(onClick = { onLoadMyGames() }) {
                             Icon(Icons.Default.Search, contentDescription = "Refresh")
                         }
                     }
@@ -1248,18 +707,17 @@ fun HomeScreen(
                             .weight(1f)
                     ) {
                         items(myParticipatedGames) { game ->
-                            val ctx = LocalContext.current
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 16.dp, vertical = 4.dp)
                                     .clickable {
-                                        val intent = Intent(ctx, ChessActivity::class.java)
+                                        val intent = Intent(context, ChessActivity::class.java)
                                         intent.putExtra(ChessActivity.EXTRA_GAME_ID, game.gameId)
                                         intent.putExtra(ChessActivity.EXTRA_GAME_CODE, game.gameCode)
                                         intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
                                         intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
-                                        ctx.startActivity(intent)
+                                        context.startActivity(intent)
                                     },
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (game.isActive) MaterialTheme.colorScheme.surfaceVariant
@@ -1298,7 +756,7 @@ fun HomeScreen(
 
                 HorizontalDivider()
 
-                // Open Games Section
+                // Join Game Section
                 Text(
                     text = UiText.findGame(uiLanguage),
                     style = MaterialTheme.typography.titleMedium,
@@ -1327,48 +785,6 @@ fun HomeScreen(
                         Icon(Icons.Default.Search, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(UiText.join(uiLanguage))
-                    }
-                }
-
-                if (isLoadingOpenGames && openGames.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                    ) {
-                        items(openGames) { game ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                                    .clickable {
-                                        joinGameCode = game.gameCode
-                                        showJoinGameDialog = true
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(game.gameName, fontWeight = FontWeight.Bold)
-                                        Text("Code: ${game.gameCode}", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    if (game.botTeam != null) {
-                                        Icon(
-                                            Icons.Default.Star,
-                                            contentDescription = "Bot",
-                                            modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
                 
@@ -1585,12 +1001,13 @@ fun HomeScreen(
                 Column {
                     Button(
                         onClick = {
-                            val intent = Intent(context, ChessActivity::class.java)
-                            intent.putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
-                            intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                            intent.putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
-                            intent.putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, "white")
-                            intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                            val intent = Intent(context, ChessActivity::class.java).apply {
+                                putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                                putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
+                                putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, "white")
+                                putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                            }
                             context.startActivity(intent)
                             showGuessOptionsDialog = false
                         },
@@ -1600,12 +1017,13 @@ fun HomeScreen(
                     }
                     Button(
                         onClick = {
-                            val intent = Intent(context, ChessActivity::class.java)
-                            intent.putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
-                            intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                            intent.putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
-                            intent.putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, "black")
-                            intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                            val intent = Intent(context, ChessActivity::class.java).apply {
+                                putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                                putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
+                                putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, "black")
+                                putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                            }
                             context.startActivity(intent)
                             showGuessOptionsDialog = false
                         },
@@ -1615,12 +1033,13 @@ fun HomeScreen(
                     }
                     Button(
                         onClick = {
-                            val intent = Intent(context, ChessActivity::class.java)
-                            intent.putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
-                            intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                            intent.putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
-                            intent.putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, "both")
-                            intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                            val intent = Intent(context, ChessActivity::class.java).apply {
+                                putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                                putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
+                                putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, "both")
+                                putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                            }
                             context.startActivity(intent)
                             showGuessOptionsDialog = false
                         },
@@ -1767,41 +1186,8 @@ fun LoginScreenPreview() {
             currentLanguage = AppLanguage.Spanish,
             onLanguageChange = {},
             onLoginClick = { _, _ -> },
-            onAnonymousLoginClick = {},
             onRegisterClick = { _, _, _, _, _ -> },
             onClearError = {}
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun HomeScreenPreview() {
-    TeamVoteChessTheme {
-        HomeScreen(
-            username = "Sergio MC",
-            userEmail = "sergio@example.com",
-            initialName = "Sergio",
-            initialLastName = "MC",
-            initialLanguage = AppLanguage.Spanish,
-            uiLanguage = AppLanguage.Spanish,
-            isCreatingGame = false,
-            isJoiningGame = false,
-            isUpdatingUser = false,
-            isChangingPassword = false,
-            isPremiumUser = true,
-            isLoadingMyGames = false,
-            myGamesError = null,
-            myParticipatedGames = listOf(
-                ParticipatedGameItem("1", "ABCDE", "Quick Game", System.currentTimeMillis(), "...", true),
-                ParticipatedGameItem("2", "FGHIJ", "Classic", System.currentTimeMillis() - 86400000, "1-0", false)
-            ),
-            onLoadMyGames = {},
-            onCreateGameClick = { _, _, _, _ -> },
-            onFindGameClick = { _, _ -> },
-            onUpdateUserClick = { _, _, _ -> },
-            onChangePasswordClick = { _, _, _ -> },
-            onLogoutClick = {}
         )
     }
 }

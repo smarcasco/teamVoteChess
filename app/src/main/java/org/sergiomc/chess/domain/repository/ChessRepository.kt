@@ -1,0 +1,40 @@
+package org.sergiomc.chess.domain.repository
+
+import kotlinx.coroutines.flow.Flow
+import org.sergiomc.chess.domain.model.*
+
+interface ChessRepository {
+    fun getParticipatedGames(userId: String): Flow<List<ParticipatedGameItem>>
+    fun getOpenGames(): Flow<List<OpenGameItem>>
+    suspend fun createGame(
+        name: String,
+        team: String,
+        voteDurationSec: Int,
+        botTeam: String?
+    ): Result<CreateGameResponse>
+    suspend fun joinGame(gameCode: String, team: String): Result<JoinGameResponse>
+
+    // Game play methods
+    fun getGameById(gameId: String): Flow<Result<GameSnapshot>>
+    suspend fun submitVote(gameId: String, move: String): Result<Unit>
+    suspend fun closeVoteRound(gameId: String, force: Boolean = false): Result<Unit>
+}
+
+data class GameSnapshot(
+    val gameId: String,
+    val gameCode: String,
+    val fen: String,
+    val status: String,
+    val turn: String,
+    val winner: String?,
+    val pgnMoves: List<String>,
+    val votes: Map<String, Int>, // move -> voteCount
+    val myVote: String?,
+    val timeLeftSec: Int,
+    val players: Map<String, String>, // uid -> name
+    val roundVotesHistory: List<RoundVoteHistoryItem> = emptyList()
+)
+
+
+data class CreateGameResponse(val gameId: String, val gameCode: String?)
+data class JoinGameResponse(val gameId: String, val playerTeam: String)
