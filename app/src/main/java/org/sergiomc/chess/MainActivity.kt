@@ -2,11 +2,14 @@ package org.sergiomc.chess
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -1005,12 +1009,40 @@ fun HomeScreen(
     onLogoutClick: () -> Unit,
     onLanguageChange: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var showCreateGameDialog by remember { mutableStateOf(false) }
     var showJoinGameDialog by remember { mutableStateOf(false) }
     var showModifyUserDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
+
+    var parsedGames by remember { mutableStateOf<List<PgnParser.PgnGame>>(emptyList()) }
+    var showGameSelectionDialog by remember { mutableStateOf(false) }
+    var showGuessOptionsDialog by remember { mutableStateOf(false) }
+    var selectedGameMoves by remember { mutableStateOf<List<String>>(emptyList()) }
+
+    val pgnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        uri?.let {
+            try {
+                context.contentResolver.openInputStream(it)?.use { inputStream ->
+                    val reader = inputStream.bufferedReader()
+                    val games = PgnParser().parse(reader)
+                    if (games.isEmpty()) {
+                        // TODO: show error "No games found in PGN"
+                    } else if (games.size == 1) {
+                        selectedGameMoves = games[0].moves
+                        showGuessOptionsDialog = true
+                    } else {
+                        parsedGames = games
+                        showGameSelectionDialog = true
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("VoteChess", "Error parsing PGN", e)
+            }
+        }
+    }
 
     // Create Game state
     var selectedTeam by remember { mutableStateOf("white") }
@@ -1341,16 +1373,12 @@ fun HomeScreen(
                 }
                 
                 // Guess Mode Entry
-                val context = LocalContext.current
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp)
                         .clickable {
-                            val intent = Intent(context, ChessActivity::class.java)
-                            intent.putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
-                            intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                            context.startActivity(intent)
+                            pgnLauncher.launch("*/*")
                         },
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
@@ -1511,6 +1539,100 @@ fun HomeScreen(
             onConfirm = { old, new, conf ->
                 onChangePasswordClick(old, new, conf)
                 showChangePasswordDialog = false
+            }
+        )
+    }
+
+    if (showGameSelectionDialog) {
+        AlertDialog(
+            onDismissRequest = { showGameSelectionDialog = false },
+            title = { Text(UiText.selectPgn(uiLanguage)) },
+            text = {
+                LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+                    items(parsedGames) { game ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clickable {
+                                    selectedGameMoves = game.moves
+                                    showGameSelectionDialog = false
+                                    showGuessOptionsDialog = true
+                                },
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Text(
+                                text = game.title,
+                                modifier = Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showGameSelectionDialog = false }) { Text(UiText.cancel(uiLanguage)) }
+            }
+        )
+    }
+
+    if (showGuessOptionsDialog) {
+        AlertDialog(
+            onDismissRequest = { showGuessOptionsDialog = false },
+            title = { Text(UiText.guessMoves(uiLanguage)) },
+            text = {
+                Column {
+                    Button(
+                        onClick = {
+                            val intent = Intent(context, ChessActivity::class.java)
+                            intent.putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                            intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                            intent.putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
+                            intent.putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, "white")
+                            intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                            context.startActivity(intent)
+                            showGuessOptionsDialog = false
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    ) {
+                        Text(UiText.guessModeGuessWhite(uiLanguage))
+                    }
+                    Button(
+                        onClick = {
+                            val intent = Intent(context, ChessActivity::class.java)
+                            intent.putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                            intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                            intent.putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
+                            intent.putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, "black")
+                            intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                            context.startActivity(intent)
+                            showGuessOptionsDialog = false
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    ) {
+                        Text(UiText.guessModeGuessBlack(uiLanguage))
+                    }
+                    Button(
+                        onClick = {
+                            val intent = Intent(context, ChessActivity::class.java)
+                            intent.putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                            intent.putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                            intent.putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
+                            intent.putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, "both")
+                            intent.putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                            context.startActivity(intent)
+                            showGuessOptionsDialog = false
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    ) {
+                        Text(UiText.guessModeGuessBoth(uiLanguage))
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showGuessOptionsDialog = false }) { Text(UiText.cancel(uiLanguage)) }
             }
         )
     }
