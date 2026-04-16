@@ -21,14 +21,15 @@ class ChessRepositoryImpl @Inject constructor(
 ) : ChessRepository {
 
     override fun getParticipatedGames(userId: String): Flow<List<ParticipatedGameItem>> = callbackFlow {
-        val subscription = firestore.collection("users").document(userId).collection("games")
+        val subscription = firestore.collection("gamePlayers")
+            .whereEqualTo("userId", userId)
             .addSnapshotListener { querySnapshot, error ->
                 if (error != null) {
                     close(error)
                     return@addSnapshotListener
                 }
 
-                val gameIds = querySnapshot?.documents?.map { it.id } ?: emptyList()
+                val gameIds = querySnapshot?.documents?.mapNotNull { it.getString("gameId") } ?: emptyList()
                 if (gameIds.isEmpty()) {
                     trySend(emptyList())
                     return@addSnapshotListener
@@ -85,7 +86,7 @@ class ChessRepositoryImpl @Inject constructor(
     override fun getOpenGames(): Flow<List<OpenGameItem>> = callbackFlow {
         val subscription = firestore.collection("games")
             .whereEqualTo("status", "active")
-            .whereEqualTo("voteRound", 0)
+            .whereEqualTo("isPublic", true)
             .limit(10)
             .addSnapshotListener { snap, error ->
                 if (error != null) {

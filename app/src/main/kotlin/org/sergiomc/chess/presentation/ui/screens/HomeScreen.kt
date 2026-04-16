@@ -391,28 +391,58 @@ fun HomeScreen(
                     }
                 }
                 
-                // Guess Mode Entry
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                        .clickable {
+    var showGuessModeDialog by remember { mutableStateOf(false) }
+
+    // Guess Mode Entry
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+            .clickable {
+                showGuessModeDialog = true
+            },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Edit, contentDescription = null)
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(UiText.guessModeTitle(uiLanguage), fontWeight = FontWeight.Bold)
+                Text(UiText.guessModeSubtitle(uiLanguage), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+
+    if (showGuessModeDialog) {
+        AlertDialog(
+            onDismissRequest = { showGuessModeDialog = false },
+            title = { Text(UiText.guessModeTitle(uiLanguage)) },
+            text = {
+                Column {
+                    Text(UiText.guessModeSubtitle(uiLanguage))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = {
+                            showGuessModeDialog = false
                             pgnLauncher.launch("*/*")
                         },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null)
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(UiText.guessModeTitle(uiLanguage), fontWeight = FontWeight.Bold)
-                            Text(UiText.guessModeSubtitle(uiLanguage), style = MaterialTheme.typography.bodySmall)
-                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Cargar PGN")
                     }
                 }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showGuessModeDialog = false }) { Text(UiText.cancel(uiLanguage)) }
+            }
+        )
+    }
             }
         }
     }
@@ -533,5 +563,33 @@ fun HomeScreen(
     }
 
     // Note: ModifyUserDialog and ChangePasswordDialog should also be moved to screens or components.
-    // For now I assume they are in the same package or available.
+    if (showModifyUserDialog) {
+        ModifyUserDialog(
+            initialName = initialName,
+            initialLastName = initialLastName,
+            initialLanguage = initialLanguage,
+            uiLanguage = uiLanguage,
+            currentLanguage = initialLanguage,
+            isUpdating = isUpdatingUser,
+            isPremiumUser = isPremiumUser,
+            onDismiss = { showModifyUserDialog = false },
+            onConfirm = { name, last, lang ->
+                onUpdateUserClick(name, last, lang)
+                showModifyUserDialog = false
+            },
+            onLanguageChange = onLanguageChange
+        )
+    }
+
+    if (showChangePasswordDialog) {
+        ChangePasswordDialog(
+            uiLanguage = uiLanguage,
+            isLoading = isChangingPassword,
+            onDismiss = { showChangePasswordDialog = false },
+            onConfirm = { old, new, confirm ->
+                onChangePasswordClick(old, new, confirm)
+                showChangePasswordDialog = false
+            }
+        )
+    }
 }
