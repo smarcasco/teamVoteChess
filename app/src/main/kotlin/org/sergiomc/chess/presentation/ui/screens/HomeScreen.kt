@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,17 +64,21 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     
     // UI States
-    var showCreateGameDialog by remember { mutableStateOf(false) }
-    var showJoinGameDialog by remember { mutableStateOf(false) }
-    var showModifyUserDialog by remember { mutableStateOf(false) }
-    var showChangePasswordDialog by remember { mutableStateOf(false) }
-    var showGuessModeDialog by remember { mutableStateOf(false) }
+    var showCreateGameDialog by rememberSaveable { mutableStateOf(false) }
+    var showJoinGameDialog by rememberSaveable { mutableStateOf(false) }
+    var showModifyUserDialog by rememberSaveable { mutableStateOf(false) }
+    var showChangePasswordDialog by rememberSaveable { mutableStateOf(false) }
+    var showGuessModeDialog by rememberSaveable { mutableStateOf(false) }
 
     // PGN / Guess Mode state
-    var parsedGames by remember { mutableStateOf<List<PgnGame>>(emptyList()) }
-    var showGameSelectionDialog by remember { mutableStateOf(false) }
-    var showGuessOptionsDialog by remember { mutableStateOf(false) }
-    var selectedGameMoves by remember { mutableStateOf<List<String>>(emptyList()) }
+    var parsedGames by rememberSaveable { mutableStateOf(ArrayList<PgnGame>()) }
+    var showGuessOptionsDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedGameTitle by rememberSaveable { mutableStateOf("") }
+    var selectedGameMoves by rememberSaveable { mutableStateOf(ArrayList<String>()) }
+    var pgnErrorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var guessModeOption by rememberSaveable { mutableStateOf("white") }
+    var expandedGameSelection by remember { mutableStateOf(false) }
+    var expandedGuessModeSelection by remember { mutableStateOf(false) }
 
     val pgnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
@@ -81,29 +86,33 @@ fun HomeScreen(
                 context.contentResolver.openInputStream(it)?.use { inputStream ->
                     val reader = inputStream.bufferedReader()
                     val games = PgnParser().parse(reader)
-                    if (games.size == 1) {
-                        selectedGameMoves = games[0].moves
+                    if (games.isNotEmpty()) {
+                        parsedGames = ArrayList(games)
+                        selectedGameTitle = games[0].title
+                        selectedGameMoves = ArrayList(games[0].moves)
                         showGuessOptionsDialog = true
-                    } else if (games.isNotEmpty()) {
-                        parsedGames = games
-                        showGameSelectionDialog = true
+                        showGuessModeDialog = false
+                        showCreateGameDialog = false // Asegurarnos de que el otro no se abra
+                    } else {
+                        pgnErrorMessage = UiText.noMovesFound(uiLanguage)
                     }
                 }
             } catch (e: Exception) {
                 Log.e("VoteChess", "Error parsing PGN", e)
+                pgnErrorMessage = UiText.pgnError(uiLanguage)
             }
         }
     }
 
     // Create Game state
-    var selectedTeam by remember { mutableStateOf("white") }
-    var voteDurationSec by remember { mutableStateOf(30) }
-    var botTeam by remember { mutableStateOf<String?>(null) }
-    var gameName by remember { mutableStateOf("") }
+    var selectedTeam by rememberSaveable { mutableStateOf("white") }
+    var voteDurationSec by rememberSaveable { mutableStateOf(30) }
+    var botTeam by rememberSaveable { mutableStateOf<String?>(null) }
+    var gameName by rememberSaveable { mutableStateOf("") }
 
     // Join Game state
-    var joinGameCode by remember { mutableStateOf("") }
-    var joinTeam by remember { mutableStateOf("white") }
+    var joinGameCode by rememberSaveable { mutableStateOf("") }
+    var joinTeam by rememberSaveable { mutableStateOf("white") }
 
     LaunchedEffect(Unit) {
         onLoadGames()
@@ -382,8 +391,12 @@ fun HomeScreen(
             text = {
                 Column {
                     Text(UiText.guessModeSubtitle(uiLanguage))
+                    if (pgnErrorMessage != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(pgnErrorMessage!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { showGuessModeDialog = false; pgnLauncher.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { pgnLauncher.launch("*/*"); pgnErrorMessage = null }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.Edit, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Cargar PGN")
@@ -391,7 +404,112 @@ fun HomeScreen(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { showGuessModeDialog = false }) { Text(UiText.cancel(uiLanguage)) } }
+            dismissButton = { TextButton(onClick = { showGuessModeDialog = false; pgnErrorMessage = null }) { Text(UiText.cancel(uiLanguage)) } }
+        )
+    }
+
+    if (showGuessOptionsDialog) {
+        AlertDialog(
+            onDismissRequest = { showGuessOptionsDialog = false },
+            title = { Text(UiText.guessModeTitle(uiLanguage), fontWeight = FontWeight.Bold) },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Combo Selección de Partida
+                    Text(UiText.selectPgn(uiLanguage), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    ExposedDropdownMenuBox(
+                        expanded = expandedGameSelection,
+                        onExpandedChange = { expandedGameSelection = !expandedGameSelection }
+                    ) {
+                        OutlinedTextField(
+                            value = selectedGameTitle,
+                            onValueChange = {},
+                            readOnly = true,
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedGameSelection) },
+                            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                            textStyle = MaterialTheme.typography.bodyMedium
+                        )
+                        ExposedDropdownMenu(
+                            expanded = expandedGameSelection,
+                            onDismissRequest = { expandedGameSelection = false }
+                        ) {
+                            parsedGames.forEach { game ->
+                                DropdownMenuItem(
+                                    text = { Text(game.title, maxLines = 1) },
+                                    onClick = {
+                                        selectedGameTitle = game.title
+                                        selectedGameMoves = ArrayList(game.moves)
+                                        expandedGameSelection = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // Combo Modo de Adivinar
+                    Text(UiText.selectTeam(uiLanguage), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    ExposedDropdownMenuBox(
+                        expanded = expandedGuessModeSelection,
+                        onExpandedChange = { expandedGuessModeSelection = !expandedGuessModeSelection }
+                    ) {
+                        val currentOptionText = when(guessModeOption) {
+                            "white" -> UiText.guessModeGuessWhite(uiLanguage)
+                            "black" -> UiText.guessModeGuessBlack(uiLanguage)
+                            else -> UiText.guessModeGuessBoth(uiLanguage)
+                        }
+                        OutlinedTextField(
+                            value = currentOptionText,
+                            onValueChange = {},
+                            readOnly = true,
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedGuessModeSelection) },
+                            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                            textStyle = MaterialTheme.typography.bodyMedium
+                        )
+                        ExposedDropdownMenu(
+                            expanded = expandedGuessModeSelection,
+                            onDismissRequest = { expandedGuessModeSelection = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(UiText.guessModeGuessWhite(uiLanguage)) },
+                                onClick = { guessModeOption = "white"; expandedGuessModeSelection = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(UiText.guessModeGuessBlack(uiLanguage)) },
+                                onClick = { guessModeOption = "black"; expandedGuessModeSelection = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(UiText.guessModeGuessBoth(uiLanguage)) },
+                                onClick = { guessModeOption = "both"; expandedGuessModeSelection = false }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showGuessOptionsDialog = false
+                        val intent = Intent(context, ChessActivity::class.java).apply {
+                            putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                            putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
+                            putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
+                            putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                        }
+                        context.startActivity(intent)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(UiText.startGame(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGuessOptionsDialog = false }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
         )
     }
 
