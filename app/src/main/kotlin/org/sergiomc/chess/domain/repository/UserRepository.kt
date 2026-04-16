@@ -9,7 +9,7 @@ interface UserRepository {
     suspend fun register(email: String, password: String, name: String, lastName: String): Result<UserProfile>
     suspend fun loginAnonymously(): Result<UserProfile>
     suspend fun logout()
-    suspend fun updateProfile(name: String, lastName: String): Result<Unit>
+    suspend fun updateProfile(name: String, lastName: String, language: String): Result<Unit>
     suspend fun changePassword(oldPassword: String, newPassword: String): Result<Unit>
     suspend fun loadProfile(uid: String): Result<UserProfile>
 }

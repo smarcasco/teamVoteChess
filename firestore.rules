@@ -20,15 +20,15 @@ service cloud.firestore {
       // Permite mostrar nombre/apellidos de miembros de partida a cualquier usuario autenticado.
       allow read: if isSignedIn();
 
-      // Perfil editable del usuario autenticado (el correo queda como referencia, no editable desde UI)
+      // Perfil editable del usuario autenticado
       allow create, update: if isSelf(uid)
+        && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
         && request.resource.data.keys().hasOnly([
-          'email', 'name', 'lastName', 'language', 'updatedAt'
+          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt'
         ])
         && request.resource.data.email is string
         && request.resource.data.name is string
-        && request.resource.data.lastName is string
-        && (request.resource.data.language == 'es' || request.resource.data.language == 'en');
+        && request.resource.data.lastName is string;
 
       allow delete: if false;
 

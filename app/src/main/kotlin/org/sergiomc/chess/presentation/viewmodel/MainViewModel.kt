@@ -102,7 +102,7 @@ class MainViewModel @Inject constructor(
     fun updateProfile(name: String, lastName: String, language: AppLanguage) {
         _uiState.update { it.copy(isUpdatingUser = true, error = null) }
         viewModelScope.launch {
-            userRepository.updateProfile(name, lastName)
+            userRepository.updateProfile(name, lastName, language.code)
                 .onSuccess {
                     settingsRepository.saveLanguage(language)
                     _uiState.update { it.copy(language = language, isUpdatingUser = false, error = "Profile updated successfully") }

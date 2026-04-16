@@ -224,8 +224,32 @@ fun HomeScreen(
                 )
             },
             floatingActionButton = {
-                FloatingActionButton(onClick = { showCreateGameDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Create Game")
+                var showFabMenu by remember { mutableStateOf(false) }
+                Box {
+                    FloatingActionButton(onClick = { showFabMenu = !showFabMenu }) {
+                        Icon(Icons.Default.Add, contentDescription = "Add")
+                    }
+                    DropdownMenu(
+                        expanded = showFabMenu,
+                        onDismissRequest = { showFabMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(UiText.createGame(uiLanguage)) },
+                            onClick = {
+                                showFabMenu = false
+                                showCreateGameDialog = true
+                            },
+                            leadingIcon = { Icon(Icons.Default.AddBox, contentDescription = null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(UiText.guessMoves(uiLanguage)) },
+                            onClick = {
+                                showFabMenu = false
+                                showGuessModeDialog = true
+                            },
+                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                        )
+                    }
                 }
             }
         ) { padding ->
@@ -299,21 +323,6 @@ fun HomeScreen(
                                     if (game.botTeam != null) Icon(Icons.Default.Star, contentDescription = "Bot", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
-                        }
-                    }
-                }
-
-                // Guess Mode Entry
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp).clickable { showGuessModeDialog = true },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                ) {
-                    Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Edit, contentDescription = null)
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(UiText.guessModeTitle(uiLanguage), fontWeight = FontWeight.Bold)
-                            Text(UiText.guessModeSubtitle(uiLanguage), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

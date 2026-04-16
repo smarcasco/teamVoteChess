@@ -86,13 +86,14 @@ class UserRepositoryImpl @Inject constructor(
         auth.signOut()
     }
 
-    override suspend fun updateProfile(name: String, lastName: String): Result<Unit> = runCatching {
+    override suspend fun updateProfile(name: String, lastName: String, language: String): Result<Unit> = runCatching {
         val user = auth.currentUser ?: throw Exception("No user logged in")
         
         firestore.collection("users").document(user.uid)
             .update(mapOf(
                 "name" to name.trim(),
                 "lastName" to lastName.trim(),
+                "language" to language,
                 "updatedAt" to FieldValue.serverTimestamp()
             )).await()
             
