@@ -1,0 +1,269 @@
+package org.sergiomc.chess.presentation.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import org.sergiomc.chess.AppLanguage
+import org.sergiomc.chess.UiText
+
+@Composable
+fun LoginScreen(
+    modifier: Modifier = Modifier,
+    currentLanguage: AppLanguage,
+    isLoading: Boolean = false,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onLoginClick: (String, String) -> Unit,
+    onRegisterClick: (String, String, String, String, AppLanguage) -> Unit,
+    onClearError: () -> Unit
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var showRegisterDialog by remember { mutableStateOf(false) }
+
+    var regEmail by remember { mutableStateOf("") }
+    var regPassword by remember { mutableStateOf("") }
+    var regName by remember { mutableStateOf("") }
+    var regLastName by remember { mutableStateOf("") }
+    var regLanguage by remember { mutableStateOf(currentLanguage) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "VoteChess",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Simple Chess with Voting",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.secondary
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it },
+            label = { Text(UiText.email(currentLanguage)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text(UiText.password(currentLanguage)) },
+            modifier = Modifier.fillMaxWidth(),
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = { onLoginClick(email, password) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
+        ) {
+            if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+            else Text(UiText.login(currentLanguage))
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedButton(
+            onClick = { showRegisterDialog = true },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
+        ) {
+            Text(UiText.createUser(currentLanguage))
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clickable {
+                val next = if (currentLanguage == AppLanguage.Spanish) AppLanguage.English else AppLanguage.Spanish
+                onLanguageChange(next)
+            }
+        ) {
+            Icon(
+                Icons.Default.Language,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (currentLanguage == AppLanguage.Spanish) "Español" else "English",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+
+    if (showRegisterDialog) {
+        CreateUserDialog(
+            email = regEmail,
+            onEmailChange = { regEmail = it },
+            password = regPassword,
+            onPasswordChange = { regPassword = it },
+            name = regName,
+            onNameChange = { regName = it },
+            lastName = regLastName,
+            onLastNameChange = { regLastName = it },
+            language = regLanguage,
+            onLanguageChange = { regLanguage = it },
+            languages = listOf(AppLanguage.Spanish, AppLanguage.English),
+            uiLanguage = currentLanguage,
+            onConfirm = {
+                onRegisterClick(regEmail, regPassword, regName, regLastName, regLanguage)
+                showRegisterDialog = false
+            },
+            onDismiss = { showRegisterDialog = false },
+            isLoading = isLoading
+        )
+    }
+}
+
+@Composable
+fun CreateUserDialog(
+    email: String,
+    onEmailChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    name: String,
+    onNameChange: (String) -> Unit,
+    lastName: String,
+    onLastNameChange: (String) -> Unit,
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    languages: List<AppLanguage>,
+    uiLanguage: AppLanguage,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    isLoading: Boolean = false
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            tonalElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(24.dp)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = UiText.register(uiLanguage),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = onEmailChange,
+                    label = { Text(UiText.email(uiLanguage)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = onPasswordChange,
+                    label = { Text(UiText.password(uiLanguage)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = onNameChange,
+                    label = { Text(UiText.name(uiLanguage)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = lastName,
+                    onValueChange = onLastNameChange,
+                    label = { Text(UiText.lastName(uiLanguage)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = UiText.selectLanguage(uiLanguage),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.align(Alignment.Start)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    languages.forEach { lang ->
+                        val selected = lang == language
+                        OutlinedButton(
+                            onClick = { onLanguageChange(lang) },
+                            border = if (selected) androidx.compose.foundation.BorderStroke(
+                                2.dp,
+                                MaterialTheme.colorScheme.primary
+                            ) else null,
+                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                        ) {
+                            Text(if (lang == AppLanguage.Spanish) "ESP" else "ENG")
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(UiText.cancel(uiLanguage))
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(onClick = onConfirm, enabled = !isLoading) {
+                        if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+                        else Text(UiText.confirm(uiLanguage))
+                    }
+                }
+            }
+        }
+    }
+}
