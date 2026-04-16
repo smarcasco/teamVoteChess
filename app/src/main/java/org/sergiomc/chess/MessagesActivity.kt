@@ -49,6 +49,9 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
 import org.sergiomc.chess.presentation.ui.theme.TeamVoteChessTheme
 
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
 class MessagesActivity : ComponentActivity() {
     companion object {
         const val EXTRA_LANGUAGE_CODE = "extra_language_code"

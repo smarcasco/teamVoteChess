@@ -48,6 +48,9 @@ import org.sergiomc.chess.presentation.ui.theme.TeamVoteChessTheme
 
 data class ChatMessage(val uid: String, val name: String, val message: String)
 
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
 class ChatActivity : ComponentActivity() {
 
     companion object {

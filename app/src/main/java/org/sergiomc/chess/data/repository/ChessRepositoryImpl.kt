@@ -11,8 +11,11 @@ import org.sergiomc.chess.domain.model.ParticipatedGameItem
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.CreateGameResponse
 import org.sergiomc.chess.domain.repository.JoinGameResponse
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class ChessRepositoryImpl(
+@Singleton
+class ChessRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val functions: FirebaseFunctions
 ) : ChessRepository {

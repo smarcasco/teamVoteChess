@@ -8,10 +8,15 @@ import androidx.compose.material3.Surface
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import org.sergiomc.chess.data.repository.ChessRepositoryImpl
+import androidx.activity.viewModels
+import dagger.hilt.android.AndroidEntryPoint
 import org.sergiomc.chess.presentation.ui.screens.ChessScreen
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 
+@AndroidEntryPoint
 class ChessActivity : ComponentActivity() {
+
+    private val viewModel: ChessViewModel by viewModels()
     companion object {
         const val EXTRA_LANGUAGE_CODE = "extra_language_code"
         const val EXTRA_GAME_ID = "extra_game_id"
@@ -26,16 +31,8 @@ class ChessActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val langCode = intent.getStringExtra(EXTRA_LANGUAGE_CODE) ?: "en"
-        val gameId = intent.getStringExtra(EXTRA_GAME_ID) ?: ""
         val isPremium = intent.getBooleanExtra(EXTRA_IS_PREMIUM, false)
         val uiLanguage = AppLanguage.fromCode(langCode)
-
-        // Manual DI for now
-        val firestore = FirebaseFirestore.getInstance()
-        val functions = FirebaseFunctions.getInstance("europe-west1")
-        val chessRepository = ChessRepositoryImpl(firestore, functions)
-        
-        val viewModel = ChessViewModel(chessRepository, gameId, uiLanguage)
 
         setContent {
             MaterialTheme {

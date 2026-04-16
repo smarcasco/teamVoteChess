@@ -7,9 +7,6 @@ data class UserProfile(
     val lastName: String,
     val isPremium: Boolean = false
 ) {
-    fun getDisplayName(): String {
-        return displayName
-    }
 
     val displayName: String
         get() = listOf(name.trim(), lastName.trim())

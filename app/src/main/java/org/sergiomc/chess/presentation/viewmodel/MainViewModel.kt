@@ -2,6 +2,8 @@ package org.sergiomc.chess.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.AppLanguage
@@ -11,7 +13,8 @@ import org.sergiomc.chess.domain.repository.SettingsRepository
 
 import org.sergiomc.chess.domain.repository.UserRepository
 
-class MainViewModel(
+@HiltViewModel
+class MainViewModel @Inject constructor(
     private val chessRepository: ChessRepository,
     private val settingsRepository: SettingsRepository,
     private val userRepository: UserRepository

@@ -281,6 +281,20 @@ object ChessLogic {
         return false
     }
 
+    fun replayBoardWithHistory(moves: List<String>): List<Pair<Pair<Int, Int>, Pair<Int, Int>>> {
+        var currentBoard = initialBoard()
+        val history = mutableListOf<Pair<Pair<Int, Int>, Pair<Int, Int>>>()
+        for (i in moves.indices) {
+            val color = if (i % 2 == 0) PieceColor.White else PieceColor.Black
+            val move = findMoveFromSan(currentBoard, moves[i], color, history)
+            if (move != null) {
+                currentBoard = movePiece(currentBoard, move.first, move.second)
+                history.add(move)
+            }
+        }
+        return history
+    }
+
     fun replayBoardAtMove(moves: List<String>, moveCount: Int): Array<Array<Piece?>> {
         var currentBoard = initialBoard()
         val history = mutableListOf<Pair<Pair<Int, Int>, Pair<Int, Int>>>()

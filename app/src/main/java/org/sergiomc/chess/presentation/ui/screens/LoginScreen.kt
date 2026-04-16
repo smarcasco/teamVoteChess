@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -19,9 +20,9 @@ import org.sergiomc.chess.UiText
 fun LoginScreen(
     modifier: Modifier = Modifier,
     currentLanguage: AppLanguage,
+    isLoading: Boolean = false,
     onLanguageChange: (AppLanguage) -> Unit,
     onLoginClick: (String, String) -> Unit,
-    onAnonymousLoginClick: () -> Unit,
     onRegisterClick: (String, String, String, String, AppLanguage) -> Unit,
     onClearError: () -> Unit
 ) {
@@ -81,16 +82,19 @@ fun LoginScreen(
 
         Button(
             onClick = { onLoginClick(email, password) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
         ) {
-            Text(UiText.login(currentLanguage))
+            if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+            else Text(UiText.login(currentLanguage))
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedButton(
             onClick = { showRegisterDialog = true },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading
         ) {
             Text(UiText.createUser(currentLanguage))
         }
@@ -135,7 +139,8 @@ fun LoginScreen(
                 onRegisterClick(regEmail, regPassword, regName, regLastName, regLanguage)
                 showRegisterDialog = false
             },
-            onDismiss = { showRegisterDialog = false }
+            onDismiss = { showRegisterDialog = false },
+            isLoading = isLoading
         )
     }
 }
@@ -155,7 +160,8 @@ fun CreateUserDialog(
     languages: List<AppLanguage>,
     uiLanguage: AppLanguage,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isLoading: Boolean = false
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -252,8 +258,9 @@ fun CreateUserDialog(
                         Text(UiText.cancel(uiLanguage))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Button(onClick = onConfirm) {
-                        Text(UiText.confirm(uiLanguage))
+                    Button(onClick = onConfirm, enabled = !isLoading) {
+                        if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+                        else Text(UiText.confirm(uiLanguage))
                     }
                 }
             }

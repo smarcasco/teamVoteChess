@@ -1,6 +1,5 @@
 package org.sergiomc.chess.data.repository
 
-import android.util.Log
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
@@ -12,8 +11,11 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.repository.UserRepository
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class UserRepositoryImpl(
+@Singleton
+class UserRepositoryImpl @Inject constructor(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore
 ) : UserRepository {
@@ -68,7 +70,7 @@ class UserRepositoryImpl(
             )).await()
             
         user.updateProfile(UserProfileChangeRequest.Builder()
-            .setDisplayName(profile.getDisplayName())
+            .setDisplayName(profile.displayName)
             .build()).await()
             
         profile

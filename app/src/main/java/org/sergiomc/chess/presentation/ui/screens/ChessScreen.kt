@@ -59,11 +59,16 @@ fun ChessScreen(
                 }
             } else {
                 val snapshot = uiState.gameSnapshot
-                
+                val turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white"
+
                 // Game Status Info
                 Row(modifier = Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Turn: ${snapshot?.turn}")
-                    Text("Time: ${snapshot?.timeLeftSec}s")
+                    Text("Turn: $turn")
+                    if (!uiState.isGuessMode) {
+                        Text("Time: ${snapshot?.timeLeftSec}s")
+                    } else {
+                        Text("Move: ${uiState.currentMoveIndex + 1}")
+                    }
                 }
 
                 ChessBoard(
@@ -123,5 +128,15 @@ fun ChessScreen(
             onUpgrade = { /* TODO */ },
             onDismiss = { showSettingsDialog = false }
         )
+    }
+
+    uiState.gameSnapshot?.let { snapshot ->
+        if (snapshot.status == "finished") {
+            org.sergiomc.chess.presentation.ui.components.GameFinishedDialog(
+                uiLanguage = uiLanguage,
+                winner = snapshot.winner,
+                onDismiss = { onExit() }
+            )
+        }
     }
 }

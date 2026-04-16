@@ -1,11 +1,17 @@
 package org.sergiomc.chess.data.repository
 
 import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.domain.model.BoardUiSettings
 import org.sergiomc.chess.domain.repository.SettingsRepository
 
-class SettingsRepositoryImpl(private val context: Context) : SettingsRepository {
+@Singleton
+class SettingsRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context
+) : SettingsRepository {
     private val PREFS_NAME = "votechess_prefs"
     private val CHESS_PREFS = "chess_board_prefs"
     
