@@ -4,34 +4,90 @@ import org.sergiomc.chess.domain.model.*
 
 object ChessLogic {
     fun initialBoard(): Array<Array<Piece?>> {
+        return boardFromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR")!!
+    }
+
+    fun boardFromFen(fen: String): Array<Array<Piece?>>? {
         val board = Array(8) { arrayOfNulls<Piece>(8) }
-        // Rooks
-        board[0][0] = Piece(PieceColor.Black, PieceType.Rook)
-        board[0][7] = Piece(PieceColor.Black, PieceType.Rook)
-        board[7][0] = Piece(PieceColor.White, PieceType.Rook)
-        board[7][7] = Piece(PieceColor.White, PieceType.Rook)
-        // Knights
-        board[0][1] = Piece(PieceColor.Black, PieceType.Knight)
-        board[0][6] = Piece(PieceColor.Black, PieceType.Knight)
-        board[7][1] = Piece(PieceColor.White, PieceType.Knight)
-        board[7][6] = Piece(PieceColor.White, PieceType.Knight)
-        // Bishops
-        board[0][2] = Piece(PieceColor.Black, PieceType.Bishop)
-        board[0][5] = Piece(PieceColor.Black, PieceType.Bishop)
-        board[7][2] = Piece(PieceColor.White, PieceType.Bishop)
-        board[7][5] = Piece(PieceColor.White, PieceType.Bishop)
-        // Queens
-        board[0][3] = Piece(PieceColor.Black, PieceType.Queen)
-        board[7][3] = Piece(PieceColor.White, PieceType.Queen)
-        // Kings
-        board[0][4] = Piece(PieceColor.Black, PieceType.King)
-        board[7][4] = Piece(PieceColor.White, PieceType.King)
-        // Pawns
-        for (i in 0..7) {
-            board[1][i] = Piece(PieceColor.Black, PieceType.Pawn)
-            board[6][i] = Piece(PieceColor.White, PieceType.Pawn)
+        val parts = fen.split(" ")
+        if (parts.isEmpty()) return null
+        val rows = parts[0].split("/")
+        if (rows.size != 8) return null
+        for (r in 0 until 8) {
+            var c = 0
+            for (char in rows[r]) {
+                if (char.isDigit()) {
+                    c += char.toString().toInt()
+                } else {
+                    board[r][c] = pieceFromFenChar(char)
+                    c++
+                }
+            }
         }
         return board
+    }
+
+    fun pieceFromFenChar(char: Char): Piece? {
+        val color = if (char.isUpperCase()) PieceColor.White else PieceColor.Black
+        val type = when (char.lowercaseChar()) {
+            'k' -> PieceType.King
+            'q' -> PieceType.Queen
+            'r' -> PieceType.Rook
+            'b' -> PieceType.Bishop
+            'n' -> PieceType.Knight
+            'p' -> PieceType.Pawn
+            else -> return null
+        }
+        return Piece(color, type)
+    }
+
+    fun isCheckmate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
+        if (!isInCheck(board, color)) return false
+        for (r in 0..7) {
+            for (c in 0..7) {
+                val p = board[r][c]
+                if (p?.color == color) {
+                    val moves = legalMovesForPiece(board, r, c, moveHistory)
+                    if (moves.isNotEmpty()) return false
+                }
+            }
+        }
+        return true
+    }
+
+    fun isStalemate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
+        if (isInCheck(board, color)) return false
+        for (r in 0..7) {
+            for (c in 0..7) {
+                val p = board[r][c]
+                if (p?.color == color) {
+                    val moves = legalMovesForPiece(board, r, c, moveHistory)
+                    if (moves.isNotEmpty()) return false
+                }
+            }
+        }
+        return true
+    }
+
+    fun isInsufficientMaterial(board: Array<Array<Piece?>>): Boolean {
+        val pieces = mutableListOf<Piece>()
+        for (r in 0..7) {
+            for (c in 0..7) {
+                board[r][c]?.let { pieces.add(it) }
+            }
+        }
+        if (pieces.size <= 2) return true // King vs King
+        if (pieces.size == 3) {
+            val nonKing = pieces.find { it.type != PieceType.King }
+            if (nonKing?.type == PieceType.Knight || nonKing?.type == PieceType.Bishop) return true
+        }
+        return false
+    }
+
+    fun isMoveMatch(san: String, from: Pair<Int, Int>, to: Pair<Int, Int>, board: Array<Array<Piece?>>, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
+        val color = board[from.first][from.second]?.color ?: return false
+        val move = findMoveFromSan(board, san, color, moveHistory)
+        return move?.first == from && move?.second == to
     }
 
     fun boardSquare(row: Int, col: Int): String {
@@ -135,7 +191,7 @@ object ChessLogic {
                     val lastMove = moveHistory.lastOrNull()
                     if (lastMove != null) {
                         val (lFrom, lTo) = lastMove
-                        val lastPiece = board[lTo.first][lTo.second] // This is wrong if we use the current board, should be the board *before* the move but wait...
+                        val lastPiece = board[lTo.first][lTo.second]
                         // If the last move was a double pawn push to the square next to us
                         if (lastPiece?.type == PieceType.Pawn && 
                             kotlin.math.abs(lFrom.first - lTo.first) == 2 &&
@@ -358,5 +414,65 @@ object ChessLogic {
             }
         }
         return null
+    }
+
+    fun encodeVoteMove(from: Pair<Int, Int>, to: Pair<Int, Int>): String {
+        return boardSquare(from.first, from.second) + boardSquare(to.first, to.second)
+    }
+
+    fun boardToRepetitionState(board: Array<Array<Piece?>>, turn: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>>): String {
+        val fen = StringBuilder()
+        for (r in 0..7) {
+            var empty = 0
+            for (c in 0..7) {
+                val p = board[r][c]
+                if (p == null) {
+                    empty++
+                } else {
+                    if (empty > 0) {
+                        fen.append(empty)
+                        empty = 0
+                    }
+                    fen.append(pieceToFenChar(p))
+                }
+            }
+            if (empty > 0) fen.append(empty)
+            if (r < 7) fen.append("/")
+        }
+        
+        fen.append(if (turn == PieceColor.White) " w " else " b ")
+        
+        val whiteMoved = moveHistory.any { it.first == Pair(7, 4) }
+        val blackMoved = moveHistory.any { it.first == Pair(0, 4) }
+        val wRookAMoved = moveHistory.any { it.first == Pair(7, 0) }
+        val wRookHMoved = moveHistory.any { it.first == Pair(7, 7) }
+        val bRookAMoved = moveHistory.any { it.first == Pair(0, 0) }
+        val bRookHMoved = moveHistory.any { it.first == Pair(0, 7) }
+
+        var castling = ""
+        if (!whiteMoved) {
+            if (!wRookHMoved) castling += "K"
+            if (!wRookAMoved) castling += "Q"
+        }
+        if (!blackMoved) {
+            if (!bRookHMoved) castling += "k"
+            if (!bRookAMoved) castling += "q"
+        }
+        if (castling.isEmpty()) castling = "-"
+        fen.append(castling)
+        
+        return fen.toString()
+    }
+
+    private fun pieceToFenChar(piece: Piece): Char {
+        val char = when (piece.type) {
+            PieceType.King -> 'k'
+            PieceType.Queen -> 'q'
+            PieceType.Rook -> 'r'
+            PieceType.Bishop -> 'b'
+            PieceType.Knight -> 'n'
+            PieceType.Pawn -> 'p'
+        }
+        return if (piece.color == PieceColor.White) char.uppercaseChar() else char
     }
 }
