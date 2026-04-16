@@ -145,6 +145,11 @@ class ChessRepositoryImpl @Inject constructor(
     }
 
     override fun getGameById(gameId: String): Flow<Result<org.sergiomc.chess.domain.repository.GameSnapshot>> = callbackFlow {
+        if (gameId.isBlank()) {
+            trySend(Result.failure(Exception("Game ID is blank")))
+            close()
+            return@callbackFlow
+        }
         val subscription = firestore.collection("games").document(gameId)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
@@ -156,42 +161,51 @@ class ChessRepositoryImpl @Inject constructor(
                     return@addSnapshotListener
                 }
 
-                val gameCode = snapshot.getString("gameCode") ?: ""
-                val fen = snapshot.getString("fen") ?: ""
-                val status = snapshot.getString("status") ?: "active"
-                val turn = snapshot.getString("turn") ?: "white"
-                val winner = snapshot.getString("winner")
-                val pgnMoves = snapshot.get("pgnMoves") as? List<String> ?: emptyList()
-                val votes = snapshot.get("votes") as? Map<String, Int> ?: emptyMap()
-                val timeLeftSec = (snapshot.getLong("timeLeftSec") ?: 0L).toInt()
+                try {
+                    val gameCode = snapshot.getString("gameCode") ?: ""
+                    val fen = snapshot.getString("fen") ?: ""
+                    val status = snapshot.getString("status") ?: "active"
+                    val turn = snapshot.getString("turn") ?: "white"
+                    val winner = snapshot.getString("winner")
+                    val pgnMoves = (snapshot.get("pgnMoves") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+                    
+                    val votesRaw = snapshot.get("votes") as? Map<*, *> ?: emptyMap<Any, Any>()
+                    val votes = votesRaw.entries.associate { (k, v) ->
+                        k.toString() to ((v as? Number)?.toInt() ?: 0)
+                    }
+                    
+                    val timeLeftSec = (snapshot.getLong("timeLeftSec") ?: 0L).toInt()
 
-                // Fetch roundVotesHistory if needed, or map it if it's already in the snapshot
-                // For now, let's try to map it from the snapshot if it exists
-                val roundVotesRaw = snapshot.get("roundVotesHistory") as? List<Map<String, Any>> ?: emptyList()
-                val roundVotesHistory = roundVotesRaw.map {
-                    org.sergiomc.chess.domain.model.RoundVoteHistoryItem(
-                        round = (it["round"] as? Long ?: 0L).toInt(),
-                        team = it["team"] as? String ?: "",
-                        selectedMove = it["selectedMove"] as? String ?: "",
-                        votesByUid = it["votesByUid"] as? Map<String, String> ?: emptyMap()
-                    )
+                    val roundVotesRaw = snapshot.get("roundVotesHistory") as? List<*> ?: emptyList<Any>()
+                    val roundVotesHistory = roundVotesRaw.mapNotNull { item ->
+                        val map = item as? Map<*, *> ?: return@mapNotNull null
+                        org.sergiomc.chess.domain.model.RoundVoteHistoryItem(
+                            round = (map["round"] as? Number)?.toInt() ?: 0,
+                            team = map["team"] as? String ?: "",
+                            selectedMove = map["selectedMove"] as? String ?: "",
+                            votesByUid = (map["votesByUid"] as? Map<*, *>)?.entries?.associate { (k, v) ->
+                                k.toString() to v.toString()
+                            } ?: emptyMap()
+                        )
+                    }
+
+                    trySend(Result.success(org.sergiomc.chess.domain.repository.GameSnapshot(
+                        gameId = gameId,
+                        gameCode = gameCode,
+                        fen = fen,
+                        status = status,
+                        turn = turn,
+                        winner = winner,
+                        pgnMoves = pgnMoves,
+                        votes = votes,
+                        myVote = null, 
+                        timeLeftSec = timeLeftSec,
+                        players = emptyMap(),
+                        roundVotesHistory = roundVotesHistory
+                    )))
+                } catch (e: Exception) {
+                    trySend(Result.failure(e))
                 }
-
-                // Simplified for now, in a real app we'd fetch player names too
-                trySend(Result.success(org.sergiomc.chess.domain.repository.GameSnapshot(
-                    gameId = gameId,
-                    gameCode = gameCode,
-                    fen = fen,
-                    status = status,
-                    turn = turn,
-                    winner = winner,
-                    pgnMoves = pgnMoves,
-                    votes = votes,
-                    myVote = null, // Needs separate collection or subcollection check
-                    timeLeftSec = timeLeftSec,
-                    players = emptyMap(),
-                    roundVotesHistory = roundVotesHistory
-                )))
             }
         awaitClose { subscription.remove() }
     }

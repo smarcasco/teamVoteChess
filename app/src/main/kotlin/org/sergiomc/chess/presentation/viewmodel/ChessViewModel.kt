@@ -25,7 +25,7 @@ class ChessViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val gameId: String? = savedStateHandle["gameId"]
+    private val gameId: String? = savedStateHandle["extra_game_id"] ?: savedStateHandle["gameId"]
     private val gameTitle: String? = savedStateHandle["extra_game_title"]
     private val isGuessMode: Boolean = savedStateHandle["extra_is_guess_mode"] ?: false
     private val pgnMoves: List<String>? = savedStateHandle["extra_pgn_moves"]
@@ -50,6 +50,9 @@ class ChessViewModel @Inject constructor(
             setupGuessMode()
         } else if (gameId != null) {
             observeGame()
+        } else {
+            // Not Guess Mode and no gameId? Stop loading to show error or empty state
+            _uiState.update { it.copy(isLoading = false, error = "Game ID not found") }
         }
     }
 
@@ -153,6 +156,7 @@ class ChessViewModel @Inject constructor(
                     _uiState.update { it.copy(
                         gameSnapshot = snapshot,
                         board = boardFromFen(snapshot.fen) ?: initialBoard(),
+                        turn = snapshot.turn,
                         isLoading = false,
                         error = null
                     ) }

@@ -346,9 +346,17 @@ fun HomeScreen(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text("${UiText.voteDuration(uiLanguage)}: $voteDurationSec s", style = MaterialTheme.typography.bodySmall)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(10, 30, 60, 300).forEach { sec ->
-                            OutlinedButton(onClick = { voteDurationSec = sec }, modifier = Modifier.weight(1f).padding(2.dp), border = if (voteDurationSec == sec) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null) { Text("${if (sec >= 60) sec / 60 else sec}${if (sec >= 60) "m" else "s"}") }
+                            val label = if (sec >= 60) "${sec / 60}m" else "${sec}s"
+                            OutlinedButton(
+                                onClick = { voteDurationSec = sec },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                border = if (voteDurationSec == sec) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                            ) {
+                                Text(text = label, maxLines = 1, softWrap = false)
+                            }
                         }
                     }
                     if (isPremiumUser) {
