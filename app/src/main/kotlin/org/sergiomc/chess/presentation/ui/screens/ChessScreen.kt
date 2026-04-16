@@ -64,12 +64,33 @@ fun ChessScreen(
                 val turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white"
 
                 // Game Status Info
-                Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage), fontWeight = FontWeight.Bold)
-                    if (!uiState.isGuessMode) {
-                        Text("${UiText.timeRemaining(uiLanguage, snapshot?.timeLeftSec?.toLong() ?: 0)}s")
-                    } else {
-                        Text(UiText.guessModeProgress(uiLanguage, uiState.currentMoveIndex + 1, 0)) // Total moves could be added
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage), fontWeight = FontWeight.Bold)
+                        if (!uiState.isGuessMode) {
+                            Text("${UiText.timeRemaining(uiLanguage, snapshot?.timeLeftSec?.toLong() ?: 0)}s")
+                        } else {
+                            Text(UiText.guessModeProgress(uiLanguage, uiState.viewingMoveIndex + 1, 0))
+                        }
+                    }
+                    
+                    if (uiState.isGuessMode) {
+                        uiState.hint?.let { hint ->
+                            Text(
+                                text = hint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                        uiState.previousMoveSan?.let { prevMove ->
+                            Text(
+                                text = "${UiText.lastMove(uiLanguage, prevMove)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
                     }
                 }
 
@@ -78,7 +99,7 @@ fun ChessScreen(
                         board = uiState.board,
                         selectedSquare = viewModel.selectedSquare,
                         validMoves = viewModel.validMoves,
-                        lastMove = null,
+                        lastMove = uiState.lastMove,
                         pieceSize = pieceSize,
                         whitePieceColor = whitePieceColor,
                         blackPieceColor = blackPieceColor,
@@ -108,6 +129,28 @@ fun ChessScreen(
                                 color = if (uiState.lastMoveResult != null) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodyMedium
                             )
+                        }
+                    }
+                }
+
+                if (uiState.isGuessMode) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilledTonalButton(
+                            onClick = { viewModel.navigateBack() },
+                            enabled = uiState.canGoBack
+                        ) {
+                            Text("<")
+                        }
+                        Spacer(modifier = Modifier.width(16.dp))
+                        FilledTonalButton(
+                            onClick = { viewModel.navigateForward() },
+                            enabled = uiState.canGoForward
+                        ) {
+                            Text(">")
                         }
                     }
                 }

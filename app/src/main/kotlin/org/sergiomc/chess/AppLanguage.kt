@@ -50,8 +50,15 @@ object UiText {
     private val enTexts: MutableMap<String, String> = mutableMapOf()
 
     private val fallbackTexts: Map<String, String> = mapOf(
-        "language_name.es" to "Espanol",
+        "language_name.es" to "Español",
         "language_name.en" to "English",
+        "piece_pawn" to "Pawn",
+        "piece_knight" to "Knight",
+        "piece_bishop" to "Bishop",
+        "piece_rook" to "Rook",
+        "piece_queen" to "Queen",
+        "piece_king" to "King",
+        "guess_hint" to "Hint: %s at %s",
         "email" to "Email",
         "password" to "Password",
         "new_password" to "New password",
