@@ -24,6 +24,8 @@ class ChessActivity : ComponentActivity() {
         const val EXTRA_PLAYER_TEAM = "extra_player_team"
         const val EXTRA_IS_GUESS_MODE = "extra_is_guess_mode"
         const val EXTRA_PGN_MOVES = "extra_pgn_moves"
+
+        const val EXTRA_GAME_TITLE = "extra_game_title"
         const val EXTRA_IS_PREMIUM = "extra_is_premium"
         const val EXTRA_GUESS_MODE_OPTION = "extra_guess_mode_option"
     }

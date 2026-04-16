@@ -1,11 +1,18 @@
 package org.sergiomc.chess.presentation.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.*
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
@@ -33,76 +40,79 @@ fun ChessScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(uiState.gameSnapshot?.gameId ?: "Chess Game") },
+                title = { Text(uiState.gameTitle ?: uiState.gameSnapshot?.gameId ?: "Chess Game") },
                 navigationIcon = {
                     IconButton(onClick = onExit) {
-                        // Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
                     IconButton(onClick = { showSettingsDialog = true }) {
-                        // Icon(Icons.Default.Settings, contentDescription = "Settings")
+                        Icon(Icons.Default.Settings, contentDescription = "Settings")
                     }
                 }
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
+        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             if (uiState.isLoading) {
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
-                }
-            } else if (uiState.error != null) {
-                Text(text = "Error: ${uiState.error}")
-                Button(onClick = { viewModel.clearError() }) {
-                    Text("Dismiss")
                 }
             } else {
                 val snapshot = uiState.gameSnapshot
                 val turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white"
 
                 // Game Status Info
-                Row(modifier = Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Turn: $turn")
+                Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage), fontWeight = FontWeight.Bold)
                     if (!uiState.isGuessMode) {
-                        Text("Time: ${snapshot?.timeLeftSec}s")
+                        Text("${UiText.timeRemaining(uiLanguage, snapshot?.timeLeftSec?.toLong() ?: 0)}s")
                     } else {
-                        Text("Move: ${uiState.currentMoveIndex + 1}")
+                        Text(UiText.guessModeProgress(uiLanguage, uiState.currentMoveIndex + 1, 0)) // Total moves could be added
                     }
                 }
 
-                ChessBoard(
-                    board = uiState.board,
-                    selectedSquare = viewModel.selectedSquare,
-                    validMoves = viewModel.validMoves,
-                    lastMove = null, // TODO: derive from pgnMoves
-                    pieceSize = pieceSize,
-                    whitePieceColor = whitePieceColor,
-                    blackPieceColor = blackPieceColor,
-                    lightSquareColor = lightSquareColor,
-                    darkSquareColor = darkSquareColor,
-                    onSquareClick = { r: Int, c: Int -> viewModel.onSquareClick(r, c) }
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Voting Info
-                snapshot?.votes?.let { votes ->
-                    Text("Current Votes:")
-                    votes.forEach { (move, count) ->
-                        Text("$move: $count")
-                    }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    ChessBoard(
+                        board = uiState.board,
+                        selectedSquare = viewModel.selectedSquare,
+                        validMoves = viewModel.validMoves,
+                        lastMove = null,
+                        pieceSize = pieceSize,
+                        whitePieceColor = whitePieceColor,
+                        blackPieceColor = blackPieceColor,
+                        lightSquareColor = lightSquareColor,
+                        darkSquareColor = darkSquareColor,
+                        onSquareClick = { r: Int, c: Int -> viewModel.onSquareClick(r, c) }
+                    )
                 }
 
-                if (snapshot?.status == "active") {
-                    Button(
-                        onClick = { viewModel.closeVoteRound() },
-                        enabled = !uiState.isClosingRound,
-                        modifier = Modifier.fillMaxWidth().padding(8.dp)
+                // Feedback Area (Correct/Wrong messages)
+                if (uiState.lastMoveResult != null || uiState.error != null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (uiState.lastMoveResult != null) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.errorContainer
+                        )
                     ) {
-                        Text("Force Close Round")
+                        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (uiState.lastMoveResult != null) Icons.Default.CheckCircle else Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = if (uiState.lastMoveResult != null) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = uiState.lastMoveResult ?: uiState.error ?: "",
+                                color = if (uiState.lastMoveResult != null) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }

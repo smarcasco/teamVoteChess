@@ -289,6 +289,10 @@ object UiText {
         "vote_duration" to "Vote Duration",
         "select_team" to "Select Team",
         "guess_mode_subtitle" to "Guess the next move from famous games",
+        "guess_mode_options" to "Guess Mode Options",
+        "select_guess_side" to "Select side to guess:",
+        "side_both" to "Both",
+        "num_moves" to "%d moves",
         "join_game_already_in" to "You are already a member of this game.",
         "join_game_team_full" to "This team is already full.",
     )
@@ -1089,6 +1093,12 @@ object UiText {
     fun guessModeSubtitle(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_subtitle")
     fun myGames(uiLanguage: AppLanguage): String = t(uiLanguage, "my_games_title")
     fun noGamesYet(uiLanguage: AppLanguage): String = t(uiLanguage, "my_games_empty")
+    fun movesCount(uiLanguage: AppLanguage, count: Int): String = t(uiLanguage, "num_moves", count)
+    fun guessModeOptions(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_options")
+    fun selectGuessSide(uiLanguage: AppLanguage): String = t(uiLanguage, "select_guess_side")
+    fun both(uiLanguage: AppLanguage): String = t(uiLanguage, "side_both")
+    fun guessModeLoadPgn(uiLanguage: AppLanguage): String = t(uiLanguage, "upload_pgn")
+
     fun white(uiLanguage: AppLanguage): String = t(uiLanguage, "team_white")
     fun black(uiLanguage: AppLanguage): String = t(uiLanguage, "team_black")
 }

@@ -29,7 +29,7 @@ class ChessViewModel @Inject constructor(
     private val isGuessMode: Boolean = savedStateHandle["extra_is_guess_mode"] ?: false
     private val pgnMoves: List<String>? = savedStateHandle["extra_pgn_moves"]
     private val guessModeOption: String? = savedStateHandle["extra_guess_mode_option"]
-    
+
     private val language: AppLanguage = settingsRepository.getLanguage()
 
     private val _uiState = MutableStateFlow(ChessUiState(isGuessMode = isGuessMode))
@@ -118,12 +118,13 @@ class ChessViewModel @Inject constructor(
 
     private fun handleGuessMove(move: String) {
         val moves = pgnMoves ?: return
-        val expectedMoveSan = moves.getOrNull(_uiState.value.currentMoveIndex) ?: return
+        val currentIdx = _uiState.value.currentMoveIndex
+        val expectedMoveSan = moves.getOrNull(currentIdx) ?: return
         
         val currentBoard = _uiState.value.board
-        val pgnMovesList = moves.take(_uiState.value.currentMoveIndex)
+        val pgnMovesList = moves.take(currentIdx)
         val moveHistory = ChessLogic.replayBoardWithHistory(pgnMovesList)
-        val turnColor = if (_uiState.value.currentMoveIndex % 2 == 0) PieceColor.White else PieceColor.Black
+        val turnColor = if (currentIdx % 2 == 0) PieceColor.White else PieceColor.Black
         
         val expectedMove = ChessLogic.findMoveFromSan(currentBoard, expectedMoveSan, turnColor, moveHistory)
         
@@ -134,20 +135,26 @@ class ChessViewModel @Inject constructor(
 
         if (move == expectedMoveStr) {
             // Correct guess!
-            val nextIndex = _uiState.value.currentMoveIndex + 1
+            val nextIndex = currentIdx + 1
             val nextBoard = ChessLogic.replayBoardAtMove(moves, nextIndex)
             val nextTurn = if (nextIndex % 2 == 0) "white" else "black"
             
             _uiState.update { it.copy(
                 board = nextBoard,
                 currentMoveIndex = nextIndex,
-                turn = nextTurn
+                turn = nextTurn,
+                lastMoveResult = UiText.guessCorrect(language, expectedMoveSan),
+                error = null
             ) }
             
             // If the next move is the opponent's and we are only guessing one side, play it automatically
             checkAutoPlayNextMove(nextIndex)
         } else {
-            _uiState.update { it.copy(error = "Incorrect move! Try again.") }
+            // Convert coordinate move to something more readable if possible, or just use the input
+            _uiState.update { it.copy(
+                error = UiText.guessWrong(language, move),
+                lastMoveResult = null
+            ) }
         }
     }
 
@@ -221,6 +228,7 @@ class ChessViewModel @Inject constructor(
 
 data class ChessUiState(
     val gameSnapshot: GameSnapshot? = null,
+    val gameTitle: String? = null,
     val board: Array<Array<Piece?>> = initialBoard(),
     val turn: String = "white",
     val currentMoveIndex: Int = 0,
@@ -228,7 +236,8 @@ data class ChessUiState(
     val isLoading: Boolean = true,
     val isSubmittingVote: Boolean = false,
     val isClosingRound: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val lastMoveResult: String? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here
