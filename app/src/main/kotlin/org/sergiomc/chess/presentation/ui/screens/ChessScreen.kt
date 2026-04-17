@@ -145,12 +145,23 @@ fun ChessScreen(
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage), fontWeight = FontWeight.Bold)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleLarge
+                        )
                         if (!uiState.isGuessMode) {
-                            Text(UiText.timeRemaining(uiLanguage, uiState.timeLeftSec.toLong()))
+                            Text(
+                                text = UiText.timeRemaining(uiLanguage, uiState.timeLeftSec.toLong()),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
                         } else {
-                            Text(UiText.guessModeProgress(uiLanguage, uiState.viewingMoveIndex + 1, uiState.totalMoves))
+                            Text(
+                                text = UiText.guessModeProgress(uiLanguage, uiState.viewingMoveIndex + 1, uiState.totalMoves),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
 
@@ -160,7 +171,7 @@ fun ChessScreen(
                         val myVoteText = snapshot.myVote?.let { " [${UiText.voteSubmitted(uiLanguage, it)}]" } ?: ""
                         Text(
                             text = UiText.teamVotes(uiLanguage) + ": " + votesText + myVoteText,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.padding(top = 4.dp)
                         )
@@ -170,17 +181,18 @@ fun ChessScreen(
                         uiState.hint?.let { hint ->
                             Text(
                                 text = hint,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.padding(top = 4.dp)
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 8.dp)
                             )
                         }
                         uiState.previousMoveSan?.let { prevMove ->
                             Text(
-                                text = "${UiText.lastMove(uiLanguage, prevMove)}",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = UiText.lastMove(uiLanguage, prevMove),
+                                style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.outline,
-                                modifier = Modifier.padding(top = 2.dp)
+                                modifier = Modifier.padding(top = 4.dp)
                             )
                         }
                     }
@@ -237,7 +249,7 @@ fun ChessScreen(
                             Text(
                                 text = uiState.lastMoveResult ?: uiState.error ?: "",
                                 color = if (uiState.lastMoveResult != null) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.weight(1f)
                             )
                             if (uiState.isGuessMode && uiState.error != null && uiState.canShowSolution) {
@@ -278,7 +290,7 @@ fun ChessScreen(
                                     ) {
                                         Text(
                                             text = "R$roundNum: ${roundHistory.selectedMove}",
-                                            style = MaterialTheme.typography.labelLarge,
+                                            style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
@@ -290,7 +302,8 @@ fun ChessScreen(
                                     Text(
                                         text = "Move $currentViewIdx: ${moves[currentViewIdx-1]}",
                                         modifier = Modifier.padding(horizontal = 8.dp),
-                                        style = MaterialTheme.typography.labelLarge
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
                             } else {
