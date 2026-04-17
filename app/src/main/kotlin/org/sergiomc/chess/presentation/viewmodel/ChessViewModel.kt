@@ -210,7 +210,7 @@ class ChessViewModel @Inject constructor(
                     val moves = snapshot.pgnMoves
                     
                     if ((snapshot.status == "completed" || snapshot.status == "finished") && oldSnapshot?.status == "active") {
-                        updateTeamElos(snapshot)
+                        // ELO calculation moved to Cloud Functions for security and consistency
                     }
 
                     _uiState.update { it.copy(
@@ -461,73 +461,26 @@ class ChessViewModel @Inject constructor(
         _uiState.update { it.copy(error = null) }
     }
 
+    fun leaveGame(onSuccess: () -> Unit) {
+        val id = gameId ?: return
+        _uiState.update { it.copy(isLoading = true) }
+        viewModelScope.launch {
+            chessRepository.leaveGame(id)
+                .onSuccess {
+                    _uiState.update { it.copy(isLoading = false) }
+                    onSuccess()
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(isLoading = false, error = error.message) }
+                }
+        }
+    }
+
     fun clearViewModel() {
         viewModelScope.coroutineContext[Job]?.cancelChildren()
     }
 
-    private fun updateTeamElos(snapshot: org.sergiomc.chess.domain.repository.GameSnapshot) {
-        val winner = snapshot.winner
-        val whiteTeamId = snapshot.whiteTeamId
-        val blackTeamId = snapshot.blackTeamId
-        val whitePlayerId = snapshot.whitePlayerId
-        val blackPlayerId = snapshot.blackPlayerId
 
-        viewModelScope.launch {
-            // Team ELO updates
-            if (whiteTeamId != null && blackTeamId != null) {
-                val whiteTeam = teamRepository.getTeamById(whiteTeamId).getOrNull()
-                val blackTeam = teamRepository.getTeamById(blackTeamId).getOrNull()
-
-                if (whiteTeam != null && blackTeam != null) {
-                    val k = 40 // K-factor
-                    val expectedWhite = 1.0 / (1.0 + Math.pow(10.0, (blackTeam.elo - whiteTeam.elo) / 400.0))
-                    val expectedBlack = 1.0 / (1.0 + Math.pow(10.0, (whiteTeam.elo - blackTeam.elo) / 400.0))
-
-                    val (scoreWhite, scoreBlack) = when (winner) {
-                        "white" -> 1.0 to 0.0
-                        "black" -> 0.0 to 1.0
-                        else -> 0.5 to 0.5
-                    }
-
-                    val newWhiteElo = whiteTeam.elo + (k * (scoreWhite - expectedWhite)).toInt()
-                    val newBlackElo = blackTeam.elo + (k * (scoreBlack - expectedBlack)).toInt()
-
-                    teamRepository.updateTeamElo(whiteTeamId, newWhiteElo)
-                    teamRepository.updateTeamElo(blackTeamId, newBlackElo)
-                }
-            }
-
-            // Individual Player ELO updates
-            if (whitePlayerId != null && blackPlayerId != null) {
-                val whiteProfile = userRepository.loadProfile(whitePlayerId).getOrNull()
-                val blackProfile = userRepository.loadProfile(blackPlayerId).getOrNull()
-
-                if (whiteProfile != null && blackProfile != null) {
-                    val k = 40
-                    val expectedWhite = 1.0 / (1.0 + Math.pow(10.0, (blackProfile.elo - whiteProfile.elo) / 400.0))
-                    val expectedBlack = 1.0 / (1.0 + Math.pow(10.0, (whiteProfile.elo - blackProfile.elo) / 400.0))
-
-                    val (scoreWhite, scoreBlack) = when (winner) {
-                        "white" -> 1.0 to 0.0
-                        "black" -> 0.0 to 1.0
-                        else -> 0.5 to 0.5
-                    }
-
-                    val newWhiteElo = whiteProfile.elo + (k * (scoreWhite - expectedWhite)).toInt()
-                    val newBlackElo = blackProfile.elo + (k * (scoreBlack - expectedBlack)).toInt()
-
-                    userRepository.updateUserElo(whitePlayerId, newWhiteElo)
-                    userRepository.updateUserElo(blackPlayerId, newBlackElo)
-                }
-            }
-        }
-    }
-
-    private suspend fun updateIndividualElo(uid: String, delta: Int) {
-        userRepository.loadProfile(uid).onSuccess { profile ->
-            userRepository.updateUserElo(uid, profile.elo + delta)
-        }
-    }
 
     fun getBoardSettings() = settingsRepository.getBoardSettings()
     

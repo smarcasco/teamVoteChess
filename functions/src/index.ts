@@ -764,6 +764,7 @@ export const searchOpenGames = onCall(async (request) => {
 
 // ---------------------------------------------------------------------------
 // leaveGame: removes the calling user from the game.
+// If the game is left with no players at all, it is deleted.
 // If the user's team is left with no players, that team forfeits and the game
 // is marked as finished with finishReason = "abandoned".
 // Spectators can leave without any effect on the game outcome.
@@ -783,11 +784,8 @@ export const leaveGame = onCall(async (request) => {
     const game = gSnap.data() as {
       status: GameStatus;
       botTeam?: "white" | "black" | null;
+      gameCode: string;
     };
-
-    if (game.status !== "active") {
-      throw new HttpsError("failed-precondition", "Game is already finished.");
-    }
 
     const mRef = ref.collection("members").doc(uid);
     const mSnap = await tx.get(mRef);
@@ -798,21 +796,37 @@ export const leaveGame = onCall(async (request) => {
     const member = mSnap.data() as { team: Team };
     const leavingTeam = member.team;
 
-    // Remove the player from the members subcollection.
+    // Remove from user's game index first
+    tx.delete(db.collection("users").doc(uid).collection("games").doc(gameId));
+    // Remove from game's members
     tx.delete(mRef);
 
+    // Check if there are ANY members left in the game
+    const anyMembersSnap = await tx.get(ref.collection("members").limit(1));
+    // Important: current transaction deletes mRef, but anyMembersSnap won't see it until commit
+    // unless we check the size and filter. But tx.get() gets current state.
+    // However, Firestore transactions don't reflect pending deletes in queries.
+    // We can count all and subtract 1.
+    const allMembersSnap = await tx.get(ref.collection("members"));
+    if (allMembersSnap.size <= 1) {
+      // No one left? Delete the game.
+      tx.delete(ref);
+      return { left: true, deleted: true };
+    }
+
+    if (game.status !== "active") {
+      return { left: true, gameFinished: true };
+    }
+
     if (leavingTeam === "spectator") {
-      // Spectators leaving have no impact on the game outcome.
       return { left: true, gameFinished: false, winnerTeam: null };
     }
 
     // Check if the leaving player's team still has remaining members.
-    const remainingSnap = await tx.get(
-      ref.collection("members").where("team", "==", leavingTeam).limit(1)
-    );
+    // We filter out the current user in memory because query won't reflect the pending delete.
+    const teamMembers = allMembersSnap.docs.filter(doc => doc.id !== uid && doc.data().team === leavingTeam);
 
-    if (!remainingSnap.empty) {
-      // Team still has players — game continues normally.
+    if (teamMembers.length > 0) {
       return { left: true, gameFinished: false, winnerTeam: null };
     }
 

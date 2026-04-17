@@ -94,7 +94,9 @@ private fun ChatScreen(
     val auth = remember { FirebaseAuth.getInstance() }
     val firestore = remember { FirebaseFirestore.getInstance() }
     val currentUid = auth.currentUser?.uid ?: ""
-    val chatCollection = "chat_$team"
+    val isTeamChat = team == "team"
+    val chatCollection = if (isTeamChat) "messages" else "chat_$team"
+    val parentCollection = if (isTeamChat) "teams" else "games"
 
     var messages by remember { mutableStateOf(emptyList<ChatMessage>()) }
     var inputText by remember { mutableStateOf("") }
@@ -105,7 +107,7 @@ private fun ChatScreen(
 
     DisposableEffect(gameId, team) {
         if (gameId.isBlank()) return@DisposableEffect onDispose {}
-        val reg = firestore.collection("games").document(gameId)
+        val reg = firestore.collection(parentCollection).document(gameId)
             .collection(chatCollection)
             .orderBy("sentAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snap, _ ->
@@ -129,8 +131,15 @@ private fun ChatScreen(
         topBar = {
             TopAppBar(
                 title = {
+                    val title = if (isTeamChat) {
+                        // For team chat, we might want to pass the team name as well
+                        // But for now, we use a generic "Team Chat" or the ID
+                        UiText.teamChat(uiLanguage)
+                    } else {
+                        UiText.teamChatTitle(uiLanguage, team)
+                    }
                     Text(
-                        text = UiText.teamChatTitle(uiLanguage, team),
+                        text = title,
                         fontWeight = FontWeight.SemiBold
                     )
                 },
@@ -252,7 +261,7 @@ private fun ChatScreen(
                             "message" to text,
                             "sentAt" to FieldValue.serverTimestamp()
                         )
-                        firestore.collection("games").document(gameId)
+                        firestore.collection(parentCollection).document(gameId)
                             .collection(chatCollection)
                             .add(data)
                             .addOnSuccessListener {

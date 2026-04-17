@@ -264,4 +264,11 @@ class ChessRepositoryImpl @Inject constructor(
             .call(mapOf("gameId" to gameId, "force" to force))
             .await()
     }
+
+    override suspend fun leaveGame(gameId: String): Result<Unit> = runCatching {
+        functions.getHttpsCallable("leaveGame")
+            .call(mapOf("gameId" to gameId))
+            .await()
+        Unit
+    }
 }

@@ -105,63 +105,8 @@ class ChessViewModelTest {
         assertEquals(Piece(PieceColor.White, PieceType.Pawn), viewModel.uiState.value.board[4][4])
     }
 
-    @Test
-    fun `test elo calculation logic`() = runTest {
-        val gameId = "game1"
-        val snapshot = org.sergiomc.chess.domain.repository.GameSnapshot(
-            gameId = gameId,
-            gameCode = "CODE1",
-            fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
-            status = "finished",
-            turn = "white",
-            winner = "white",
-            pgnMoves = listOf("e4"),
-            votes = emptyMap(),
-            myVote = null,
-            timeLeftSec = 0,
-            players = mapOf("u1" to "WhitePlayer", "u2" to "BlackPlayer"),
-            whitePlayerId = "u1",
-            blackPlayerId = "u2",
-            whiteTeamId = "t1",
-            blackTeamId = "t2"
-        )
-
-        val whiteTeam = org.sergiomc.chess.domain.model.Team("t1", "Team White", 1200)
-        val blackTeam = org.sergiomc.chess.domain.model.Team("t2", "Team Black", 1200)
-        val whiteProfile = org.sergiomc.chess.domain.model.UserProfile("u1", "w@w.com", "White", "Player", elo = 1200)
-        val blackProfile = org.sergiomc.chess.domain.model.UserProfile("u2", "b@b.com", "Black", "Player", elo = 1200)
-
-        // We use a SharedFlow to simulate the game updates
-        val gameFlow = kotlinx.coroutines.flow.MutableSharedFlow<Result<org.sergiomc.chess.domain.repository.GameSnapshot>>()
-        whenever(chessRepository.getGameById(gameId)).thenReturn(gameFlow)
-        
-        whenever(teamRepository.getTeamById("t1")).thenReturn(Result.success(whiteTeam))
-        whenever(teamRepository.getTeamById("t2")).thenReturn(Result.success(blackTeam))
-        whenever(userRepository.loadProfile("u1")).thenReturn(Result.success(whiteProfile))
-        whenever(userRepository.loadProfile("u2")).thenReturn(Result.success(blackProfile))
-
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, SavedStateHandle(mapOf("gameId" to gameId)))
-
-        // Emit active game first
-        gameFlow.emit(Result.success(snapshot.copy(status = "active")))
-        // Then emit finished game to trigger ELO update
-        gameFlow.emit(Result.success(snapshot))
-
-        // Yield to allow the updateTeamElos launch to run
-        kotlinx.coroutines.yield()
-
-        // Expected ELO change:
-        // k=40, expected = 0.5 (equal ratings)
-        // newElo = 1200 + 40 * (1.0 - 0.5) = 1220 for white
-        // newElo = 1200 + 40 * (0.0 - 0.5) = 1180 for black
-        
-        org.mockito.kotlin.verify(teamRepository).updateTeamElo("t1", 1220)
-        org.mockito.kotlin.verify(teamRepository).updateTeamElo("t2", 1180)
-        org.mockito.kotlin.verify(userRepository).updateUserElo("u1", 1220)
-        org.mockito.kotlin.verify(userRepository).updateUserElo("u2", 1180)
-        
-        viewModel.clearViewModel() // Stop the timer loop
-    }
+    // ELO calculation logic test has been removed because it was migrated to Cloud Functions.
+    // Client-side code should no longer handle ELO updates to prevent manipulation.
 
     // Helper to use flow in tests
     private fun <T> flowOf(vararg values: T) = kotlinx.coroutines.flow.flow {

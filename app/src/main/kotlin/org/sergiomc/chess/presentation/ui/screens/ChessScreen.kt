@@ -14,12 +14,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -65,6 +68,7 @@ fun ChessScreen(
     // UI Local state (Dialogs)
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showMembersDialog by remember { mutableStateOf(false) }
+    var showLeaveGameDialog by remember { mutableStateOf(false) }
     
     // Board settings state
     val boardSettings = remember { viewModel.getBoardSettings() }
@@ -117,6 +121,9 @@ fun ChessScreen(
                         }
                         IconButton(onClick = { showMembersDialog = true }) {
                             Icon(Icons.Default.Group, contentDescription = UiText.members(uiLanguage))
+                        }
+                        IconButton(onClick = { showLeaveGameDialog = true }) {
+                            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = UiText.leaveGame(uiLanguage))
                         }
                     }
                     IconButton(onClick = { showSettingsDialog = true }) {
@@ -368,6 +375,40 @@ fun ChessScreen(
             currentVotes = snapshot?.currentRoundVotes ?: emptyMap(),
             turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white",
             onDismiss = { showMembersDialog = false }
+        )
+    }
+
+    if (showLeaveGameDialog) {
+        AlertDialog(
+            onDismissRequest = { showLeaveGameDialog = false },
+            title = { Text(UiText.leaveGame(uiLanguage)) },
+            text = { 
+                Column {
+                    Text(UiText.leaveGameConfirm(uiLanguage))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = UiText.leaveGameWarning(uiLanguage),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLeaveGameDialog = false
+                        viewModel.leaveGame(onSuccess = onExit)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(UiText.confirm(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLeaveGameDialog = false }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
         )
     }
 

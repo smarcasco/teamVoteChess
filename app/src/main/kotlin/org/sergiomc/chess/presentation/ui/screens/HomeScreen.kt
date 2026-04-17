@@ -617,7 +617,16 @@ fun HomeScreen(
             onCreateTeam = onCreateTeam,
             onJoinTeam = onJoinTeam,
             onLeaveTeam = onLeaveTeam,
-            onInviteUser = onInviteUser
+            onInviteUser = onInviteUser,
+            onOpenChat = { team ->
+                val intent = Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {
+                    putExtra(org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID, team.id) // Team ID used as "gameId" for ChatActivity
+                    putExtra(org.sergiomc.chess.ChatActivity.EXTRA_TEAM, "team") // Special flag for team chat
+                    putExtra(org.sergiomc.chess.ChatActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                    putExtra(org.sergiomc.chess.ChatActivity.EXTRA_CURRENT_USER_NAME, username)
+                }
+                context.startActivity(intent)
+            }
         )
     }
 }

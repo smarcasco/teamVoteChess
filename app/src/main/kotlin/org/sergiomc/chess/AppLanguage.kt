@@ -314,6 +314,9 @@ object UiText {
         "team_join" to "Join Team",
         "team_leave" to "Leave Team",
         "team_leave_confirm" to "Are you sure you want to leave this team?",
+        "leave_game" to "Leave Game",
+        "leave_game_confirm" to "Are you sure you want to leave this game?",
+        "leave_game_warning" to "Warning: If you are the last member of your team, the team will forfeit.",
         "team_elo" to "ELO: %d",
         "go_to_live" to "Go to Live",
         "premium_team_limit" to "Only premium users can belong to multiple teams.",
@@ -1144,6 +1147,9 @@ object UiText {
     fun teamJoin(uiLanguage: AppLanguage): String = t(uiLanguage, "team_join")
     fun teamLeave(uiLanguage: AppLanguage): String = t(uiLanguage, "team_leave")
     fun teamLeaveConfirm(uiLanguage: AppLanguage): String = t(uiLanguage, "team_leave_confirm")
+    fun leaveGame(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game")
+    fun leaveGameConfirm(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game_confirm")
+    fun leaveGameWarning(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game_warning")
     fun teamElo(uiLanguage: AppLanguage, elo: Int): String = t(uiLanguage, "team_elo", elo)
     fun premiumTeamLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_team_limit")
     fun goToLive(uiLanguage: AppLanguage): String = t(uiLanguage, "go_to_live")

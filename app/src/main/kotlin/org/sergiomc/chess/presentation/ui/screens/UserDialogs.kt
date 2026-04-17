@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
@@ -150,7 +151,8 @@ fun TeamsDialog(
     onCreateTeam: (String, Boolean) -> Unit,
     onJoinTeam: (Team) -> Unit,
     onLeaveTeam: (String) -> Unit,
-    onInviteUser: (String, String) -> Unit
+    onInviteUser: (String, String) -> Unit,
+    onOpenChat: (Team) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var showInviteDialog by remember { mutableStateOf<String?>(null) }
@@ -185,6 +187,9 @@ fun TeamsDialog(
                                 supportingContent = { Text(UiText.teamElo(uiLanguage, team.elo)) },
                                 trailingContent = {
                                     Row {
+                                        IconButton(onClick = { onOpenChat(team) }) {
+                                            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = UiText.teamChat(uiLanguage))
+                                        }
                                         if (isPremium) {
                                             IconButton(onClick = { showInviteDialog = team.id }) {
                                                 Icon(Icons.Default.Add, contentDescription = "Invite")
