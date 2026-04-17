@@ -99,7 +99,6 @@ class ChessViewModelTest {
     }
 
     //TODO ver por que no termina nunca.
-    //@Test
     fun `test auto-close round when snapshot has expired deadline`() = runTest {
         val gameId = "test-game-id"
         val savedStateHandle = SavedStateHandle(mapOf("extra_game_id" to gameId))
