@@ -143,4 +143,15 @@ class TeamRepositoryImpl @Inject constructor(
         firestore.collection("teams").document(teamId)
             .update("elo", newElo).await()
     }
+
+    override suspend fun getTeamById(teamId: String): Result<Team> = runCatching {
+        val doc = firestore.collection("teams").document(teamId).get().await()
+        Team(
+            id = doc.id,
+            name = doc.getString("name") ?: "",
+            elo = doc.getLong("elo")?.toInt() ?: 1200,
+            isPublic = doc.getBoolean("isPublic") ?: true,
+            creatorId = doc.getString("creatorId") ?: ""
+        )
+    }
 }

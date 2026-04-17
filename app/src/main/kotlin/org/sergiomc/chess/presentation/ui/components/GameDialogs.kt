@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
@@ -169,17 +170,75 @@ fun GameFinishedDialog(
 @Composable
 fun MembersDialog(
     uiLanguage: AppLanguage,
-    members: Map<String, String>,
+    players: Map<String, String>,
+    playerTeams: Map<String, String>,
+    currentVotes: Map<String, String>,
+    turn: String,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.membersTitle(uiLanguage)) },
         text = {
-            LazyColumn {
-                val list = members.values.toList()
-                items(list) { name ->
-                    Text(name, modifier = Modifier.padding(vertical = 4.dp))
+            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                // White Team Section
+                item {
+                    Text(
+                        text = UiText.membersWhite(uiLanguage),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+                
+                val whitePlayers = players.filter { playerTeams[it.key] == "white" }
+                if (whitePlayers.isEmpty()) {
+                    item { Text(UiText.noMembers(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
+                } else {
+                    items(whitePlayers.toList()) { (uid, name) ->
+                        val vote = currentVotes[uid]
+                        val statusText = if (turn == "white") {
+                            if (vote != null) " ($vote)" else " (${UiText.membersPending(uiLanguage)})"
+                        } else ""
+                        
+                        Text(
+                            text = "$name$statusText",
+                            modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(16.dp)) }
+
+                // Black Team Section
+                item {
+                    Text(
+                        text = UiText.membersBlack(uiLanguage),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+
+                val blackPlayers = players.filter { playerTeams[it.key] == "black" }
+                if (blackPlayers.isEmpty()) {
+                    item { Text(UiText.noMembers(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
+                } else {
+                    items(blackPlayers.toList()) { (uid, name) ->
+                        val vote = currentVotes[uid]
+                        val statusText = if (turn == "black") {
+                            if (vote != null) " ($vote)" else " (${UiText.membersPending(uiLanguage)})"
+                        } else ""
+
+                        Text(
+                            text = "$name$statusText",
+                            modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
         },

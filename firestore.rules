@@ -120,6 +120,23 @@ service cloud.firestore {
       }
     }
 
+    // --- TEAMS ---
+    match /teams/{teamId} {
+      function isTeamMember(tid) {
+        return isSignedIn() && exists(/databases/$(database)/documents/teams/$(tid)/members/$(request.auth.uid));
+      }
+
+      allow read: if isSignedIn() && (resource.data.isPublic == true || isTeamMember(teamId));
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && resource.data.creatorId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.creatorId == request.auth.uid;
+
+      match /members/{uid} {
+        allow read: if isSignedIn() && (get(/databases/$(database)/documents/teams/$(teamId)).data.isPublic == true || isTeamMember(teamId));
+        allow write: if isSelf(uid) || (isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.creatorId == request.auth.uid);
+      }
+    }
+
     // --- INBOX ---
     match /inbox/{userId}/messages/{messageId} {
       allow read: if isSelf(userId);

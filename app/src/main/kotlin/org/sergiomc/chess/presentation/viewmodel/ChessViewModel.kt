@@ -102,7 +102,7 @@ class ChessViewModel @Inject constructor(
             if (viewingMoveIndex <= 0) return
             viewingMoveIndex--
         }
-        updateBoardForViewingIndex()
+        updateBoardForViewingIndexInternal()
     }
 
     fun navigateForward() {
@@ -114,10 +114,15 @@ class ChessViewModel @Inject constructor(
             if (viewingMoveIndex >= moves.size) return
             viewingMoveIndex++
         }
-        updateBoardForViewingIndex()
+        updateBoardForViewingIndexInternal()
     }
 
-    private fun updateBoardForViewingIndex() {
+    fun updateBoardForViewingIndex() {
+        viewingMoveIndex = _uiState.value.currentMoveIndex
+        updateBoardForViewingIndexInternal()
+    }
+
+    private fun updateBoardForViewingIndexInternal() {
         val moves = if (isGuessMode) pgnMoves else _uiState.value.gameSnapshot?.pgnMoves
         if (moves == null) return
         
@@ -469,23 +474,49 @@ class ChessViewModel @Inject constructor(
         viewModelScope.launch {
             // Team ELO updates
             if (whiteTeamId != null && blackTeamId != null) {
-                if (winner == "white") {
-                    teamRepository.updateTeamElo(whiteTeamId, 1220)
-                    teamRepository.updateTeamElo(blackTeamId, 1180)
-                } else if (winner == "black") {
-                    teamRepository.updateTeamElo(whiteTeamId, 1180)
-                    teamRepository.updateTeamElo(blackTeamId, 1220)
+                val whiteTeam = teamRepository.getTeamById(whiteTeamId).getOrNull()
+                val blackTeam = teamRepository.getTeamById(blackTeamId).getOrNull()
+
+                if (whiteTeam != null && blackTeam != null) {
+                    val k = 40 // K-factor
+                    val expectedWhite = 1.0 / (1.0 + Math.pow(10.0, (blackTeam.elo - whiteTeam.elo) / 400.0))
+                    val expectedBlack = 1.0 / (1.0 + Math.pow(10.0, (whiteTeam.elo - blackTeam.elo) / 400.0))
+
+                    val (scoreWhite, scoreBlack) = when (winner) {
+                        "white" -> 1.0 to 0.0
+                        "black" -> 0.0 to 1.0
+                        else -> 0.5 to 0.5
+                    }
+
+                    val newWhiteElo = whiteTeam.elo + (k * (scoreWhite - expectedWhite)).toInt()
+                    val newBlackElo = blackTeam.elo + (k * (scoreBlack - expectedBlack)).toInt()
+
+                    teamRepository.updateTeamElo(whiteTeamId, newWhiteElo)
+                    teamRepository.updateTeamElo(blackTeamId, newBlackElo)
                 }
             }
 
             // Individual Player ELO updates
             if (whitePlayerId != null && blackPlayerId != null) {
-                if (winner == "white") {
-                    updateIndividualElo(whitePlayerId, 20)
-                    updateIndividualElo(blackPlayerId, -20)
-                } else if (winner == "black") {
-                    updateIndividualElo(whitePlayerId, -20)
-                    updateIndividualElo(blackPlayerId, 20)
+                val whiteProfile = userRepository.loadProfile(whitePlayerId).getOrNull()
+                val blackProfile = userRepository.loadProfile(blackPlayerId).getOrNull()
+
+                if (whiteProfile != null && blackProfile != null) {
+                    val k = 40
+                    val expectedWhite = 1.0 / (1.0 + Math.pow(10.0, (blackProfile.elo - whiteProfile.elo) / 400.0))
+                    val expectedBlack = 1.0 / (1.0 + Math.pow(10.0, (whiteProfile.elo - blackProfile.elo) / 400.0))
+
+                    val (scoreWhite, scoreBlack) = when (winner) {
+                        "white" -> 1.0 to 0.0
+                        "black" -> 0.0 to 1.0
+                        else -> 0.5 to 0.5
+                    }
+
+                    val newWhiteElo = whiteProfile.elo + (k * (scoreWhite - expectedWhite)).toInt()
+                    val newBlackElo = blackProfile.elo + (k * (scoreBlack - expectedBlack)).toInt()
+
+                    userRepository.updateUserElo(whitePlayerId, newWhiteElo)
+                    userRepository.updateUserElo(blackPlayerId, newBlackElo)
                 }
             }
         }

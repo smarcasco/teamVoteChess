@@ -32,6 +32,8 @@ data class GameSnapshot(
     val myVote: String?,
     val timeLeftSec: Int,
     val players: Map<String, String>, // uid -> name
+    val playerTeams: Map<String, String> = emptyMap(), // uid -> team (white/black)
+    val currentRoundVotes: Map<String, String> = emptyMap(), // uid -> move
     val roundVotesHistory: List<RoundVoteHistoryItem> = emptyList(),
     val voteRound: Int = 0,
     val createdBy: String = "",

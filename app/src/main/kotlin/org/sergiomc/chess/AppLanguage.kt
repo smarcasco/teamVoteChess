@@ -165,6 +165,7 @@ object UiText {
         "members_white" to "White",
         "members_black" to "Black",
         "members_none" to "No players",
+        "members_pending" to "pending",
         "round_duration" to "Round duration: %s s",
         "next_vote_duration" to "Next round duration: %s s",
         "game_not_started" to "Game has not started yet.",
@@ -314,6 +315,7 @@ object UiText {
         "team_leave" to "Leave Team",
         "team_leave_confirm" to "Are you sure you want to leave this team?",
         "team_elo" to "ELO: %d",
+        "go_to_live" to "Go to Live",
         "premium_team_limit" to "Only premium users can belong to multiple teams.",
     )
 
@@ -1087,6 +1089,7 @@ object UiText {
     fun teamWhite(uiLanguage: AppLanguage): String = t(uiLanguage, "team_white")
     fun teamBlack(uiLanguage: AppLanguage): String = t(uiLanguage, "team_black")
     fun noMembers(uiLanguage: AppLanguage): String = t(uiLanguage, "members_none")
+    fun membersPending(uiLanguage: AppLanguage): String = t(uiLanguage, "members_pending")
     fun noVotes(uiLanguage: AppLanguage): String = t(uiLanguage, "round_votes_history_no_votes")
     fun noVotesHistory(uiLanguage: AppLanguage): String = t(uiLanguage, "round_votes_history_empty")
     fun historyRoundMove(uiLanguage: AppLanguage, round: Int, move: String): String = roundVotesHistoryRound(uiLanguage, round, move)
@@ -1143,4 +1146,5 @@ object UiText {
     fun teamLeaveConfirm(uiLanguage: AppLanguage): String = t(uiLanguage, "team_leave_confirm")
     fun teamElo(uiLanguage: AppLanguage, elo: Int): String = t(uiLanguage, "team_elo", elo)
     fun premiumTeamLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_team_limit")
+    fun goToLive(uiLanguage: AppLanguage): String = t(uiLanguage, "go_to_live")
 }

@@ -193,6 +193,16 @@ class ChessRepositoryImpl @Inject constructor(
                     val whitePlayerId = snapshot.getString("whitePlayerId")
                     val blackPlayerId = snapshot.getString("blackPlayerId")
 
+                    val playersMap = snapshot.get("players") as? Map<*, *> ?: emptyMap<Any, Any>()
+                    val players = playersMap.entries.associate { (k, v) ->
+                        k.toString() to v.toString()
+                    }
+
+                    val currentVotesMap = snapshot.get("currentRoundVotes") as? Map<*, *> ?: emptyMap<Any, Any>()
+                    val currentVotes = currentVotesMap.entries.associate { (k, v) ->
+                        k.toString() to v.toString()
+                    }
+
                     val roundVotesRaw = snapshot.get("roundVotesHistory") as? List<*> ?: emptyList<Any>()
                     val roundVotesHistory = roundVotesRaw.mapNotNull { item ->
                         val map = item as? Map<*, *> ?: return@mapNotNull null
@@ -206,6 +216,11 @@ class ChessRepositoryImpl @Inject constructor(
                         )
                     }
 
+                    val playerTeamsMap = snapshot.get("playerTeams") as? Map<*, *> ?: emptyMap<Any, Any>()
+                    val playerTeams = playerTeamsMap.entries.associate { (k, v) ->
+                        k.toString() to v.toString()
+                    }
+
                     trySend(Result.success(org.sergiomc.chess.domain.repository.GameSnapshot(
                         gameId = gameId,
                         gameCode = gameCode,
@@ -215,9 +230,11 @@ class ChessRepositoryImpl @Inject constructor(
                         winner = winner,
                         pgnMoves = pgnMoves,
                         votes = votes,
-                        myVote = null, 
+                        myVote = currentVotes[auth.currentUser?.uid], 
                         timeLeftSec = timeLeftSec,
-                        players = emptyMap(),
+                        players = players,
+                        playerTeams = playerTeams,
+                        currentRoundVotes = currentVotes,
                         roundVotesHistory = roundVotesHistory,
                         voteRound = voteRound,
                         createdBy = createdBy,

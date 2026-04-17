@@ -307,7 +307,16 @@ fun ChessScreen(
                                     )
                                 }
                             } else {
-                                Spacer(modifier = Modifier.width(16.dp))
+                                if (uiState.viewingMoveIndex < uiState.currentMoveIndex) {
+                                    Button(
+                                        onClick = { viewModel.updateBoardForViewingIndex() },
+                                        modifier = Modifier.padding(horizontal = 8.dp)
+                                    ) {
+                                        Text(UiText.goToLive(uiLanguage))
+                                    }
+                                } else {
+                                    Spacer(modifier = Modifier.width(16.dp))
+                                }
                             }
                         } else {
                             Spacer(modifier = Modifier.width(16.dp))
@@ -351,9 +360,13 @@ fun ChessScreen(
     }
 
     if (showMembersDialog) {
+        val snapshot = uiState.gameSnapshot
         org.sergiomc.chess.presentation.ui.components.MembersDialog(
             uiLanguage = uiLanguage,
-            members = uiState.gameSnapshot?.players ?: emptyMap(),
+            players = snapshot?.players ?: emptyMap(),
+            playerTeams = snapshot?.playerTeams ?: emptyMap(),
+            currentVotes = snapshot?.currentRoundVotes ?: emptyMap(),
+            turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white",
             onDismiss = { showMembersDialog = false }
         )
     }
