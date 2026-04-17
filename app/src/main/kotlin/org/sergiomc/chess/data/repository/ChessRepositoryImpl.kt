@@ -63,6 +63,9 @@ class ChessRepositoryImpl @Inject constructor(
                                 0L
                             }
 
+                            val whiteTeamId = doc.getString("whiteTeamId")
+                            val blackTeamId = doc.getString("blackTeamId")
+
                             ParticipatedGameItem(
                                 gameId = gameId,
                                 gameCode = gameCode,
@@ -70,7 +73,9 @@ class ChessRepositoryImpl @Inject constructor(
                                 timestampMs = timestampMs,
                                 result = result,
                                 isActive = status == "active",
-                                createdBy = createdBy
+                                createdBy = createdBy,
+                                whiteTeamId = whiteTeamId,
+                                blackTeamId = blackTeamId
                             )
                         }.sortedByDescending { it.timestampMs }
                         trySend(items)
@@ -183,6 +188,8 @@ class ChessRepositoryImpl @Inject constructor(
 
                     val voteRound = (snapshot.getLong("voteRound") ?: 0L).toInt()
                     val createdBy = snapshot.getString("createdBy") ?: ""
+                    val whiteTeamId = snapshot.getString("whiteTeamId")
+                    val blackTeamId = snapshot.getString("blackTeamId")
 
                     val roundVotesRaw = snapshot.get("roundVotesHistory") as? List<*> ?: emptyList<Any>()
                     val roundVotesHistory = roundVotesRaw.mapNotNull { item ->
@@ -212,7 +219,9 @@ class ChessRepositoryImpl @Inject constructor(
                         roundVotesHistory = roundVotesHistory,
                         voteRound = voteRound,
                         createdBy = createdBy,
-                        voteDeadlineMs = voteDeadlineMs
+                        voteDeadlineMs = voteDeadlineMs,
+                        whiteTeamId = whiteTeamId,
+                        blackTeamId = blackTeamId
                     )))
                 } catch (e: Exception) {
                     trySend(Result.failure(e))

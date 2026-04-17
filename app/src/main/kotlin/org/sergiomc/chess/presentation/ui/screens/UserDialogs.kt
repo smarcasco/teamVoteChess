@@ -149,9 +149,11 @@ fun TeamsDialog(
     onDismiss: () -> Unit,
     onCreateTeam: (String, Boolean) -> Unit,
     onJoinTeam: (Team) -> Unit,
-    onLeaveTeam: (String) -> Unit
+    onLeaveTeam: (String) -> Unit,
+    onInviteUser: (String, String) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
+    var showInviteDialog by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableIntStateOf(0) }
 
     AlertDialog(
@@ -182,8 +184,15 @@ fun TeamsDialog(
                                 headlineContent = { Text(team.name) },
                                 supportingContent = { Text(UiText.teamElo(uiLanguage, team.elo)) },
                                 trailingContent = {
-                                    IconButton(onClick = { onLeaveTeam(team.id) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = UiText.teamLeave(uiLanguage), tint = MaterialTheme.colorScheme.error)
+                                    Row {
+                                        if (isPremium) {
+                                            IconButton(onClick = { showInviteDialog = team.id }) {
+                                                Icon(Icons.Default.Add, contentDescription = "Invite")
+                                            }
+                                        }
+                                        IconButton(onClick = { onLeaveTeam(team.id) }) {
+                                            Icon(Icons.Default.Delete, contentDescription = UiText.teamLeave(uiLanguage), tint = MaterialTheme.colorScheme.error)
+                                        }
                                     }
                                 }
                             )
@@ -250,6 +259,35 @@ fun TeamsDialog(
             },
             dismissButton = {
                 TextButton(onClick = { showCreateDialog = false }) { Text(UiText.cancel(uiLanguage)) }
+            }
+        )
+    }
+
+    if (showInviteDialog != null) {
+        var email by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showInviteDialog = null },
+            title = { Text("Invite Member") },
+            text = {
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("User Email") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onInviteUser(showInviteDialog!!, email)
+                    showInviteDialog = null
+                }) {
+                    Text(UiText.confirm(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showInviteDialog = null }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
             }
         )
     }

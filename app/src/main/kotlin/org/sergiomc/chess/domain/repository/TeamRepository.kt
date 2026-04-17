@@ -13,4 +13,5 @@ interface TeamRepository {
     suspend fun deleteTeam(teamId: String): Result<Unit>
     fun getTeamMembers(teamId: String): Flow<List<TeamMember>>
     suspend fun addMemberToPrivateTeam(teamId: String, userId: String, userName: String): Result<Unit>
+    suspend fun updateTeamElo(teamId: String, newElo: Int): Result<Unit>
 }

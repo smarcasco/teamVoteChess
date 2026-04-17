@@ -141,7 +141,8 @@ fun MainContent(
                 publicTeams = uiState.publicTeams,
                 onCreateTeam = { name, isPublic -> viewModel.createTeam(name, isPublic) },
                 onJoinTeam = { team -> viewModel.joinTeam(team) },
-                onLeaveTeam = { teamId -> viewModel.leaveTeam(teamId) }
+                onLeaveTeam = { teamId -> viewModel.leaveTeam(teamId) },
+                onInviteUser = { teamId, email -> viewModel.inviteUserToTeam(teamId, email) }
             )
         }
 

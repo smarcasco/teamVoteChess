@@ -37,7 +37,9 @@ data class ParticipatedGameItem(
     val timestampMs: Long,
     val result: String,
     val isActive: Boolean,
-    val createdBy: String? = null
+    val createdBy: String? = null,
+    val whiteTeamId: String? = null,
+    val blackTeamId: String? = null
 )
 
 data class OpenGameItem(

@@ -69,7 +69,8 @@ fun HomeScreen(
     publicTeams: List<Team> = emptyList(),
     onCreateTeam: (String, Boolean) -> Unit = { _, _ -> },
     onJoinTeam: (Team) -> Unit = {},
-    onLeaveTeam: (String) -> Unit = {}
+    onLeaveTeam: (String) -> Unit = {},
+    onInviteUser: (String, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -613,7 +614,8 @@ fun HomeScreen(
             onDismiss = { showTeamsDialog = false },
             onCreateTeam = onCreateTeam,
             onJoinTeam = onJoinTeam,
-            onLeaveTeam = onLeaveTeam
+            onLeaveTeam = onLeaveTeam,
+            onInviteUser = onInviteUser
         )
     }
 }

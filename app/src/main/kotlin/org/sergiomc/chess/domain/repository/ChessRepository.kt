@@ -35,7 +35,9 @@ data class GameSnapshot(
     val roundVotesHistory: List<RoundVoteHistoryItem> = emptyList(),
     val voteRound: Int = 0,
     val createdBy: String = "",
-    val voteDeadlineMs: Long? = null
+    val voteDeadlineMs: Long? = null,
+    val whiteTeamId: String? = null,
+    val blackTeamId: String? = null
 )
 
 

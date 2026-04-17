@@ -249,7 +249,7 @@ fun ChessScreen(
                     }
                 }
 
-                if (uiState.isGuessMode) {
+                if (uiState.isGuessMode || uiState.gameSnapshot?.status == "finished" || (uiState.gameSnapshot?.pgnMoves?.isNotEmpty() == true)) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.Center,
@@ -261,7 +261,45 @@ fun ChessScreen(
                         ) {
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
                         }
-                        Spacer(modifier = Modifier.width(16.dp))
+                        
+                        if (!uiState.isGuessMode && uiState.gameSnapshot != null) {
+                            val moves = uiState.gameSnapshot?.pgnMoves ?: emptyList()
+                            val currentViewIdx = uiState.viewingMoveIndex
+                            val history = uiState.gameSnapshot?.roundVotesHistory ?: emptyList()
+                            
+                            // Si estamos viendo un movimiento pasado, mostrar info de la ronda
+                            if (currentViewIdx > 0 && currentViewIdx <= moves.size) {
+                                val roundNum = currentViewIdx
+                                val roundHistory = history.find { it.round == roundNum }
+                                if (roundHistory != null) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier.padding(horizontal = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = "R$roundNum: ${roundHistory.selectedMove}",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Votes: ${roundHistory.votesByUid.size}",
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                } else {
+                                    Text(
+                                        text = "Move $currentViewIdx: ${moves[currentViewIdx-1]}",
+                                        modifier = Modifier.padding(horizontal = 8.dp),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            } else {
+                                Spacer(modifier = Modifier.width(16.dp))
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.width(16.dp))
+                        }
+
                         FilledTonalIconButton(
                             onClick = { viewModel.navigateForward() },
                             enabled = uiState.canGoForward
@@ -307,12 +345,13 @@ fun ChessScreen(
         )
     }
 
+    var showFinishedDialog by remember { mutableStateOf(true) }
     uiState.gameSnapshot?.let { snapshot ->
-        if (snapshot.status == "finished") {
+        if (snapshot.status == "finished" && showFinishedDialog) {
             org.sergiomc.chess.presentation.ui.components.GameFinishedDialog(
                 uiLanguage = uiLanguage,
                 winner = snapshot.winner,
-                onDismiss = { onExit() }
+                onDismiss = { showFinishedDialog = false }
             )
         }
     }

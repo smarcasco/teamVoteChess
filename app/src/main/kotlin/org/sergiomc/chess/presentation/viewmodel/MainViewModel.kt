@@ -99,6 +99,28 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun inviteUserToTeam(teamId: String, email: String) {
+        viewModelScope.launch {
+            userRepository.getUserByEmail(email)
+                .onSuccess { userProfile ->
+                    if (userProfile != null) {
+                        teamRepository.addMemberToPrivateTeam(teamId, userProfile.uid, userProfile.displayName)
+                            .onSuccess {
+                                _uiState.update { it.copy(error = "User invited successfully") }
+                            }
+                            .onFailure { error ->
+                                _uiState.update { it.copy(error = error.message) }
+                            }
+                    } else {
+                        _uiState.update { it.copy(error = "User not found") }
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
     private fun loadGames(userId: String) {
         viewModelScope.launch {
             chessRepository.getParticipatedGames(userId).collect { games ->

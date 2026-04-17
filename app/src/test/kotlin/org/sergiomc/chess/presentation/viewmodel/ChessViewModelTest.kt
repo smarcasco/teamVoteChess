@@ -21,6 +21,7 @@ import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.SettingsRepository
+import org.sergiomc.chess.domain.repository.TeamRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChessViewModelTest {
@@ -29,6 +30,7 @@ class ChessViewModelTest {
     private val chessRepository: ChessRepository = mock()
     private val userRepository: org.sergiomc.chess.domain.repository.UserRepository = mock()
     private val settingsRepository: SettingsRepository = mock()
+    private val teamRepository: TeamRepository = mock()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -54,7 +56,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, userRepository, settingsRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, savedStateHandle)
 
         val state = viewModel.uiState.value
         assertTrue(state.isGuessMode)
@@ -74,7 +76,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, userRepository, settingsRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, savedStateHandle)
 
         // For navigation to work in the test, we need currentMoveIndex to be > 0.
         // In this implementation, currentMoveIndex starts at 0 and increases when a correct guess is made.
@@ -128,7 +130,7 @@ class ChessViewModelTest {
         whenever(chessRepository.closeVoteRound(gameId, false)).thenReturn(Result.success(Unit))
 
         // Initializing ViewModel should trigger observeGame which finds timeLeft == 0 and calls closeVoteRound
-        viewModel = ChessViewModel(chessRepository, userRepository, settingsRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, savedStateHandle)
         
         // Verify that closeVoteRound was called because of the expired deadline in the snapshot
         org.mockito.kotlin.verify(chessRepository).closeVoteRound(gameId, false)

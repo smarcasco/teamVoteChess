@@ -138,4 +138,9 @@ class TeamRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addMemberToPrivateTeam(teamId: String, userId: String, userName: String): Result<Unit> = joinTeam(teamId, userId, userName)
+
+    override suspend fun updateTeamElo(teamId: String, newElo: Int): Result<Unit> = runCatching {
+        firestore.collection("teams").document(teamId)
+            .update("elo", newElo).await()
+    }
 }

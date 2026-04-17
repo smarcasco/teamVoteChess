@@ -20,6 +20,7 @@ import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.domain.repository.ChessRepository
+import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
 import org.sergiomc.chess.domain.repository.GameSnapshot
 import org.sergiomc.chess.domain.repository.SettingsRepository
@@ -28,6 +29,7 @@ import org.sergiomc.chess.domain.repository.SettingsRepository
 class ChessViewModel @Inject constructor(
     private val chessRepository: ChessRepository,
     private val userRepository: UserRepository,
+    private val teamRepository: TeamRepository,
     private val settingsRepository: SettingsRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -93,19 +95,32 @@ class ChessViewModel @Inject constructor(
     }
 
     fun navigateBack() {
-        if (!isGuessMode || viewingMoveIndex <= 0) return
-        viewingMoveIndex--
+        if (isGuessMode) {
+            if (viewingMoveIndex <= 0) return
+            viewingMoveIndex--
+        } else {
+            if (viewingMoveIndex <= 0) return
+            viewingMoveIndex--
+        }
         updateBoardForViewingIndex()
     }
 
     fun navigateForward() {
-        if (!isGuessMode || viewingMoveIndex >= _uiState.value.currentMoveIndex) return
-        viewingMoveIndex++
+        if (isGuessMode) {
+            if (viewingMoveIndex >= _uiState.value.currentMoveIndex) return
+            viewingMoveIndex++
+        } else {
+            val moves = _uiState.value.gameSnapshot?.pgnMoves ?: return
+            if (viewingMoveIndex >= moves.size) return
+            viewingMoveIndex++
+        }
         updateBoardForViewingIndex()
     }
 
     private fun updateBoardForViewingIndex() {
-        val moves = pgnMoves ?: return
+        val moves = if (isGuessMode) pgnMoves else _uiState.value.gameSnapshot?.pgnMoves
+        if (moves == null) return
+        
         val board = ChessLogic.replayBoardAtMove(moves, viewingMoveIndex)
         val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
         
@@ -119,13 +134,15 @@ class ChessViewModel @Inject constructor(
             ChessLogic.findMoveFromSan(prevBoard, san, turnColor, history)
         } else null
 
+        val currentIdxLimit = if (isGuessMode) _uiState.value.currentMoveIndex else moves.size
+
         _uiState.update { it.copy(
             board = board,
             turn = turn,
             viewingMoveIndex = viewingMoveIndex,
             lastMove = lastMoveCoords,
             canGoBack = viewingMoveIndex > 0,
-            canGoForward = viewingMoveIndex < it.currentMoveIndex,
+            canGoForward = viewingMoveIndex < currentIdxLimit,
             previousMoveSan = if (viewingMoveIndex > 0) moves[viewingMoveIndex - 1] else null
         ) }
     }
@@ -182,16 +199,38 @@ class ChessViewModel @Inject constructor(
                     val oldSnapshot = _uiState.value.gameSnapshot
                     val roundChanged = oldSnapshot != null && oldSnapshot.voteRound != snapshot.voteRound
 
+                    val isAtEndBeforeUpdate = oldSnapshot == null || viewingMoveIndex == oldSnapshot.pgnMoves.size
+
+                    val newViewingIndex = if (isAtEndBeforeUpdate) snapshot.pgnMoves.size else viewingMoveIndex
+                    val moves = snapshot.pgnMoves
+                    
+                    if (snapshot.status == "completed" && oldSnapshot?.status == "active") {
+                        updateTeamElos(snapshot)
+                    }
+
                     _uiState.update { it.copy(
                         gameSnapshot = snapshot,
-                        board = boardFromFen(snapshot.fen) ?: initialBoard(),
-                        turn = snapshot.turn,
+                        board = if (newViewingIndex == snapshot.pgnMoves.size) {
+                            boardFromFen(snapshot.fen) ?: initialBoard()
+                        } else {
+                            ChessLogic.replayBoardAtMove(moves, newViewingIndex)
+                        },
+                        turn = if (newViewingIndex == snapshot.pgnMoves.size) {
+                            snapshot.turn
+                        } else {
+                            if (newViewingIndex % 2 == 0) "white" else "black"
+                        },
+                        viewingMoveIndex = newViewingIndex,
                         isLoading = false,
                         error = null,
                         isCreator = snapshot.createdBy.isNotEmpty() && snapshot.createdBy == currentUserUid,
                         timeLeftSec = timeLeft,
-                        lastMoveResult = if (roundChanged) null else it.lastMoveResult
+                        lastMoveResult = if (roundChanged) null else it.lastMoveResult,
+                        canGoBack = newViewingIndex > 0,
+                        canGoForward = newViewingIndex < snapshot.pgnMoves.size
                     ) }
+                    
+                    viewingMoveIndex = newViewingIndex
                 }.onFailure { error ->
                     _uiState.update { it.copy(error = error.message, isLoading = false) }
                 }
@@ -418,6 +457,24 @@ class ChessViewModel @Inject constructor(
 
     fun clearViewModel() {
         viewModelScope.coroutineContext[Job]?.cancelChildren()
+    }
+
+    private fun updateTeamElos(snapshot: org.sergiomc.chess.domain.repository.GameSnapshot) {
+        val winner = snapshot.winner
+        val whiteId = snapshot.whiteTeamId
+        val blackId = snapshot.blackTeamId
+        if (whiteId == null || blackId == null) return
+
+        viewModelScope.launch {
+            // Placeholder: in a real app, we'd fetch the current ELO and apply a proper formula (K-factor)
+            if (winner == "white") {
+                teamRepository.updateTeamElo(whiteId, 1220)
+                teamRepository.updateTeamElo(blackId, 1180)
+            } else if (winner == "black") {
+                teamRepository.updateTeamElo(whiteId, 1180)
+                teamRepository.updateTeamElo(blackId, 1220)
+            }
+        }
     }
 
     fun getBoardSettings() = settingsRepository.getBoardSettings()

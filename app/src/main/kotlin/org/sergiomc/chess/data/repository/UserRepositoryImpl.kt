@@ -127,4 +127,23 @@ class UserRepositoryImpl @Inject constructor(
             isPremium = snap.getBoolean("isPremium") ?: false
         )
     }
+
+    override suspend fun getUserByEmail(email: String): Result<UserProfile?> = runCatching {
+        val snapshot = firestore.collection("users")
+            .whereEqualTo("email", email)
+            .limit(1)
+            .get()
+            .await()
+        
+        if (snapshot.isEmpty) return@runCatching null
+        
+        val doc = snapshot.documents[0]
+        UserProfile(
+            uid = doc.id,
+            email = doc.getString("email").orEmpty(),
+            name = doc.getString("name").orEmpty(),
+            lastName = doc.getString("lastName").orEmpty(),
+            isPremium = doc.getBoolean("isPremium") ?: false
+        )
+    }
 }
