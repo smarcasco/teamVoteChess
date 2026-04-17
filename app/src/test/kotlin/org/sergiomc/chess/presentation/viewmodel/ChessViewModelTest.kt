@@ -12,7 +12,9 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.sergiomc.chess.AppLanguage
@@ -25,6 +27,9 @@ import org.sergiomc.chess.domain.repository.TeamRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChessViewModelTest {
+
+    @get:Rule
+    val globalTimeout: Timeout = Timeout.seconds(30)
 
     private lateinit var viewModel: ChessViewModel
     private val chessRepository: ChessRepository = mock()
@@ -100,39 +105,66 @@ class ChessViewModelTest {
         assertEquals(Piece(PieceColor.White, PieceType.Pawn), viewModel.uiState.value.board[4][4])
     }
 
-    //TODO ver por que no termina nunca.
-    fun `test auto-close round when snapshot has expired deadline`() = runTest {
-        val gameId = "test-game-id"
-        val savedStateHandle = SavedStateHandle(mapOf("extra_game_id" to gameId))
-        
-        // Deadline in the past
-        val deadline = System.currentTimeMillis() - 5000 
+    @Test
+    fun `test elo calculation logic`() = runTest {
+        val gameId = "game1"
         val snapshot = org.sergiomc.chess.domain.repository.GameSnapshot(
             gameId = gameId,
-            gameCode = "CODE12",
+            gameCode = "CODE1",
             fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
-            status = "active",
+            status = "finished",
             turn = "white",
-            winner = null,
-            pgnMoves = emptyList(),
+            winner = "white",
+            pgnMoves = listOf("e4"),
             votes = emptyMap(),
             myVote = null,
             timeLeftSec = 0,
-            players = emptyMap(),
-            roundVotesHistory = emptyList(),
-            voteRound = 1,
-            createdBy = "creator-uid",
-            voteDeadlineMs = deadline
+            players = mapOf("u1" to "WhitePlayer", "u2" to "BlackPlayer"),
+            whitePlayerId = "u1",
+            blackPlayerId = "u2",
+            whiteTeamId = "t1",
+            blackTeamId = "t2"
         )
 
-        // Mock repository to return the expired snapshot
-        whenever(chessRepository.getGameById(gameId)).thenReturn(kotlinx.coroutines.flow.flowOf(Result.success(snapshot)))
-        whenever(chessRepository.closeVoteRound(gameId, false)).thenReturn(Result.success(Unit))
+        val whiteTeam = org.sergiomc.chess.domain.model.Team("t1", "Team White", 1200)
+        val blackTeam = org.sergiomc.chess.domain.model.Team("t2", "Team Black", 1200)
+        val whiteProfile = org.sergiomc.chess.domain.model.UserProfile("u1", "w@w.com", "White", "Player", elo = 1200)
+        val blackProfile = org.sergiomc.chess.domain.model.UserProfile("u2", "b@b.com", "Black", "Player", elo = 1200)
 
-        // Initializing ViewModel should trigger observeGame which finds timeLeft == 0 and calls closeVoteRound
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, savedStateHandle)
+        // We use a SharedFlow to simulate the game updates
+        val gameFlow = kotlinx.coroutines.flow.MutableSharedFlow<Result<org.sergiomc.chess.domain.repository.GameSnapshot>>()
+        whenever(chessRepository.getGameById(gameId)).thenReturn(gameFlow)
         
-        // Verify that closeVoteRound was called because of the expired deadline in the snapshot
-        org.mockito.kotlin.verify(chessRepository).closeVoteRound(gameId, false)
+        whenever(teamRepository.getTeamById("t1")).thenReturn(Result.success(whiteTeam))
+        whenever(teamRepository.getTeamById("t2")).thenReturn(Result.success(blackTeam))
+        whenever(userRepository.loadProfile("u1")).thenReturn(Result.success(whiteProfile))
+        whenever(userRepository.loadProfile("u2")).thenReturn(Result.success(blackProfile))
+
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, SavedStateHandle(mapOf("gameId" to gameId)))
+
+        // Emit active game first
+        gameFlow.emit(Result.success(snapshot.copy(status = "active")))
+        // Then emit finished game to trigger ELO update
+        gameFlow.emit(Result.success(snapshot))
+
+        // Yield to allow the updateTeamElos launch to run
+        kotlinx.coroutines.yield()
+
+        // Expected ELO change:
+        // k=40, expected = 0.5 (equal ratings)
+        // newElo = 1200 + 40 * (1.0 - 0.5) = 1220 for white
+        // newElo = 1200 + 40 * (0.0 - 0.5) = 1180 for black
+        
+        org.mockito.kotlin.verify(teamRepository).updateTeamElo("t1", 1220)
+        org.mockito.kotlin.verify(teamRepository).updateTeamElo("t2", 1180)
+        org.mockito.kotlin.verify(userRepository).updateUserElo("u1", 1220)
+        org.mockito.kotlin.verify(userRepository).updateUserElo("u2", 1180)
+        
+        viewModel.clearViewModel() // Stop the timer loop
+    }
+
+    // Helper to use flow in tests
+    private fun <T> flowOf(vararg values: T) = kotlinx.coroutines.flow.flow {
+        for (v in values) emit(v)
     }
 }

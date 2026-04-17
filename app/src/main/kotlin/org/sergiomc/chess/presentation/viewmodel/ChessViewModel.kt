@@ -209,7 +209,7 @@ class ChessViewModel @Inject constructor(
                     val newViewingIndex = if (isAtEndBeforeUpdate) snapshot.pgnMoves.size else viewingMoveIndex
                     val moves = snapshot.pgnMoves
                     
-                    if (snapshot.status == "completed" && oldSnapshot?.status == "active") {
+                    if ((snapshot.status == "completed" || snapshot.status == "finished") && oldSnapshot?.status == "active") {
                         updateTeamElos(snapshot)
                     }
 
@@ -226,6 +226,7 @@ class ChessViewModel @Inject constructor(
                             if (newViewingIndex % 2 == 0) "white" else "black"
                         },
                         viewingMoveIndex = newViewingIndex,
+                        currentMoveIndex = snapshot.pgnMoves.size,
                         isLoading = false,
                         error = null,
                         isCreator = snapshot.createdBy.isNotEmpty() && snapshot.createdBy == currentUserUid,

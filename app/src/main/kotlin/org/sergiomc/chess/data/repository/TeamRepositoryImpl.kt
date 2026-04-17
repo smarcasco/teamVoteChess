@@ -150,7 +150,7 @@ class TeamRepositoryImpl @Inject constructor(
             id = doc.id,
             name = doc.getString("name") ?: "",
             elo = doc.getLong("elo")?.toInt() ?: 1200,
-            isPublic = doc.getBoolean("isPublic") ?: true,
+            isPublic = doc.getBoolean("public") ?: true,
             creatorId = doc.getString("creatorId") ?: ""
         )
     }

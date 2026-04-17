@@ -1,23 +1,22 @@
 package org.sergiomc.chess.data.repository
 
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
-import org.sergiomc.chess.domain.model.OpenGameItem
-import org.sergiomc.chess.domain.model.ParticipatedGameItem
-import org.sergiomc.chess.domain.repository.ChessRepository
-import org.sergiomc.chess.domain.repository.CreateGameResponse
-import org.sergiomc.chess.domain.repository.JoinGameResponse
+import org.sergiomc.chess.domain.model.*
+import org.sergiomc.chess.domain.repository.*
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class ChessRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
-    private val functions: FirebaseFunctions
+    private val functions: FirebaseFunctions,
+    private val auth: FirebaseAuth
 ) : ChessRepository {
 
     override fun getParticipatedGames(userId: String): Flow<List<ParticipatedGameItem>> = callbackFlow {
@@ -149,7 +148,7 @@ class ChessRepositoryImpl @Inject constructor(
         JoinGameResponse(gameId, playerTeam)
     }
 
-    override fun getGameById(gameId: String): Flow<Result<org.sergiomc.chess.domain.repository.GameSnapshot>> = callbackFlow {
+    override fun getGameById(gameId: String): Flow<Result<GameSnapshot>> = callbackFlow {
         if (gameId.isBlank()) {
             trySend(Result.failure(Exception("Game ID is blank")))
             close()
@@ -206,7 +205,7 @@ class ChessRepositoryImpl @Inject constructor(
                     val roundVotesRaw = snapshot.get("roundVotesHistory") as? List<*> ?: emptyList<Any>()
                     val roundVotesHistory = roundVotesRaw.mapNotNull { item ->
                         val map = item as? Map<*, *> ?: return@mapNotNull null
-                        org.sergiomc.chess.domain.model.RoundVoteHistoryItem(
+                        RoundVoteHistoryItem(
                             round = (map["round"] as? Number)?.toInt() ?: 0,
                             team = map["team"] as? String ?: "",
                             selectedMove = map["selectedMove"] as? String ?: "",
@@ -221,7 +220,10 @@ class ChessRepositoryImpl @Inject constructor(
                         k.toString() to v.toString()
                     }
 
-                    trySend(Result.success(org.sergiomc.chess.domain.repository.GameSnapshot(
+                    val myUid = auth.currentUser?.uid
+                    val myVote = if (myUid != null) currentVotes[myUid] else null
+
+                    trySend(Result.success(GameSnapshot(
                         gameId = gameId,
                         gameCode = gameCode,
                         fen = fen,
@@ -230,7 +232,7 @@ class ChessRepositoryImpl @Inject constructor(
                         winner = winner,
                         pgnMoves = pgnMoves,
                         votes = votes,
-                        myVote = currentVotes[auth.currentUser?.uid], 
+                        myVote = myVote,
                         timeLeftSec = timeLeftSec,
                         players = players,
                         playerTeams = playerTeams,
