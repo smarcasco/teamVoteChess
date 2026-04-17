@@ -13,3 +13,11 @@ data class TeamMember(
     val userName: String = "",
     val joinedAtMs: Long = System.currentTimeMillis()
 )
+
+data class TeamChatMessage(
+    val id: String = "",
+    val userId: String = "",
+    val userName: String = "",
+    val message: String = "",
+    val sentAtMs: Long = System.currentTimeMillis()
+)

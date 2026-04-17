@@ -2,6 +2,7 @@ package org.sergiomc.chess.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 import org.sergiomc.chess.domain.model.Team
+import org.sergiomc.chess.domain.model.TeamChatMessage
 import org.sergiomc.chess.domain.model.TeamMember
 
 interface TeamRepository {
@@ -15,4 +16,6 @@ interface TeamRepository {
     suspend fun addMemberToPrivateTeam(teamId: String, userId: String, userName: String): Result<Unit>
     suspend fun updateTeamElo(teamId: String, newElo: Int): Result<Unit>
     suspend fun getTeamById(teamId: String): Result<Team>
+    fun getTeamMessages(teamId: String): Flow<List<TeamChatMessage>>
+    suspend fun sendTeamMessage(teamId: String, userId: String, userName: String, message: String): Result<Unit>
 }

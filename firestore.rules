@@ -126,14 +126,25 @@ service cloud.firestore {
         return isSignedIn() && exists(/databases/$(database)/documents/teams/$(tid)/members/$(request.auth.uid));
       }
 
-      allow read: if isSignedIn() && (resource.data.isPublic == true || isTeamMember(teamId));
+      allow read: if isSignedIn() && (resource.data.public == true || isTeamMember(teamId));
       allow create: if isSignedIn();
       allow update: if isSignedIn() && resource.data.creatorId == request.auth.uid;
       allow delete: if isSignedIn() && resource.data.creatorId == request.auth.uid;
 
       match /members/{uid} {
-        allow read: if isSignedIn() && (get(/databases/$(database)/documents/teams/$(teamId)).data.isPublic == true || isTeamMember(teamId));
+        allow read: if isSignedIn() && (get(/databases/$(database)/documents/teams/$(teamId)).data.public == true || isTeamMember(teamId));
         allow write: if isSelf(uid) || (isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.creatorId == request.auth.uid);
+      }
+
+      match /messages/{messageId} {
+        allow read: if isTeamMember(teamId);
+        allow create: if isTeamMember(teamId)
+          && request.resource.data.keys().hasAll(['userId', 'userName', 'message', 'sentAt'])
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.message is string
+          && request.resource.data.message.size() > 0
+          && request.resource.data.message.size() <= 500;
+        allow update, delete: if false;
       }
     }
 

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import org.sergiomc.chess.domain.model.Team
+import org.sergiomc.chess.domain.model.TeamChatMessage
 import org.sergiomc.chess.domain.model.TeamMember
 import org.sergiomc.chess.domain.repository.TeamRepository
 import javax.inject.Inject
@@ -153,5 +154,41 @@ class TeamRepositoryImpl @Inject constructor(
             isPublic = doc.getBoolean("public") ?: true,
             creatorId = doc.getString("creatorId") ?: ""
         )
+    }
+
+    override fun getTeamMessages(teamId: String): Flow<List<TeamChatMessage>> = callbackFlow {
+        val registration = firestore.collection("teams").document(teamId)
+            .collection("messages")
+            .orderBy("sentAt", Query.Direction.ASCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    return@addSnapshotListener
+                }
+                val messages = snapshot?.documents?.map { doc ->
+                    TeamChatMessage(
+                        id = doc.id,
+                        userId = doc.getString("userId") ?: "",
+                        userName = doc.getString("userName") ?: "",
+                        message = doc.getString("message") ?: "",
+                        sentAtMs = (doc.getTimestamp("sentAt")?.seconds ?: 0) * 1000
+                    )
+                } ?: emptyList()
+                trySend(messages)
+            }
+        awaitClose { registration.remove() }
+    }
+
+    override suspend fun sendTeamMessage(teamId: String, userId: String, userName: String, message: String): Result<Unit> = runCatching {
+        val messageData = mapOf(
+            "userId" to userId,
+            "userName" to userName,
+            "message" to message,
+            "sentAt" to FieldValue.serverTimestamp()
+        )
+        firestore.collection("teams").document(teamId)
+            .collection("messages")
+            .add(messageData)
+            .await()
+        Unit
     }
 }
