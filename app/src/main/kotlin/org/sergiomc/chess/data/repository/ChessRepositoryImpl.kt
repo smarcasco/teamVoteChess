@@ -190,6 +190,8 @@ class ChessRepositoryImpl @Inject constructor(
                     val createdBy = snapshot.getString("createdBy") ?: ""
                     val whiteTeamId = snapshot.getString("whiteTeamId")
                     val blackTeamId = snapshot.getString("blackTeamId")
+                    val whitePlayerId = snapshot.getString("whitePlayerId")
+                    val blackPlayerId = snapshot.getString("blackPlayerId")
 
                     val roundVotesRaw = snapshot.get("roundVotesHistory") as? List<*> ?: emptyList<Any>()
                     val roundVotesHistory = roundVotesRaw.mapNotNull { item ->
@@ -221,7 +223,9 @@ class ChessRepositoryImpl @Inject constructor(
                         createdBy = createdBy,
                         voteDeadlineMs = voteDeadlineMs,
                         whiteTeamId = whiteTeamId,
-                        blackTeamId = blackTeamId
+                        blackTeamId = blackTeamId,
+                        whitePlayerId = whitePlayerId,
+                        blackPlayerId = blackPlayerId
                     )))
                 } catch (e: Exception) {
                     trySend(Result.failure(e))

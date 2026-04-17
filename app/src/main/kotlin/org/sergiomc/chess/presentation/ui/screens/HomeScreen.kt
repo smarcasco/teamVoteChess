@@ -57,6 +57,7 @@ fun HomeScreen(
     myParticipatedGames: List<ParticipatedGameItem>,
     openGames: List<OpenGameItem>,
     isLoadingOpenGames: Boolean,
+    userElo: Int = 1200,
     onLoadGames: () -> Unit,
     onCreateGameClick: (String, Int, String?, String) -> Unit,
     onFindGameClick: (String, String) -> Unit,
@@ -147,14 +148,15 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column {
                             Text(text = username, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(text = "ELO: $userElo", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                             Text(text = userEmail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (isPremiumUser) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFFD700))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(text = UiText.premium(uiLanguage), style = MaterialTheme.typography.labelSmall, color = Color(0xFFB8860B))
-                                }
-                            }
+                        }
+                    }
+                    if (isPremiumUser) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFFD700))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(text = UiText.premium(uiLanguage), style = MaterialTheme.typography.labelSmall, color = Color(0xFFB8860B))
                         }
                     }
                 }

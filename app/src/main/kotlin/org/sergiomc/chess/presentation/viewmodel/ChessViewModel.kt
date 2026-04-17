@@ -461,19 +461,39 @@ class ChessViewModel @Inject constructor(
 
     private fun updateTeamElos(snapshot: org.sergiomc.chess.domain.repository.GameSnapshot) {
         val winner = snapshot.winner
-        val whiteId = snapshot.whiteTeamId
-        val blackId = snapshot.blackTeamId
-        if (whiteId == null || blackId == null) return
+        val whiteTeamId = snapshot.whiteTeamId
+        val blackTeamId = snapshot.blackTeamId
+        val whitePlayerId = snapshot.whitePlayerId
+        val blackPlayerId = snapshot.blackPlayerId
 
         viewModelScope.launch {
-            // Placeholder: in a real app, we'd fetch the current ELO and apply a proper formula (K-factor)
-            if (winner == "white") {
-                teamRepository.updateTeamElo(whiteId, 1220)
-                teamRepository.updateTeamElo(blackId, 1180)
-            } else if (winner == "black") {
-                teamRepository.updateTeamElo(whiteId, 1180)
-                teamRepository.updateTeamElo(blackId, 1220)
+            // Team ELO updates
+            if (whiteTeamId != null && blackTeamId != null) {
+                if (winner == "white") {
+                    teamRepository.updateTeamElo(whiteTeamId, 1220)
+                    teamRepository.updateTeamElo(blackTeamId, 1180)
+                } else if (winner == "black") {
+                    teamRepository.updateTeamElo(whiteTeamId, 1180)
+                    teamRepository.updateTeamElo(blackTeamId, 1220)
+                }
             }
+
+            // Individual Player ELO updates
+            if (whitePlayerId != null && blackPlayerId != null) {
+                if (winner == "white") {
+                    updateIndividualElo(whitePlayerId, 20)
+                    updateIndividualElo(blackPlayerId, -20)
+                } else if (winner == "black") {
+                    updateIndividualElo(whitePlayerId, -20)
+                    updateIndividualElo(blackPlayerId, 20)
+                }
+            }
+        }
+    }
+
+    private suspend fun updateIndividualElo(uid: String, delta: Int) {
+        userRepository.loadProfile(uid).onSuccess { profile ->
+            userRepository.updateUserElo(uid, profile.elo + delta)
         }
     }
 

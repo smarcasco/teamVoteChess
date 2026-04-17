@@ -5,7 +5,8 @@ data class UserProfile(
     val email: String,
     val name: String,
     val lastName: String,
-    val isPremium: Boolean = false
+    val isPremium: Boolean = false,
+    val elo: Int = 1200
 ) {
 
     val displayName: String

@@ -66,6 +66,7 @@ class UserRepositoryImpl @Inject constructor(
                 "name" to name.trim(),
                 "lastName" to lastName.trim(),
                 "isPremium" to false,
+                "elo" to 1200,
                 "updatedAt" to FieldValue.serverTimestamp()
             )).await()
             
@@ -124,7 +125,8 @@ class UserRepositoryImpl @Inject constructor(
             email = user?.email ?: snap.getString("email").orEmpty(),
             name = snap.getString("name").orEmpty(),
             lastName = snap.getString("lastName").orEmpty(),
-            isPremium = snap.getBoolean("isPremium") ?: false
+            isPremium = snap.getBoolean("isPremium") ?: false,
+            elo = snap.getLong("elo")?.toInt() ?: 1200
         )
     }
 
@@ -143,7 +145,12 @@ class UserRepositoryImpl @Inject constructor(
             email = doc.getString("email").orEmpty(),
             name = doc.getString("name").orEmpty(),
             lastName = doc.getString("lastName").orEmpty(),
-            isPremium = doc.getBoolean("isPremium") ?: false
+            isPremium = doc.getBoolean("isPremium") ?: false,
+            elo = doc.getLong("elo")?.toInt() ?: 1200
         )
+    }
+
+    override suspend fun updateUserElo(uid: String, newElo: Int): Result<Unit> = runCatching {
+        firestore.collection("users").document(uid).update("elo", newElo).await()
     }
 }

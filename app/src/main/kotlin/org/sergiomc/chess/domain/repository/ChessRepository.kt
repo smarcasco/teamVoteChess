@@ -37,7 +37,9 @@ data class GameSnapshot(
     val createdBy: String = "",
     val voteDeadlineMs: Long? = null,
     val whiteTeamId: String? = null,
-    val blackTeamId: String? = null
+    val blackTeamId: String? = null,
+    val whitePlayerId: String? = null,
+    val blackPlayerId: String? = null
 )
 
 
