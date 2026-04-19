@@ -1118,6 +1118,11 @@ object UiText {
     fun gameNumberLabel(uiLanguage: AppLanguage, max: Int): String = t(uiLanguage, "game_number_label", max)
 
     fun freePlay(uiLanguage: AppLanguage): String = t(uiLanguage, "free_play")
+    fun loadOfflineGames(uiLanguage: AppLanguage): String = t(uiLanguage, "load_offline_games")
+    fun selectWhitePlayer(uiLanguage: AppLanguage): String = t(uiLanguage, "select_white_player")
+    fun selectBlackPlayer(uiLanguage: AppLanguage): String = t(uiLanguage, "select_black_player")
+    fun selectGame(uiLanguage: AppLanguage): String = t(uiLanguage, "select_game")
+    fun offlineMode(uiLanguage: AppLanguage): String = t(uiLanguage, "offline_mode")
 
     fun attention(uiLanguage: AppLanguage): String = t(uiLanguage, "attention")
     fun join(uiLanguage: AppLanguage): String = t(uiLanguage, "join")

@@ -93,6 +93,13 @@ fun HomeScreen(
     var selectedGameTitle by remember { mutableStateOf("") }
     var guessModeOption by remember { mutableStateOf("both") }
 
+    // Offline Games state
+    var showOfflineGamesDialog by remember { mutableStateOf(false) }
+    var offlineGames by remember { mutableStateOf<List<PgnGame>>(emptyList()) }
+    var selectedWhitePlayer by remember { mutableStateOf<String?>(null) }
+    var selectedBlackPlayer by remember { mutableStateOf<String?>(null) }
+    var filteredGamesForSelection by remember { mutableStateOf<List<PgnGame>>(emptyList()) }
+
     val pgnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
             try {
@@ -271,6 +278,22 @@ fun HomeScreen(
                                 showGuessModeDialog = true
                             },
                             leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(UiText.loadOfflineGames(uiLanguage)) },
+                            onClick = {
+                                showFabMenu = false
+                                try {
+                                    context.assets.open("offline_games/famous_games.pgn").use { inputStream ->
+                                        val reader = inputStream.bufferedReader()
+                                        offlineGames = PgnParser().parse(reader)
+                                        showOfflineGamesDialog = true
+                                    }
+                                } catch (e: Exception) {
+                                    Log.e("VoteChess", "Error loading offline games", e)
+                                }
+                            },
+                            leadingIcon = { Icon(Icons.Default.Menu, contentDescription = null) }
                         )
                     }
                 }
@@ -574,6 +597,126 @@ fun HomeScreen(
                 }
             },
             dismissButton = { TextButton(onClick = { showGuessOptionsDialog = false }) { Text(UiText.cancel(uiLanguage)) } }
+        )
+    }
+
+    if (showOfflineGamesDialog) {
+        AlertDialog(
+            onDismissRequest = { 
+                showOfflineGamesDialog = false
+                selectedWhitePlayer = null
+                selectedBlackPlayer = null
+            },
+            title = { Text(UiText.loadOfflineGames(uiLanguage)) },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    val whitePlayers = offlineGames.map { it.title.split(" vs ").firstOrNull() ?: "Unknown" }.distinct().sorted()
+                    val blackPlayers = offlineGames.map { 
+                        it.title.split(" vs ").getOrNull(1)?.split(" (")?.firstOrNull() ?: "Unknown" 
+                    }.distinct().sorted()
+
+                    // White Player Combo
+                    var whiteExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(
+                        expanded = whiteExpanded,
+                        onExpandedChange = { whiteExpanded = !whiteExpanded }
+                    ) {
+                        OutlinedTextField(
+                            value = selectedWhitePlayer ?: "",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(UiText.selectWhitePlayer(uiLanguage)) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = whiteExpanded) },
+                            modifier = Modifier.menuAnchor().fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = whiteExpanded,
+                            onDismissRequest = { whiteExpanded = false }
+                        ) {
+                            whitePlayers.forEach { player ->
+                                DropdownMenuItem(
+                                    text = { Text(player) },
+                                    onClick = {
+                                        selectedWhitePlayer = player
+                                        whiteExpanded = false
+                                        selectedBlackPlayer = null // Reset black if white changes
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Black Player Combo
+                    var blackExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(
+                        expanded = blackExpanded,
+                        onExpandedChange = { blackExpanded = !blackExpanded }
+                    ) {
+                        OutlinedTextField(
+                            value = selectedBlackPlayer ?: "",
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text(UiText.selectBlackPlayer(uiLanguage)) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = blackExpanded) },
+                            modifier = Modifier.menuAnchor().fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = blackExpanded,
+                            onDismissRequest = { blackExpanded = false }
+                        ) {
+                            blackPlayers.forEach { player ->
+                                DropdownMenuItem(
+                                    text = { Text(player) },
+                                    onClick = {
+                                        selectedBlackPlayer = player
+                                        blackExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    if (selectedWhitePlayer != null && selectedBlackPlayer != null) {
+                        val filteredGames = offlineGames.filter { 
+                            it.title.startsWith(selectedWhitePlayer!!) && it.title.contains(" vs $selectedBlackPlayer")
+                        }
+                        
+                        if (filteredGames.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(UiText.selectGame(uiLanguage), style = MaterialTheme.typography.labelMedium)
+                            LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
+                                items(filteredGames) { game ->
+                                    ListItem(
+                                        headlineContent = { Text(game.title) },
+                                        supportingContent = { Text(UiText.movesCount(uiLanguage, game.moves.size)) },
+                                        modifier = Modifier.clickable {
+                                            selectedGameMoves = game.moves
+                                            selectedGameTitle = game.title
+                                            showOfflineGamesDialog = false
+                                            showGuessOptionsDialog = true
+                                        }
+                                    )
+                                }
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(UiText.noGamesYet(uiLanguage), color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { 
+                TextButton(onClick = { 
+                    showOfflineGamesDialog = false
+                    selectedWhitePlayer = null
+                    selectedBlackPlayer = null
+                }) { 
+                    Text(UiText.cancel(uiLanguage)) 
+                } 
+            }
         )
     }
 
