@@ -192,17 +192,17 @@ class ChessRepositoryImpl @Inject constructor(
                     val whitePlayerId = snapshot.getString("whitePlayerId")
                     val blackPlayerId = snapshot.getString("blackPlayerId")
 
-                    val playersMap = snapshot.get("players") as? Map<*, *> ?: emptyMap<Any, Any>()
+                    val playersMap = snapshot.get("members") as? Map<*, *> ?: emptyMap<Any, Any>()
                     val players = playersMap.entries.associate { (k, v) ->
                         k.toString() to v.toString()
                     }
 
-                    val currentVotesMap = snapshot.get("currentRoundVotes") as? Map<*, *> ?: emptyMap<Any, Any>()
+                    val currentVotesMap = snapshot.get("moves\$voteRound") as? Map<*, *> ?: emptyMap<Any, Any>()
                     val currentVotes = currentVotesMap.entries.associate { (k, v) ->
                         k.toString() to v.toString()
                     }
 
-                    val roundVotesRaw = snapshot.get("roundVotesHistory") as? List<*> ?: emptyList<Any>()
+                    val roundVotesRaw = snapshot.get("moves") as? List<*> ?: emptyList<Any>()
                     val roundVotesHistory = roundVotesRaw.mapNotNull { item ->
                         val map = item as? Map<*, *> ?: return@mapNotNull null
                         RoundVoteHistoryItem(
