@@ -662,8 +662,8 @@ fun OpenGamesTab(
                 items(games) { game ->
                     ListItem(
                         headlineContent = { Text(game.gameName ?: UiText.gameNameNoName(uiLanguage)) },
-                        supportingContent = { Text(UiText.gameCodeShort(uiLanguage, game.gameId)) },
-                        trailingContent = { Button(onClick = { onJoinGameClick(game.gameId, game.gameName ?: "") }) { Text(UiText.join(uiLanguage)) } }
+                        supportingContent = { Text(UiText.gameCodeShort(uiLanguage, game.gameCode)) },
+                        trailingContent = { Button(onClick = { onJoinGameClick(game.gameCode, game.gameName ?: "") }) { Text(UiText.join(uiLanguage)) } }
                     )
                 }
             }

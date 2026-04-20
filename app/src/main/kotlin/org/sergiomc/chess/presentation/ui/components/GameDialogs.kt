@@ -148,6 +148,7 @@ fun CreateGameDialog(
 ) {
     var gameName by remember { mutableStateOf("") }
     var duration by remember { mutableStateOf("60") }
+    var selectedSide by remember { mutableStateOf("white") }
     
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -169,10 +170,25 @@ fun CreateGameDialog(
                     valueRange = 10f..300f,
                     steps = 29
                 )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(UiText.selectTeam(uiLanguage), style = MaterialTheme.typography.labelMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = selectedSide == "white",
+                        onClick = { selectedSide = "white" }
+                    )
+                    Text(UiText.teamWhite(uiLanguage), modifier = Modifier.clickable { selectedSide = "white" })
+                    Spacer(modifier = Modifier.width(16.dp))
+                    RadioButton(
+                        selected = selectedSide == "black",
+                        onClick = { selectedSide = "black" }
+                    )
+                    Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
+                }
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(gameName, duration.toInt(), null, "white") }) {
+            Button(onClick = { onConfirm(gameName, duration.toInt(), null, selectedSide) }) {
                 Text(UiText.confirm(uiLanguage))
             }
         },
