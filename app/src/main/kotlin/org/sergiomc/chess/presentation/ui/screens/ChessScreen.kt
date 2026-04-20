@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.ColorOptions
+import org.sergiomc.chess.domain.model.PgnMove
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
 import org.sergiomc.chess.presentation.ui.components.MembersDialog

@@ -237,16 +237,16 @@ fun HomeScreen(
                 )
             },
             floatingActionButton = {
-                Column {
+                Column(horizontalAlignment = Alignment.End) {
                     SmallFloatingActionButton(
-                        onClick = { showJoinGameDialog = true },
+                        onClick = { showOfflineGamesDialog = true },
                         modifier = Modifier.padding(bottom = 8.dp),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = UiText.findGame(uiLanguage))
+                        Icon(Icons.Default.SportsEsports, contentDescription = UiText.guessMoves(uiLanguage))
                     }
                     FloatingActionButton(onClick = { showCreateGameDialog = true }) {
-                        Icon(Icons.Default.Create, contentDescription = UiText.createGame(uiLanguage))
+                        Icon(Icons.Default.Add, contentDescription = UiText.createGame(uiLanguage))
                     }
                 }
             }
@@ -283,24 +283,77 @@ fun HomeScreen(
         var selectedTabIndex by remember { mutableIntStateOf(0) }
         AlertDialog(
             onDismissRequest = { showOfflineGamesDialog = false },
-            title = { Text(UiText.offlineMode(uiLanguage)) },
+            title = { Text(UiText.guessMoves(uiLanguage)) },
             text = {
                 Column {
                     TabRow(selectedTabIndex = selectedTabIndex) {
                         Tab(selected = selectedTabIndex == 0, onClick = { selectedTabIndex = 0 }) {
-                            Text(text = "Preloaded", modifier = Modifier.padding(16.dp))
+                            Text(text = "Cargar Partida", modifier = Modifier.padding(16.dp))
                         }
                         Tab(selected = selectedTabIndex == 1, onClick = { selectedTabIndex = 1 }) {
-                            Text(text = "PGN File", modifier = Modifier.padding(16.dp))
+                            Text(text = "Cargar PGN", modifier = Modifier.padding(16.dp))
                         }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     if (selectedTabIndex == 0) {
                         // Preloaded games logic
+                        var isListExpanded by remember { mutableStateOf(false) }
+                        var selectedAssetGame by remember { mutableStateOf<PgnGame?>(null) }
+                        
+                        LaunchedEffect(Unit) {
+                            try {
+                                context.assets.open("offline_games/famous_games.pgn").use { inputStream ->
+                                    val reader = inputStream.bufferedReader()
+                                    offlineGames = PgnParser().parse(reader)
+                                }
+                            } catch (e: Exception) {
+                                Log.e("VoteChess", "Error loading asset PGN", e)
+                            }
+                        }
+
                         Column {
-                            Text(UiText.selectGame(uiLanguage))
-                            Spacer(modifier = Modifier.height(8.dp))
-                            // ... list of preloaded games
+                            Text(UiText.selectGame(uiLanguage), style = MaterialTheme.typography.labelMedium)
+                            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                OutlinedCard(
+                                    modifier = Modifier.fillMaxWidth().clickable { isListExpanded = true }
+                                ) {
+                                    Text(
+                                        text = selectedAssetGame?.title ?: UiText.selectGame(uiLanguage),
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = isListExpanded,
+                                    onDismissRequest = { isListExpanded = false },
+                                    modifier = Modifier.fillMaxWidth(0.8f)
+                                ) {
+                                    offlineGames.forEach { game ->
+                                        DropdownMenuItem(
+                                            text = { Text(game.title) },
+                                            onClick = {
+                                                selectedAssetGame = game
+                                                isListExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(
+                                onClick = {
+                                    selectedAssetGame?.let { game ->
+                                        selectedGameMoves = game.moves
+                                        selectedGameTitle = game.title
+                                        showOfflineGamesDialog = false
+                                        showGuessOptionsDialog = true
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = selectedAssetGame != null
+                            ) {
+                                Text(UiText.viewMoves(uiLanguage))
+                            }
                         }
                     } else {
                         // PGN File logic
@@ -323,8 +376,6 @@ fun HomeScreen(
             dismissButton = { 
                 TextButton(onClick = { 
                     showOfflineGamesDialog = false
-                    selectedWhitePlayer = null
-                    selectedBlackPlayer = null
                 }) { 
                     Text(UiText.cancel(uiLanguage)) 
                 } 
@@ -372,6 +423,17 @@ fun HomeScreen(
                 context.startActivity(intent)
             },
             onDismiss = { showGuessOptionsDialog = false }
+        )
+    }
+
+    if (showCreateGameDialog) {
+        org.sergiomc.chess.presentation.ui.components.CreateGameDialog(
+            uiLanguage = uiLanguage,
+            onDismiss = { showCreateGameDialog = false },
+            onConfirm = { name: String, dur: Int, _: String?, _: String ->
+                onCreateGameClick(name, dur, null, "white")
+                showCreateGameDialog = false
+            }
         )
     }
 
@@ -464,7 +526,7 @@ fun TabbedContent(
     onOfflineModeClick: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf(UiText.myGames(uiLanguage), UiText.openGamesTitle(uiLanguage), UiText.offlineMode(uiLanguage))
+    val tabs = listOf(UiText.guessMoves(uiLanguage), UiText.myGames(uiLanguage), UiText.openGamesTitle(uiLanguage))
 
     Column {
         TabRow(selectedTabIndex = selectedTab) {
@@ -478,9 +540,9 @@ fun TabbedContent(
         }
 
         when (selectedTab) {
-            0 -> MyGamesTab(uiLanguage, myParticipatedGames, isLoadingMyGames, myGamesError, onGameClick)
-            1 -> OpenGamesTab(uiLanguage, openGames, isLoadingOpenGames, onJoinGameClick)
-            2 -> OfflineModeTab(uiLanguage, onOfflineModeClick)
+            0 -> OfflineModeTab(uiLanguage, onOfflineModeClick)
+            1 -> MyGamesTab(uiLanguage, myParticipatedGames, isLoadingMyGames, myGamesError, onGameClick)
+            2 -> OpenGamesTab(uiLanguage, openGames, isLoadingOpenGames, onJoinGameClick)
         }
     }
 }
@@ -556,7 +618,7 @@ fun OfflineModeTab(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Default.SportsEsports, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(16.dp))
-            Text(UiText.offlineMode(uiLanguage), style = MaterialTheme.typography.headlineSmall)
+            Text(UiText.guessMoves(uiLanguage), style = MaterialTheme.typography.headlineSmall)
             Spacer(modifier = Modifier.height(8.dp))
             Text(UiText.guessMovesDesc(uiLanguage), modifier = Modifier.padding(horizontal = 32.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(modifier = Modifier.height(24.dp))

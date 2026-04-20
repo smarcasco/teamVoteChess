@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -136,6 +136,50 @@ fun GuessOptionsDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(UiText.cancel(uiLanguage)) }
+        }
+    )
+}
+
+@Composable
+fun CreateGameDialog(
+    uiLanguage: AppLanguage,
+    onDismiss: () -> Unit,
+    onConfirm: (String, Int, String?, String) -> Unit
+) {
+    var gameName by remember { mutableStateOf("") }
+    var duration by remember { mutableStateOf("60") }
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(UiText.createGame(uiLanguage)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = gameName,
+                    onValueChange = { gameName = it },
+                    label = { Text(UiText.gameNameLabel(uiLanguage)) },
+                    placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(UiText.voteDuration(uiLanguage) + ": $duration s")
+                Slider(
+                    value = duration.toFloat(),
+                    onValueChange = { duration = it.toInt().toString() },
+                    valueRange = 10f..300f,
+                    steps = 29
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(gameName, duration.toInt(), null, "white") }) {
+                Text(UiText.confirm(uiLanguage))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(UiText.cancel(uiLanguage))
+            }
         }
     )
 }
