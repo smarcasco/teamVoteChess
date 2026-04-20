@@ -201,13 +201,20 @@ class ChessRepositoryImpl @Inject constructor(
                 // Equipos desde la subcolección members
                 val playerTeams = membersSnap.documents.associate { it.id to (it.getString("team") ?: "") }
 
-                // Nombres de jugadores (mapeados desde el campo 'players' del documento principal si existe,
+                // Nombres de jugadores (mapeados desde el campo 'users' del documento principal si existe,
                 // o usando los IDs de members como fallback)
-                val mainPlayersMap = snapshot.get("players") as? Map<*, *> ?: emptyMap<Any, Any>()
+                val mainPlayersMap = snapshot.get("users") as? Map<*, *> ?: emptyMap<Any, Any>()
                 val players = membersSnap.documents.associate { doc ->
                     val uid = doc.id
                     val nameFromMain = mainPlayersMap[uid]?.toString()
-                    uid to (nameFromMain ?: doc.getString("name") ?: uid)
+                    
+                    val memberName = doc.getString("name")
+                    val memberLastName = doc.getString("lastName")
+                    val memberFullName = if (memberName != null) {
+                        "$memberName ${memberLastName ?: ""}".trim()
+                    } else null
+
+                    uid to (nameFromMain ?: memberFullName ?: uid)
                 }
 
                 val myUid = auth.currentUser?.uid
