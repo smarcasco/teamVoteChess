@@ -271,8 +271,8 @@ fun HomeScreen(
                     onJoinGameClick = { gameId, title ->
                         onFindGameClick(gameId, "")
                     },
-                    onOfflineModeClick = {
-                        showOfflineGamesDialog = true
+                    onFindGameByCodeClick = {
+                        showJoinGameDialog = true
                     }
                 )
             }
@@ -437,6 +437,47 @@ fun HomeScreen(
         )
     }
 
+    if (showJoinGameDialog) {
+        var joinCode by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showJoinGameDialog = false },
+            title = { Text(UiText.findGame(uiLanguage)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = joinCode,
+                        onValueChange = { joinCode = it },
+                        label = { Text(UiText.gameCodeLabel(uiLanguage)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (joinCode.isNotBlank()) {
+                            onFindGameClick(joinCode, "")
+                            showJoinGameDialog = false
+                        }
+                    },
+                    enabled = !isJoiningGame
+                ) {
+                    if (isJoiningGame) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                    } else {
+                        Text(UiText.join(uiLanguage))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showJoinGameDialog = false }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
+        )
+    }
+
     if (showModifyUserDialog) {
         org.sergiomc.chess.presentation.ui.screens.ModifyUserDialog(
             initialName = initialName,
@@ -523,10 +564,10 @@ fun TabbedContent(
     myGamesError: String?,
     onGameClick: (String, String) -> Unit,
     onJoinGameClick: (String, String) -> Unit,
-    onOfflineModeClick: () -> Unit
+    onFindGameByCodeClick: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf(UiText.guessMoves(uiLanguage), UiText.myGames(uiLanguage), UiText.openGamesTitle(uiLanguage))
+    val tabs = listOf(UiText.openGamesTitle(uiLanguage), UiText.myGames(uiLanguage))
 
     Column {
         TabRow(selectedTabIndex = selectedTab) {
@@ -540,9 +581,8 @@ fun TabbedContent(
         }
 
         when (selectedTab) {
-            0 -> OfflineModeTab(uiLanguage, onOfflineModeClick)
+            0 -> OpenGamesTab(uiLanguage, openGames, isLoadingOpenGames, onJoinGameClick, onFindGameByCodeClick)
             1 -> MyGamesTab(uiLanguage, myParticipatedGames, isLoadingMyGames, myGamesError, onGameClick)
-            2 -> OpenGamesTab(uiLanguage, openGames, isLoadingOpenGames, onJoinGameClick)
         }
     }
 }
@@ -586,24 +626,46 @@ fun OpenGamesTab(
     uiLanguage: AppLanguage,
     games: List<OpenGameItem>,
     isLoading: Boolean,
-    onJoinGameClick: (String, String) -> Unit
+    onJoinGameClick: (String, String) -> Unit,
+    onFindGameByCodeClick: () -> Unit
 ) {
-    if (isLoading) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+    Column(modifier = Modifier.fillMaxSize()) {
+        OutlinedCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .clickable { onFindGameByCodeClick() },
+            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f))
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Search, contentDescription = null)
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(UiText.findGame(uiLanguage), style = MaterialTheme.typography.bodyLarge)
+                Spacer(modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+            }
         }
-    } else if (games.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(UiText.openGamesEmpty(uiLanguage))
-        }
-    } else {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(games) { game ->
-                ListItem(
-                    headlineContent = { Text(game.gameName ?: UiText.gameNameNoName(uiLanguage)) },
-                    supportingContent = { Text(UiText.gameCodeShort(uiLanguage, game.gameId)) },
-                    trailingContent = { Button(onClick = { onJoinGameClick(game.gameId, game.gameName ?: "") }) { Text(UiText.join(uiLanguage)) } }
-                )
+
+        if (isLoading) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        } else if (games.isEmpty()) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(UiText.openGamesEmpty(uiLanguage))
+            }
+        } else {
+            LazyColumn(modifier = Modifier.weight(1f)) {
+                items(games) { game ->
+                    ListItem(
+                        headlineContent = { Text(game.gameName ?: UiText.gameNameNoName(uiLanguage)) },
+                        supportingContent = { Text(UiText.gameCodeShort(uiLanguage, game.gameId)) },
+                        trailingContent = { Button(onClick = { onJoinGameClick(game.gameId, game.gameName ?: "") }) { Text(UiText.join(uiLanguage)) } }
+                    )
+                }
             }
         }
     }
