@@ -356,6 +356,7 @@ object UiText {
     fun bot(uiLanguage: AppLanguage): String = t(uiLanguage, "bot")
     fun chessGame(uiLanguage: AppLanguage): String = t(uiLanguage, "chess_game")
     fun gameCodeShort(uiLanguage: AppLanguage, code: String): String = t(uiLanguage, "game_code_short", code)
+    fun goToLive(uiLanguage: AppLanguage): String = t(uiLanguage, "go_to_live")
 
     fun languageName(language: AppLanguage, uiLanguage: AppLanguage): String {
         val key = if (language == AppLanguage.English) "language_name.en" else "language_name.es"
