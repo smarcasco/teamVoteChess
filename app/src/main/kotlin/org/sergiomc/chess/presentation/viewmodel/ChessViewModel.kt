@@ -62,6 +62,7 @@ class ChessViewModel @Inject constructor(
             userRepository.getCurrentUser().collect { user ->
                 _currentUserUid = user?.uid
                 updateCreatorStatus()
+                // If we are creator but not in playerTeams, we might need to refresh or wait for backend
             }
         }
         if (isGuessMode && pgnMoves != null) {

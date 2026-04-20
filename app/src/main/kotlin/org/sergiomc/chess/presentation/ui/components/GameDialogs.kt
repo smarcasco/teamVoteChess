@@ -255,13 +255,13 @@ fun MembersDialog(
                     )
                 }
                 
-                val whitePlayers = players.filter { playerTeams[it.key] == "white" }
+                val whitePlayers = players.filter { playerTeams[it.key]?.lowercase() == "white" }
                 if (whitePlayers.isEmpty()) {
                     item { Text(UiText.noMembers(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
                 } else {
                     items(whitePlayers.toList()) { (uid, name) ->
                         val vote = currentVotes[uid]
-                        val statusText = if (turn == "white") {
+                        val statusText = if (turn.lowercase() == "white") {
                             if (vote != null) " ($vote)" else " (${UiText.membersPending(uiLanguage)})"
                         } else ""
                         
@@ -286,13 +286,13 @@ fun MembersDialog(
                     )
                 }
 
-                val blackPlayers = players.filter { playerTeams[it.key] == "black" }
+                val blackPlayers = players.filter { playerTeams[it.key]?.lowercase() == "black" }
                 if (blackPlayers.isEmpty()) {
                     item { Text(UiText.noMembers(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
                 } else {
                     items(blackPlayers.toList()) { (uid, name) ->
                         val vote = currentVotes[uid]
-                        val statusText = if (turn == "black") {
+                        val statusText = if (turn.lowercase() == "black") {
                             if (vote != null) " ($vote)" else " (${UiText.membersPending(uiLanguage)})"
                         } else ""
 

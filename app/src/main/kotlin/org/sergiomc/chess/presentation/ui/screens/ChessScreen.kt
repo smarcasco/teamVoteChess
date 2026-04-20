@@ -332,7 +332,7 @@ fun ChessScreen(
                     }
                 }
 
-                if (uiState.isGuessMode || uiState.gameSnapshot?.status == "finished" || (uiState.gameSnapshot?.pgnMoves?.isNotEmpty() == true)) {
+                if (uiState.isGuessMode || uiState.gameSnapshot != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.Center,
