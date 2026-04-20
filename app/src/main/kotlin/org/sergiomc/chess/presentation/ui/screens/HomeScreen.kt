@@ -430,8 +430,8 @@ fun HomeScreen(
         org.sergiomc.chess.presentation.ui.components.CreateGameDialog(
             uiLanguage = uiLanguage,
             onDismiss = { showCreateGameDialog = false },
-            onConfirm = { name: String, dur: Int, _: String?, _: String ->
-                onCreateGameClick(name, dur, null, "white")
+            onConfirm = { name, dur, _, side ->
+                onCreateGameClick(name, dur, null, side)
                 showCreateGameDialog = false
             }
         )
@@ -439,6 +439,7 @@ fun HomeScreen(
 
     if (showJoinGameDialog) {
         var joinCode by remember { mutableStateOf("") }
+        var selectedSide by remember { mutableStateOf("white") }
         AlertDialog(
             onDismissRequest = { showJoinGameDialog = false },
             title = { Text(UiText.findGame(uiLanguage)) },
@@ -451,13 +452,34 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(UiText.selectTeam(uiLanguage), style = MaterialTheme.typography.labelMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = selectedSide == "white",
+                            onClick = { selectedSide = "white" }
+                        )
+                        Text(UiText.teamWhite(uiLanguage), modifier = Modifier.clickable { selectedSide = "white" })
+                        Spacer(modifier = Modifier.width(8.dp))
+                        RadioButton(
+                            selected = selectedSide == "black",
+                            onClick = { selectedSide = "black" }
+                        )
+                        Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
+                        Spacer(modifier = Modifier.width(8.dp))
+                        RadioButton(
+                            selected = selectedSide == "spectator",
+                            onClick = { selectedSide = "spectator" }
+                        )
+                        Text(UiText.viewer(uiLanguage), modifier = Modifier.clickable { selectedSide = "spectator" })
+                    }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
                         if (joinCode.isNotBlank()) {
-                            onFindGameClick(joinCode, "")
+                            onFindGameClick(joinCode, selectedSide)
                             showJoinGameDialog = false
                         }
                     },
@@ -563,7 +585,7 @@ fun TabbedContent(
     isLoadingOpenGames: Boolean,
     myGamesError: String?,
     onGameClick: (String, String) -> Unit,
-    onJoinGameClick: (String, String) -> Unit,
+    onJoinGameClick: (String, String, String) -> Unit,
     onFindGameByCodeClick: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -626,9 +648,58 @@ fun OpenGamesTab(
     uiLanguage: AppLanguage,
     games: List<OpenGameItem>,
     isLoading: Boolean,
-    onJoinGameClick: (String, String) -> Unit,
+    onJoinGameClick: (String, String, String) -> Unit,
     onFindGameByCodeClick: () -> Unit
 ) {
+    var showJoinOptionsDialog by remember { mutableStateOf<OpenGameItem?>(null) }
+    var selectedSide by remember { mutableStateOf("white") }
+
+    if (showJoinOptionsDialog != null) {
+        AlertDialog(
+            onDismissRequest = { showJoinOptionsDialog = null },
+            title = { Text(UiText.join(uiLanguage)) },
+            text = {
+                Column {
+                    Text(showJoinOptionsDialog?.gameName ?: UiText.gameNameNoName(uiLanguage))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(UiText.selectTeam(uiLanguage), style = MaterialTheme.typography.labelMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = selectedSide == "white",
+                            onClick = { selectedSide = "white" }
+                        )
+                        Text(UiText.teamWhite(uiLanguage), modifier = Modifier.clickable { selectedSide = "white" })
+                        Spacer(modifier = Modifier.width(8.dp))
+                        RadioButton(
+                            selected = selectedSide == "black",
+                            onClick = { selectedSide = "black" }
+                        )
+                        Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
+                        Spacer(modifier = Modifier.width(8.dp))
+                        RadioButton(
+                            selected = selectedSide == "spectator",
+                            onClick = { selectedSide = "spectator" }
+                        )
+                        Text(UiText.viewer(uiLanguage), modifier = Modifier.clickable { selectedSide = "spectator" })
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onJoinGameClick(showJoinOptionsDialog!!.gameCode, showJoinOptionsDialog!!.gameName ?: "", selectedSide)
+                    showJoinOptionsDialog = null
+                }) {
+                    Text(UiText.join(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showJoinOptionsDialog = null }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
+        )
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         OutlinedCard(
             modifier = Modifier
@@ -663,7 +734,7 @@ fun OpenGamesTab(
                     ListItem(
                         headlineContent = { Text(game.gameName ?: UiText.gameNameNoName(uiLanguage)) },
                         supportingContent = { Text(UiText.gameCodeShort(uiLanguage, game.gameCode)) },
-                        trailingContent = { Button(onClick = { onJoinGameClick(game.gameCode, game.gameName ?: "") }) { Text(UiText.join(uiLanguage)) } }
+                        trailingContent = { Button(onClick = { showJoinOptionsDialog = game }) { Text(UiText.join(uiLanguage)) } }
                     )
                 }
             }
