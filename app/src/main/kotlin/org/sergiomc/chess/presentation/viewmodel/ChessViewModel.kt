@@ -16,8 +16,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.*
-import org.sergiomc.chess.domain.model.Piece
-import org.sergiomc.chess.domain.model.PieceColor
+import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
@@ -139,7 +138,8 @@ class ChessViewModel @Inject constructor(
             val prevBoard = ChessLogic.replayBoardAtMove(sanMoves, prevIdx)
             val san = sanMoves[prevIdx]
             val turnColor = if (prevIdx % 2 == 0) PieceColor.White else PieceColor.Black
-            val history = ChessLogic.replayBoardWithHistory(sanMoves.take(prevIdx))
+            val historyMoves = sanMoves.take(prevIdx)
+            val history = ChessLogic.replayBoardWithHistory(historyMoves)
             ChessLogic.findMoveFromSan(prevBoard, san, turnColor, history)
         } else null
 
@@ -300,7 +300,7 @@ class ChessViewModel @Inject constructor(
         if (piece != null && piece.color.name.lowercase() == turn) {
             selectedSquare = row to col
             val pgnMovesList = if (isGuessMode) {
-                pgnMoves?.take(_uiState.value.currentMoveIndex) ?: emptyList()
+                pgnMoves?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
             } else {
                 _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
             }

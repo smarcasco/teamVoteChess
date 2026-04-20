@@ -263,6 +263,7 @@ object UiText {
         "open_games_col_name" to "Name",
         "open_games_col_code" to "Code",
         "guess_moves" to "Guess moves",
+        "guess_moves_desc" to "Load your own PGN file to analyze or guess moves.",
         "view_moves" to "Analyze / Guess moves",
         "guess_mode_title" to "Guess moves",
         "guess_mode_score" to "Correct: %d, Wrong: %d",
@@ -1030,6 +1031,7 @@ object UiText {
     fun openGamesColCode(uiLanguage: AppLanguage): String =
         t(uiLanguage, "open_games_col_code")
 
+    fun guessMovesDesc(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_moves_desc")
     fun guessMoves(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_moves")
     fun viewMoves(uiLanguage: AppLanguage): String = t(uiLanguage, "view_moves")
 

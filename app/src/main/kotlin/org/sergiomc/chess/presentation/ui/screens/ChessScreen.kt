@@ -11,16 +11,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.AltRoute
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Comment
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Comment
-import androidx.compose.material.icons.filled.AltRoute
-import org.sergiomc.chess.domain.model.PgnMove
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -54,6 +54,8 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.ColorOptions
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
+import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
+import org.sergiomc.chess.presentation.ui.components.MembersDialog
 import org.sergiomc.chess.presentation.ui.components.SettingsDialog
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 
@@ -104,7 +106,7 @@ fun ChessScreen(
                 title = { Text(uiState.gameTitle ?: uiState.gameSnapshot?.gameId ?: UiText.chessGame(uiLanguage)) },
                 navigationIcon = {
                     IconButton(onClick = onExit) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = UiText.back(uiLanguage))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = UiText.back(uiLanguage))
                     }
                 },
                 actions = {
@@ -129,7 +131,7 @@ fun ChessScreen(
                         }
                     }
                     IconButton(onClick = { showSettingsDialog = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = UiText.settings(uiLanguage))
+                        Icon(Icons.Filled.Settings, contentDescription = UiText.settings(uiLanguage))
                     }
                 }
             )
@@ -212,16 +214,17 @@ fun ChessScreen(
                             
                             Spacer(modifier = Modifier.weight(1f))
                             
-                            if (uiState.currentPgnComment != null) {
+                            val currentComment = uiState.currentPgnComment
+                            if (currentComment != null) {
                                 var showCommentDialog by remember { mutableStateOf(false) }
                                 IconButton(onClick = { showCommentDialog = true }) {
-                                    Icon(Icons.Default.Comment, contentDescription = "Comment", tint = MaterialTheme.colorScheme.primary)
+                                    Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "Comment", tint = MaterialTheme.colorScheme.primary)
                                 }
                                 if (showCommentDialog) {
                                     AlertDialog(
                                         onDismissRequest = { showCommentDialog = false },
                                         title = { Text("Comment") },
-                                        text = { Text(uiState.currentPgnComment) },
+                                        text = { Text(currentComment) },
                                         confirmButton = {
                                             TextButton(onClick = { showCommentDialog = false }) {
                                                 Text("OK")
@@ -234,7 +237,7 @@ fun ChessScreen(
                             if (uiState.currentVariations.isNotEmpty()) {
                                 var showVariationsDialog by remember { mutableStateOf(false) }
                                 IconButton(onClick = { showVariationsDialog = true }) {
-                                    Icon(Icons.Default.AltRoute, contentDescription = "Variations", tint = MaterialTheme.colorScheme.secondary)
+                                    Icon(Icons.AutoMirrored.Filled.AltRoute, contentDescription = "Variations", tint = MaterialTheme.colorScheme.secondary)
                                 }
                                 if (showVariationsDialog) {
                                     AlertDialog(
@@ -428,7 +431,7 @@ fun ChessScreen(
 
     if (showMembersDialog) {
         val snapshot = uiState.gameSnapshot
-        org.sergiomc.chess.presentation.ui.components.MembersDialog(
+        MembersDialog(
             uiLanguage = uiLanguage,
             players = snapshot?.players ?: emptyMap(),
             playerTeams = snapshot?.playerTeams ?: emptyMap(),
@@ -475,7 +478,7 @@ fun ChessScreen(
     var showFinishedDialog by remember { mutableStateOf(true) }
     uiState.gameSnapshot?.let { snapshot ->
         if (snapshot.status == "finished" && showFinishedDialog) {
-            org.sergiomc.chess.presentation.ui.components.GameFinishedDialog(
+            GameFinishedDialog(
                 uiLanguage = uiLanguage,
                 winner = snapshot.winner,
                 onDismiss = { showFinishedDialog = false }

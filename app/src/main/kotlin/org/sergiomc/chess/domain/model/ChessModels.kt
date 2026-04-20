@@ -1,6 +1,8 @@
 package org.sergiomc.chess.domain.model
 
+import android.os.Parcelable
 import androidx.compose.ui.graphics.Color
+import kotlinx.parcelize.Parcelize
 
 enum class PieceColor { White, Black }
 enum class PieceType { King, Queen, Rook, Bishop, Knight, Pawn }
@@ -53,10 +55,11 @@ enum class AuthFlow {
     Login, Register, Anonymous
 }
 
+@Parcelize
 data class PgnMove(
     val san: String,
     val comment: String? = null,
     val variations: List<List<PgnMove>> = emptyList()
-)
+) : Parcelable
 
 data class PgnGame(val title: String, val moves: List<PgnMove>)
