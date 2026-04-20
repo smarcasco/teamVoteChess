@@ -4,6 +4,7 @@ import org.sergiomc.chess.data.PgnParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.sergiomc.chess.domain.model.PgnMove
 import java.io.BufferedReader
 import java.io.StringReader
 
@@ -38,8 +39,8 @@ class PgnParserTest {
         val game = games[0]
         // Title format: "$white vs $black ($date)".trim()
         assertEquals("Fischer, Robert J. vs Spassky, Boris V. (1992.11.04)", game.title)
-        assertTrue(game.moves.contains("e4"))
-        assertTrue(game.moves.contains("e5"))
+        assertTrue(game.moves.contains(PgnMove("e4")))
+        assertTrue(game.moves.contains(PgnMove("e5")))
         assertEquals("Re6", game.moves.last())
     }
 
