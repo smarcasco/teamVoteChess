@@ -172,18 +172,21 @@ fun CreateGameDialog(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(UiText.selectTeam(uiLanguage), style = MaterialTheme.typography.labelMedium)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(
-                        selected = selectedSide == "white",
-                        onClick = { selectedSide = "white" }
-                    )
-                    Text(UiText.teamWhite(uiLanguage), modifier = Modifier.clickable { selectedSide = "white" })
-                    Spacer(modifier = Modifier.width(16.dp))
-                    RadioButton(
-                        selected = selectedSide == "black",
-                        onClick = { selectedSide = "black" }
-                    )
-                    Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = selectedSide == "white",
+                            onClick = { selectedSide = "white" }
+                        )
+                        Text(UiText.teamWhite(uiLanguage), modifier = Modifier.clickable { selectedSide = "white" })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = selectedSide == "black",
+                            onClick = { selectedSide = "black" }
+                        )
+                        Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
+                    }
                 }
             }
         },

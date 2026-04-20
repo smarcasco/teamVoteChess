@@ -454,24 +454,28 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(UiText.selectTeam(uiLanguage), style = MaterialTheme.typography.labelMedium)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = selectedSide == "white",
-                            onClick = { selectedSide = "white" }
-                        )
-                        Text(UiText.teamWhite(uiLanguage), modifier = Modifier.clickable { selectedSide = "white" })
-                        Spacer(modifier = Modifier.width(8.dp))
-                        RadioButton(
-                            selected = selectedSide == "black",
-                            onClick = { selectedSide = "black" }
-                        )
-                        Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
-                        Spacer(modifier = Modifier.width(8.dp))
-                        RadioButton(
-                            selected = selectedSide == "spectator",
-                            onClick = { selectedSide = "spectator" }
-                        )
-                        Text(UiText.viewer(uiLanguage), modifier = Modifier.clickable { selectedSide = "spectator" })
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = selectedSide == "white",
+                                onClick = { selectedSide = "white" }
+                            )
+                            Text(UiText.teamWhite(uiLanguage), modifier = Modifier.clickable { selectedSide = "white" })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = selectedSide == "black",
+                                onClick = { selectedSide = "black" }
+                            )
+                            Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = selectedSide == "spectator",
+                                onClick = { selectedSide = "spectator" }
+                            )
+                            Text(UiText.viewer(uiLanguage), modifier = Modifier.clickable { selectedSide = "spectator" })
+                        }
                     }
                 }
             },
@@ -663,24 +667,28 @@ fun OpenGamesTab(
                     Text(showJoinOptionsDialog?.gameName ?: UiText.gameNameNoName(uiLanguage))
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(UiText.selectTeam(uiLanguage), style = MaterialTheme.typography.labelMedium)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = selectedSide == "white",
-                            onClick = { selectedSide = "white" }
-                        )
-                        Text(UiText.teamWhite(uiLanguage), modifier = Modifier.clickable { selectedSide = "white" })
-                        Spacer(modifier = Modifier.width(8.dp))
-                        RadioButton(
-                            selected = selectedSide == "black",
-                            onClick = { selectedSide = "black" }
-                        )
-                        Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
-                        Spacer(modifier = Modifier.width(8.dp))
-                        RadioButton(
-                            selected = selectedSide == "spectator",
-                            onClick = { selectedSide = "spectator" }
-                        )
-                        Text(UiText.viewer(uiLanguage), modifier = Modifier.clickable { selectedSide = "spectator" })
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = selectedSide == "white",
+                                onClick = { selectedSide = "white" }
+                            )
+                            Text(UiText.teamWhite(uiLanguage), modifier = Modifier.clickable { selectedSide = "white" })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = selectedSide == "black",
+                                onClick = { selectedSide = "black" }
+                            )
+                            Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = selectedSide == "spectator",
+                                onClick = { selectedSide = "spectator" }
+                            )
+                            Text(UiText.viewer(uiLanguage), modifier = Modifier.clickable { selectedSide = "spectator" })
+                        }
                     }
                 }
             },
