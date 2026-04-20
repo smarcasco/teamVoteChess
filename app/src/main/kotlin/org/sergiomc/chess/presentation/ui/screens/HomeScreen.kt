@@ -249,10 +249,11 @@ fun HomeScreen(
                     isLoadingMyGames = isLoadingMyGames,
                     isLoadingOpenGames = isLoadingOpenGames,
                     myGamesError = myGamesError,
-                    onGameClick = { gameId, title ->
+                    onGameClick = { gameId, title, team ->
                         val intent = Intent(context, ChessActivity::class.java).apply {
                             putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
                             putExtra(ChessActivity.EXTRA_GAME_TITLE, title)
+                            putExtra(ChessActivity.EXTRA_PLAYER_TEAM, team)
                             putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
                         }
                         context.startActivity(intent)
@@ -577,7 +578,7 @@ fun TabbedContent(
     isLoadingMyGames: Boolean,
     isLoadingOpenGames: Boolean,
     myGamesError: String?,
-    onGameClick: (String, String) -> Unit,
+    onGameClick: (String, String, String) -> Unit,
     onJoinGameClick: (String, String, String) -> Unit,
     onFindGameByCodeClick: () -> Unit
 ) {
@@ -608,7 +609,7 @@ fun MyGamesTab(
     games: List<ParticipatedGameItem>,
     isLoading: Boolean,
     error: String?,
-    onGameClick: (String, String) -> Unit
+    onGameClick: (String, String, String) -> Unit
 ) {
     if (isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -625,11 +626,16 @@ fun MyGamesTab(
     } else {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(games) { game ->
+                val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                val team = if (myUid != null && game.whiteTeamId == myUid) "white" 
+                           else if (myUid != null && game.blackTeamId == myUid) "black"
+                           else "white" // Default fallback
+
                 ListItem(
                     headlineContent = { Text(game.gameName ?: UiText.gameNameNoName(uiLanguage)) },
                     supportingContent = { Text(UiText.gameCodeShort(uiLanguage, game.gameId)) },
                     trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-                    modifier = Modifier.clickable { onGameClick(game.gameId, game.gameName ?: "") }
+                    modifier = Modifier.clickable { onGameClick(game.gameId, game.gameName ?: "", team) }
                 )
             }
         }

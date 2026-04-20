@@ -154,103 +154,126 @@ class ChessRepositoryImpl @Inject constructor(
             close()
             return@callbackFlow
         }
-        val subscription = firestore.collection("games").document(gameId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(Result.failure(error))
-                    return@addSnapshotListener
-                }
-                if (snapshot == null || !snapshot.exists()) {
-                    trySend(Result.failure(Exception("Game not found")))
-                    return@addSnapshotListener
-                }
 
-                try {
-                    val gameCode = snapshot.getString("gameCode") ?: ""
-                    val fen = snapshot.getString("fen") ?: ""
-                    val status = snapshot.getString("status") ?: "active"
-                    val turn = snapshot.getString("turn") ?: "white"
-                    val winner = snapshot.getString("winner")
-                    val pgnMoves = (snapshot.get("pgnMoves") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
-                    
-                    val votesRaw = snapshot.get("votes") as? Map<*, *> ?: emptyMap<Any, Any>()
-                    val votes = votesRaw.entries.associate { (k, v) ->
-                        k.toString() to ((v as? Number)?.toInt() ?: 0)
-                    }
-                    
-                    val voteDeadline = snapshot.getTimestamp("voteDeadline")
-                    val voteDeadlineMs = voteDeadline?.toDate()?.time
-                    val now = System.currentTimeMillis()
-                    val timeLeftSec = if (voteDeadlineMs != null) {
-                        ((voteDeadlineMs - now) / 1000).toInt().coerceAtLeast(0)
-                    } else 0
+        val gameRef = firestore.collection("games").document(gameId)
+        val membersRef = gameRef.collection("members")
 
-                    val voteRound = (snapshot.getLong("voteRound") ?: 0L).toInt()
-                    val createdBy = snapshot.getString("createdBy") ?: ""
-                    val whiteTeamId = snapshot.getString("whiteTeamId")
-                    val blackTeamId = snapshot.getString("blackTeamId")
-                    val whitePlayerId = snapshot.getString("whitePlayerId")
-                    val blackPlayerId = snapshot.getString("blackPlayerId")
+        var lastGameSnap: com.google.firebase.firestore.DocumentSnapshot? = null
+        var lastMembersSnap: com.google.firebase.firestore.QuerySnapshot? = null
 
-                    val playersMap = snapshot.get("members") as? Map<*, *> ?: emptyMap<Any, Any>()
-                    val players = playersMap.entries.associate { (k, v) ->
-                        k.toString() to v.toString()
-                    }
-
-                    val currentVotesMap = snapshot.get("moves\$voteRound") as? Map<*, *> ?: emptyMap<Any, Any>()
-                    val currentVotes = currentVotesMap.entries.associate { (k, v) ->
-                        k.toString() to v.toString()
-                    }
-
-                    val roundVotesRaw = snapshot.get("moves") as? List<*> ?: emptyList<Any>()
-                    val roundVotesHistory = roundVotesRaw.mapNotNull { item ->
-                        val map = item as? Map<*, *> ?: return@mapNotNull null
-                        RoundVoteHistoryItem(
-                            round = (map["round"] as? Number)?.toInt() ?: 0,
-                            team = map["team"] as? String ?: "",
-                            selectedMove = map["selectedMove"] as? String ?: "",
-                            votesByUid = (map["votesByUid"] as? Map<*, *>)?.entries?.associate { (k, v) ->
-                                k.toString() to v.toString()
-                            } ?: emptyMap()
-                        )
-                    }
-
-                    val playerTeamsMap = snapshot.get("playerTeams") as? Map<*, *> ?: emptyMap<Any, Any>()
-                    val playerTeams = playerTeamsMap.entries.associate { (k, v) ->
-                        k.toString() to v.toString()
-                    }
-
-                    val myUid = auth.currentUser?.uid
-                    val myVote = if (myUid != null) currentVotes[myUid] else null
-
-                    trySend(Result.success(GameSnapshot(
-                        gameId = gameId,
-                        gameCode = gameCode,
-                        fen = fen,
-                        status = status,
-                        turn = turn,
-                        winner = winner,
-                        pgnMoves = pgnMoves,
-                        votes = votes,
-                        myVote = myVote,
-                        timeLeftSec = timeLeftSec,
-                        players = players,
-                        playerTeams = playerTeams,
-                        currentRoundVotes = currentVotes,
-                        roundVotesHistory = roundVotesHistory,
-                        voteRound = voteRound,
-                        createdBy = createdBy,
-                        voteDeadlineMs = voteDeadlineMs,
-                        whiteTeamId = whiteTeamId,
-                        blackTeamId = blackTeamId,
-                        whitePlayerId = whitePlayerId,
-                        blackPlayerId = blackPlayerId
-                    )))
-                } catch (e: Exception) {
-                    trySend(Result.failure(e))
-                }
+        fun emitCombined() {
+            val snapshot = lastGameSnap ?: return
+            val membersSnap = lastMembersSnap ?: return
+            
+            if (!snapshot.exists()) {
+                trySend(Result.failure(Exception("Game not found")))
+                return
             }
-        awaitClose { subscription.remove() }
+
+            try {
+                val gameCode = snapshot.getString("gameCode") ?: ""
+                val fen = snapshot.getString("fen") ?: ""
+                val status = snapshot.getString("status") ?: "active"
+                val turn = snapshot.getString("turn") ?: "white"
+                val winner = snapshot.getString("winner")
+                val pgnMoves = (snapshot.get("pgnMoves") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+                
+                val voteRound = (snapshot.getLong("voteRound") ?: 0L).toInt()
+                val createdBy = snapshot.getString("createdBy") ?: ""
+
+                // Votos de la ronda actual (campo movesN)
+                val currentVotesMap = snapshot.get("moves$voteRound") as? Map<*, *> ?: emptyMap<Any, Any>()
+                val currentVotes = currentVotesMap.entries.associate { (k, v) -> k.toString() to v.toString() }
+
+                // Resumen de votos (conteo por movimiento)
+                val votesRaw = snapshot.get("votes") as? Map<*, *> ?: emptyMap<Any, Any>()
+                val votes = votesRaw.entries.associate { (k, v) ->
+                    k.toString() to ((v as? Number)?.toInt() ?: 0)
+                }
+                
+                val voteDeadline = snapshot.getTimestamp("voteDeadline")
+                val voteDeadlineMs = voteDeadline?.toDate()?.time
+                val now = System.currentTimeMillis()
+                val timeLeftSec = if (voteDeadlineMs != null) {
+                    ((voteDeadlineMs - now) / 1000).toInt().coerceAtLeast(0)
+                } else 0
+
+                // Equipos desde la subcolección members
+                val playerTeams = membersSnap.documents.associate { it.id to (it.getString("team") ?: "") }
+
+                // Nombres de jugadores (mapeados desde el campo 'players' del documento principal si existe,
+                // o usando los IDs de members como fallback)
+                val mainPlayersMap = snapshot.get("players") as? Map<*, *> ?: emptyMap<Any, Any>()
+                val players = membersSnap.documents.associate { doc ->
+                    val uid = doc.id
+                    val nameFromMain = mainPlayersMap[uid]?.toString()
+                    uid to (nameFromMain ?: doc.getString("name") ?: uid)
+                }
+
+                val myUid = auth.currentUser?.uid
+                val myVote = if (myUid != null) currentVotes[myUid] else null
+
+                // Historial de votos
+                val roundVotesRaw = snapshot.get("roundVotesHistory") as? List<*> ?: emptyList<Any>()
+                val roundVotesHistory = roundVotesRaw.mapNotNull { item ->
+                    val map = item as? Map<*, *> ?: return@mapNotNull null
+                    RoundVoteHistoryItem(
+                        round = (map["round"] as? Number)?.toInt() ?: 0,
+                        team = map["team"] as? String ?: "",
+                        selectedMove = map["selectedMove"] as? String ?: "",
+                        votesByUid = (map["votesByUid"] as? Map<*, *>)?.entries?.associate { (k, v) ->
+                            k.toString() to v.toString()
+                        } ?: emptyMap()
+                    )
+                }
+
+                trySend(Result.success(GameSnapshot(
+                    gameId = gameId,
+                    gameCode = gameCode,
+                    fen = fen,
+                    status = status,
+                    turn = turn,
+                    winner = winner,
+                    pgnMoves = pgnMoves,
+                    votes = votes,
+                    myVote = myVote,
+                    timeLeftSec = timeLeftSec,
+                    players = players,
+                    playerTeams = playerTeams,
+                    currentRoundVotes = currentVotes,
+                    roundVotesHistory = roundVotesHistory,
+                    voteRound = voteRound,
+                    createdBy = createdBy,
+                    voteDeadlineMs = voteDeadlineMs,
+                    whiteTeamId = snapshot.getString("whiteTeamId"),
+                    blackTeamId = snapshot.getString("blackTeamId"),
+                    whitePlayerId = snapshot.getString("whitePlayerId"),
+                    blackPlayerId = snapshot.getString("blackPlayerId")
+                )))
+            } catch (e: Exception) {
+                trySend(Result.failure(e))
+            }
+        }
+
+        val gameSub = gameRef.addSnapshotListener { snap, err ->
+            if (err != null) {
+                trySend(Result.failure(err))
+                return@addSnapshotListener
+            }
+            lastGameSnap = snap
+            emitCombined()
+        }
+
+        val membersSub = membersRef.addSnapshotListener { snap, err ->
+            if (err != null) return@addSnapshotListener
+            lastMembersSnap = snap
+            emitCombined()
+        }
+
+        awaitClose {
+            gameSub.remove()
+            membersSub.remove()
+        }
     }
 
     override suspend fun submitVote(gameId: String, move: String): Result<Unit> = runCatching {

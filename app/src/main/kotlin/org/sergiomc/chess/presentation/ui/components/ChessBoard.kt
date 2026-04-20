@@ -28,29 +28,33 @@ fun ChessBoard(
     blackPieceColor: Color,
     lightSquareColor: Color,
     darkSquareColor: Color,
+    isFlipped: Boolean = false,
     onSquareClick: (Int, Int) -> Unit
 ) {
     BoxWithConstraints(modifier = Modifier.aspectRatio(1f).fillMaxWidth()) {
         val squareSize = maxWidth / 8
         Canvas(modifier = Modifier.fillMaxSize()) {
-            for (r in 0 until 8) {
-                for (c in 0 until 8) {
+            for (displayR in 0 until 8) {
+                for (displayC in 0 until 8) {
+                    val r = if (isFlipped) 7 - displayR else displayR
+                    val c = if (isFlipped) 7 - displayC else displayC
+
                     drawRect(
                         color = if ((r + c) % 2 == 0) lightSquareColor else darkSquareColor,
-                        topLeft = Offset(c * squareSize.toPx(), r * squareSize.toPx()),
+                        topLeft = Offset(displayC * squareSize.toPx(), displayR * squareSize.toPx()),
                         size = Size(squareSize.toPx(), squareSize.toPx())
                     )
                     if (lastMove?.first == (r to c) || lastMove?.second == (r to c)) {
                         drawRect(
                             color = Color.Blue.copy(alpha = 0.2f),
-                            topLeft = Offset(c * squareSize.toPx(), r * squareSize.toPx()),
+                            topLeft = Offset(displayC * squareSize.toPx(), displayR * squareSize.toPx()),
                             size = Size(squareSize.toPx(), squareSize.toPx())
                         )
                     }
                     if (selectedSquare == (r to c)) {
                         drawRect(
                             color = Color.Yellow.copy(alpha = 0.4f),
-                            topLeft = Offset(c * squareSize.toPx(), r * squareSize.toPx()),
+                            topLeft = Offset(displayC * squareSize.toPx(), displayR * squareSize.toPx()),
                             size = Size(squareSize.toPx(), squareSize.toPx())
                         )
                     }
@@ -58,16 +62,18 @@ fun ChessBoard(
                         drawCircle(
                             color = Color.Black.copy(alpha = 0.2f),
                             radius = squareSize.toPx() / 6,
-                            center = Offset((c + 0.5f) * squareSize.toPx(), (r + 0.5f) * squareSize.toPx())
+                            center = Offset((displayC + 0.5f) * squareSize.toPx(), (displayR + 0.5f) * squareSize.toPx())
                         )
                     }
                 }
             }
         }
         Column {
-            for (r in 0 until 8) {
+            for (displayR in 0 until 8) {
                 Row {
-                    for (c in 0 until 8) {
+                    for (displayC in 0 until 8) {
+                        val r = if (isFlipped) 7 - displayR else displayR
+                        val c = if (isFlipped) 7 - displayC else displayC
                         Box(
                             modifier = Modifier
                                 .size(squareSize)

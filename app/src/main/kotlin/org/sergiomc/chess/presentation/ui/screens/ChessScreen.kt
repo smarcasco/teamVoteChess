@@ -288,6 +288,10 @@ fun ChessScreen(
                 }
 
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    val myUid = viewModel.currentUserUid
+                    val myTeam = snapshot?.playerTeams?.get(myUid) ?: "white"
+                    val isFlipped = myTeam.lowercase() == "black"
+
                     ChessBoard(
                         board = uiState.board,
                         selectedSquare = viewModel.selectedSquare,
@@ -298,6 +302,7 @@ fun ChessScreen(
                         blackPieceColor = blackPieceColor,
                         lightSquareColor = lightSquareColor,
                         darkSquareColor = darkSquareColor,
+                        isFlipped = isFlipped,
                         onSquareClick = { r: Int, c: Int -> viewModel.onSquareClick(r, c) }
                     )
                 }
