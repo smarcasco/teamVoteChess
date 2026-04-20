@@ -185,17 +185,6 @@ fun HomeScreen(
                     }
                 )
                 NavigationDrawerItem(
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { Text(UiText.settings(uiLanguage)) },
-                    selected = false,
-                    onClick = {
-                        scope.launch {
-                            drawerState.close()
-                            showSettingsDialog = true
-                        }
-                    }
-                )
-                NavigationDrawerItem(
                     icon = { Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null) },
                     label = { Text(UiText.messagesTitle(uiLanguage)) },
                     selected = false,
