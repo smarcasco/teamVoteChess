@@ -1159,5 +1159,6 @@ object UiText {
     fun leaveGameWarning(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game_warning")
     fun teamElo(uiLanguage: AppLanguage, elo: Int): String = t(uiLanguage, "team_elo", elo)
     fun premiumTeamLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_team_limit")
-    fun goToLive(uiLanguage: AppLanguage): String = t(uiLanguage, "go_to_live")
+    fun spectator(uiLanguage: AppLanguage): String = t(uiLanguage, "team_spectator")
+    fun viewer(uiLanguage: AppLanguage): String = t(uiLanguage, "team_spectator")
 }

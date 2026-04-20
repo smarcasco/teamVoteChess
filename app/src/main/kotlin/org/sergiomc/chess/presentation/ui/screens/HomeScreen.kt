@@ -268,8 +268,8 @@ fun HomeScreen(
                         }
                         context.startActivity(intent)
                     },
-                    onJoinGameClick = { gameId, title ->
-                        onFindGameClick(gameId, "")
+                    onJoinGameClick = { gameCode, _, side ->
+                        onFindGameClick(gameCode, side)
                     },
                     onFindGameByCodeClick = {
                         showJoinGameDialog = true
