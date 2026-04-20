@@ -53,4 +53,10 @@ enum class AuthFlow {
     Login, Register, Anonymous
 }
 
-data class PgnGame(val title: String, val moves: List<String>)
+data class PgnMove(
+    val san: String,
+    val comment: String? = null,
+    val variations: List<List<PgnMove>> = emptyList()
+)
+
+data class PgnGame(val title: String, val moves: List<PgnMove>)

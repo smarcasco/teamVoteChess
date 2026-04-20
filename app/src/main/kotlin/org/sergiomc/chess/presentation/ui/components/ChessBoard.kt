@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
@@ -74,10 +76,18 @@ fun ChessBoard(
                         ) {
                             val piece = board[r][c]
                             if (piece != null) {
+                                val isWhite = piece.color == PieceColor.White
                                 Text(
                                     text = pieceSymbol(piece),
-                                    color = if (piece.color == PieceColor.White) whitePieceColor else blackPieceColor,
-                                    fontSize = (squareSize.value * pieceSize).sp
+                                    color = if (isWhite) whitePieceColor else blackPieceColor,
+                                    fontSize = (squareSize.value * pieceSize).sp,
+                                    style = TextStyle(
+                                        shadow = Shadow(
+                                            color = if (isWhite) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f),
+                                            offset = Offset(1f, 1f),
+                                            blurRadius = 2f
+                                        )
+                                    )
                                 )
                             }
                         }
@@ -90,11 +100,11 @@ fun ChessBoard(
 
 fun pieceSymbol(piece: Piece): String {
     return when (piece.type) {
-        PieceType.King -> if (piece.color == PieceColor.White) "\u2654" else "\u265A"
-        PieceType.Queen -> if (piece.color == PieceColor.White) "\u2655" else "\u265B"
-        PieceType.Rook -> if (piece.color == PieceColor.White) "\u2656" else "\u265C"
-        PieceType.Bishop -> if (piece.color == PieceColor.White) "\u2657" else "\u265D"
-        PieceType.Knight -> if (piece.color == PieceColor.White) "\u2658" else "\u265E"
-        PieceType.Pawn -> if (piece.color == PieceColor.White) "\u2659" else "\u265F"
+        PieceType.King -> "\u265A"
+        PieceType.Queen -> "\u265B"
+        PieceType.Rook -> "\u265C"
+        PieceType.Bishop -> "\u265D"
+        PieceType.Knight -> "\u265E"
+        PieceType.Pawn -> "\u265F"
     }
 }

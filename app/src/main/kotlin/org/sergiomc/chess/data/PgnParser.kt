@@ -1,6 +1,7 @@
 package org.sergiomc.chess.data
 
 import org.sergiomc.chess.domain.model.PgnGame
+import org.sergiomc.chess.domain.model.PgnMove
 import java.io.BufferedReader
 
 class PgnParser {
@@ -16,7 +17,6 @@ class PgnParser {
             val trimmedLine = line.trim()
             if (trimmedLine.startsWith("[")) {
                 if (!inGame && currentMovesText.isNotEmpty()) {
-                    // This shouldn't really happen in standard PGN, but just in case
                     processGame(currentMetadata, currentMovesText.toString())?.let { games.add(it) }
                     currentMetadata = mutableMapOf()
                     currentMovesText.setLength(0)
@@ -30,7 +30,6 @@ class PgnParser {
                 inGame = false
                 currentMovesText.append(trimmedLine).append(" ")
             } else if (!inGame && currentMovesText.isNotEmpty()) {
-                // Empty line after moves signifies end of game
                 processGame(currentMetadata, currentMovesText.toString())?.let { games.add(it) }
                 currentMetadata = mutableMapOf()
                 currentMovesText.setLength(0)
@@ -38,7 +37,6 @@ class PgnParser {
             line = reader.readLine()
         }
 
-        // Handle last game if file doesn't end with empty line
         if (currentMovesText.isNotEmpty()) {
             processGame(currentMetadata, currentMovesText.toString())?.let { games.add(it) }
         }
@@ -52,7 +50,9 @@ class PgnParser {
         val date = metadata["Date"] ?: ""
         val title = "$white vs $black ($date)".trim()
 
-        val moves = cleanMoves(movesText)
+        val tokens = tokenize(movesText)
+        val moves = parseMoves(tokens)
+        
         return if (moves.isNotEmpty()) {
             PgnGame(title, moves)
         } else {
@@ -60,41 +60,94 @@ class PgnParser {
         }
     }
 
-    private fun cleanMoves(text: String): List<String> {
-        var cleaned = text
-        // Remove comments { ... }
-        cleaned = removeComments(cleaned, '{', '}')
-        // Remove RAV ( ... )
-        cleaned = removeComments(cleaned, '(', ')')
-        
-        // Remove line comments ; ...
-        cleaned = cleaned.lines().joinToString(" ") { it.replace(Regex(";.*"), "") }
-
-        // Remove move numbers (e.g., 1. 1... 10. )
-        cleaned = cleaned.replace(Regex("""\d+\.+\s*"""), " ")
-        // Remove NAGs (e.g., \$\d+)
-        cleaned = cleaned.replace(Regex("""\$\d+"""), " ")
-        // Remove annotations
-        cleaned = cleaned.replace(Regex("""[!\?]"""), "")
-        
-        // Split by whitespace and filter out results
-        return cleaned.split(Regex("""\s+"""))
-            .filter { it.isNotBlank() && it !in results && it.matches(Regex("""[a-zA-Z0-9+#\-=]+""")) }
+    private fun tokenize(text: String): List<String> {
+        val tokens = mutableListOf<String>()
+        val sb = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            when {
+                c.isWhitespace() -> {
+                    if (sb.isNotEmpty()) {
+                        tokens.add(sb.toString())
+                        sb.setLength(0)
+                    }
+                }
+                c == '{' -> {
+                    if (sb.isNotEmpty()) {
+                        tokens.add(sb.toString())
+                        sb.setLength(0)
+                    }
+                    val comment = StringBuilder()
+                    i++
+                    var depth = 1
+                    while (i < text.length && depth > 0) {
+                        if (text[i] == '{') depth++
+                        else if (text[i] == '}') depth--
+                        
+                        if (depth > 0) comment.append(text[i])
+                        i++
+                    }
+                    tokens.add("{$comment}")
+                    continue
+                }
+                c == '(' || c == ')' -> {
+                    if (sb.isNotEmpty()) {
+                        tokens.add(sb.toString())
+                        sb.setLength(0)
+                    }
+                    tokens.add(c.toString())
+                }
+                else -> sb.append(c)
+            }
+            i++
+        }
+        if (sb.isNotEmpty()) tokens.add(sb.toString())
+        return tokens
     }
 
-    private fun removeComments(text: String, startChar: Char, endChar: Char): String {
-        val sb = StringBuilder()
-        var depth = 0
-        for (char in text) {
-            if (char == startChar) {
-                depth++
-            } else if (char == endChar) {
-                if (depth > 0) depth--
-            } else if (depth == 0) {
-                sb.append(char)
+    private fun parseMoves(tokens: List<String>): List<PgnMove> {
+        val moves = mutableListOf<PgnMove>()
+        var i = 0
+        while (i < tokens.size) {
+            val token = tokens[i]
+            when {
+                token.startsWith("{") -> {
+                    if (moves.isNotEmpty()) {
+                        val lastMove = moves.last()
+                        moves[moves.size - 1] = lastMove.copy(comment = token.substring(1, token.length - 1).trim())
+                    }
+                }
+                token == "(" -> {
+                    val variationTokens = mutableListOf<String>()
+                    i++
+                    var depth = 1
+                    while (i < tokens.size && depth > 0) {
+                        if (tokens[i] == "(") depth++
+                        else if (tokens[i] == ")") depth--
+                        
+                        if (depth > 0) variationTokens.add(tokens[i])
+                        i++
+                    }
+                    if (moves.isNotEmpty()) {
+                        val lastMove = moves.last()
+                        val variation = parseMoves(variationTokens)
+                        if (variation.isNotEmpty()) {
+                            moves[moves.size - 1] = lastMove.copy(variations = lastMove.variations + listOf(variation))
+                        }
+                    }
+                    continue
+                }
+                token == ")" -> { /* Should not happen if balanced */ }
+                token.matches(Regex("""\d+\.+\s*""")) || token.startsWith("$") || token in results -> { /* skip */ }
+                token.matches(Regex("""[a-zA-Z0-9+#\-=]+""")) -> {
+                    // It's a SAN move
+                    moves.add(PgnMove(san = token.replace(Regex("""[!\?]"""), "")))
+                }
             }
+            i++
         }
-        return sb.toString()
+        return moves
     }
 
     companion object {

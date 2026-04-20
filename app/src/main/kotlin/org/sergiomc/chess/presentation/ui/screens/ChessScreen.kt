@@ -18,7 +18,9 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Comment
+import androidx.compose.material.icons.filled.AltRoute
+import org.sergiomc.chess.domain.model.PgnMove
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -194,13 +196,71 @@ fun ChessScreen(
                                 modifier = Modifier.padding(top = 8.dp)
                             )
                         }
-                        uiState.previousMoveSan?.let { prevMove ->
-                            Text(
-                                text = UiText.lastMove(uiLanguage, prevMove),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.outline,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
+                        
+                        // New: Comment and Variation icons
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            uiState.previousMoveSan?.let { prevMove ->
+                                Text(
+                                    text = UiText.lastMove(uiLanguage, prevMove),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.outline,
+                                )
+                            }
+                            
+                            Spacer(modifier = Modifier.weight(1f))
+                            
+                            if (uiState.currentPgnComment != null) {
+                                var showCommentDialog by remember { mutableStateOf(false) }
+                                IconButton(onClick = { showCommentDialog = true }) {
+                                    Icon(Icons.Default.Comment, contentDescription = "Comment", tint = MaterialTheme.colorScheme.primary)
+                                }
+                                if (showCommentDialog) {
+                                    AlertDialog(
+                                        onDismissRequest = { showCommentDialog = false },
+                                        title = { Text("Comment") },
+                                        text = { Text(uiState.currentPgnComment) },
+                                        confirmButton = {
+                                            TextButton(onClick = { showCommentDialog = false }) {
+                                                Text("OK")
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                            
+                            if (uiState.currentVariations.isNotEmpty()) {
+                                var showVariationsDialog by remember { mutableStateOf(false) }
+                                IconButton(onClick = { showVariationsDialog = true }) {
+                                    Icon(Icons.Default.AltRoute, contentDescription = "Variations", tint = MaterialTheme.colorScheme.secondary)
+                                }
+                                if (showVariationsDialog) {
+                                    AlertDialog(
+                                        onDismissRequest = { showVariationsDialog = false },
+                                        title = { Text("Variations") },
+                                        text = {
+                                            Column {
+                                                uiState.currentVariations.forEach { variation ->
+                                                    val movesText = variation.take(5).joinToString(" ") { it.san } + if (variation.size > 5) "..." else ""
+                                                    TextButton(onClick = { 
+                                                        // This would normally navigate into the variation, 
+                                                        // for now just show a simple preview
+                                                    }) {
+                                                        Text(movesText)
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        confirmButton = {
+                                            TextButton(onClick = { showVariationsDialog = false }) {
+                                                Text("Close")
+                                            }
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -421,5 +481,32 @@ fun ChessScreen(
                 onDismiss = { showFinishedDialog = false }
             )
         }
+    }
+
+    uiState.variationToShow?.let { variation ->
+        AlertDialog(
+            onDismissRequest = { viewModel.closeVariationPopup() },
+            title = { Text("Variation") },
+            text = {
+                Column {
+                    Text("You played a move that is part of a variation:")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = variation.joinToString(" ") { it.san },
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    variation.firstOrNull()?.comment?.let { comment ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(text = "Comment: $comment", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.closeVariationPopup() }) {
+                    Text("Continue")
+                }
+            }
+        )
     }
 }

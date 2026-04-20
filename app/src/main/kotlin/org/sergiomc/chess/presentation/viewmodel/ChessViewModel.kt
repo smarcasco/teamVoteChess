@@ -37,7 +37,8 @@ class ChessViewModel @Inject constructor(
     private val gameId: String? = savedStateHandle["extra_game_id"] ?: savedStateHandle["gameId"]
     private val gameTitle: String? = savedStateHandle["extra_game_title"]
     private val isGuessMode: Boolean = savedStateHandle["extra_is_guess_mode"] ?: false
-    private val pgnMoves: List<String>? = savedStateHandle["extra_pgn_moves"]
+    private val pgnMoves: List<PgnMove>? = savedStateHandle["extra_pgn_moves"]
+    private var currentPgnMove: PgnMove? = null
     private val guessModeOption: String? = savedStateHandle["extra_guess_mode_option"]
 
     private val language: AppLanguage = settingsRepository.getLanguage()
@@ -77,7 +78,8 @@ class ChessViewModel @Inject constructor(
     private fun setupGuessMode() {
         val moves = pgnMoves ?: return
         viewingMoveIndex = 0
-        val board = ChessLogic.replayBoardAtMove(moves, viewingMoveIndex)
+        val sanMoves = moves.map { it.san }
+        val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)
         val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
         
         _uiState.update { it.copy(
@@ -89,7 +91,8 @@ class ChessViewModel @Inject constructor(
             canGoBack = false,
             canGoForward = false,
             previousMoveSan = null,
-            totalMoves = moves.size
+            totalMoves = moves.size,
+            pgnMoves = moves
         ) }
         updateHint(0, board)
     }
@@ -123,23 +126,25 @@ class ChessViewModel @Inject constructor(
     }
 
     private fun updateBoardForViewingIndexInternal() {
-        val moves = if (isGuessMode) pgnMoves else _uiState.value.gameSnapshot?.pgnMoves
+        val moves = if (isGuessMode) pgnMoves else _uiState.value.gameSnapshot?.pgnMoves?.map { PgnMove(it) }
         if (moves == null) return
+        val sanMoves = moves.map { it.san }
         
-        val board = ChessLogic.replayBoardAtMove(moves, viewingMoveIndex)
+        val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)
         val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
         
         // Calculate last move for the viewing index
         val lastMoveCoords = if (viewingMoveIndex > 0) {
             val prevIdx = viewingMoveIndex - 1
-            val prevBoard = ChessLogic.replayBoardAtMove(moves, prevIdx)
-            val san = moves[prevIdx]
+            val prevBoard = ChessLogic.replayBoardAtMove(sanMoves, prevIdx)
+            val san = sanMoves[prevIdx]
             val turnColor = if (prevIdx % 2 == 0) PieceColor.White else PieceColor.Black
-            val history = ChessLogic.replayBoardWithHistory(moves.take(prevIdx))
+            val history = ChessLogic.replayBoardWithHistory(sanMoves.take(prevIdx))
             ChessLogic.findMoveFromSan(prevBoard, san, turnColor, history)
         } else null
 
         val currentIdxLimit = if (isGuessMode) _uiState.value.currentMoveIndex else moves.size
+        currentPgnMove = if (viewingMoveIndex > 0) moves[viewingMoveIndex - 1] else null
 
         _uiState.update { it.copy(
             board = board,
@@ -148,13 +153,16 @@ class ChessViewModel @Inject constructor(
             lastMove = lastMoveCoords,
             canGoBack = viewingMoveIndex > 0,
             canGoForward = viewingMoveIndex < currentIdxLimit,
-            previousMoveSan = if (viewingMoveIndex > 0) moves[viewingMoveIndex - 1] else null
+            previousMoveSan = if (viewingMoveIndex > 0) moves[viewingMoveIndex - 1].san else null,
+            currentPgnComment = currentPgnMove?.comment,
+            currentVariations = currentPgnMove?.variations ?: emptyList()
         ) }
     }
 
     private fun updateHint(index: Int, board: Array<Array<Piece?>>) {
         val moves = pgnMoves ?: return
-        val expectedMoveSan = moves.getOrNull(index) ?: return
+        val expectedMove = moves.getOrNull(index) ?: return
+        val expectedMoveSan = expectedMove.san
         
         // Only show hint if it's the player's turn to guess
         val turn = if (index % 2 == 0) "white" else "black"
@@ -169,8 +177,8 @@ class ChessViewModel @Inject constructor(
             return
         }
 
-        val pgnMovesList = moves.take(index)
-        val moveHistory = ChessLogic.replayBoardWithHistory(pgnMovesList)
+        val sanMoves = moves.take(index).map { it.san }
+        val moveHistory = ChessLogic.replayBoardWithHistory(sanMoves)
         val turnColor = if (index % 2 == 0) PieceColor.White else PieceColor.Black
         
         val move = ChessLogic.findMoveFromSan(board, expectedMoveSan, turnColor, moveHistory)
@@ -316,13 +324,30 @@ class ChessViewModel @Inject constructor(
     private fun handleGuessMove(move: String) {
         val moves = pgnMoves ?: return
         val currentIdx = _uiState.value.currentMoveIndex
-        val expectedMoveSan = moves.getOrNull(currentIdx) ?: return
+        val nextPgnMove = moves.getOrNull(currentIdx) ?: return
+        val expectedMoveSan = nextPgnMove.san
         
         val currentBoard = _uiState.value.board
-        val pgnMovesList = moves.take(currentIdx)
-        val moveHistory = ChessLogic.replayBoardWithHistory(pgnMovesList)
+        val sanMoves = moves.take(currentIdx).map { it.san }
+        val moveHistory = ChessLogic.replayBoardWithHistory(sanMoves)
         val turnColor = if (currentIdx % 2 == 0) PieceColor.White else PieceColor.Black
         
+        // Check variations first
+        val variations = nextPgnMove.variations
+        for (variation in variations) {
+            val varFirstMove = variation.firstOrNull() ?: continue
+            val varMoveCoords = ChessLogic.findMoveFromSan(currentBoard, varFirstMove.san, turnColor, moveHistory)
+            val varMoveStr = if (varMoveCoords != null) {
+                ChessLogic.boardSquare(varMoveCoords.first.first, varMoveCoords.first.second) +
+                ChessLogic.boardSquare(varMoveCoords.second.first, varMoveCoords.second.second)
+            } else ""
+            
+            if (move == varMoveStr) {
+                _uiState.update { it.copy(variationToShow = variation) }
+                return
+            }
+        }
+
         val expectedMove = ChessLogic.findMoveFromSan(currentBoard, expectedMoveSan, turnColor, moveHistory)
         
         val expectedMoveStr = if (expectedMove != null) {
@@ -334,7 +359,7 @@ class ChessViewModel @Inject constructor(
             // Correct guess!
             val nextIndex = currentIdx + 1
             viewingMoveIndex = nextIndex
-            val nextBoard = ChessLogic.replayBoardAtMove(moves, nextIndex)
+            val nextBoard = ChessLogic.replayBoardAtMove(moves.map { it.san }, nextIndex)
             val nextTurn = if (nextIndex % 2 == 0) "white" else "black"
             
             _uiState.update { it.copy(
@@ -348,21 +373,24 @@ class ChessViewModel @Inject constructor(
                 canGoBack = nextIndex > 0,
                 canGoForward = false,
                 previousMoveSan = expectedMoveSan,
-                canShowSolution = false
+                canShowSolution = false,
+                currentPgnComment = nextPgnMove.comment,
+                currentVariations = nextPgnMove.variations
             ) }
             
             updateHint(nextIndex, nextBoard)
-            
-            // If the next move is the opponent's and we are only guessing one side, play it automatically
             checkAutoPlayNextMove(nextIndex)
         } else {
-            // Convert coordinate move to something more readable if possible, or just use the input
             _uiState.update { it.copy(
                 error = UiText.guessWrong(language, move),
                 lastMoveResult = null,
                 canShowSolution = true
             ) }
         }
+    }
+
+    fun closeVariationPopup() {
+        _uiState.update { it.copy(variationToShow = null) }
     }
 
     private fun checkAutoPlayNextMove(index: Int) {
@@ -383,12 +411,14 @@ class ChessViewModel @Inject constructor(
                 viewingMoveIndex = nextIndex
                 
                 val currentBoard = _uiState.value.board
-                val expectedMoveSan = moves.getOrNull(index) ?: return@launch
+                val nextPgnMove = moves.getOrNull(index) ?: return@launch
+                val expectedMoveSan = nextPgnMove.san
                 val turnColor = if (index % 2 == 0) PieceColor.White else PieceColor.Black
-                val moveHistory = ChessLogic.replayBoardWithHistory(moves.take(index))
+                val sanMoves = moves.take(index).map { it.san }
+                val moveHistory = ChessLogic.replayBoardWithHistory(sanMoves)
                 val lastMoveCoords = ChessLogic.findMoveFromSan(currentBoard, expectedMoveSan, turnColor, moveHistory)
 
-                val nextBoard = ChessLogic.replayBoardAtMove(moves, nextIndex)
+                val nextBoard = ChessLogic.replayBoardAtMove(sanMoves + expectedMoveSan, nextIndex)
                 val nextTurn = if (nextIndex % 2 == 0) "white" else "black"
                 _uiState.update { it.copy(
                     board = nextBoard,
@@ -399,7 +429,9 @@ class ChessViewModel @Inject constructor(
                     canGoBack = nextIndex > 0,
                     canGoForward = false,
                     previousMoveSan = expectedMoveSan,
-                    canShowSolution = false
+                    canShowSolution = false,
+                    currentPgnComment = nextPgnMove.comment,
+                    currentVariations = nextPgnMove.variations
                 ) }
                 updateHint(nextIndex, nextBoard)
                 checkAutoPlayNextMove(nextIndex)
@@ -449,7 +481,8 @@ class ChessViewModel @Inject constructor(
     fun revealSolution() {
         val moves = pgnMoves ?: return
         val currentIdx = _uiState.value.currentMoveIndex
-        val expectedMoveSan = moves.getOrNull(currentIdx) ?: return
+        val expectedMove = moves.getOrNull(currentIdx) ?: return
+        val expectedMoveSan = expectedMove.san
         
         _uiState.update { it.copy(
             error = UiText.guessModeFailedInfo(language, expectedMoveSan),
@@ -515,6 +548,10 @@ data class ChessUiState(
     val previousMoveSan: String? = null,
     val totalMoves: Int = 0,
     val canShowSolution: Boolean = false,
+    val pgnMoves: List<PgnMove>? = null,
+    val currentPgnComment: String? = null,
+    val currentVariations: List<List<PgnMove>> = emptyList(),
+    val variationToShow: List<PgnMove>? = null,
     val isCreator: Boolean = false,
     val timeLeftSec: Int = 0
 )
