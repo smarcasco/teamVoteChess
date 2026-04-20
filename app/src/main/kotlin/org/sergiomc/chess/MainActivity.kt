@@ -131,7 +131,7 @@ fun MainContent(
                 openGames = uiState.openGames,
                 isLoadingOpenGames = uiState.isLoading,
                 onLoadGames = { /* ViewModel loads automatically */ },
-                onCreateGameClick = { team, duration, bot, name ->
+                onCreateGameClick = { name, duration, bot, team ->
                     viewModel.createGame(name, team, duration, bot)
                 },
                 onFindGameClick = { code, team -> viewModel.joinGame(code, team) },
