@@ -20,7 +20,6 @@ import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.domain.usecase.StockfishEngine
 import org.sergiomc.chess.domain.repository.ChessRepository
-import org.sergiomc.chess.presentation.ui.util.UiText
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
 import org.sergiomc.chess.domain.repository.GameSnapshot
@@ -265,7 +264,7 @@ class ChessViewModel @Inject constructor(
                         // submitVote will fail if already voted.
                         // For simplicity, we trigger it once when round changes or if no vote yet.
                         if (!alreadyVoted) {
-                            triggerBotMove(snapshot.fen, snapshot.botLevel ?: 1)
+                            triggerBotMove(snapshot.fen, snapshot.botLevel ?: 1, timeLeft)
                         }
                     }
                 }.onFailure { error ->
@@ -536,9 +535,17 @@ class ChessViewModel @Inject constructor(
         viewModelScope.coroutineContext[Job]?.cancelChildren()
     }
 
-    private fun triggerBotMove(fen: String, level: Int) {
+    private fun triggerBotMove(fen: String, level: Int, timeLeftSec: Int) {
         viewModelScope.launch {
-            val bestMove = stockfishEngine.getBestMove(fen, level)
+            // Calculamos un tiempo de búsqueda prudente (máximo 5s, o menos si queda poco tiempo)
+            val searchTimeMs = when {
+                timeLeftSec > 30 -> 5000
+                timeLeftSec > 10 -> 2000
+                timeLeftSec > 2 -> 1000
+                else -> 500
+            }
+            
+            val bestMove = stockfishEngine.getBestMove(fen, level, searchTimeMs)
             if (bestMove != null) {
                 submitVote(bestMove)
             }

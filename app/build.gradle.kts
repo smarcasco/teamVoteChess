@@ -54,6 +54,16 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+    sourceSets {
+        getByName("main") {
+            jniLibs.srcDirs("src/main/jniLibs")
+        }
+    }
 }
 
 dependencies {
@@ -73,7 +83,6 @@ dependencies {
     implementation(libs.firebase.functions)
     implementation(libs.firebase.firestore)
     implementation(libs.hilt.android)
-    implementation(libs.stockfish.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
     testImplementation(libs.junit)

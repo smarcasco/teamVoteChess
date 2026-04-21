@@ -1,10 +1,15 @@
 package org.sergiomc.chess.domain.usecase
 
 import android.content.Context
-import com.ni75.stockfish.Stockfish
+import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.BufferedReader
+import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -12,35 +17,112 @@ import javax.inject.Singleton
 class StockfishEngine @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    private val stockfish = Stockfish()
+    private val TAG = "StockfishEngine"
+    private var process: Process? = null
+    private var reader: BufferedReader? = null
+    private var writer: OutputStreamWriter? = null
 
-    suspend fun getBestMove(fen: String, level: Int): String? = withContext(Dispatchers.Default) {
-        try {
-            stockfish.start()
-            stockfish.sendCommand("uci")
-            stockfish.sendCommand("setoption name Skill Level value $level")
-            stockfish.sendCommand("position fen $fen")
-            
-            // Skill level 0-20. 
-            // We can adjust thinking time based on level if needed, but simple "go depth" or "go movetime" works.
-            val moveTime = (level * 50).coerceAtLeast(100) 
-            stockfish.sendCommand("go movetime $moveTime")
+    private suspend fun ensureBinaryExists(): String = withContext(Dispatchers.IO) {
+        val nativeDir = context.applicationInfo.nativeLibraryDir
+        val stockfishFile = File(nativeDir, "libstockfish.so")
+        
+        if (stockfishFile.exists()) {
+            Log.d(TAG, "Motor encontrado en nativeLibraryDir: ${stockfishFile.absolutePath}")
+            return@withContext stockfishFile.absolutePath
+        }
 
-            var bestMove: String? = null
-            while (true) {
-                val line = stockfish.readLine() ?: break
-                if (line.startsWith("bestmove")) {
-                    val parts = line.split(" ")
-                    if (parts.size >= 2) {
-                        bestMove = parts[1]
-                    }
-                    break
+        // Si no está en nativeLibraryDir, puede que Android no lo haya extraído.
+        // Como último recurso, intentamos copiarlo de assets a una carpeta donde PODAMOS intentar ejecutarlo,
+        // aunque en Android 10+ esto suele fallar. La mejor solución es que jniLibs funcione.
+        Log.e(TAG, "Motor NO encontrado en $nativeDir. Contenido de la carpeta:")
+        File(nativeDir).listFiles()?.forEach { Log.d(TAG, " - ${it.name}") }
+        
+        val fallback = File(context.filesDir, "bin/stockfish")
+        if (!fallback.exists()) {
+            fallback.parentFile?.mkdirs()
+            try {
+                context.assets.open("bin/stockfish-arm64-v8a").use { input ->
+                    FileOutputStream(fallback).use { output -> input.copyTo(output) }
                 }
+                fallback.setExecutable(true)
+                Runtime.getRuntime().exec(arrayOf("chmod", "755", fallback.absolutePath)).waitFor()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error en fallback de copia: ${e.message}")
             }
-            stockfish.stop()
+        }
+        fallback.absolutePath
+    }
+
+    private suspend fun startEngine(): Boolean = withContext(Dispatchers.IO) {
+        if (process != null) return@withContext true
+        try {
+            val binaryPath = ensureBinaryExists()
+            Log.d(TAG, "Iniciando proceso Stockfish en $binaryPath")
+            process = ProcessBuilder(binaryPath).start()
+            reader = BufferedReader(InputStreamReader(process!!.inputStream))
+            writer = OutputStreamWriter(process!!.outputStream)
+            
+            // Inicialización UCI
+            sendCommand("uci")
+            waitForResponse("uciok", 2000)
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "No se pudo iniciar el motor: ${e.message}")
+            false
+        }
+    }
+
+    private fun sendCommand(cmd: String) {
+        writer?.let {
+            try {
+                it.write("$cmd\n")
+                it.flush()
+                Log.d(TAG, ">> $cmd")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error enviando comando '$cmd': ${e.message}")
+            }
+        }
+    }
+
+    private fun waitForResponse(target: String, timeoutMs: Long): String? {
+        val startTime = System.currentTimeMillis()
+        while (System.currentTimeMillis() - startTime < timeoutMs) {
+            val line = reader?.readLine() ?: break
+            Log.d(TAG, "<< $line")
+            if (line.contains(target)) return line
+        }
+        return null
+    }
+
+    private fun stopEngine() {
+        Log.d(TAG, "Deteniendo motor...")
+        process?.destroy()
+        process = null
+        reader = null
+        writer = null
+    }
+
+    suspend fun getBestMove(fen: String, level: Int, searchTimeMs: Int): String? = withContext(Dispatchers.Default) {
+        if (!startEngine()) return@withContext null
+        
+        try {
+            sendCommand("setoption name Skill Level value $level")
+            sendCommand("isready")
+            waitForResponse("readyok", 2000)
+
+            sendCommand("position fen $fen")
+            sendCommand("go movetime $searchTimeMs")
+
+            val bestMoveLine = waitForResponse("bestmove", searchTimeMs + 2000L)
+            val bestMove = bestMoveLine?.split(" ")?.getOrNull(1)
+            
+            Log.d(TAG, "Mejor movimiento encontrado: $bestMove")
+            
+            stopEngine()
             bestMove
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e(TAG, "Error obteniendo movimiento: ${e.message}")
+            stopEngine()
             null
         }
     }
