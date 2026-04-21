@@ -18,7 +18,9 @@ import kotlinx.coroutines.launch
 import org.sergiomc.chess.*
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.usecase.ChessLogic
+import org.sergiomc.chess.domain.usecase.StockfishEngine
 import org.sergiomc.chess.domain.repository.ChessRepository
+import org.sergiomc.chess.presentation.ui.util.UiText
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
 import org.sergiomc.chess.domain.repository.GameSnapshot
@@ -30,6 +32,7 @@ class ChessViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val teamRepository: TeamRepository,
     private val settingsRepository: SettingsRepository,
+    private val stockfishEngine: StockfishEngine,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -246,6 +249,25 @@ class ChessViewModel @Inject constructor(
                     ) }
                     
                     viewingMoveIndex = newViewingIndex
+
+                    // Bot Move logic
+                    if (snapshot.status == "active" && 
+                        snapshot.botTeam == snapshot.turn && 
+                        snapshot.createdBy == currentUserUid && 
+                        snapshot.voteRound > 0 &&
+                        !_uiState.value.isSubmittingVote) {
+                        
+                        val alreadyVoted = snapshot.currentRoundVotes.values.isNotEmpty() 
+                        // Note: currentRoundVotes is Map<uid, move>. 
+                        // But for bot team, creator submits on behalf of bot.
+                        // Actually, we should check if a vote exists in this round for the bot team.
+                        // The repository might need to expose this, or we rely on the fact that
+                        // submitVote will fail if already voted.
+                        // For simplicity, we trigger it once when round changes or if no vote yet.
+                        if (!alreadyVoted) {
+                            triggerBotMove(snapshot.fen, snapshot.botLevel ?: 1)
+                        }
+                    }
                 }.onFailure { error ->
                     _uiState.update { it.copy(error = error.message, isLoading = false) }
                 }
@@ -512,6 +534,15 @@ class ChessViewModel @Inject constructor(
 
     fun clearViewModel() {
         viewModelScope.coroutineContext[Job]?.cancelChildren()
+    }
+
+    private fun triggerBotMove(fen: String, level: Int) {
+        viewModelScope.launch {
+            val bestMove = stockfishEngine.getBestMove(fen, level)
+            if (bestMove != null) {
+                submitVote(bestMove)
+            }
+        }
     }
 
 

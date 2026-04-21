@@ -637,7 +637,7 @@ export const submitVote = onCall(async (request) => {
 
     const member = mSnap.data() as MemberDoc;
     let team = member.team;
-    const userName = member.userName;
+    let userName = member.userName;
 
     const botTeam = game.botTeam ?? null;
     const isBotGame = botTeam != null;
@@ -646,6 +646,7 @@ export const submitVote = onCall(async (request) => {
     // In a bot game, when it is the bot's turn, allow the creator to vote for the bot.
     if (isBotGame && botTeam === game.turn && isCreator) {
       team = botTeam;
+      userName = "Stockfish";
     }
 
     if (team !== "white" && team !== "black") {
