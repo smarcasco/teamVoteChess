@@ -1,6 +1,7 @@
 package org.sergiomc.chess.domain.usecase
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -24,26 +25,46 @@ class StockfishEngine @Inject constructor(
     private var reader: BufferedReader? = null
     private var writer: OutputStreamWriter? = null
 
+    private fun getAssetsBinaryName(): String {
+        val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
+        return when {
+            abi.startsWith("arm64") -> "stockfish-arm64-v8a"
+            abi.startsWith("armeabi") -> "stockfish-arm64-v8a" // fallback to arm64
+            else -> "stockfish-arm64-v8a"
+        }
+    }
+
     private suspend fun ensureBinaryExists(): String = withContext(Dispatchers.IO) {
         val nativeDir = context.applicationInfo.nativeLibraryDir
         val stockfishFile = File(nativeDir, "libstockfish.so")
         
-        if (stockfishFile.exists()) {
-            Log.d(TAG, "Motor encontrado en nativeLibraryDir: ${stockfishFile.absolutePath}")
+        if (stockfishFile.exists() && stockfishFile.length() > 0) {
+            Log.d(TAG, "Motor encontrado en nativeLibraryDir: ${stockfishFile.absolutePath} (${stockfishFile.length()} bytes)")
             return@withContext stockfishFile.absolutePath
         }
 
-        Log.e(TAG, "Motor NO encontrado en $nativeDir. Intentando fallback en filesDir.")
-        
+        Log.w(TAG, "Motor NO encontrado o vacío en $nativeDir. Intentando fallback desde assets.")
+
+        // On Android 10+ (API 29+), apps cannot execute from writable dirs.
+        // We must use nativeLibraryDir. If not found there, log a clear error.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            Log.e(TAG, "Android 10+: solo se puede ejecutar desde nativeLibraryDir. " +
+                    "Asegúrate de que libstockfish.so está en jniLibs/arm64-v8a/")
+            return@withContext stockfishFile.absolutePath // will fail, but with a clear error
+        }
+
+        // Android 9 and below: copy to filesDir and execute from there
         val fallback = File(context.filesDir, "bin/stockfish")
-        if (!fallback.exists()) {
+        if (!fallback.exists() || fallback.length() == 0L) {
             fallback.parentFile?.mkdirs()
             try {
-                // Intentamos copiar desde assets si existe una versión de respaldo
-                context.assets.open("bin/stockfish-arm64-v8a").use { input ->
+                val assetName = getAssetsBinaryName()
+                Log.d(TAG, "Copiando $assetName desde assets a ${fallback.absolutePath}")
+                context.assets.open("bin/$assetName").use { input ->
                     FileOutputStream(fallback).use { output -> input.copyTo(output) }
                 }
                 fallback.setExecutable(true, false)
+                Log.d(TAG, "Copia completada: ${fallback.length()} bytes")
             } catch (e: Exception) {
                 Log.e(TAG, "Error en fallback de copia: ${e.message}")
             }
@@ -87,8 +108,11 @@ class StockfishEngine @Inject constructor(
             delay(200) // Tiempo para que el SO asigne pipes
 
             if (!isProcessAlive(process)) {
+                val exitCode = try { process?.exitValue() } catch (e: Exception) { "?" }
                 val out = readAvailableOutput()
-                Log.e(TAG, "Proceso muerto tras iniciar (shell=$useShell). Salida: $out")
+                Log.e(TAG, "Proceso muerto tras iniciar (shell=$useShell). ExitCode=$exitCode. Salida: $out")
+                Log.e(TAG, "  Binary: $binaryPath, exists=${File(binaryPath).exists()}, size=${File(binaryPath).length()}")
+                Log.e(TAG, "  ABI soportados: ${Build.SUPPORTED_ABIS.joinToString()}")
                 return false
             }
 
