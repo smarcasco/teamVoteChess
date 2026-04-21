@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -18,16 +17,12 @@ import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.HowToVote
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -54,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.ColorOptions
-import org.sergiomc.chess.domain.model.PgnMove
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
 import org.sergiomc.chess.presentation.ui.components.MembersDialog
@@ -74,10 +68,10 @@ fun ChessScreen(
 
     // Preferences state
     var pieceSize by remember { mutableFloatStateOf(uiState.boardSettings.pieceSize) }
-    var whitePieceColor by remember { mutableStateOf(ColorOptions.WhitePiece.find { it.key == uiState.boardSettings.whitePieceColor }?.color ?: Color.White) }
-    var blackPieceColor by remember { mutableStateOf(ColorOptions.BlackPiece.find { it.key == uiState.boardSettings.blackPieceColor }?.color ?: Color(0xFF444444)) }
-    var lightSquareColor by remember { mutableStateOf(ColorOptions.LightSquare.find { it.key == uiState.boardSettings.lightSquareColor }?.color ?: Color(0xFFEBECD0)) }
-    var darkSquareColor by remember { mutableStateOf(ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareColor }?.color ?: Color(0xFF779556)) }
+    var whitePieceColor by remember { mutableStateOf(ColorOptions.WhitePiece.find { it.key == uiState.boardSettings.whitePieceKey }?.color ?: Color.White) }
+    var blackPieceColor by remember { mutableStateOf(ColorOptions.BlackPiece.find { it.key == uiState.boardSettings.blackPieceKey }?.color ?: Color(0xFF444444)) }
+    var lightSquareColor by remember { mutableStateOf(ColorOptions.LightSquare.find { it.key == uiState.boardSettings.lightSquareKey }?.color ?: Color(0xFFEBECD0)) }
+    var darkSquareColor by remember { mutableStateOf(ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareKey }?.color ?: Color(0xFF779556)) }
 
     // UI Local state (Dialogs)
     var showSettingsDialog by remember { mutableStateOf(false) }
@@ -87,10 +81,10 @@ fun ChessScreen(
 
     LaunchedEffect(uiState.boardSettings) {
         pieceSize = uiState.boardSettings.pieceSize
-        whitePieceColor = ColorOptions.WhitePiece.find { it.key == uiState.boardSettings.whitePieceColor }?.color ?: Color.White
-        blackPieceColor = ColorOptions.BlackPiece.find { it.key == uiState.boardSettings.blackPieceColor }?.color ?: Color(0xFF444444)
-        lightSquareColor = ColorOptions.LightSquare.find { it.key == uiState.boardSettings.lightSquareColor }?.color ?: Color(0xFFEBECD0)
-        darkSquareColor = ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareColor }?.color ?: Color(0xFF779556)
+        whitePieceColor = ColorOptions.WhitePiece.find { it.key == uiState.boardSettings.whitePieceKey }?.color ?: Color.White
+        blackPieceColor = ColorOptions.BlackPiece.find { it.key == uiState.boardSettings.blackPieceKey }?.color ?: Color(0xFF444444)
+        lightSquareColor = ColorOptions.LightSquare.find { it.key == uiState.boardSettings.lightSquareKey }?.color ?: Color(0xFFEBECD0)
+        darkSquareColor = ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareKey }?.color ?: Color(0xFF779556)
     }
 
     LaunchedEffect(showSettingsDialog) {
@@ -435,8 +429,8 @@ fun ChessScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        showLeaveGameDialog = false
                         viewModel.leaveGame(onSuccess = onExit)
+                        showLeaveGameDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
