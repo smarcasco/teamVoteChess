@@ -144,11 +144,13 @@ fun GuessOptionsDialog(
 fun CreateGameDialog(
     uiLanguage: AppLanguage,
     onDismiss: () -> Unit,
-    onConfirm: (String, Int, String?, String) -> Unit
+    onConfirm: (String, Int, String?, String, Int?) -> Unit
 ) {
     var gameName by remember { mutableStateOf("") }
     var duration by remember { mutableStateOf("60") }
     var selectedSide by remember { mutableStateOf("white") }
+    var isBotGame by remember { mutableStateOf(false) }
+    var botLevel by remember { mutableIntStateOf(1) }
     
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -162,6 +164,34 @@ fun CreateGameDialog(
                     placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
                     modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Text(UiText.playVsHumans(uiLanguage), style = MaterialTheme.typography.labelMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = !isBotGame,
+                        onClick = { isBotGame = false }
+                    )
+                    Text(UiText.playVsHumans(uiLanguage), modifier = Modifier.clickable { isBotGame = false })
+                    Spacer(modifier = Modifier.width(16.dp))
+                    RadioButton(
+                        selected = isBotGame,
+                        onClick = { isBotGame = true }
+                    )
+                    Text(UiText.playVsBot(uiLanguage), modifier = Modifier.clickable { isBotGame = true })
+                }
+                
+                if (isBotGame) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("${UiText.botLevelLabel(uiLanguage)}: ${UiText.botLevelName(uiLanguage, botLevel)}")
+                    Slider(
+                        value = botLevel.toFloat(),
+                        onValueChange = { botLevel = it.toInt() },
+                        valueRange = 1f..5f,
+                        steps = 3
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(UiText.voteDuration(uiLanguage) + ": $duration s")
                 Slider(
@@ -191,7 +221,12 @@ fun CreateGameDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(gameName, duration.toInt(), null, selectedSide) }) {
+            Button(onClick = { 
+                val botTeam = if (isBotGame) {
+                    if (selectedSide == "white") "black" else "white"
+                } else null
+                onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null) 
+            }) {
                 Text(UiText.confirm(uiLanguage))
             }
         },

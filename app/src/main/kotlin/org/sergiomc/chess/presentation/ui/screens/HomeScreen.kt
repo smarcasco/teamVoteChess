@@ -63,7 +63,7 @@ fun HomeScreen(
     isLoadingOpenGames: Boolean,
     userElo: Int = 1200,
     onLoadGames: () -> Unit,
-    onCreateGameClick: (String, Int, String?, String) -> Unit,
+    onCreateGameClick: (String, Int, String?, String, Int?) -> Unit,
     onFindGameClick: (String, String) -> Unit,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
@@ -420,8 +420,8 @@ fun HomeScreen(
         org.sergiomc.chess.presentation.ui.components.CreateGameDialog(
             uiLanguage = uiLanguage,
             onDismiss = { showCreateGameDialog = false },
-            onConfirm = { name, dur, _, side ->
-                onCreateGameClick(name, dur, null, side)
+            onConfirm = { name, dur, botTeam, side, level ->
+                onCreateGameClick(name, dur, botTeam, side, level)
                 showCreateGameDialog = false
             }
         )

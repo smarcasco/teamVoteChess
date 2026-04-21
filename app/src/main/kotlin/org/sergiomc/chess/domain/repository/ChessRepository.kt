@@ -10,7 +10,8 @@ interface ChessRepository {
         name: String,
         team: String,
         voteDurationSec: Int,
-        botTeam: String?
+        botTeam: String?,
+        botLevel: Int? = null
     ): Result<CreateGameResponse>
     suspend fun joinGame(gameCode: String, team: String): Result<JoinGameResponse>
 

@@ -214,6 +214,14 @@ object UiText {
         "join_game_bot_team" to "You cannot join as the bot team.",
         "start_game_need_human_team" to "At least one player is required on your team to start.",
         "bot_member" to "\uD83E\uDD16 Bot",
+        "bot_level_label" to "Bot Level",
+        "bot_level_1" to "Level 1 - Very Easy",
+        "bot_level_2" to "Level 2 - Easy",
+        "bot_level_3" to "Level 3 - Medium",
+        "bot_level_4" to "Level 4 - Hard",
+        "bot_level_5" to "Level 5 - Professional",
+        "play_vs_bot" to "Play vs Bot",
+        "play_vs_humans" to "Play vs Humans",
         "history_live" to "Live",
         "history_round_label" to "Round %s",
         "history_round_votes_title" to "Round %s votes",
@@ -884,6 +892,11 @@ object UiText {
 
     fun botMember(uiLanguage: AppLanguage): String =
         t(uiLanguage, "bot_member")
+
+    fun botLevelLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "bot_level_label")
+    fun botLevelName(uiLanguage: AppLanguage, level: Int): String = t(uiLanguage, "bot_level_$level")
+    fun playVsBot(uiLanguage: AppLanguage): String = t(uiLanguage, "play_vs_bot")
+    fun playVsHumans(uiLanguage: AppLanguage): String = t(uiLanguage, "play_vs_humans")
 
     fun historyLive(uiLanguage: AppLanguage): String =
         t(uiLanguage, "history_live")

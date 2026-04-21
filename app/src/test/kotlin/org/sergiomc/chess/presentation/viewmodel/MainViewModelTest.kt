@@ -1,0 +1,65 @@
+package org.sergiomc.chess.presentation.viewmodel
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.mockito.kotlin.*
+import org.sergiomc.chess.AppLanguage
+import org.sergiomc.chess.domain.repository.ChessRepository
+import org.sergiomc.chess.domain.repository.CreateGameResponse
+import org.sergiomc.chess.domain.repository.SettingsRepository
+import org.sergiomc.chess.domain.repository.TeamRepository
+import org.sergiomc.chess.domain.repository.UserRepository
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainViewModelTest {
+
+    private lateinit var viewModel: MainViewModel
+    private val chessRepository: ChessRepository = mock()
+    private val userRepository: UserRepository = mock()
+    private val settingsRepository: SettingsRepository = mock()
+    private val teamRepository: TeamRepository = mock()
+    private val testDispatcher = UnconfinedTestDispatcher()
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        whenever(settingsRepository.getLanguage()).thenReturn(AppLanguage.English)
+        whenever(userRepository.getCurrentUser()).thenReturn(flowOf(null))
+        viewModel = MainViewModel(chessRepository, settingsRepository, userRepository, teamRepository)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `createGame should call repository with correct bot parameters`() = runTest {
+        val gameName = "Bot Game"
+        val team = "white"
+        val duration = 60
+        val botTeam = "black"
+        val botLevel = 3
+
+        whenever(chessRepository.createGame(any(), any(), any(), anyOrNull(), anyOrNull()))
+            .thenReturn(Result.success(CreateGameResponse("gameId", "code")))
+
+        viewModel.createGame(gameName, team, duration, botTeam, botLevel)
+
+        verify(chessRepository).createGame(
+            eq(gameName),
+            eq(team),
+            eq(duration),
+            eq(botTeam),
+            eq(botLevel)
+        )
+    }
+}

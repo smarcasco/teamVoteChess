@@ -131,8 +131,8 @@ fun MainContent(
                 openGames = uiState.openGames,
                 isLoadingOpenGames = uiState.isLoading,
                 onLoadGames = { /* ViewModel loads automatically */ },
-                onCreateGameClick = { name, duration, bot, team ->
-                    viewModel.createGame(name, team, duration, bot)
+                onCreateGameClick = { name, duration, bot, team, botLevel ->
+                    viewModel.createGame(name, team, duration, bot, botLevel)
                 },
                 onFindGameClick = { code, team -> viewModel.joinGame(code, team) },
                 onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },

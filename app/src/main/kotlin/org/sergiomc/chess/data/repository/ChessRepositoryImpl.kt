@@ -113,13 +113,15 @@ class ChessRepositoryImpl @Inject constructor(
         name: String,
         team: String,
         voteDurationSec: Int,
-        botTeam: String?
+        botTeam: String?,
+        botLevel: Int?
     ): Result<CreateGameResponse> = runCatching {
         val params = mutableMapOf<String, Any>(
             "team" to team,
             "voteDurationSec" to voteDurationSec
         )
         if (botTeam != null) params["botTeam"] = botTeam
+        if (botLevel != null) params["botLevel"] = botLevel
         if (name.isNotBlank()) params["gameName"] = name
 
         val result = functions.getHttpsCallable("createGame").call(params).await()
