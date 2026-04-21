@@ -194,6 +194,21 @@ fun CreateGameDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(UiText.voteDuration(uiLanguage) + ": $duration s")
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    listOf(10, 30, 60, 200).forEach { time ->
+                        val isSelected = duration == time.toString()
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { duration = time.toString() },
+                            label = { Text("${time}s") }
+                        )
+                    }
+                }
+
                 Slider(
                     value = duration.toFloat(),
                     onValueChange = { duration = it.toInt().toString() },
