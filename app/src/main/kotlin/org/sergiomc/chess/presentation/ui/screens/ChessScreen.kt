@@ -31,6 +31,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -66,6 +68,7 @@ fun ChessScreen(
     isPremium: Boolean
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     // Preferences state
     var pieceSize by remember { mutableFloatStateOf(uiState.boardSettings.pieceSize) }
@@ -97,6 +100,12 @@ fun ChessScreen(
         val darkKey = ColorOptions.DarkSquare.find { it.color == darkSquareColor }?.key ?: "classic_dark"
         
         viewModel.saveBoardSettings(pieceSize, whiteKey, blackKey, lightKey, darkKey)
+    }
+
+    LaunchedEffect(uiState.lastMoveResult) {
+        uiState.lastMoveResult?.let { message ->
+            snackbarHostState.showSnackbar(message)
+        }
     }
 
     Scaffold(
@@ -137,7 +146,8 @@ fun ChessScreen(
                     }
                 }
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             if (uiState.isLoading) {

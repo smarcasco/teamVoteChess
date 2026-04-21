@@ -471,14 +471,24 @@ class ChessViewModel @Inject constructor(
 
     fun submitVote(move: String) {
         val id = gameId ?: return
+        val uid = currentUserUid ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmittingVote = true) }
             chessRepository.submitVote(id, move)
                 .onSuccess {
-                    _uiState.update { it.copy(
-                        isSubmittingVote = false,
-                        lastMoveResult = UiText.voteSubmitted(language, move)
-                    ) }
+                    _uiState.update { state ->
+                        val updatedSnapshot = state.gameSnapshot?.let { snapshot ->
+                            snapshot.copy(
+                                myVote = move,
+                                currentRoundVotes = snapshot.currentRoundVotes + (uid to move)
+                            )
+                        }
+                        state.copy(
+                            isSubmittingVote = false,
+                            gameSnapshot = updatedSnapshot,
+                            lastMoveResult = UiText.voteSubmitted(language, move)
+                        )
+                    }
                 }
                 .onFailure { error ->
                     _uiState.update { it.copy(isSubmittingVote = false, error = error.message) }
