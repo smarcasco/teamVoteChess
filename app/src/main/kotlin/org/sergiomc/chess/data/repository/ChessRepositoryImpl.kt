@@ -200,23 +200,17 @@ class ChessRepositoryImpl @Inject constructor(
                     ((voteDeadlineMs - now) / 1000).toInt().coerceAtLeast(0)
                 } else 0
 
-                // Equipos desde la subcolección members
-                val playerTeams = membersSnap.documents.associate { it.id to (it.getString("team") ?: "") }
+                // Equipos y Nombres desde la subcolección members (usando el campo userName persistido)
+                val playerTeams = mutableMapOf<String, String>()
+                val players = mutableMapOf<String, String>()
 
-                // Nombres de jugadores (mapeados desde el campo 'users' del documento principal si existe,
-                // o usando los IDs de members como fallback)
-                val usersRef = firestore.collection("users") as? Map<*, *> ?: emptyMap<Any, Any>()
-                val players = membersSnap.documents.associate { doc ->
+                membersSnap.documents.forEach { doc ->
                     val uid = doc.id
-                    val nameFromMain = usersRef[uid]?.toString()
+                    val team = doc.getString("team") ?: ""
+                    val userName = doc.getString("userName") ?: uid
                     
-                    val memberName = doc.getString("name")
-                    val memberLastName = doc.getString("lastName")
-                    val memberFullName = if (memberName != null) {
-                        "$memberName ${memberLastName ?: ""}".trim()
-                    } else null
-
-                    uid to (nameFromMain ?: memberFullName ?: uid)
+                    playerTeams[uid] = team
+                    players[uid] = userName
                 }
 
                 val myUid = auth.currentUser?.uid

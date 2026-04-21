@@ -47,6 +47,7 @@ interface GameDoc {
 interface MemberDoc {
   team: Team;
   joinedAt: FirebaseFirestore.FieldValue;
+  userName: string;
 }
 
 interface UserGameIndexDoc {
@@ -59,6 +60,7 @@ interface VoteDoc {
   round: number;
   team: "white" | "black";
   move: string;
+  userName: string;
   createdAt: FirebaseFirestore.FieldValue;
 }
 
@@ -142,6 +144,17 @@ function generateGameCode(length = 6): string {
     out += alphabet[randomInt(0, alphabet.length)];
   }
   return out;
+}
+
+async function getUserDisplayName(uid: string): Promise<string> {
+  const profile = await db.collection("users").doc(uid).get();
+  const name = profile.get("name");
+  const lastName = profile.get("lastName");
+  const display = [name, lastName]
+    .filter((part) => typeof part === "string" && part.trim().length > 0)
+    .join(" ")
+    .trim();
+  return display || uid;
 }
 
 function gameRef(gameId: string): DocumentReference {
@@ -248,6 +261,8 @@ export const createGame = onCall(async (request) => {
   const ref = db.collection("games").doc();
   const gameId = ref.id;
 
+  const userName = await getUserDisplayName(uid);
+
   const game: GameDoc = {
     gameCode,
     gameName,
@@ -274,6 +289,7 @@ export const createGame = onCall(async (request) => {
   const member: MemberDoc = {
     team: requestedTeam,
     joinedAt: FieldValue.serverTimestamp(),
+    userName,
   };
 
   const batch = db.batch();
@@ -307,6 +323,8 @@ export const joinGameByCode = onCall(async (request) => {
   const gameId = gameDoc.id;
   const ref = gameRef(gameId);
 
+  const userName = await getUserDisplayName(uid);
+
   const joinedTeam = await db.runTransaction(async (tx) => {
     const g = await tx.get(ref);
     if (!g.exists) throw new HttpsError("not-found", "Game not found.");
@@ -335,6 +353,7 @@ export const joinGameByCode = onCall(async (request) => {
     tx.set(mRef, {
       team,
       joinedAt: FieldValue.serverTimestamp(),
+      userName,
     } satisfies MemberDoc);
 
     tx.set(db.collection("users").doc(uid).collection("games").doc(gameId), {
@@ -378,17 +397,11 @@ export const sendInboxMessage = onCall(async (request) => {
     throw new HttpsError("invalid-argument", "mensaje is too long.");
   }
 
-  const senderProfile = await db.collection("users").doc(fromUid).get();
-  const senderName = senderProfile.get("name");
-  const senderLastName = senderProfile.get("lastName");
-  const senderDisplay = [senderName, senderLastName]
-    .filter((part) => typeof part === "string" && part.trim().length > 0)
-    .join(" ")
-    .trim();
+  const senderDisplay = await getUserDisplayName(fromUid);
 
   const data: InboxMessageDoc = {
     receivedAt: FieldValue.serverTimestamp(),
-    emisor: senderDisplay || fromUid,
+    emisor: senderDisplay,
     asunto,
     mensaje,
   };
@@ -622,8 +635,9 @@ export const submitVote = onCall(async (request) => {
       throw new HttpsError("permission-denied", "You are not a member of this game.");
     }
 
-    const member = mSnap.data() as { team: Team };
+    const member = mSnap.data() as MemberDoc;
     let team = member.team;
+    const userName = member.userName;
 
     const botTeam = game.botTeam ?? null;
     const isBotGame = botTeam != null;
@@ -667,6 +681,7 @@ export const submitVote = onCall(async (request) => {
       round: game.voteRound,
       team: game.turn,
       move,
+      userName,
       createdAt: FieldValue.serverTimestamp(),
     } satisfies VoteDoc);
   });
