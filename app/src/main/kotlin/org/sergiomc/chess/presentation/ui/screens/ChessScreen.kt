@@ -429,8 +429,8 @@ fun ChessScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.leaveGame(onSuccess = onExit)
                         showLeaveGameDialog = false
+                        viewModel.leaveGame(onSuccess = onExit)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {

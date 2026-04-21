@@ -329,6 +329,8 @@ object UiText {
         "team_elo" to "ELO: %d",
         "go_to_live" to "Go to Live",
         "premium_team_limit" to "Only premium users can belong to multiple teams.",
+        "vote_must_vote_to_see" to "You must vote to see your teammates' votes",
+        "no_votes_yet" to "No votes yet",
     )
 
     @Suppress("unused")
@@ -1175,4 +1177,6 @@ object UiText {
     fun premiumTeamLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_team_limit")
     fun spectator(uiLanguage: AppLanguage): String = t(uiLanguage, "team_spectator")
     fun viewer(uiLanguage: AppLanguage): String = t(uiLanguage, "team_spectator")
+    fun voteMustVoteToSee(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_must_vote_to_see")
+    fun noVotesYet(uiLanguage: AppLanguage): String = t(uiLanguage, "no_votes_yet")
 }

@@ -372,7 +372,7 @@ fun VotesDialog(
                 if (isMyTeamTurn && !hasVoted) {
                     item {
                         Text(
-                            text = "Debes votar para ver los votos de tus compañeros",
+                            text = UiText.voteMustVoteToSee(uiLanguage),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(8.dp)
@@ -381,7 +381,7 @@ fun VotesDialog(
                 } else {
                     val votesMap = currentVotes.entries.associate { it.key to it.value }
                     if (teamPlayers.none { votesMap.containsKey(it.key) }) {
-                        item { Text("No hay votos todavía", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
+                        item { Text(UiText.noVotesYet(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
                     } else {
                         items(teamPlayers.toList()) { (uid, name) ->
                             val vote = votesMap[uid]
