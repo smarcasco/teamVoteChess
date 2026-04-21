@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -190,7 +191,7 @@ fun ChessScreen(
                         )
                     }
                     
-                    if (!uiState.isGuessMode && snapshot != null) {
+                    if (!uiState.isGuessMode && snapshot != null && snapshot.voteRound > 0) {
                         snapshot.pgnMoves.lastOrNull()?.let { lastMove ->
                             Text(
                                 text = UiText.lastMove(uiLanguage, lastMove),
@@ -198,6 +199,24 @@ fun ChessScreen(
                                 color = MaterialTheme.colorScheme.outline,
                                 modifier = Modifier.padding(top = 8.dp)
                             )
+                        }
+                    }
+
+                    if (!uiState.isGuessMode && snapshot != null && snapshot.voteRound == 0 && uiState.isCreator) {
+                        Button(
+                            onClick = { viewModel.closeVoteRound() },
+                            modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
+                            enabled = !uiState.isClosingRound
+                        ) {
+                            if (uiState.isClosingRound) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Text(UiText.startGame(uiLanguage))
+                            }
                         }
                     }
 
@@ -343,20 +362,6 @@ fun ChessScreen(
                             enabled = uiState.viewingMoveIndex < uiState.totalMoves - 1
                         ) {
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next")
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        Button(onClick = { viewModel.undoMove() }) {
-                            Text(UiText.undo(uiLanguage))
-                        }
-                        Button(onClick = { viewModel.resetGame() }) {
-                            Text(UiText.reset(uiLanguage))
                         }
                     }
                 }
