@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.File
@@ -17,6 +18,7 @@ import javax.inject.Singleton
 class StockfishEngine @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+
     private val TAG = "StockfishEngine"
     private var process: Process? = null
     private var reader: BufferedReader? = null
@@ -28,32 +30,20 @@ class StockfishEngine @Inject constructor(
         
         if (stockfishFile.exists()) {
             Log.d(TAG, "Motor encontrado en nativeLibraryDir: ${stockfishFile.absolutePath}")
-            if (!stockfishFile.canExecute()) {
-                Log.w(TAG, "El motor no tiene permisos de ejecución, intentando fijarlos...")
-                try {
-                    stockfishFile.setExecutable(true)
-                } catch (e: Exception) {
-                    Log.e(TAG, "No se pudo dar permisos de ejecución: ${e.message}")
-                }
-            }
             return@withContext stockfishFile.absolutePath
         }
 
-        // Si no está en nativeLibraryDir, puede que Android no lo haya extraído.
-        // Como último recurso, intentamos copiarlo de assets a una carpeta donde PODAMOS intentar ejecutarlo,
-        // aunque en Android 10+ esto suele fallar. La mejor solución es que jniLibs funcione.
-        Log.e(TAG, "Motor NO encontrado en $nativeDir. Contenido de la carpeta:")
-        File(nativeDir).listFiles()?.forEach { Log.d(TAG, " - ${it.name}") }
+        Log.e(TAG, "Motor NO encontrado en $nativeDir. Intentando fallback en filesDir.")
         
         val fallback = File(context.filesDir, "bin/stockfish")
         if (!fallback.exists()) {
             fallback.parentFile?.mkdirs()
             try {
+                // Intentamos copiar desde assets si existe una versión de respaldo
                 context.assets.open("bin/stockfish-arm64-v8a").use { input ->
                     FileOutputStream(fallback).use { output -> input.copyTo(output) }
                 }
-                fallback.setExecutable(true)
-                Runtime.getRuntime().exec(arrayOf("chmod", "755", fallback.absolutePath)).waitFor()
+                fallback.setExecutable(true, false)
             } catch (e: Exception) {
                 Log.e(TAG, "Error en fallback de copia: ${e.message}")
             }
@@ -63,41 +53,58 @@ class StockfishEngine @Inject constructor(
 
     private suspend fun startEngine(): Boolean = withContext(Dispatchers.IO) {
         if (process != null && isProcessAlive(process)) return@withContext true
-        try {
-            stopEngine()
-            val binaryPath = ensureBinaryExists()
-            Log.d(TAG, "Iniciando proceso Stockfish en $binaryPath")
-            
-            // Intentamos ejecución directa, si falla probamos con sh -c
-            process = try {
-                ProcessBuilder(binaryPath).redirectErrorStream(true).start()
-            } catch (e: Exception) {
-                Log.w(TAG, "Fallo inicio directo, intentando vía sh: ${e.message}")
-                ProcessBuilder("sh", "-c", binaryPath).redirectErrorStream(true).start()
+        
+        val binaryPath = ensureBinaryExists()
+        
+        // Intento 1: Ejecución directa
+        if (attemptStart(binaryPath, useShell = false)) return@withContext true
+        
+        Log.w(TAG, "Intento directo fallido, probando vía 'sh -c'...")
+        
+        // Intento 2: Vía shell (a veces necesario en Android para ejecutar .so)
+        if (attemptStart(binaryPath, useShell = true)) return@withContext true
+
+        Log.e(TAG, "No se pudo iniciar el motor de ninguna forma.")
+        false
+    }
+
+    private suspend fun attemptStart(binaryPath: String, useShell: Boolean): Boolean {
+        stopEngine()
+        return try {
+            val pb = if (useShell) {
+                ProcessBuilder("sh", "-c", binaryPath)
+            } else {
+                ProcessBuilder(binaryPath)
             }
             
+            pb.redirectErrorStream(true)
+            pb.directory(context.filesDir) 
+            
+            process = pb.start()
             reader = BufferedReader(InputStreamReader(process!!.inputStream))
             writer = OutputStreamWriter(process!!.outputStream)
-            
+
+            delay(200) // Tiempo para que el SO asigne pipes
+
             if (!isProcessAlive(process)) {
-                val output = readAvailableOutput()
-                Log.e(TAG, "El proceso murió. Salida: $output")
-                return@withContext false
+                val out = readAvailableOutput()
+                Log.e(TAG, "Proceso muerto tras iniciar (shell=$useShell). Salida: $out")
+                return false
             }
 
             sendCommand("uci")
             val response = waitForResponse("uciok", 3000)
-            if (response == null) {
-                val exitValue = try { process?.exitValue() } catch (e: Exception) { "ejecutándose" }
-                val output = readAvailableOutput()
-                Log.e(TAG, "El motor no respondió uciok. Estado: $exitValue. Salida: $output")
-                stopEngine()
-                return@withContext false
+
+            if (response != null) {
+                Log.d(TAG, "Stockfish iniciado correctamente (shell=$useShell)")
+                return true
             }
-            true
+            
+            val out = readAvailableOutput()
+            Log.w(TAG, "Sin respuesta uciok (shell=$useShell). Salida: $out")
+            false
         } catch (e: Exception) {
-            Log.e(TAG, "No se pudo iniciar el motor: ${e.message}")
-            stopEngine()
+            Log.e(TAG, "Error en attemptStart (shell=$useShell): ${e.message}")
             false
         }
     }
@@ -106,7 +113,8 @@ class StockfishEngine @Inject constructor(
         val sb = StringBuilder()
         try {
             while (reader?.ready() == true) {
-                sb.append(reader?.readLine()).append("\n")
+                val line = reader?.readLine() ?: break
+                sb.append(line).append("\n")
             }
         } catch (e: Exception) {
             sb.append("Error leyendo salida: ${e.message}")
@@ -127,33 +135,46 @@ class StockfishEngine @Inject constructor(
 
     private fun sendCommand(cmd: String) {
         val w = writer
-        if (w == null) {
-            Log.e(TAG, "No se puede enviar '$cmd': writer es null")
-            return
-        }
+        if (w == null) return
         try {
             w.write("$cmd\n")
             w.flush()
             Log.d(TAG, ">> $cmd")
         } catch (e: Exception) {
-            Log.e(TAG, "Error enviando comando '$cmd': ${e.message}")
+            Log.e(TAG, "Error enviando '$cmd': ${e.message}")
         }
     }
 
-    private fun waitForResponse(target: String, timeoutMs: Long): String? {
+    private suspend fun waitForResponse(target: String, timeoutMs: Long): String? = withContext(Dispatchers.IO) {
         val startTime = System.currentTimeMillis()
+        
         while (System.currentTimeMillis() - startTime < timeoutMs) {
-            val line = reader?.readLine() ?: break
-            Log.d(TAG, "<< $line")
-            if (line.contains(target)) return line
+            if (reader?.ready() == true) {
+                val line = reader?.readLine()
+                if (line == null) {
+                    Log.d(TAG, "<< EOF (Stream cerrado)")
+                    return@withContext null
+                }
+                Log.d(TAG, "<< $line")
+                if (line.contains(target)) return@withContext line
+            } else {
+                delay(50) 
+            }
+            
+            if (!isProcessAlive(process)) {
+                Log.w(TAG, "El proceso murió mientras esperábamos '$target'")
+                return@withContext null
+            }
         }
-        return null
+        null
     }
 
     private fun stopEngine() {
-        Log.d(TAG, "Deteniendo motor...")
-        process?.destroy()
-        process = null
+        if (process != null) {
+            Log.d(TAG, "Deteniendo motor...")
+            process?.destroy()
+            process = null
+        }
         reader = null
         writer = null
     }
@@ -169,12 +190,13 @@ class StockfishEngine @Inject constructor(
             sendCommand("position fen $fen")
             sendCommand("go movetime $searchTimeMs")
 
-            val bestMoveLine = waitForResponse("bestmove", searchTimeMs + 2000L)
+            val bestMoveLine = waitForResponse("bestmove", searchTimeMs + 3000L)
             val bestMove = bestMoveLine?.split(" ")?.getOrNull(1)
             
-            Log.d(TAG, "Mejor movimiento encontrado: $bestMove")
+            Log.d(TAG, "Mejor movimiento: $bestMove")
             
-            stopEngine()
+            // stopEngine() 
+
             bestMove
         } catch (e: Exception) {
             Log.e(TAG, "Error obteniendo movimiento: ${e.message}")
