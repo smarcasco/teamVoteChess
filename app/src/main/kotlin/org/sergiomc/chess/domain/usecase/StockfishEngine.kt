@@ -28,6 +28,14 @@ class StockfishEngine @Inject constructor(
         
         if (stockfishFile.exists()) {
             Log.d(TAG, "Motor encontrado en nativeLibraryDir: ${stockfishFile.absolutePath}")
+            if (!stockfishFile.canExecute()) {
+                Log.w(TAG, "El motor no tiene permisos de ejecución, intentando fijarlos...")
+                try {
+                    stockfishFile.setExecutable(true)
+                } catch (e: Exception) {
+                    Log.e(TAG, "No se pudo dar permisos de ejecución: ${e.message}")
+                }
+            }
             return@withContext stockfishFile.absolutePath
         }
 
@@ -54,33 +62,81 @@ class StockfishEngine @Inject constructor(
     }
 
     private suspend fun startEngine(): Boolean = withContext(Dispatchers.IO) {
-        if (process != null) return@withContext true
+        if (process != null && isProcessAlive(process)) return@withContext true
         try {
+            stopEngine()
             val binaryPath = ensureBinaryExists()
             Log.d(TAG, "Iniciando proceso Stockfish en $binaryPath")
-            process = ProcessBuilder(binaryPath).start()
+            
+            // Intentamos ejecución directa, si falla probamos con sh -c
+            process = try {
+                ProcessBuilder(binaryPath).redirectErrorStream(true).start()
+            } catch (e: Exception) {
+                Log.w(TAG, "Fallo inicio directo, intentando vía sh: ${e.message}")
+                ProcessBuilder("sh", "-c", binaryPath).redirectErrorStream(true).start()
+            }
+            
             reader = BufferedReader(InputStreamReader(process!!.inputStream))
             writer = OutputStreamWriter(process!!.outputStream)
             
-            // Inicialización UCI
+            if (!isProcessAlive(process)) {
+                val output = readAvailableOutput()
+                Log.e(TAG, "El proceso murió. Salida: $output")
+                return@withContext false
+            }
+
             sendCommand("uci")
-            waitForResponse("uciok", 2000)
+            val response = waitForResponse("uciok", 3000)
+            if (response == null) {
+                val exitValue = try { process?.exitValue() } catch (e: Exception) { "ejecutándose" }
+                val output = readAvailableOutput()
+                Log.e(TAG, "El motor no respondió uciok. Estado: $exitValue. Salida: $output")
+                stopEngine()
+                return@withContext false
+            }
             true
         } catch (e: Exception) {
             Log.e(TAG, "No se pudo iniciar el motor: ${e.message}")
+            stopEngine()
+            false
+        }
+    }
+
+    private fun readAvailableOutput(): String {
+        val sb = StringBuilder()
+        try {
+            while (reader?.ready() == true) {
+                sb.append(reader?.readLine()).append("\n")
+            }
+        } catch (e: Exception) {
+            sb.append("Error leyendo salida: ${e.message}")
+        }
+        return sb.toString()
+    }
+
+    private fun isProcessAlive(p: Process?): Boolean {
+        return try {
+            p?.exitValue()
+            false
+        } catch (e: IllegalThreadStateException) {
+            true
+        } catch (e: Exception) {
             false
         }
     }
 
     private fun sendCommand(cmd: String) {
-        writer?.let {
-            try {
-                it.write("$cmd\n")
-                it.flush()
-                Log.d(TAG, ">> $cmd")
-            } catch (e: Exception) {
-                Log.e(TAG, "Error enviando comando '$cmd': ${e.message}")
-            }
+        val w = writer
+        if (w == null) {
+            Log.e(TAG, "No se puede enviar '$cmd': writer es null")
+            return
+        }
+        try {
+            w.write("$cmd\n")
+            w.flush()
+            Log.d(TAG, ">> $cmd")
+        } catch (e: Exception) {
+            Log.e(TAG, "Error enviando comando '$cmd': ${e.message}")
         }
     }
 
