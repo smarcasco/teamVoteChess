@@ -39,7 +39,9 @@ interface GameDoc {
   updatedAt: FirebaseFirestore.FieldValue;
   lastMove: string | null;
   fen: string | null;
+  pgnMoves: string[];
   botTeam: "white" | "black" | null;
+  botLevel: number | null;
 }
 
 interface MemberDoc {
@@ -69,6 +71,7 @@ interface InboxMessageDoc {
 
 interface AppliedMove {
   normalizedMove: string;
+  san: string;
   fenAfter: string;
   nextTurn: "white" | "black";
 }
@@ -175,6 +178,7 @@ function applyMoveOnFen(fen: string, rawMove: string): AppliedMove | null {
 
   return {
     normalizedMove: `${moveResult.from}${moveResult.to}${moveResult.promotion ?? ""}`,
+    san: moveResult.san,
     fenAfter: chess.fen(),
     nextTurn: chess.turn() === "w" ? "white" : "black",
   };
@@ -214,6 +218,7 @@ export const createGame = onCall(async (request) => {
   const requestedTeam = normalizeTeam(request.data?.team ?? "white");
   const voteDurationSec = normalizeVoteDurationSec(request.data?.voteDurationSec);
   const botTeam = normalizeBotTeam(request.data?.botTeam);
+  const botLevel = typeof request.data?.botLevel === "number" ? request.data.botLevel : null;
   const gameName = normalizeGameName(request.data?.gameName);
 
   if (requestedTeam === "spectator") {
@@ -261,7 +266,9 @@ export const createGame = onCall(async (request) => {
     updatedAt: FieldValue.serverTimestamp(),
     lastMove: null,
     fen: START_FEN,
+    pgnMoves: [],
     botTeam,
+    botLevel,
   };
 
   const member: MemberDoc = {
@@ -498,6 +505,18 @@ async function executeRoundClose(
     .map(([m]) => m);
 
   const selectedMove = topMoves[randomInt(0, topMoves.length)];
+
+  // Find the SAN for the selected move
+  let selectedSan = "";
+  for (const d of votesSnap.docs) {
+    const move = String(d.get("move") ?? "");
+    const applied = applyMoveOnFen(currentFen, move);
+    if (applied && applied.normalizedMove === selectedMove) {
+      selectedSan = applied.san;
+      break;
+    }
+  }
+
   const fenAfter = fenByMove.get(selectedMove) ?? currentFen;
   const nextTurn = nextTurnByMove.get(selectedMove) ?? (teamToPlay === "white" ? "black" : "white");
   const winnerTeam = winnerTeamFromCheckmateFen(fenAfter);
@@ -523,6 +542,7 @@ async function executeRoundClose(
         turn: nextTurn,
         voteRound: round + 1,
         voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+        pgnMoves: FieldValue.arrayUnion(selectedSan),
         drawReason: null,
         finishReason: null,
         updatedAt: FieldValue.serverTimestamp(),
@@ -533,6 +553,7 @@ async function executeRoundClose(
         turn: nextTurn,
         status: "finished",
         winnerTeam,
+        pgnMoves: FieldValue.arrayUnion(selectedSan),
         drawReason,
         finishReason: winnerTeam != null ? "checkmate" : "draw",
         voteDeadline: null,

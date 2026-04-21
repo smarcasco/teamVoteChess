@@ -43,7 +43,9 @@ data class GameSnapshot(
     val whiteTeamId: String? = null,
     val blackTeamId: String? = null,
     val whitePlayerId: String? = null,
-    val blackPlayerId: String? = null
+    val blackPlayerId: String? = null,
+    val botTeam: String?,
+    val botLevel: Int?
 )
 
 

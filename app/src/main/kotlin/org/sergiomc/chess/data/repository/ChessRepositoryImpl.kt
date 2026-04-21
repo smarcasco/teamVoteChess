@@ -205,10 +205,10 @@ class ChessRepositoryImpl @Inject constructor(
 
                 // Nombres de jugadores (mapeados desde el campo 'users' del documento principal si existe,
                 // o usando los IDs de members como fallback)
-                val mainPlayersMap = snapshot.get("users") as? Map<*, *> ?: emptyMap<Any, Any>()
+                val usersRef = firestore.collection("users") as? Map<*, *> ?: emptyMap<Any, Any>()
                 val players = membersSnap.documents.associate { doc ->
                     val uid = doc.id
-                    val nameFromMain = mainPlayersMap[uid]?.toString()
+                    val nameFromMain = usersRef[uid]?.toString()
                     
                     val memberName = doc.getString("name")
                     val memberLastName = doc.getString("lastName")
@@ -257,7 +257,9 @@ class ChessRepositoryImpl @Inject constructor(
                     whiteTeamId = snapshot.getString("whiteTeamId"),
                     blackTeamId = snapshot.getString("blackTeamId"),
                     whitePlayerId = snapshot.getString("whitePlayerId"),
-                    blackPlayerId = snapshot.getString("blackPlayerId")
+                    blackPlayerId = snapshot.getString("blackPlayerId"),
+                    botTeam = snapshot.getString("botTeam"),
+                    botLevel = snapshot.getLong("botLevel")?.toInt()
                 )))
             } catch (e: Exception) {
                 trySend(Result.failure(e))
