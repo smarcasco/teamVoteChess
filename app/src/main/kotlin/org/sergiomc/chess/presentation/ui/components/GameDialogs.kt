@@ -270,8 +270,6 @@ fun MembersDialog(
     uiLanguage: AppLanguage,
     players: Map<String, String>,
     playerTeams: Map<String, String>,
-    currentVotes: Map<String, String>,
-    turn: String,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -294,14 +292,9 @@ fun MembersDialog(
                 if (whitePlayers.isEmpty()) {
                     item { Text(UiText.noMembers(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
                 } else {
-                    items(whitePlayers.toList()) { (uid, name) ->
-                        val vote = currentVotes[uid]
-                        val statusText = if (turn.lowercase() == "white") {
-                            if (vote != null) " ($vote)" else " (${UiText.membersPending(uiLanguage)})"
-                        } else ""
-                        
+                    items(whitePlayers.toList()) { (_, name) ->
                         Text(
-                            text = "$name$statusText",
+                            text = name,
                             modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -325,17 +318,81 @@ fun MembersDialog(
                 if (blackPlayers.isEmpty()) {
                     item { Text(UiText.noMembers(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
                 } else {
-                    items(blackPlayers.toList()) { (uid, name) ->
-                        val vote = currentVotes[uid]
-                        val statusText = if (turn.lowercase() == "black") {
-                            if (vote != null) " ($vote)" else " (${UiText.membersPending(uiLanguage)})"
-                        } else ""
-
+                    items(blackPlayers.toList()) { (_, name) ->
                         Text(
-                            text = "$name$statusText",
+                            text = name,
                             modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
                             style = MaterialTheme.typography.bodyMedium
                         )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(UiText.close(uiLanguage))
+            }
+        }
+    )
+}
+
+@Composable
+fun VotesDialog(
+    uiLanguage: AppLanguage,
+    players: Map<String, String>,
+    playerTeams: Map<String, String>,
+    currentVotes: Map<String, String>,
+    myUid: String,
+    turn: String,
+    onDismiss: () -> Unit
+) {
+    val myTeam = playerTeams[myUid]?.lowercase()
+    val hasVoted = currentVotes.containsKey(myUid)
+    val isMyTeamTurn = myTeam == turn.lowercase()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(UiText.teamVotes(uiLanguage)) },
+        text = {
+            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                val teamToDisplay = turn.lowercase()
+                val teamPlayers = players.filter { playerTeams[it.key]?.lowercase() == teamToDisplay }
+
+                item {
+                    val label = if (teamToDisplay == "white") UiText.membersWhite(uiLanguage) else UiText.membersBlack(uiLanguage)
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (teamToDisplay == "white") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+
+                if (isMyTeamTurn && !hasVoted) {
+                    item {
+                        Text(
+                            text = "Debes votar para ver los votos de tus compañeros",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                } else {
+                    val votesMap = currentVotes.entries.associate { it.key to it.value }
+                    if (teamPlayers.none { votesMap.containsKey(it.key) }) {
+                        item { Text("No hay votos todavía", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
+                    } else {
+                        items(teamPlayers.toList()) { (uid, name) ->
+                            val vote = votesMap[uid]
+                            if (vote != null) {
+                                Text(
+                                    text = "$name: $vote",
+                                    modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
                     }
                 }
             }

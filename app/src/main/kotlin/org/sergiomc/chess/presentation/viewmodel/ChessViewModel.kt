@@ -486,6 +486,43 @@ class ChessViewModel @Inject constructor(
         }
     }
 
+    fun showHint() {
+        val index = _uiState.value.viewingMoveIndex
+        val board = _uiState.value.board
+        updateHint(index, board)
+    }
+
+    fun undoMove() {
+        // Implementation for local/offline games
+    }
+
+    fun resetGame() {
+        // Implementation for local/offline games
+    }
+
+    fun playVariation(variation: List<PgnMove>) {
+        // Logic to switch to a variation
+    }
+
+    fun previousMove() {
+        if (viewingMoveIndex >= 0) {
+            viewingMoveIndex--
+            updateBoardForViewingIndex()
+        }
+    }
+
+    fun nextMove() {
+        if (viewingMoveIndex < (_uiState.value.pgnMoves?.size ?: 0) - 1) {
+            viewingMoveIndex++
+            updateBoardForViewingIndex()
+        }
+    }
+
+    fun onMove(from: Pair<Int, Int>, to: Pair<Int, Int>) {
+        onSquareClick(from.first, from.second)
+        onSquareClick(to.first, to.second)
+    }
+
     fun closeVoteRound(force: Boolean = false) {
         val id = gameId ?: return
         viewModelScope.launch {
@@ -592,7 +629,15 @@ data class ChessUiState(
     val currentVariations: List<List<PgnMove>> = emptyList(),
     val variationToShow: List<PgnMove>? = null,
     val isCreator: Boolean = false,
-    val timeLeftSec: Int = 0
+    val timeLeftSec: Int = 0,
+    val boardSettings: BoardUiSettings = BoardUiSettings(
+        pieceSize = 1.0f,
+        whitePieceKey = "classic_white",
+        blackPieceKey = "classic_black",
+        lightSquareKey = "classic_light",
+        darkSquareKey = "classic_dark"
+    ),
+    val isWaitingBot: Boolean = false
 )
 
 // Helper functions moved from ChessActivity or implemented here
