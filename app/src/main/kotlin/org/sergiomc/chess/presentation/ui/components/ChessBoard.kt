@@ -33,7 +33,7 @@ fun ChessBoard(
     onSquareClick: (Int, Int) -> Unit
 ) {
     BoxWithConstraints(modifier = Modifier.aspectRatio(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
-        val squareSize = maxWidth / 8
+        val squareSize = this.maxWidth / 8
         Canvas(modifier = Modifier.fillMaxSize()) {
             for (displayR in 0 until 8) {
                 for (displayC in 0 until 8) {
