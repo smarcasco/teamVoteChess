@@ -114,7 +114,11 @@ private fun ChatScreen(
         
         val reg = query.addSnapshotListener { snap, error ->
             if (error != null) {
-                sendError = error.message
+                if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    messages = emptyList()
+                } else {
+                    sendError = error.message
+                }
                 return@addSnapshotListener
             }
             val msgs = snap?.documents.orEmpty().mapNotNull { doc ->

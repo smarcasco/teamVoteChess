@@ -24,7 +24,11 @@ class ChessRepositoryImpl @Inject constructor(
         val subscription = firestore.collection("users").document(userId).collection("games")
             .addSnapshotListener { querySnapshot, error ->
                 if (error != null) {
-                    close(error)
+                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        trySend(emptyList())
+                    } else {
+                        close(error)
+                    }
                     return@addSnapshotListener
                 }
 
@@ -94,7 +98,11 @@ class ChessRepositoryImpl @Inject constructor(
             .limit(10)
             .addSnapshotListener { snap, error ->
                 if (error != null) {
-                    close(error)
+                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        trySend(emptyList())
+                    } else {
+                        close(error)
+                    }
                     return@addSnapshotListener
                 }
                 val items = snap?.documents?.map { doc ->
@@ -291,6 +299,10 @@ class ChessRepositoryImpl @Inject constructor(
 
         val gameSub = gameRef.addSnapshotListener { snap, err ->
             if (err != null) {
+                if (err.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    // Swallow PERMISSION_DENIED on disconnect
+                    return@addSnapshotListener
+                }
                 trySend(Result.failure(err))
                 return@addSnapshotListener
             }
@@ -299,7 +311,12 @@ class ChessRepositoryImpl @Inject constructor(
         }
 
         val membersSub = membersRef.addSnapshotListener { snap, err ->
-            if (err != null) return@addSnapshotListener
+            if (err != null) {
+                if (err.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    return@addSnapshotListener
+                }
+                return@addSnapshotListener
+            }
             lastMembersSnap = snap
             emitCombined()
         }

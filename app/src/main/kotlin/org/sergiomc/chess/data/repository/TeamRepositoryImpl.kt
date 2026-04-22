@@ -32,6 +32,9 @@ class TeamRepositoryImpl @Inject constructor(
                 if (error != null) {
                     // Log the error for debugging
                     android.util.Log.e("TeamRepository", "Error fetching my teams: ${error.message}", error)
+                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        trySend(emptyList())
+                    }
                     return@addSnapshotListener
                 }
                 if (snapshot == null) return@addSnapshotListener
@@ -78,7 +81,12 @@ class TeamRepositoryImpl @Inject constructor(
         val registration = firestore.collection("teams")
             .whereEqualTo("public", true)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
+                if (error != null) {
+                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        trySend(emptyList())
+                    }
+                    return@addSnapshotListener
+                }
                 val teams = snapshot?.documents?.map { doc ->
                     Team(
                         id = doc.id,
