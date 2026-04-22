@@ -110,12 +110,18 @@ private fun ChatScreen(
         val reg = firestore.collection(parentCollection).document(gameId)
             .collection(chatCollection)
             .orderBy("sentAt", Query.Direction.ASCENDING)
-            .addSnapshotListener { snap, _ ->
+            .addSnapshotListener { snap, error ->
+                if (error != null) {
+                    sendError = error.message
+                    return@addSnapshotListener
+                }
                 val msgs = snap?.documents.orEmpty().mapNotNull { doc ->
                     val msg = doc.getString("message") ?: return@mapNotNull null
+                    val msgUid = doc.getString("uid") ?: doc.getString("userId") ?: ""
+                    val msgName = doc.getString("name") ?: doc.getString("userName") ?: ""
                     ChatMessage(
-                        uid = doc.getString("uid") ?: "",
-                        name = doc.getString("name") ?: "",
+                        uid = msgUid,
+                        name = msgName,
                         message = msg
                     )
                 }
@@ -255,12 +261,23 @@ private fun ChatScreen(
                         if (text.isBlank()) return@Button
                         isSending = true
                         sendError = null
-                        val data = hashMapOf(
-                            "uid" to currentUid,
-                            "name" to currentUserName,
-                            "message" to text,
-                            "sentAt" to FieldValue.serverTimestamp()
-                        )
+                        
+                        val data = if (isTeamChat) {
+                            hashMapOf(
+                                "userId" to currentUid,
+                                "userName" to currentUserName,
+                                "message" to text,
+                                "sentAt" to FieldValue.serverTimestamp()
+                            )
+                        } else {
+                            hashMapOf(
+                                "uid" to currentUid,
+                                "name" to currentUserName,
+                                "message" to text,
+                                "sentAt" to FieldValue.serverTimestamp()
+                            )
+                        }
+                        
                         firestore.collection(parentCollection).document(gameId)
                             .collection(chatCollection)
                             .add(data)
@@ -270,7 +287,7 @@ private fun ChatScreen(
                             }
                             .addOnFailureListener {
                                 isSending = false
-                                sendError = UiText.teamChatError(uiLanguage)
+                                sendError = it.message ?: UiText.teamChatError(uiLanguage)
                             }
                     },
                     enabled = !isSending && inputText.isNotBlank()
