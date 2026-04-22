@@ -8,8 +8,6 @@ import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 
-// TODO: Reemplaza por tu Ad Unit ID real de tipo Rewarded cuando lo crees en AdMob
-// ID de prueba (funciona en debug): "ca-app-pub-3940256099942544/5224354917"
 private const val REWARDED_AD_UNIT_ID = "ca-app-pub-9982275211165083/2988262629"
 
 object AdManager {

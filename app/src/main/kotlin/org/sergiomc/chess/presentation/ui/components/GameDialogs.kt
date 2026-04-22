@@ -162,6 +162,7 @@ fun GuessOptionsDialog(
 @Composable
 fun CreateGameDialog(
     uiLanguage: AppLanguage,
+    isPremium: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: (String, Int, String?, String, Int?) -> Unit
 ) {
@@ -197,15 +198,35 @@ fun CreateGameDialog(
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { isBotGame = true }
+                    modifier = Modifier.fillMaxWidth().clickable { if (isPremium) isBotGame = true }
                 ) {
                     RadioButton(
                         selected = isBotGame,
-                        onClick = { isBotGame = true }
+                        onClick = { if (isPremium) isBotGame = true },
+                        enabled = isPremium
                     )
-                    Text(UiText.playVsBot(uiLanguage))
+                    Text(
+                        text = UiText.playVsBot(uiLanguage),
+                        color = if (isPremium) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    )
+                    if (!isPremium) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "🔒",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
-                
+                if (!isPremium) {
+                    Text(
+                        text = UiText.premiumMessage(uiLanguage),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(start = 48.dp, bottom = 4.dp)
+                    )
+                }
+
                 if (isBotGame) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text("${UiText.botLevelLabel(uiLanguage)}: ${UiText.botLevelName(uiLanguage, botLevel)}")

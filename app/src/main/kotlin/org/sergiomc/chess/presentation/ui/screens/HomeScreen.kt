@@ -424,6 +424,7 @@ fun HomeScreen(
     if (showCreateGameDialog) {
         org.sergiomc.chess.presentation.ui.components.CreateGameDialog(
             uiLanguage = uiLanguage,
+            isPremium = isPremiumUser,
             onDismiss = { showCreateGameDialog = false },
             onConfirm = { name, dur, botTeam, side, level ->
                 onCreateGameClick(name, dur, botTeam, side, level)

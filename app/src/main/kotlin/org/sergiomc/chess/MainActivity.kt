@@ -77,6 +77,7 @@ fun MainContent(
     onNavigateToGame: (String, String, String, Boolean, String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -134,11 +135,16 @@ fun MainContent(
                 isTempPremiumActive = uiState.isTempPremiumActive,
                 tempPremiumExpiryMs = uiState.tempPremiumExpiryMs,
                 onActivateTempPremium = {
-                    AdManager.showRewardedAd(
-                        activity = this@MainActivity,
-                        onRewarded = { viewModel.activateTempPremium() },
-                        onNotAvailable = { viewModel.activateTempPremium() }
-                    )
+                    val activity = context as? android.app.Activity
+                    if (activity != null) {
+                        AdManager.showRewardedAd(
+                            activity = activity,
+                            onRewarded = { viewModel.activateTempPremium() },
+                            onNotAvailable = { viewModel.activateTempPremium() }
+                        )
+                    } else {
+                        viewModel.activateTempPremium()
+                    }
                 },
                 onLoadGames = { /* ViewModel loads automatically */ },
                 onCreateGameClick = { name, duration, bot, team, botLevel ->
