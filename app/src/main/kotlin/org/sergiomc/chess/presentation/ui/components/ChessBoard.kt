@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
@@ -31,7 +32,7 @@ fun ChessBoard(
     isFlipped: Boolean = false,
     onSquareClick: (Int, Int) -> Unit
 ) {
-    BoxWithConstraints(modifier = Modifier.aspectRatio(1f).fillMaxWidth()) {
+    BoxWithConstraints(modifier = Modifier.aspectRatio(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
         val squareSize = maxWidth / 8
         Canvas(modifier = Modifier.fillMaxSize()) {
             for (displayR in 0 until 8) {
