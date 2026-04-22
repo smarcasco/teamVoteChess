@@ -166,19 +166,25 @@ fun CreateGameDialog(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 
-                Text(UiText.playVsHumans(uiLanguage), style = MaterialTheme.typography.labelMedium)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { isBotGame = false }
+                ) {
                     RadioButton(
                         selected = !isBotGame,
                         onClick = { isBotGame = false }
                     )
-                    Text(UiText.playVsHumans(uiLanguage), modifier = Modifier.clickable { isBotGame = false })
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(UiText.playVsHumans(uiLanguage))
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { isBotGame = true }
+                ) {
                     RadioButton(
                         selected = isBotGame,
                         onClick = { isBotGame = true }
                     )
-                    Text(UiText.playVsBot(uiLanguage), modifier = Modifier.clickable { isBotGame = true })
+                    Text(UiText.playVsBot(uiLanguage))
                 }
                 
                 if (isBotGame) {
