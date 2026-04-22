@@ -26,31 +26,28 @@ class TeamRepositoryImpl @Inject constructor(
     private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     override fun getMyTeams(userId: String): Flow<List<Team>> = callbackFlow {
-        // Since we can't easily query across subcollections in a simple way for "teams where I am a member"
-        // without collection group queries (which might be overkill),
-        // let's assume we also store team IDs in the user document or just use a collection group query if needed.
-        // For now, let's use a simpler approach: query teams where creatorId is userId OR 
-        // use a collection group query for the 'members' subcollection.
-        
         val registration = firestore.collectionGroup("members")
             .whereEqualTo("userId", userId)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
+                if (error != null) {
+                    // Log the error for debugging
+                    android.util.Log.e("TeamRepository", "Error fetching my teams: ${error.message}", error)
+                    return@addSnapshotListener
+                }
                 if (snapshot == null) return@addSnapshotListener
                 
-                val teamIds = snapshot.documents.map { it.reference.parent.parent?.id }.filterNotNull()
+                val teamIds = snapshot.documents.map { it.reference.parent.parent?.id }.filterNotNull().distinct()
                 if (teamIds.isEmpty()) {
                     trySend(emptyList())
                     return@addSnapshotListener
                 }
 
                 // Fetch full team data for these IDs in chunks of 10 to avoid whereIn limit
-                val teamsList = mutableListOf<Team>()
-                val distinctTeamIds = teamIds.distinct()
-                val chunks = distinctTeamIds.chunked(10)
-                
                 repositoryScope.launch {
                     try {
+                        val allTeams = mutableListOf<Team>()
+                        val chunks = teamIds.chunked(10)
+                        
                         for (chunk in chunks) {
                             val teamSnaps = firestore.collection("teams")
                                 .whereIn("__name__", chunk)
@@ -66,11 +63,11 @@ class TeamRepositoryImpl @Inject constructor(
                                     creatorId = doc.getString("creatorId") ?: ""
                                 )
                             }
-                            teamsList.addAll(chunkTeams)
+                            allTeams.addAll(chunkTeams)
                         }
-                        trySend(teamsList.distinctBy { it.id })
+                        trySend(allTeams)
                     } catch (e: Exception) {
-                        // Log or handle error
+                        android.util.Log.e("TeamRepository", "Error in background fetch: ${e.message}", e)
                     }
                 }
             }

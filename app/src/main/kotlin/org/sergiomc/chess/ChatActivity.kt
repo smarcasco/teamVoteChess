@@ -94,9 +94,10 @@ private fun ChatScreen(
     val auth = remember { FirebaseAuth.getInstance() }
     val firestore = remember { FirebaseFirestore.getInstance() }
     val currentUid = auth.currentUser?.uid ?: ""
-    val isTeamChat = team == "team" || team == "global"
-    val chatCollection = if (team == "global") "messages" else if (isTeamChat) "messages" else "chat_$team"
-    val parentCollection = if (team == "global") "global_chats" else if (isTeamChat) "teams" else "games"
+    val isTeamChat = team == "team"
+    val isGlobalChat = team == "global"
+    val chatCollection = if (isGlobalChat) "messages" else if (isTeamChat) "messages" else "chat_$team"
+    val parentCollection = if (isGlobalChat) "global_chats" else if (isTeamChat) "teams" else "games"
 
     var messages by remember { mutableStateOf(emptyList<ChatMessage>()) }
     var inputText by remember { mutableStateOf("") }
@@ -107,29 +108,30 @@ private fun ChatScreen(
 
     DisposableEffect(gameId, team) {
         if (gameId.isBlank()) return@DisposableEffect onDispose {}
-        val reg = firestore.collection(parentCollection).document(gameId)
+        val query = firestore.collection(parentCollection).document(gameId)
             .collection(chatCollection)
             .orderBy("sentAt", Query.Direction.ASCENDING)
-            .addSnapshotListener { snap, error ->
-                if (error != null) {
-                    sendError = error.message
-                    return@addSnapshotListener
-                }
-                val msgs = snap?.documents.orEmpty().mapNotNull { doc ->
-                    val msg = doc.getString("message") ?: return@mapNotNull null
-                    val msgUid = doc.getString("userId") ?: doc.getString("uid") ?: ""
-                    val msgName = doc.getString("userName") ?: doc.getString("name") ?: ""
-                    ChatMessage(
-                        uid = msgUid,
-                        name = msgName,
-                        message = msg
-                    )
-                }
-                messages = msgs
-                scope.launch {
-                    if (msgs.isNotEmpty()) listState.animateScrollToItem(msgs.lastIndex)
-                }
+        
+        val reg = query.addSnapshotListener { snap, error ->
+            if (error != null) {
+                sendError = error.message
+                return@addSnapshotListener
             }
+            val msgs = snap?.documents.orEmpty().mapNotNull { doc ->
+                val msg = doc.getString("message") ?: return@mapNotNull null
+                val msgUid = doc.getString("userId") ?: doc.getString("uid") ?: ""
+                val msgName = doc.getString("userName") ?: doc.getString("name") ?: ""
+                ChatMessage(
+                    uid = msgUid,
+                    name = msgName,
+                    message = msg
+                )
+            }
+            messages = msgs
+            scope.launch {
+                if (msgs.isNotEmpty()) listState.animateScrollToItem(msgs.lastIndex)
+            }
+        }
         onDispose { reg.remove() }
     }
 
@@ -137,7 +139,7 @@ private fun ChatScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    val title = if (team == "global") {
+                    val title = if (isGlobalChat) {
                         UiText.messagesTitle(uiLanguage)
                     } else if (isTeamChat) {
                         // For team chat, we might want to pass the team name as well

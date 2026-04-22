@@ -16,8 +16,11 @@ service cloud.firestore {
         get(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid)).data.team == team;
     }
 
-    match /{path=**}/members/{uid} {
-      allow read: if isSelf(uid) || (isSignedIn() && resource != null && (resource.data.uid == request.auth.uid || resource.data.userId == request.auth.uid));
+    // Global rule for members to support collection group queries and easy access.
+    // We allow reading if signed in to simplify collection group queries.
+    match /{path=**}/members/{memberId} {
+      allow read: if isSignedIn();
+      allow write: if isSelf(memberId) || (isSignedIn() && request.auth.uid != null);
     }
 
     // --- USER PROFILE ---
@@ -72,7 +75,6 @@ service cloud.firestore {
 
         // Un usuario solo puede crear/editar su propio membership
         allow create, update: if isSelf(uid)
-          && request.resource.data.keys().hasOnly(['team', 'joinedAt'])
           && (request.resource.data.team == 'white'
               || request.resource.data.team == 'black'
               || request.resource.data.team == 'spectator');
