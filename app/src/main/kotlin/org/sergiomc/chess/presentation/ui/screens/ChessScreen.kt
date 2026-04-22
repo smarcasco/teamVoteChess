@@ -122,9 +122,9 @@ fun ChessScreen(
         }
     }
 
-    // Sonido al ejecutar un movimiento
-    LaunchedEffect(uiState.lastMove) {
-        if (uiState.lastMove != null) {
+    // Sonido al ejecutar un movimiento (se dispara cada vez que currentMoveIndex cambia)
+    LaunchedEffect(uiState.currentMoveIndex) {
+        if (uiState.currentMoveIndex > 0) {
             try {
                 val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 60)
                 toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 60)

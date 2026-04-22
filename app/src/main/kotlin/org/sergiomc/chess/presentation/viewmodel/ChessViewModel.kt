@@ -498,14 +498,13 @@ class ChessViewModel @Inject constructor(
             chessRepository.submitVote(id, move)
                 .onSuccess {
                     _uiState.update { state ->
-                        val updatedSnapshot = state.gameSnapshot?.let { snapshot ->
-                            snapshot.copy(
-                                myVote = move,
-                                currentRoundVotes = snapshot.currentRoundVotes + (uid to move)
-                            )
-                        }
+                        val updatedSnapshot = state.gameSnapshot?.copy(
+                            myVote = move,
+                            currentRoundVotes = state.gameSnapshot.currentRoundVotes + (uid to moveSan)
+                        )
                         state.copy(
                             isSubmittingVote = false,
+                            gameSnapshot = updatedSnapshot ?: state.gameSnapshot,
                             voteSuccessMessage = UiText.voteSubmitted(language, moveSan)
                         )
                     }
