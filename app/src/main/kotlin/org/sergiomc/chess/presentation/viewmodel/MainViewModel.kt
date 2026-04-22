@@ -179,6 +179,9 @@ class MainViewModel @Inject constructor(
     fun logout() {
         viewModelScope.launch {
             userRepository.logout()
+            // Clear temporary premium on logout as requested by the requirement
+            settingsRepository.saveTempPremiumUnlock(0)
+            _uiState.update { it.copy(isTempPremiumActive = false, tempPremiumExpiryMs = 0) }
         }
     }
 
