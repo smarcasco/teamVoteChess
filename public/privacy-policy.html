@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Política de Privacidad – VoteChess</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          background: #0f1117;
+          color: #e2e8f0;
+          line-height: 1.7;
+        }
+        header {
+          background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+          border-bottom: 1px solid #334155;
+          padding: 2rem 1.5rem;
+          text-align: center;
+        }
+        header h1 { font-size: 2rem; color: #f8fafc; }
+        header p  { color: #94a3b8; margin-top: 0.4rem; font-size: 0.9rem; }
+        main {
+          max-width: 820px;
+          margin: 2.5rem auto;
+          padding: 0 1.5rem 4rem;
+        }
+        section { margin-bottom: 2.5rem; }
+        h2 {
+          font-size: 1.2rem;
+          color: #60a5fa;
+          border-left: 3px solid #3b82f6;
+          padding-left: 0.75rem;
+          margin-bottom: 1rem;
+        }
+        p, li { color: #cbd5e1; font-size: 0.95rem; }
+        ul { padding-left: 1.5rem; }
+        li { margin-bottom: 0.4rem; }
+        a { color: #60a5fa; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .card {
+          background: #1e293b;
+          border: 1px solid #334155;
+          border-radius: 10px;
+          padding: 1.25rem 1.5rem;
+        }
+        .badge {
+          display: inline-block;
+          background: #1d4ed8;
+          color: #bfdbfe;
+          border-radius: 9999px;
+          padding: 0.15rem 0.75rem;
+          font-size: 0.78rem;
+          margin-bottom: 1rem;
+        }
+        footer {
+          text-align: center;
+          padding: 1.5rem;
+          color: #475569;
+          font-size: 0.82rem;
+          border-top: 1px solid #1e293b;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>♟ VoteChess</h1>
+    <p>Política de Privacidad</p>
+</header>
+
+<main>
+
+    <section>
+        <p style="color:#94a3b8; font-size:0.88rem;">
+            Última actualización: 21 de abril de 2026 &nbsp;·&nbsp;
+            Versión de la app: 0.0.3
+        </p>
+    </section>
+
+    <section class="card">
+        <p>
+            En <strong>VoteChess</strong> nos tomamos tu privacidad en serio. Esta política explica
+            qué datos recogemos, cómo los usamos y cuáles son tus derechos. Al usar la aplicación
+            aceptas las condiciones descritas aquí.
+        </p>
+    </section>
+
+    <!-- 1 -->
+    <section>
+        <h2>1. Responsable del tratamiento</h2>
+        <p>
+            La aplicación VoteChess es desarrollada y mantenida por <strong>Sergio Martínez</strong>.
+            Para cualquier consulta relacionada con la privacidad, escríbenos a:<br/>
+            <a href="mailto:privacidad@votechess.app">sergiomcdevelopments@gmail.com</a>
+        </p>
+    </section>
+
+    <!-- 2 -->
+    <section>
+        <h2>2. Datos que recogemos</h2>
+
+        <div class="badge">Datos de cuenta</div>
+        <ul>
+            <li><strong>Email</strong> y <strong>contraseña</strong> (gestionados por Firebase Authentication). La contraseña se almacena cifrada y nunca es accesible por nosotros.</li>
+            <li><strong>Nombre y apellidos</strong>, introducidos voluntariamente al registrarse.</li>
+            <li><strong>Idioma preferido</strong> de la interfaz.</li>
+        </ul>
+        <br/>
+
+        <div class="badge">Datos de uso de la app</div>
+        <ul>
+            <li>Partidas creadas o a las que te unes (<em>código de partida, equipo elegido, movimientos votados</em>).</li>
+            <li>Historial de movimientos de cada partida.</li>
+        </ul>
+        <br/>
+
+        <div class="badge">Datos técnicos (Firebase Analytics)</div>
+        <ul>
+            <li>Eventos básicos de uso, tipo de dispositivo, versión de sistema operativo y país aproximado.</li>
+            <li>No se recogen datos de ubicación precisa ni se cruzan con información personal.</li>
+        </ul>
+    </section>
+
+    <!-- 3 -->
+    <section>
+        <h2>3. Cómo usamos tus datos</h2>
+        <ul>
+            <li>Autenticarte y mantener tu sesión activa.</li>
+            <li>Mostrarte tu nombre en las partidas en las que participas.</li>
+            <li>Gestionar las partidas en tiempo real (tablero, votos, rondas).</li>
+            <li>Mejorar la app a través de estadísticas de uso agregadas y anónimas.</li>
+            <li>Enviarte un email de recuperación de contraseña si lo solicitas.</li>
+        </ul>
+        <p style="margin-top:0.8rem;">
+            <strong>No vendemos, alquilamos ni cedemos tus datos a terceros.</strong>
+        </p>
+    </section>
+
+    <!-- 4 -->
+    <section>
+        <h2>4. Servicios de terceros</h2>
+        <p>VoteChess utiliza los siguientes servicios de Google / Firebase:</p>
+        <ul>
+            <li><strong>Firebase Authentication</strong> – gestión de cuentas y sesiones.</li>
+            <li><strong>Cloud Firestore</strong> – base de datos en tiempo real (partidas, votos, perfiles).</li>
+            <li><strong>Cloud Functions for Firebase</strong> – lógica de servidor (validación de movimientos, cierre de rondas).</li>
+            <li><strong>Firebase Analytics</strong> – estadísticas de uso anónimas.</li>
+        </ul>
+        <p style="margin-top:0.8rem;">
+            Estos servicios están sujetos a la
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">
+                Política de Privacidad de Google
+            </a>
+            y al
+            <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">
+                Aviso de Privacidad de Firebase
+            </a>.
+        </p>
+        <p style="margin-top:0.5rem;">
+            También se incluye el motor de ajedrez <strong>Stockfish</strong>, que se ejecuta
+            <em>completamente en local</em> en tu dispositivo y no envía ningún dato a servidores externos.
+        </p>
+    </section>
+
+    <!-- 5 -->
+    <section>
+        <h2>5. Permisos solicitados</h2>
+        <ul>
+            <li><code>INTERNET</code> – necesario para sincronizar partidas en tiempo real con Firebase.</li>
+            <li><code>ACCESS_NETWORK_STATE</code> – detectar disponibilidad de red para gestionar errores de conectividad.</li>
+        </ul>
+        <p style="margin-top:0.8rem;">
+            La app <strong>no solicita</strong> acceso a cámara, micrófono, contactos, localización ni almacenamiento externo.
+        </p>
+    </section>
+
+    <!-- 6 -->
+    <section>
+        <h2>6. Conservación de datos</h2>
+        <ul>
+            <li>Tu perfil y el historial de partidas se conservan mientras tu cuenta esté activa.</li>
+            <li>Las sesiones anónimas se eliminan automáticamente a los 30 días de inactividad.</li>
+            <li>Puedes solicitar la eliminación de tus datos en cualquier momento escribiéndonos.</li>
+        </ul>
+    </section>
+
+    <!-- 7 -->
+    <section>
+        <h2>7. Tus derechos (RGPD)</h2>
+        <p>Si resides en el Espacio Económico Europeo, tienes derecho a:</p>
+        <ul>
+            <li><strong>Acceso:</strong> solicitar una copia de tus datos personales.</li>
+            <li><strong>Rectificación:</strong> corregir datos incorrectos desde la propia app (pantalla "Modificar usuario").</li>
+            <li><strong>Supresión:</strong> pedir que eliminemos tu cuenta y todos tus datos.</li>
+            <li><strong>Portabilidad:</strong> recibir tus datos en formato legible por máquina.</li>
+            <li><strong>Oposición:</strong> oponerte al tratamiento de tus datos con fines analíticos.</li>
+        </ul>
+        <p style="margin-top:0.8rem;">
+            Ejerce tus derechos escribiendo a <a href="mailto:privacidad@votechess.app">privacidad@votechess.app</a>.
+            Respondemos en un plazo máximo de 30 días.
+        </p>
+    </section>
+
+    <!-- 8 -->
+    <section>
+        <h2>8. Seguridad</h2>
+        <ul>
+            <li>Las comunicaciones con Firebase se realizan siempre sobre <strong>HTTPS / TLS</strong>.</li>
+            <li>Las contraseñas se almacenan con hash en los servidores de Firebase y nunca son visibles para nosotros.</li>
+            <li>El acceso a la base de datos está protegido por reglas de seguridad de Firestore que impiden el acceso no autorizado.</li>
+        </ul>
+    </section>
+
+    <!-- 9 -->
+    <section>
+        <h2>9. Menores de edad</h2>
+        <p>
+            VoteChess no está dirigida a menores de 13 años. No recogemos conscientemente datos
+            de menores de esa edad. Si crees que un menor ha creado una cuenta, contacta con
+            nosotros para eliminarla.
+        </p>
+    </section>
+
+    <!-- 10 -->
+    <section>
+        <h2>10. Cambios en esta política</h2>
+        <p>
+            Podemos actualizar esta política ocasionalmente. Notificaremos cambios significativos
+            actualizando la fecha en la parte superior de esta página. Te recomendamos revisarla
+            periódicamente.
+        </p>
+    </section>
+
+    <!-- 11 -->
+    <section>
+        <h2>11. Contacto</h2>
+        <div class="card">
+            <p>¿Tienes preguntas sobre tu privacidad?</p>
+            <p style="margin-top:0.5rem;">
+                📧 <a href="mailto:	sergiomcdevelopments@gmail.com">sergiomcdevelopments@gmail.com</a>
+            </p>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    © 2026 VoteChess · Todos los derechos reservados
+</footer>
+
+</body>
+</html>
