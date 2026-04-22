@@ -479,6 +479,11 @@ class ChessViewModel @Inject constructor(
         val uid = currentUserUid ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmittingVote = true) }
+            // Capture board state and history before submitting
+            val boardSnapshot = _uiState.value.board
+            val pgnHistory = _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
+            val moveHistory = ChessLogic.replayBoardWithHistory(pgnHistory)
+            val moveSan = ChessLogic.lanToSan(boardSnapshot, move, moveHistory)
             chessRepository.submitVote(id, move)
                 .onSuccess {
                     _uiState.update { state ->
@@ -491,7 +496,7 @@ class ChessViewModel @Inject constructor(
                         state.copy(
                             isSubmittingVote = false,
                             gameSnapshot = updatedSnapshot,
-                            lastMoveResult = UiText.voteSubmitted(language, move)
+                            lastMoveResult = UiText.voteSubmitted(language, moveSan)
                         )
                     }
                 }

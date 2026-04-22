@@ -464,6 +464,87 @@ object ChessLogic {
         return fen.toString()
     }
 
+    /**
+     * Converts a LAN move string (e.g. "e2e4", "g1f3", "e7e8q") to SAN notation (e.g. "e4", "Nf3", "e8=Q").
+     * Returns the LAN string as fallback if conversion fails.
+     */
+    fun lanToSan(
+        board: Array<Array<Piece?>>,
+        lan: String,
+        moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()
+    ): String {
+        if (lan.length < 4) return lan
+        val fromSq = lan.substring(0, 2)
+        val toSq = lan.substring(2, 4)
+        val promotionChar = if (lan.length >= 5) lan[4].lowercaseChar() else null
+
+        val from = squareToRowCol(fromSq) ?: return lan
+        val to = squareToRowCol(toSq) ?: return lan
+        val piece = board[from.first][from.second] ?: return lan
+        val color = piece.color
+
+        // Castling
+        if (piece.type == PieceType.King && kotlin.math.abs(to.second - from.second) == 2) {
+            return if (to.second > from.second) "O-O" else "O-O-O"
+        }
+
+        val isCapture = board[to.first][to.second] != null ||
+            // En passant
+            (piece.type == PieceType.Pawn && from.second != to.second && board[to.first][to.second] == null)
+
+        val piecePrefix = when (piece.type) {
+            PieceType.Knight -> "N"
+            PieceType.Bishop -> "B"
+            PieceType.Rook -> "R"
+            PieceType.Queen -> "Q"
+            PieceType.King -> "K"
+            PieceType.Pawn -> ""
+        }
+
+        // Disambiguation: find other pieces of same type that can also reach the destination
+        val disambiguation = if (piece.type != PieceType.Pawn && piece.type != PieceType.King) {
+            val ambiguous = mutableListOf<Pair<Int, Int>>()
+            for (r in 0..7) {
+                for (c in 0..7) {
+                    if (r == from.first && c == from.second) continue
+                    val p = board[r][c]
+                    if (p?.type == piece.type && p.color == color) {
+                        val legal = legalMovesForPiece(board, r, c, moveHistory)
+                        if (legal.contains(to)) ambiguous.add(Pair(r, c))
+                    }
+                }
+            }
+            when {
+                ambiguous.isEmpty() -> ""
+                ambiguous.none { it.second == from.second } -> "${'a' + from.second}"
+                ambiguous.none { it.first == from.first } -> "${8 - from.first}"
+                else -> "${'a' + from.second}${8 - from.first}"
+            }
+        } else if (piece.type == PieceType.Pawn && isCapture) {
+            "${'a' + from.second}"
+        } else ""
+
+        val captureStr = if (isCapture) "x" else ""
+        val promotionStr = if (promotionChar != null) {
+            val pt = when (promotionChar) {
+                'q' -> "Q"; 'r' -> "R"; 'b' -> "B"; 'n' -> "N"; else -> "Q"
+            }
+            "=$pt"
+        } else ""
+
+        val baseSan = "$piecePrefix$disambiguation$captureStr$toSq$promotionStr"
+
+        // Check / Checkmate
+        val newBoard = movePiece(board, from, to)
+        val opponentColor = if (color == PieceColor.White) PieceColor.Black else PieceColor.White
+        val newHistory = moveHistory + listOf(from to to)
+        return when {
+            isCheckmate(newBoard, opponentColor, newHistory) -> "$baseSan#"
+            isInCheck(newBoard, opponentColor) -> "$baseSan+"
+            else -> baseSan
+        }
+    }
+
     private fun pieceToFenChar(piece: Piece): Char {
         val char = when (piece.type) {
             PieceType.King -> 'k'
