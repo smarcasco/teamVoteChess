@@ -20,6 +20,7 @@ interface ChessRepository {
     suspend fun submitVote(gameId: String, move: String): Result<Unit>
     suspend fun closeVoteRound(gameId: String, force: Boolean = false): Result<Unit>
     suspend fun leaveGame(gameId: String): Result<Unit>
+    suspend fun deleteGame(gameId: String): Result<Unit>
 }
 
 data class GameSnapshot(

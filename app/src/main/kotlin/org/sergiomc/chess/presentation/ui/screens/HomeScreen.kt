@@ -69,6 +69,7 @@ fun HomeScreen(
     onChangePasswordClick: (String, String, String) -> Unit,
     onLogoutClick: () -> Unit,
     onLanguageChange: () -> Unit = {},
+    onDeleteGame: (String) -> Unit = {},
     // Team management
     myTeams: List<Team> = emptyList(),
     publicTeams: List<Team> = emptyList(),
@@ -258,6 +259,7 @@ fun HomeScreen(
                         }
                         context.startActivity(intent)
                     },
+                    onDeleteGame = onDeleteGame,
                     onJoinGameClick = { gameCode, _, side ->
                         onFindGameClick(gameCode, side)
                     },
@@ -579,6 +581,7 @@ fun TabbedContent(
     isLoadingOpenGames: Boolean,
     myGamesError: String?,
     onGameClick: (String, String, String) -> Unit,
+    onDeleteGame: (String) -> Unit,
     onJoinGameClick: (String, String, String) -> Unit,
     onFindGameByCodeClick: () -> Unit
 ) {
@@ -598,7 +601,7 @@ fun TabbedContent(
 
         when (selectedTab) {
             0 -> OpenGamesTab(uiLanguage, openGames, isLoadingOpenGames, onJoinGameClick, onFindGameByCodeClick)
-            1 -> MyGamesTab(uiLanguage, myParticipatedGames, isLoadingMyGames, myGamesError, onGameClick)
+            1 -> MyGamesTab(uiLanguage, myParticipatedGames, isLoadingMyGames, myGamesError, onGameClick, onDeleteGame)
         }
     }
 }
@@ -609,8 +612,42 @@ fun MyGamesTab(
     games: List<ParticipatedGameItem>,
     isLoading: Boolean,
     error: String?,
-    onGameClick: (String, String, String) -> Unit
+    onGameClick: (String, String, String) -> Unit,
+    onDeleteGame: (String) -> Unit
 ) {
+    var gameToDelete by remember { mutableStateOf<ParticipatedGameItem?>(null) }
+
+    if (gameToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { gameToDelete = null },
+            title = { Text(if (uiLanguage == AppLanguage.Spanish) "Eliminar partida" else "Delete game") },
+            text = {
+                Text(
+                    if (uiLanguage == AppLanguage.Spanish)
+                        "¿Seguro que quieres eliminar la partida \"${gameToDelete?.gameName?.ifBlank { gameToDelete?.gameId } ?: ""}\"? Esta acción no se puede deshacer."
+                    else
+                        "Are you sure you want to delete game \"${gameToDelete?.gameName?.ifBlank { gameToDelete?.gameId } ?: ""}\"? This action cannot be undone."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        gameToDelete?.let { onDeleteGame(it.gameId) }
+                        gameToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(if (uiLanguage == AppLanguage.Spanish) "Eliminar" else "Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { gameToDelete = null }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
+        )
+    }
+
     if (isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -627,16 +664,42 @@ fun MyGamesTab(
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(games) { game ->
                 val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                val team = if (myUid != null && game.whiteTeamId == myUid) "white" 
+                val team = if (myUid != null && game.whiteTeamId == myUid) "white"
                            else if (myUid != null && game.blackTeamId == myUid) "black"
-                           else "white" // Default fallback
+                           else "white"
 
                 ListItem(
-                    headlineContent = { Text(game.gameName ?: UiText.gameNameNoName(uiLanguage)) },
-                    supportingContent = { Text(UiText.gameCodeShort(uiLanguage, game.gameId)) },
-                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-                    modifier = Modifier.clickable { onGameClick(game.gameId, game.gameName ?: "", team) }
+                    headlineContent = { Text(game.gameName.ifBlank { UiText.gameNameNoName(uiLanguage) }) },
+                    supportingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(UiText.gameCodeShort(uiLanguage, game.gameId))
+                            if (!game.isActive) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = game.result,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                        }
+                    },
+                    trailingContent = {
+                        Row {
+                            IconButton(onClick = { gameToDelete = game }) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = if (uiLanguage == AppLanguage.Spanish) "Eliminar" else "Delete",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                            IconButton(onClick = { onGameClick(game.gameId, game.gameName, team) }) {
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                            }
+                        }
+                    },
+                    modifier = Modifier.clickable { onGameClick(game.gameId, game.gameName, team) }
                 )
+                HorizontalDivider()
             }
         }
     }

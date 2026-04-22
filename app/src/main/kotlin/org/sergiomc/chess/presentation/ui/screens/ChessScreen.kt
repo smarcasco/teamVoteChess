@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -19,11 +20,15 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -33,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -55,8 +61,8 @@ import org.sergiomc.chess.domain.model.ColorOptions
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
 import org.sergiomc.chess.presentation.ui.components.MembersDialog
-import org.sergiomc.chess.presentation.ui.components.VotesDialog
 import org.sergiomc.chess.presentation.ui.components.SettingsDialog
+import org.sergiomc.chess.presentation.ui.components.VotesDialog
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -157,17 +163,63 @@ fun ChessScreen(
             } else {
                 val snapshot = uiState.gameSnapshot
                 val turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white"
+                val isViewingHistory = !uiState.isGuessMode && uiState.viewingMoveIndex < uiState.currentMoveIndex
 
                 // Game Status Info
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     if (!uiState.isGuessMode && snapshot != null) {
-                        Text(
-                            text = UiText.gameCode(uiLanguage, snapshot.gameCode),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = UiText.gameCode(uiLanguage, snapshot.gameCode),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            // History / Live indicator
+                            if (uiState.currentMoveIndex > 0) {
+                                Surface(
+                                    shape = MaterialTheme.shapes.small,
+                                    color = if (isViewingHistory)
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    else
+                                        MaterialTheme.colorScheme.primaryContainer,
+                                    tonalElevation = 2.dp
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isViewingHistory) Icons.Default.History else Icons.Default.LiveTv,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp),
+                                            tint = if (isViewingHistory)
+                                                MaterialTheme.colorScheme.onSecondaryContainer
+                                            else
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = if (isViewingHistory)
+                                                (if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}" else "History ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}")
+                                            else
+                                                (if (uiLanguage == AppLanguage.Spanish) "En vivo" else "Live"),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isViewingHistory)
+                                                MaterialTheme.colorScheme.onSecondaryContainer
+                                            else
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
                     }
+
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage),
@@ -188,8 +240,8 @@ fun ChessScreen(
                         }
                     }
 
-                    if (!uiState.isGuessMode && snapshot != null && snapshot.votes.isNotEmpty()) {
-                        // Votos actuales de la ronda (resumen)
+                    // Current round votes (only when at live position)
+                    if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && snapshot.votes.isNotEmpty()) {
                         val votesText = snapshot.votes.entries.sortedByDescending { it.value }
                             .joinToString(", ") { "${it.key} (${it.value})" }
                         val myVoteText = snapshot.myVote?.let { " [${UiText.voteSubmitted(uiLanguage, it)}]" } ?: ""
@@ -200,8 +252,42 @@ fun ChessScreen(
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
-                    
-                    if (!uiState.isGuessMode && snapshot != null && snapshot.voteRound > 0) {
+
+                    // Historical votes panel (when browsing past moves)
+                    if (isViewingHistory && uiState.viewingMoveIndex > 0) {
+                        val historyItem = snapshot?.roundVotesHistory?.find { it.round == uiState.viewingMoveIndex }
+                        if (historyItem != null) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Card(
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(8.dp)) {
+                                    Text(
+                                        text = if (uiLanguage == AppLanguage.Spanish)
+                                            "Votos ronda ${historyItem.round} (${historyItem.team}): ganó ${historyItem.selectedMove}"
+                                        else
+                                            "Round ${historyItem.round} votes (${historyItem.team}): won ${historyItem.selectedMove}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    historyItem.votesByUid.entries.forEach { (uid, move) ->
+                                        val playerName = snapshot.players[uid] ?: uid.take(8)
+                                        Text(
+                                            text = "  $playerName → $move",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && snapshot.voteRound > 0) {
                         snapshot.pgnMoves.lastOrNull()?.let { lastMove ->
                             Text(
                                 text = UiText.lastMove(uiLanguage, lastMove),
@@ -240,8 +326,7 @@ fun ChessScreen(
                                 modifier = Modifier.padding(top = 8.dp)
                             )
                         }
-                        
-                        // New: Comment and Variation icons
+
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -253,9 +338,9 @@ fun ChessScreen(
                                     color = MaterialTheme.colorScheme.outline,
                                 )
                             }
-                            
+
                             Spacer(modifier = Modifier.weight(1f))
-                            
+
                             val currentComment = uiState.currentPgnComment
                             if (currentComment != null) {
                                 var showCommentDialog by remember { mutableStateOf(false) }
@@ -275,7 +360,7 @@ fun ChessScreen(
                                     )
                                 }
                             }
-                            
+
                             if (uiState.currentVariations.isNotEmpty()) {
                                 var showVariationsDialog by remember { mutableStateOf(false) }
                                 IconButton(onClick = { showVariationsDialog = true }) {
@@ -288,7 +373,7 @@ fun ChessScreen(
                                         text = {
                                             Column {
                                                 uiState.currentVariations.forEach { variation ->
-                                                    TextButton(onClick = { 
+                                                    TextButton(onClick = {
                                                         viewModel.playVariation(variation)
                                                         showVariationsDialog = false
                                                     }) {
@@ -372,6 +457,37 @@ fun ChessScreen(
                             enabled = uiState.viewingMoveIndex < uiState.totalMoves - 1
                         ) {
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next")
+                        }
+                    }
+                } else if (!uiState.isGuessMode && uiState.currentMoveIndex > 0) {
+                    // Online game history navigation
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = { viewModel.navigateBack() },
+                            enabled = uiState.canGoBack
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous move")
+                        }
+
+                        if (isViewingHistory) {
+                            TextButton(onClick = { viewModel.updateBoardForViewingIndex() }) {
+                                Icon(Icons.Default.LiveTv, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(if (uiLanguage == AppLanguage.Spanish) "Ir al final" else "Go to live")
+                            }
+                        }
+
+                        FilledTonalIconButton(
+                            onClick = { viewModel.navigateForward() },
+                            enabled = uiState.canGoForward
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next move")
                         }
                     }
                 }

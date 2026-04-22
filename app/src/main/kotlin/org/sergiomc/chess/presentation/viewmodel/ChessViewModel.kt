@@ -311,7 +311,12 @@ class ChessViewModel @Inject constructor(
     fun onSquareClick(row: Int, col: Int) {
         val currentBoard = _uiState.value.board
         val turn = if (isGuessMode) _uiState.value.turn else _uiState.value.gameSnapshot?.turn
-        
+
+        // In online mode: block interaction when viewing history (not at current position)
+        if (!isGuessMode && viewingMoveIndex < _uiState.value.currentMoveIndex) {
+            return
+        }
+
         if (selectedSquare == (row to col)) {
             selectedSquare = null
             validMoves = emptySet()

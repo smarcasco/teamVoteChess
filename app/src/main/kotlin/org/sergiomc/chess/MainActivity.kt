@@ -143,7 +143,8 @@ fun MainContent(
                 onCreateTeam = { name, isPublic -> viewModel.createTeam(name, isPublic) },
                 onJoinTeam = { team -> viewModel.joinTeam(team) },
                 onLeaveTeam = { teamId -> viewModel.leaveTeam(teamId) },
-                onInviteUser = { teamId, email -> viewModel.inviteUserToTeam(teamId, email) }
+                onInviteUser = { teamId, email -> viewModel.inviteUserToTeam(teamId, email) },
+                onDeleteGame = { gameId -> viewModel.deleteGame(gameId) }
             )
         }
 

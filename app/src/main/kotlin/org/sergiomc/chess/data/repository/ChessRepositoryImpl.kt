@@ -299,4 +299,13 @@ class ChessRepositoryImpl @Inject constructor(
             .await()
         Unit
     }
+
+    override suspend fun deleteGame(gameId: String): Result<Unit> = runCatching {
+        val uid = auth.currentUser?.uid ?: throw Exception("Not authenticated")
+        // Remove the game reference from the user's game list
+        firestore.collection("users").document(uid).collection("games").document(gameId).delete().await()
+        // Delete the game document itself
+        firestore.collection("games").document(gameId).delete().await()
+        Unit
+    }
 }

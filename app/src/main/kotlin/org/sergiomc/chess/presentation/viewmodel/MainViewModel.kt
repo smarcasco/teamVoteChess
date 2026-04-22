@@ -235,6 +235,19 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun deleteGame(gameId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeletingGame = true) }
+            chessRepository.deleteGame(gameId)
+                .onFailure { error ->
+                    _uiState.update { it.copy(isDeletingGame = false, error = error.message) }
+                }
+                .onSuccess {
+                    _uiState.update { it.copy(isDeletingGame = false) }
+                }
+        }
+    }
+
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
@@ -252,6 +265,7 @@ data class MainUiState(
     val isJoiningGame: Boolean = false,
     val isUpdatingUser: Boolean = false,
     val isChangingPassword: Boolean = false,
+    val isDeletingGame: Boolean = false,
     val error: String? = null
 )
 
