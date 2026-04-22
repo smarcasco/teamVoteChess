@@ -213,6 +213,23 @@ class ChessRepositoryImpl @Inject constructor(
                     players[uid] = userName
                 }
 
+                // En partidas con bot: añadir entrada sintética para Stockfish y reasignar su voto
+                val botTeamValue = snapshot.getString("botTeam")
+                val finalCurrentVotes: Map<String, String>
+                if (botTeamValue != null && turn == botTeamValue) {
+                    // El voto del bot se almacena bajo el UID del creador; reasignarlo a "bot"
+                    val botVote = currentVotes[createdBy]
+                    players["bot"] = "\uD83E\uDD16 Stockfish"
+                    playerTeams["bot"] = botTeamValue
+                    finalCurrentVotes = if (botVote != null) {
+                        currentVotes + ("bot" to botVote)
+                    } else {
+                        currentVotes
+                    }
+                } else {
+                    finalCurrentVotes = currentVotes
+                }
+
                 val myUid = auth.currentUser?.uid
                 val myVote = if (myUid != null) currentVotes[myUid] else null
 
@@ -243,7 +260,7 @@ class ChessRepositoryImpl @Inject constructor(
                     timeLeftSec = timeLeftSec,
                     players = players,
                     playerTeams = playerTeams,
-                    currentRoundVotes = currentVotes,
+                    currentRoundVotes = finalCurrentVotes,
                     roundVotesHistory = roundVotesHistory,
                     voteRound = voteRound,
                     createdBy = createdBy,
@@ -252,7 +269,7 @@ class ChessRepositoryImpl @Inject constructor(
                     blackTeamId = snapshot.getString("blackTeamId"),
                     whitePlayerId = snapshot.getString("whitePlayerId"),
                     blackPlayerId = snapshot.getString("blackPlayerId"),
-                    botTeam = snapshot.getString("botTeam"),
+                    botTeam = botTeamValue,
                     botLevel = snapshot.getLong("botLevel")?.toInt()
                 )))
             } catch (e: Exception) {

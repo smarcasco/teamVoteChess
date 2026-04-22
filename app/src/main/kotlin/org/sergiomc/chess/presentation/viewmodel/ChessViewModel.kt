@@ -496,7 +496,8 @@ class ChessViewModel @Inject constructor(
                         state.copy(
                             isSubmittingVote = false,
                             gameSnapshot = updatedSnapshot,
-                            lastMoveResult = UiText.voteSubmitted(language, moveSan)
+                            lastMoveResult = UiText.voteSubmitted(language, moveSan),
+                            voteSuccessMessage = UiText.voteSubmitted(language, moveSan)
                         )
                     }
                 }
@@ -657,7 +658,8 @@ data class ChessUiState(
         lightSquareKey = "classic_light",
         darkSquareKey = "classic_dark"
     ),
-    val isWaitingBot: Boolean = false
+    val isWaitingBot: Boolean = false,
+    val voteSuccessMessage: String? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here
