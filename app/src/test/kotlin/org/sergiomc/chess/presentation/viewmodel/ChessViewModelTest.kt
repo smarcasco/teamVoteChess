@@ -3,8 +3,6 @@ package org.sergiomc.chess.presentation.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.job
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -24,6 +22,7 @@ import org.sergiomc.chess.domain.model.PieceType
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
+import org.sergiomc.chess.domain.usecase.StockfishEngine
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChessViewModelTest {
@@ -36,6 +35,7 @@ class ChessViewModelTest {
     private val userRepository: org.sergiomc.chess.domain.repository.UserRepository = mock()
     private val settingsRepository: SettingsRepository = mock()
     private val teamRepository: TeamRepository = mock()
+    private val stockfishEngine: StockfishEngine = mock()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -61,7 +61,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, savedStateHandle)
 
         val state = viewModel.uiState.value
         assertTrue(state.isGuessMode)
@@ -81,7 +81,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, savedStateHandle)
 
         // For navigation to work in the test, we need currentMoveIndex to be > 0.
         // In this implementation, currentMoveIndex starts at 0 and increases when a correct guess is made.
@@ -103,13 +103,5 @@ class ChessViewModelTest {
         viewModel.navigateForward()
         assertEquals(1, viewModel.uiState.value.viewingMoveIndex)
         assertEquals(Piece(PieceColor.White, PieceType.Pawn), viewModel.uiState.value.board[4][4])
-    }
-
-    // ELO calculation logic test has been removed because it was migrated to Cloud Functions.
-    // Client-side code should no longer handle ELO updates to prevent manipulation.
-
-    // Helper to use flow in tests
-    private fun <T> flowOf(vararg values: T) = kotlinx.coroutines.flow.flow {
-        for (v in values) emit(v)
     }
 }
