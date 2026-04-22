@@ -10,4 +10,6 @@ interface SettingsRepository {
     fun saveLanguageForUser(email: String, language: AppLanguage)
     fun getBoardSettings(): BoardUiSettings
     fun saveBoardSettings(settings: BoardUiSettings)
+    suspend fun saveBoardSettingsRemote(uid: String, settings: BoardUiSettings)
+    suspend fun loadBoardSettingsRemote(uid: String): BoardUiSettings?
 }

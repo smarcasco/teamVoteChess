@@ -1,16 +1,21 @@
 package org.sergiomc.chess.data.repository
 
 import android.content.Context
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.tasks.await
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.domain.model.BoardUiSettings
 import org.sergiomc.chess.domain.repository.SettingsRepository
 
 @Singleton
 class SettingsRepositoryImpl @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val firestore: FirebaseFirestore,
+    private val auth: FirebaseAuth
 ) : SettingsRepository {
     private val PREFS_NAME = "votechess_prefs"
     private val CHESS_PREFS = "chess_board_prefs"
@@ -64,6 +69,38 @@ class SettingsRepositoryImpl @Inject constructor(
             putString(KEY_LIGHT_SQUARE, settings.lightSquareKey)
             putString(KEY_DARK_SQUARE, settings.darkSquareKey)
             apply()
+        }
+    }
+
+    override suspend fun saveBoardSettingsRemote(uid: String, settings: BoardUiSettings) {
+        val data = mapOf(
+            "boardSettings" to mapOf(
+                "pieceSize" to settings.pieceSize,
+                "whitePieceKey" to settings.whitePieceKey,
+                "blackPieceKey" to settings.blackPieceKey,
+                "lightSquareKey" to settings.lightSquareKey,
+                "darkSquareKey" to settings.darkSquareKey
+            )
+        )
+        firestore.collection("users").document(uid).update(data).await()
+    }
+
+    override suspend fun loadBoardSettingsRemote(uid: String): BoardUiSettings? {
+        return try {
+            val snap = firestore.collection("users").document(uid).get().await()
+            val map = snap.get("boardSettings") as? Map<*, *> ?: return null
+            val settings = BoardUiSettings(
+                pieceSize = (map["pieceSize"] as? Number)?.toFloat() ?: return null,
+                whitePieceKey = map["whitePieceKey"] as? String ?: return null,
+                blackPieceKey = map["blackPieceKey"] as? String ?: return null,
+                lightSquareKey = map["lightSquareKey"] as? String ?: return null,
+                darkSquareKey = map["darkSquareKey"] as? String ?: return null
+            )
+            // Update local cache
+            saveBoardSettings(settings)
+            settings
+        } catch (e: Exception) {
+            null
         }
     }
 }

@@ -64,7 +64,13 @@ class ChessViewModel @Inject constructor(
             userRepository.getCurrentUser().collect { user ->
                 _currentUserUid = user?.uid
                 updateCreatorStatus()
-                // If we are creator but not in playerTeams, we might need to refresh or wait for backend
+                // Cargar ajustes del tablero desde Firestore cuando el usuario esté disponible
+                if (user?.uid != null) {
+                    val remote = settingsRepository.loadBoardSettingsRemote(user.uid)
+                    if (remote != null) {
+                        _uiState.update { it.copy(boardSettings = remote) }
+                    }
+                }
             }
         }
         if (isGuessMode && pgnMoves != null) {
@@ -627,13 +633,20 @@ class ChessViewModel @Inject constructor(
     fun getBoardSettings() = settingsRepository.getBoardSettings()
     
     fun saveBoardSettings(pieceSize: Float, white: String, black: String, light: String, dark: String) {
-        settingsRepository.saveBoardSettings(org.sergiomc.chess.domain.model.BoardUiSettings(
+        val settings = org.sergiomc.chess.domain.model.BoardUiSettings(
             pieceSize = pieceSize,
             whitePieceKey = white,
             blackPieceKey = black,
             lightSquareKey = light,
             darkSquareKey = dark
-        ))
+        )
+        settingsRepository.saveBoardSettings(settings)
+        val uid = _currentUserUid
+        if (uid != null) {
+            viewModelScope.launch {
+                runCatching { settingsRepository.saveBoardSettingsRemote(uid, settings) }
+            }
+        }
     }
 }
 
