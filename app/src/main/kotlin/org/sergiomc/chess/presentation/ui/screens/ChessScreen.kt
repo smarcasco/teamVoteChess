@@ -60,9 +60,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import android.content.Context
 import android.media.AudioManager
-import androidx.compose.ui.platform.LocalContext
+import android.media.ToneGenerator
 import kotlinx.coroutines.delay
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
@@ -84,7 +83,6 @@ fun ChessScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
 
     // Preferences state
     var pieceSize by remember { mutableFloatStateOf(uiState.boardSettings.pieceSize) }
@@ -127,8 +125,12 @@ fun ChessScreen(
     // Sonido al ejecutar un movimiento
     LaunchedEffect(uiState.lastMove) {
         if (uiState.lastMove != null) {
-            val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK, 0.8f)
+            try {
+                val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 60)
+                toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 60)
+                kotlinx.coroutines.delay(120)
+                toneGen.release()
+            } catch (_: Exception) {}
         }
     }
 
