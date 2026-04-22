@@ -26,6 +26,7 @@ class SettingsRepositoryImpl @Inject constructor(
     private val KEY_BLACK_PIECE = "black_piece_color"
     private val KEY_LIGHT_SQUARE = "light_square_color"
     private val KEY_DARK_SQUARE = "dark_square_color"
+    private val KEY_TEMP_PREMIUM_EXPIRY = "temp_premium_expiry_ms"
 
     override fun getLanguage(): AppLanguage {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -102,5 +103,15 @@ class SettingsRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             null
         }
+    }
+
+    override fun saveTempPremiumUnlock(expiryMs: Long) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putLong(KEY_TEMP_PREMIUM_EXPIRY, expiryMs).apply()
+    }
+
+    override fun getTempPremiumExpiry(): Long {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getLong(KEY_TEMP_PREMIUM_EXPIRY, 0L)
     }
 }

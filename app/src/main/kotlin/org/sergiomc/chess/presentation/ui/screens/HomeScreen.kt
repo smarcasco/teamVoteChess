@@ -61,6 +61,9 @@ fun HomeScreen(
     myParticipatedGames: List<ParticipatedGameItem>,
     openGames: List<OpenGameItem>,
     isLoadingOpenGames: Boolean,
+    isTempPremiumActive: Boolean = false,
+    tempPremiumExpiryMs: Long = 0L,
+    onActivateTempPremium: () -> Unit = {},
     userElo: Int = 1200,
     onLoadGames: () -> Unit,
     onCreateGameClick: (String, Int, String?, String, Int?) -> Unit,
@@ -562,11 +565,14 @@ fun HomeScreen(
             onDarkSquareColorChange = {},
             uiLanguage = uiLanguage,
             isPremium = isPremiumUser,
+            isTempPremiumActive = isTempPremiumActive,
+            tempPremiumExpiryMs = tempPremiumExpiryMs,
             whitePieceOptions = emptyList(),
             blackPieceOptions = emptyList(),
             lightSquareOptions = emptyList(),
             darkSquareOptions = emptyList(),
             onUpgrade = { /* Handle buy premium */ },
+            onActivateTempPremium = onActivateTempPremium,
             onDismiss = { showSettingsDialog = false }
         )
     }

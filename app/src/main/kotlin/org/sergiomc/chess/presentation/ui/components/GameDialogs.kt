@@ -32,11 +32,14 @@ fun SettingsDialog(
     onDarkSquareColorChange: (Color) -> Unit,
     uiLanguage: AppLanguage,
     isPremium: Boolean,
+    isTempPremiumActive: Boolean = false,
+    tempPremiumExpiryMs: Long = 0L,
     whitePieceOptions: List<ColorOption>,
     blackPieceOptions: List<ColorOption>,
     lightSquareOptions: List<ColorOption>,
     darkSquareOptions: List<ColorOption>,
     onUpgrade: () -> Unit,
+    onActivateTempPremium: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -58,6 +61,22 @@ fun SettingsDialog(
                 
                 if (!isPremium) {
                     Spacer(modifier = Modifier.height(16.dp))
+                    if (isTempPremiumActive) {
+                        val remainingMs = tempPremiumExpiryMs - System.currentTimeMillis()
+                        val remainingMin = (remainingMs / 60000).coerceAtLeast(0)
+                        val remainingSec = ((remainingMs % 60000) / 1000).coerceAtLeast(0)
+                        val remaining = if (remainingMin > 0) "${remainingMin}m ${remainingSec}s" else "${remainingSec}s"
+                        Text(
+                            text = UiText.tempPremiumActive(uiLanguage, remaining),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        OutlinedButton(onClick = onActivateTempPremium, modifier = Modifier.fillMaxWidth()) {
+                            Text(UiText.tempPremiumUnlock(uiLanguage))
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     Button(onClick = onUpgrade, modifier = Modifier.fillMaxWidth()) {
                         Text(UiText.premiumBuyButton(uiLanguage))
                     }

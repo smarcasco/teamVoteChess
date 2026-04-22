@@ -123,13 +123,16 @@ fun MainContent(
                 isJoiningGame = uiState.isJoiningGame,
                 isUpdatingUser = uiState.isUpdatingUser,
                 isChangingPassword = uiState.isChangingPassword,
-                isPremiumUser = uiState.currentUser?.isPremium ?: false,
+                isPremiumUser = (uiState.currentUser?.isPremium ?: false) || uiState.isTempPremiumActive,
                 userElo = uiState.currentUser?.elo ?: 1200,
                 isLoadingMyGames = uiState.isLoading,
                 myGamesError = null,
                 myParticipatedGames = uiState.participatedGames,
                 openGames = uiState.openGames,
                 isLoadingOpenGames = uiState.isLoading,
+                isTempPremiumActive = uiState.isTempPremiumActive,
+                tempPremiumExpiryMs = uiState.tempPremiumExpiryMs,
+                onActivateTempPremium = { viewModel.activateTempPremium() },
                 onLoadGames = { /* ViewModel loads automatically */ },
                 onCreateGameClick = { name, duration, bot, team, botLevel ->
                     viewModel.createGame(name, team, duration, bot, botLevel)

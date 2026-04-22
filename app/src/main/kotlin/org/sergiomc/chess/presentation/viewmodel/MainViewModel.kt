@@ -29,8 +29,10 @@ class MainViewModel @Inject constructor(
 
     init {
         val currentLanguage = settingsRepository.getLanguage()
-        _uiState.update { it.copy(language = currentLanguage) }
-        
+        val tempExpiry = settingsRepository.getTempPremiumExpiry()
+        val isTempActive = System.currentTimeMillis() < tempExpiry
+        _uiState.update { it.copy(language = currentLanguage, isTempPremiumActive = isTempActive, tempPremiumExpiryMs = tempExpiry) }
+
         viewModelScope.launch {
             userRepository.getCurrentUser().collect { user ->
                 _uiState.update { it.copy(currentUser = user, isLoading = false) }
@@ -251,6 +253,12 @@ class MainViewModel @Inject constructor(
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
+
+    fun activateTempPremium() {
+        val expiryMs = System.currentTimeMillis() + 60 * 60 * 1000L // 1 hour
+        settingsRepository.saveTempPremiumUnlock(expiryMs)
+        _uiState.update { it.copy(isTempPremiumActive = true, tempPremiumExpiryMs = expiryMs) }
+    }
 }
 
 data class MainUiState(
@@ -266,6 +274,8 @@ data class MainUiState(
     val isUpdatingUser: Boolean = false,
     val isChangingPassword: Boolean = false,
     val isDeletingGame: Boolean = false,
+    val isTempPremiumActive: Boolean = false,
+    val tempPremiumExpiryMs: Long = 0L,
     val error: String? = null
 )
 

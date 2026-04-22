@@ -289,6 +289,9 @@ object UiText {
         "premium_message" to "This feature requires a Premium subscription.",
         "premium_features" to "Upgrade to Premium to see solutions for more than 10 moves and unlock all visual themes.",
         "premium_buy_button" to "Buy Premium",
+        "temp_premium_unlock" to "Try Premium for 1 hour",
+        "temp_premium_active" to "Trial active – expires in %s",
+        "temp_premium_expired" to "Trial has expired",
         "guess_limit_reached" to "Daily limit reached: 3 games per day for free users.",
         "upload_pgn" to "Open PGN file",
         "loading_pgn" to "Loading PGN...",
@@ -1128,6 +1131,9 @@ object UiText {
     fun premiumMessage(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_message")
     fun premiumFeatures(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_features")
     fun premiumBuyButton(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_buy_button")
+    fun tempPremiumUnlock(uiLanguage: AppLanguage): String = t(uiLanguage, "temp_premium_unlock")
+    fun tempPremiumActive(uiLanguage: AppLanguage, remaining: String): String = t(uiLanguage, "temp_premium_active", remaining)
+    fun tempPremiumExpired(uiLanguage: AppLanguage): String = t(uiLanguage, "temp_premium_expired")
     fun guessLimitReached(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_limit_reached")
     fun uploadPgn(uiLanguage: AppLanguage): String = t(uiLanguage, "upload_pgn")
     fun loadingPgn(uiLanguage: AppLanguage): String = t(uiLanguage, "loading_pgn")
