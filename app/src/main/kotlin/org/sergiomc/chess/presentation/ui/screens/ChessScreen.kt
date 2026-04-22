@@ -147,7 +147,7 @@ fun ChessScreen(
                         IconButton(onClick = { 
                             val intent = android.content.Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {
                                 putExtra(org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID, uiState.gameSnapshot?.gameId)
-                                putExtra(org.sergiomc.chess.ChatActivity.EXTRA_TEAM, uiState.gameSnapshot?.players?.get(viewModel.currentUserUid) ?: "white")
+                                putExtra(org.sergiomc.chess.ChatActivity.EXTRA_TEAM, uiState.gameSnapshot?.playerTeams?.get(viewModel.currentUserUid) ?: "white")
                                 putExtra(org.sergiomc.chess.ChatActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
                                 putExtra(org.sergiomc.chess.ChatActivity.EXTRA_CURRENT_USER_NAME, uiState.gameSnapshot?.players?.get(viewModel.currentUserUid) ?: "")
                             }
@@ -417,7 +417,7 @@ fun ChessScreen(
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    val myTeam = snapshot?.players?.get(viewModel.currentUserUid) ?: "white"
+                    val myTeam = snapshot?.playerTeams?.get(viewModel.currentUserUid) ?: "white"
                     val isFlipped = myTeam == "black"
 
                     ChessBoard(

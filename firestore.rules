@@ -12,7 +12,12 @@ service cloud.firestore {
 
     function isGameTeamMember(gameId, team) {
       return isSignedIn() &&
+        exists(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid)).data.team == team;
+    }
+
+    match /{path=**}/members/{uid} {
+      allow read: if isSelf(uid);
     }
 
     // --- USER PROFILE ---
@@ -24,7 +29,7 @@ service cloud.firestore {
       allow create, update: if isSelf(uid)
         && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
         && request.resource.data.keys().hasOnly([
-          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'elo'
+          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'elo', 'boardSettings'
         ])
         && request.resource.data.email is string
         && request.resource.data.name is string
