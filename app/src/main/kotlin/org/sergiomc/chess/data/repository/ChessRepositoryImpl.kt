@@ -304,8 +304,12 @@ class ChessRepositoryImpl @Inject constructor(
         val uid = auth.currentUser?.uid ?: throw Exception("Not authenticated")
         // Remove the game reference from the user's game list
         firestore.collection("users").document(uid).collection("games").document(gameId).delete().await()
-        // Delete the game document itself
-        firestore.collection("games").document(gameId).delete().await()
+        // Delete the game document only if the user is the creator
+        val gameDoc = firestore.collection("games").document(gameId).get().await()
+        val createdBy = gameDoc.getString("createdBy")
+        if (createdBy == uid) {
+            firestore.collection("games").document(gameId).delete().await()
+        }
         Unit
     }
 }
