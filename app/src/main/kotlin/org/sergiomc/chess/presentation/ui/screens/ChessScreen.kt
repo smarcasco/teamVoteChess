@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
@@ -95,7 +94,6 @@ fun ChessScreen(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showMembersDialog by remember { mutableStateOf(false) }
     var showVotesDialog by remember { mutableStateOf(false) }
-    var showLeaveGameDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.boardSettings) {
         pieceSize = uiState.boardSettings.pieceSize
@@ -162,9 +160,6 @@ fun ChessScreen(
                         }
                         IconButton(onClick = { showVotesDialog = true }) {
                             Icon(Icons.Default.HowToVote, contentDescription = UiText.teamVotes(uiLanguage))
-                        }
-                        IconButton(onClick = { showLeaveGameDialog = true }) {
-                            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = UiText.leaveGame(uiLanguage))
                         }
                     }
                     IconButton(onClick = { showSettingsDialog = true }) {
@@ -649,39 +644,6 @@ fun ChessScreen(
         )
     }
 
-    if (showLeaveGameDialog) {
-        AlertDialog(
-            onDismissRequest = { showLeaveGameDialog = false },
-            title = { Text(UiText.leaveGame(uiLanguage)) },
-            text = { 
-                Column {
-                    Text(UiText.leaveGameConfirm(uiLanguage))
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = UiText.leaveGameWarning(uiLanguage),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showLeaveGameDialog = false
-                        viewModel.leaveGame(onSuccess = onExit)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text(UiText.confirm(uiLanguage))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showLeaveGameDialog = false }) {
-                    Text(UiText.cancel(uiLanguage))
-                }
-            }
-        )
-    }
 
     var showFinishedDialog by remember { mutableStateOf(true) }
     uiState.gameSnapshot?.let { snapshot ->

@@ -322,12 +322,6 @@ class ChessRepositoryImpl @Inject constructor(
             .await()
     }
 
-    override suspend fun leaveGame(gameId: String): Result<Unit> = runCatching {
-        functions.getHttpsCallable("leaveGame")
-            .call(mapOf("gameId" to gameId))
-            .await()
-        Unit
-    }
 
     override suspend fun deleteGame(gameId: String): Result<Unit> = runCatching {
         val uid = auth.currentUser?.uid ?: throw Exception("Not authenticated")

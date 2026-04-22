@@ -592,20 +592,6 @@ class ChessViewModel @Inject constructor(
         _uiState.update { it.copy(error = null) }
     }
 
-    fun leaveGame(onSuccess: () -> Unit) {
-        val id = gameId ?: return
-        _uiState.update { it.copy(isLoading = true) }
-        viewModelScope.launch {
-            chessRepository.leaveGame(id)
-                .onSuccess {
-                    _uiState.update { it.copy(isLoading = false) }
-                    onSuccess()
-                }
-                .onFailure { error ->
-                    _uiState.update { it.copy(isLoading = false, error = error.message) }
-                }
-        }
-    }
 
     fun clearViewModel() {
         viewModelScope.coroutineContext[Job]?.cancelChildren()
