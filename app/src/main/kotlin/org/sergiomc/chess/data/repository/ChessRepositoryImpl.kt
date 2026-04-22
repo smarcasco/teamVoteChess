@@ -7,6 +7,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.repository.*
 import javax.inject.Inject
@@ -183,9 +184,15 @@ class ChessRepositoryImpl @Inject constructor(
                 val voteRound = (snapshot.getLong("voteRound") ?: 0L).toInt()
                 val createdBy = snapshot.getString("createdBy") ?: ""
 
-                // Votos de la ronda actual (campo movesN)
+                // Votos de la ronda actual (campo movesN) — convertidos a SAN
                 val currentVotesMap = snapshot.get("moves$voteRound") as? Map<*, *> ?: emptyMap<Any, Any>()
-                val currentVotes = currentVotesMap.entries.associate { (k, v) -> k.toString() to v.toString() }
+                val currentVotesRaw = currentVotesMap.entries.associate { (k, v) -> k.toString() to v.toString() }
+                // Convertir cada voto LAN → SAN usando el tablero actual
+                val boardForVotes = ChessLogic.replayBoardAtMove(pgnMoves, pgnMoves.size)
+                val historyForVotes = ChessLogic.replayBoardWithHistory(pgnMoves)
+                val currentVotes = currentVotesRaw.mapValues { (_, lan) ->
+                    ChessLogic.lanToSan(boardForVotes, lan, historyForVotes)
+                }
 
                 // Resumen de votos (conteo por movimiento)
                 val votesRaw = snapshot.get("votes") as? Map<*, *> ?: emptyMap<Any, Any>()

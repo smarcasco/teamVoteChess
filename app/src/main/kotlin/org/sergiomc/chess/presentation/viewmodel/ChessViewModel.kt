@@ -324,6 +324,17 @@ class ChessViewModel @Inject constructor(
         }
 
         val piece = currentBoard[row][col]
+
+        // En modo online: detectar si el usuario intenta mover en el turno del rival
+        if (!isGuessMode && piece != null && piece.color.name.lowercase() == turn) {
+            val snapshot = _uiState.value.gameSnapshot
+            val myTeam = snapshot?.playerTeams?.get(_currentUserUid)?.lowercase()
+            if (myTeam != null && myTeam != turn) {
+                _uiState.update { it.copy(warningMessage = UiText.voteWaitTurn(language)) }
+                return
+            }
+        }
+
         if (piece != null && piece.color.name.lowercase() == turn) {
             selectedSquare = row to col
             val pgnMovesList = if (isGuessMode) {
@@ -659,7 +670,8 @@ data class ChessUiState(
         darkSquareKey = "classic_dark"
     ),
     val isWaitingBot: Boolean = false,
-    val voteSuccessMessage: String? = null
+    val voteSuccessMessage: String? = null,
+    val warningMessage: String? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here

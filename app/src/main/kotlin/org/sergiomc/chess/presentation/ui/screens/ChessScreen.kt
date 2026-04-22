@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
@@ -419,7 +420,7 @@ fun ChessScreen(
                         whitePieceColor = whitePieceColor,
                         blackPieceColor = blackPieceColor,
                         lightSquareColor = lightSquareColor,
-                        darkSquareColor = darkPieceColor,
+                        darkSquareColor = darkSquareColor,
                         isFlipped = isFlipped,
                         onSquareClick = { r, c -> viewModel.onSquareClick(r, c) }
                     )
@@ -535,6 +536,48 @@ fun ChessScreen(
                     )
                     Text(
                         text = uiState.voteSuccessMessage ?: "",
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+        // ── Warning orange overlay (not your turn) ─────────────────────────────
+        var showWarning by remember { mutableStateOf(false) }
+        LaunchedEffect(uiState.warningMessage) {
+            if (uiState.warningMessage != null) {
+                showWarning = true
+                delay(2000)
+                showWarning = false
+            }
+        }
+        AnimatedVisibility(
+            visible = showWarning,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 24.dp)
+        ) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFE65100)),
+                shape = MaterialTheme.shapes.medium,
+                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = uiState.warningMessage ?: "",
                         color = Color.White,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
