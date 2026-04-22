@@ -194,8 +194,12 @@ fun HomeScreen(
                     selected = false,
                     onClick = {
                         scope.launch { drawerState.close() }
-                        val intent = Intent(context, MessagesActivity::class.java)
-                        intent.putExtra(MessagesActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                        val intent = Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {
+                            putExtra(org.sergiomc.chess.ChatActivity.EXTRA_TEAM, "global")
+                            putExtra(org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID, "global")
+                            putExtra(org.sergiomc.chess.ChatActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                            putExtra(org.sergiomc.chess.ChatActivity.EXTRA_CURRENT_USER_NAME, username)
+                        }
                         context.startActivity(intent)
                     }
                 )
@@ -509,10 +513,17 @@ fun HomeScreen(
             currentLanguage = initialLanguage,
             isUpdating = isUpdatingUser,
             isPremiumUser = isPremiumUser,
+            isTempPremiumActive = isTempPremiumActive,
+            tempPremiumExpiryMs = tempPremiumExpiryMs,
             onDismiss = { showModifyUserDialog = false },
             onConfirm = { name, last, lang ->
                 onUpdateUserClick(name, last, lang)
                 showModifyUserDialog = false
+            },
+            onActivateTempPremium = onActivateTempPremium,
+            onUpgrade = {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=org.sergiomc.chess"))
+                context.startActivity(intent)
             },
             onLanguageChange = onLanguageChange
         )
@@ -542,10 +553,11 @@ fun HomeScreen(
             onLeaveTeam = onLeaveTeam,
             onInviteUser = onInviteUser,
             onOpenChat = { team ->
-                val intent = Intent(context, MessagesActivity::class.java).apply {
-                    putExtra(MessagesActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                    putExtra("teamId", team.id)
-                    putExtra("teamName", team.name)
+                val intent = Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {
+                    putExtra(org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID, team.id)
+                    putExtra(org.sergiomc.chess.ChatActivity.EXTRA_TEAM, "team")
+                    putExtra(org.sergiomc.chess.ChatActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                    putExtra(org.sergiomc.chess.ChatActivity.EXTRA_CURRENT_USER_NAME, username)
                 }
                 context.startActivity(intent)
             }
@@ -572,7 +584,10 @@ fun HomeScreen(
             blackPieceOptions = emptyList(),
             lightSquareOptions = emptyList(),
             darkSquareOptions = emptyList(),
-            onUpgrade = { /* Handle buy premium */ },
+            onUpgrade = {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=org.sergiomc.chess"))
+                context.startActivity(intent)
+            },
             onActivateTempPremium = onActivateTempPremium,
             onDismiss = { showSettingsDialog = false }
         )

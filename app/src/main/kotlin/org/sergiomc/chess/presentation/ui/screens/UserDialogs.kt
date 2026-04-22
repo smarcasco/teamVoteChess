@@ -29,8 +29,12 @@ fun ModifyUserDialog(
     currentLanguage: AppLanguage,
     isUpdating: Boolean,
     isPremiumUser: Boolean,
+    isTempPremiumActive: Boolean,
+    tempPremiumExpiryMs: Long,
     onDismiss: () -> Unit,
     onConfirm: (String, String, AppLanguage) -> Unit,
+    onActivateTempPremium: () -> Unit,
+    onUpgrade: () -> Unit,
     onLanguageChange: () -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
@@ -66,6 +70,29 @@ fun ModifyUserDialog(
                         ) {
                             Text(UiText.languageName(lang, uiLanguage))
                         }
+                    }
+                }
+
+                if (!isPremiumUser) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    if (isTempPremiumActive) {
+                        val remainingMs = tempPremiumExpiryMs - System.currentTimeMillis()
+                        val remainingMin = (remainingMs / 60000).coerceAtLeast(0)
+                        val remainingSec = ((remainingMs % 60000) / 1000).coerceAtLeast(0)
+                        val remaining = if (remainingMin > 0) "${remainingMin}m ${remainingSec}s" else "${remainingSec}s"
+                        Text(
+                            text = UiText.tempPremiumActive(uiLanguage, remaining),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        OutlinedButton(onClick = onActivateTempPremium, modifier = Modifier.fillMaxWidth()) {
+                            Text(UiText.tempPremiumUnlock(uiLanguage))
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(onClick = onUpgrade, modifier = Modifier.fillMaxWidth()) {
+                        Text(UiText.premiumBuyButton(uiLanguage))
                     }
                 }
             }

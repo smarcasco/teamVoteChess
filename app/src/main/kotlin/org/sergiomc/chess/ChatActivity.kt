@@ -94,9 +94,9 @@ private fun ChatScreen(
     val auth = remember { FirebaseAuth.getInstance() }
     val firestore = remember { FirebaseFirestore.getInstance() }
     val currentUid = auth.currentUser?.uid ?: ""
-    val isTeamChat = team == "team"
-    val chatCollection = if (isTeamChat) "messages" else "chat_$team"
-    val parentCollection = if (isTeamChat) "teams" else "games"
+    val isTeamChat = team == "team" || team == "global"
+    val chatCollection = if (team == "global") "messages" else if (isTeamChat) "messages" else "chat_$team"
+    val parentCollection = if (team == "global") "global_chats" else if (isTeamChat) "teams" else "games"
 
     var messages by remember { mutableStateOf(emptyList<ChatMessage>()) }
     var inputText by remember { mutableStateOf("") }
@@ -117,8 +117,8 @@ private fun ChatScreen(
                 }
                 val msgs = snap?.documents.orEmpty().mapNotNull { doc ->
                     val msg = doc.getString("message") ?: return@mapNotNull null
-                    val msgUid = doc.getString("uid") ?: doc.getString("userId") ?: ""
-                    val msgName = doc.getString("name") ?: doc.getString("userName") ?: ""
+                    val msgUid = doc.getString("userId") ?: doc.getString("uid") ?: ""
+                    val msgName = doc.getString("userName") ?: doc.getString("name") ?: ""
                     ChatMessage(
                         uid = msgUid,
                         name = msgName,
@@ -137,7 +137,9 @@ private fun ChatScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    val title = if (isTeamChat) {
+                    val title = if (team == "global") {
+                        UiText.messagesTitle(uiLanguage)
+                    } else if (isTeamChat) {
                         // For team chat, we might want to pass the team name as well
                         // But for now, we use a generic "Team Chat" or the ID
                         UiText.teamChat(uiLanguage)
@@ -262,21 +264,12 @@ private fun ChatScreen(
                         isSending = true
                         sendError = null
                         
-                        val data = if (isTeamChat) {
-                            hashMapOf(
-                                "userId" to currentUid,
-                                "userName" to currentUserName,
-                                "message" to text,
-                                "sentAt" to FieldValue.serverTimestamp()
-                            )
-                        } else {
-                            hashMapOf(
-                                "uid" to currentUid,
-                                "name" to currentUserName,
-                                "message" to text,
-                                "sentAt" to FieldValue.serverTimestamp()
-                            )
-                        }
+                        val data = hashMapOf(
+                            "userId" to currentUid,
+                            "userName" to currentUserName,
+                            "message" to text,
+                            "sentAt" to FieldValue.serverTimestamp()
+                        )
                         
                         firestore.collection(parentCollection).document(gameId)
                             .collection(chatCollection)

@@ -3,9 +3,13 @@ package org.sergiomc.chess.data.repository
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import org.sergiomc.chess.domain.model.Team
 import org.sergiomc.chess.domain.model.TeamChatMessage
@@ -18,6 +22,8 @@ import javax.inject.Singleton
 class TeamRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore
 ) : TeamRepository {
+
+    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     override fun getMyTeams(userId: String): Flow<List<Team>> = callbackFlow {
         // Since we can't easily query across subcollections in a simple way for "teams where I am a member"
@@ -37,25 +43,36 @@ class TeamRepositoryImpl @Inject constructor(
                     trySend(emptyList())
                     return@addSnapshotListener
                 }
+
+                // Fetch full team data for these IDs in chunks of 10 to avoid whereIn limit
+                val teamsList = mutableListOf<Team>()
+                val distinctTeamIds = teamIds.distinct()
+                val chunks = distinctTeamIds.chunked(10)
                 
-                // Fetch full team data for these IDs
-                // Note: Firestore 'in' query is limited to 10 items.
-                // For this exercise, we'll keep it simple.
-                firestore.collection("teams")
-                    .whereIn("__name__", teamIds)
-                    .get()
-                    .addOnSuccessListener { teamSnaps ->
-                        val teams = teamSnaps.documents.map { doc ->
-                            Team(
-                                id = doc.id,
-                                name = doc.getString("name") ?: "",
-                                elo = doc.getLong("elo")?.toInt() ?: 1200,
-                                isPublic = doc.getBoolean("public") ?: true,
-                                creatorId = doc.getString("creatorId") ?: ""
-                            )
+                repositoryScope.launch {
+                    try {
+                        for (chunk in chunks) {
+                            val teamSnaps = firestore.collection("teams")
+                                .whereIn("__name__", chunk)
+                                .get()
+                                .await()
+                            
+                            val chunkTeams = teamSnaps.documents.map { doc ->
+                                Team(
+                                    id = doc.id,
+                                    name = doc.getString("name") ?: "",
+                                    elo = doc.getLong("elo")?.toInt() ?: 1200,
+                                    isPublic = doc.getBoolean("public") ?: true,
+                                    creatorId = doc.getString("creatorId") ?: ""
+                                )
+                            }
+                            teamsList.addAll(chunkTeams)
                         }
-                        trySend(teams)
+                        trySend(teamsList.distinctBy { it.id })
+                    } catch (e: Exception) {
+                        // Log or handle error
                     }
+                }
             }
         awaitClose { registration.remove() }
     }

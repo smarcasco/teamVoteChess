@@ -17,7 +17,7 @@ service cloud.firestore {
     }
 
     match /{path=**}/members/{uid} {
-      allow read: if isSelf(uid);
+      allow read: if isSelf(uid) || (isSignedIn() && resource != null && (resource.data.uid == request.auth.uid || resource.data.userId == request.auth.uid));
     }
 
     // --- USER PROFILE ---
@@ -109,8 +109,8 @@ service cloud.firestore {
       match /chat_white/{msgId} {
         allow read: if isGameTeamMember(gameId, "white");
         allow create: if isGameTeamMember(gameId, "white")
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'message', 'sentAt'])
-          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasAll(['userId', 'userName', 'message', 'sentAt'])
+          && request.resource.data.userId == request.auth.uid
           && request.resource.data.message is string
           && request.resource.data.message.size() > 0
           && request.resource.data.message.size() <= 500;
@@ -120,13 +120,25 @@ service cloud.firestore {
       match /chat_black/{msgId} {
         allow read: if isGameTeamMember(gameId, "black");
         allow create: if isGameTeamMember(gameId, "black")
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'message', 'sentAt'])
-          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasAll(['userId', 'userName', 'message', 'sentAt'])
+          && request.resource.data.userId == request.auth.uid
           && request.resource.data.message is string
           && request.resource.data.message.size() > 0
           && request.resource.data.message.size() <= 500;
         allow update, delete: if false;
       }
+    }
+
+    // --- GLOBAL CHATS ---
+    match /global_chats/{chatId}/messages/{messageId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll(['userId', 'userName', 'message', 'sentAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 500;
+      allow update, delete: if false;
     }
 
     // --- TEAMS ---
