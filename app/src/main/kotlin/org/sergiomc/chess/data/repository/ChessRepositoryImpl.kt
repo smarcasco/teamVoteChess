@@ -224,14 +224,19 @@ class ChessRepositoryImpl @Inject constructor(
                 val botTeamValue = snapshot.getString("botTeam")
                 val finalCurrentVotes: Map<String, String>
                 if (botTeamValue != null) {
-                    // El voto del bot se almacena bajo el UID del creador; reasignarlo a "bot"
+                    // Siempre añadir la entrada sintética del bot
                     players["bot"] = "\uD83E\uDD16 Stockfish"
                     playerTeams["bot"] = botTeamValue
-                    val botVote = currentVotes[createdBy]
-                    finalCurrentVotes = if (botVote != null) {
-                        (currentVotes - createdBy) + ("bot" to botVote)
+                    // Solo reasignar el voto del creador al bot cuando es el turno del bot
+                    if (turn == botTeamValue) {
+                        val botVote = currentVotes[createdBy]
+                        finalCurrentVotes = if (botVote != null) {
+                            (currentVotes - createdBy) + ("bot" to botVote)
+                        } else {
+                            currentVotes
+                        }
                     } else {
-                        currentVotes
+                        finalCurrentVotes = currentVotes
                     }
                 } else {
                     finalCurrentVotes = currentVotes
