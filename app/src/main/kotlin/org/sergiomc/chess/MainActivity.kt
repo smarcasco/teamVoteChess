@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.google.firebase.FirebaseApp
+import org.sergiomc.chess.ads.AdManager
 import dagger.hilt.android.AndroidEntryPoint
 import org.sergiomc.chess.presentation.ui.screens.HomeScreen
 import org.sergiomc.chess.presentation.ui.screens.LoginScreen
@@ -132,7 +133,13 @@ fun MainContent(
                 isLoadingOpenGames = uiState.isLoading,
                 isTempPremiumActive = uiState.isTempPremiumActive,
                 tempPremiumExpiryMs = uiState.tempPremiumExpiryMs,
-                onActivateTempPremium = { viewModel.activateTempPremium() },
+                onActivateTempPremium = {
+                    AdManager.showRewardedAd(
+                        activity = this@MainActivity,
+                        onRewarded = { viewModel.activateTempPremium() },
+                        onNotAvailable = { viewModel.activateTempPremium() }
+                    )
+                },
                 onLoadGames = { /* ViewModel loads automatically */ },
                 onCreateGameClick = { name, duration, bot, team, botLevel ->
                     viewModel.createGame(name, team, duration, bot, botLevel)
