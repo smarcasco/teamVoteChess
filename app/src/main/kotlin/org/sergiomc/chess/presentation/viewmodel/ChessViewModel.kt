@@ -498,9 +498,13 @@ class ChessViewModel @Inject constructor(
             chessRepository.submitVote(id, move)
                 .onSuccess {
                     _uiState.update { state ->
-                        val updatedSnapshot = state.gameSnapshot?.copy(
+                        val snapshot = state.gameSnapshot
+                        // Si es el turno del bot, el voto se mapea a "bot" en el diálogo
+                        val isBotVote = snapshot?.botTeam != null && snapshot.botTeam == snapshot.turn
+                        val voteKey = if (isBotVote) "bot" else uid
+                        val updatedSnapshot = snapshot?.copy(
                             myVote = move,
-                            currentRoundVotes = state.gameSnapshot.currentRoundVotes + (uid to moveSan)
+                            currentRoundVotes = snapshot.currentRoundVotes + (voteKey to moveSan)
                         )
                         state.copy(
                             isSubmittingVote = false,
