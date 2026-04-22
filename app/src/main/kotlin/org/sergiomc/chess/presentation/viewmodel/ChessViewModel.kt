@@ -506,8 +506,6 @@ class ChessViewModel @Inject constructor(
                         }
                         state.copy(
                             isSubmittingVote = false,
-                            gameSnapshot = updatedSnapshot,
-                            lastMoveResult = UiText.voteSubmitted(language, moveSan),
                             voteSuccessMessage = UiText.voteSubmitted(language, moveSan)
                         )
                     }

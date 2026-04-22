@@ -223,13 +223,13 @@ class ChessRepositoryImpl @Inject constructor(
                 // En partidas con bot: añadir entrada sintética para Stockfish y reasignar su voto
                 val botTeamValue = snapshot.getString("botTeam")
                 val finalCurrentVotes: Map<String, String>
-                if (botTeamValue != null && turn == botTeamValue) {
+                if (botTeamValue != null) {
                     // El voto del bot se almacena bajo el UID del creador; reasignarlo a "bot"
-                    val botVote = currentVotes[createdBy]
                     players["bot"] = "\uD83E\uDD16 Stockfish"
                     playerTeams["bot"] = botTeamValue
+                    val botVote = currentVotes[createdBy]
                     finalCurrentVotes = if (botVote != null) {
-                        currentVotes + ("bot" to botVote)
+                        (currentVotes - createdBy) + ("bot" to botVote)
                     } else {
                         currentVotes
                     }
