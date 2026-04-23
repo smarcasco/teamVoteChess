@@ -103,6 +103,7 @@ class ChessViewModel @Inject constructor(
             pgnMoves = moves
         ) }
         updateHint(0, board)
+        checkAutoPlayNextMove(0)
     }
 
     fun navigateBack() {
@@ -114,6 +115,9 @@ class ChessViewModel @Inject constructor(
             viewingMoveIndex--
         }
         updateBoardForViewingIndexInternal()
+        if (isGuessMode) {
+            updateHint(viewingMoveIndex, _uiState.value.board)
+        }
     }
 
     fun navigateForward() {
@@ -126,6 +130,9 @@ class ChessViewModel @Inject constructor(
             viewingMoveIndex++
         }
         updateBoardForViewingIndexInternal()
+        if (isGuessMode) {
+            updateHint(viewingMoveIndex, _uiState.value.board)
+        }
     }
 
     fun updateBoardForViewingIndex() {
@@ -191,15 +198,18 @@ class ChessViewModel @Inject constructor(
         val turnColor = if (index % 2 == 0) PieceColor.White else PieceColor.Black
         
         val move = ChessLogic.findMoveFromSan(board, expectedMoveSan, turnColor, moveHistory)
+
         if (move != null) {
             val source = move.first
             val piece = board[source.first][source.second]
             if (piece != null) {
                 val squareStr = ChessLogic.boardSquare(source.first, source.second)
-                _uiState.update { it.copy(hint = UiText.guessHint(language, piece.type, squareStr)) }
+                val hintText = UiText.guessHint(language, piece.type, squareStr)
+                _uiState.update { it.copy(hint = hintText) }
             }
         } else {
-            _uiState.update { it.copy(hint = null) }
+            // Fallback: if we can't find the move coordinates, at least show the SAN as hint
+            _uiState.update { it.copy(hint = expectedMoveSan) }
         }
     }
 
@@ -544,16 +554,23 @@ class ChessViewModel @Inject constructor(
     }
 
     fun previousMove() {
-        if (viewingMoveIndex >= 0) {
+        if (viewingMoveIndex > 0) {
             viewingMoveIndex--
-            updateBoardForViewingIndex()
+            updateBoardForViewingIndexInternal()
+            if (isGuessMode) {
+                updateHint(viewingMoveIndex, _uiState.value.board)
+            }
         }
     }
 
     fun nextMove() {
-        if (viewingMoveIndex < (_uiState.value.pgnMoves?.size ?: 0) - 1) {
+        val limit = if (isGuessMode) _uiState.value.currentMoveIndex else (_uiState.value.pgnMoves?.size ?: 0)
+        if (viewingMoveIndex < limit) {
             viewingMoveIndex++
-            updateBoardForViewingIndex()
+            updateBoardForViewingIndexInternal()
+            if (isGuessMode) {
+                updateHint(viewingMoveIndex, _uiState.value.board)
+            }
         }
     }
 

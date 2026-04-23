@@ -457,20 +457,20 @@ fun ChessScreen(
                     ) {
                         FilledTonalIconButton(
                             onClick = { viewModel.previousMove() },
-                            enabled = uiState.viewingMoveIndex >= 0
+                            enabled = uiState.viewingMoveIndex > 0
                         ) {
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous")
                         }
 
-                        if (uiState.viewingMoveIndex < uiState.totalMoves - 1) {
-                            Button(onClick = { viewModel.showFeatureInDevelopment(snackbarHostState, uiLanguage) }) {
+                        if (uiState.viewingMoveIndex < uiState.totalMoves) {
+                            Button(onClick = { viewModel.showHint() }) {
                                 Text(if (uiState.hint == null) "Hint" else "Next Hint")
                             }
                         }
 
                         FilledTonalIconButton(
                             onClick = { viewModel.nextMove() },
-                            enabled = uiState.viewingMoveIndex < uiState.totalMoves - 1
+                            enabled = uiState.viewingMoveIndex < uiState.currentMoveIndex
                         ) {
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next")
                         }
