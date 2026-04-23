@@ -436,7 +436,7 @@ class ChessViewModel @Inject constructor(
                 viewingMoveIndex = nextIndex,
                 turn = nextTurn,
                 lastMove = expectedMove,
-                lastMoveResult = UiText.guessCorrect(language, expectedMoveSan),
+                voteSuccessMessage = UiText.guessCorrect(language, expectedMoveSan),
                 error = null,
                 canGoBack = nextIndex > 0,
                 canGoForward = false,
@@ -450,9 +450,7 @@ class ChessViewModel @Inject constructor(
             checkAutoPlayNextMove(nextIndex)
         } else {
             _uiState.update { it.copy(
-                error = UiText.guessWrong(language, move),
-                lastMoveResult = null,
-                canShowSolution = true
+                error = UiText.guessWrong(language, "")
             ) }
         }
     }

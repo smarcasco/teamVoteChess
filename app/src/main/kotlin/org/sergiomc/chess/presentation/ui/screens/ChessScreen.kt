@@ -489,7 +489,7 @@ fun ChessScreen(
 
                         if (uiState.viewingMoveIndex < uiState.totalMoves) {
                             Button(onClick = { viewModel.showHint() }) {
-                                Text(if (uiState.hint == null) "Hint" else "Next Hint")
+                                Text("Hint")
                             }
                         }
 
