@@ -487,11 +487,6 @@ fun ChessScreen(
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous")
                         }
 
-                        if (uiState.viewingMoveIndex < uiState.totalMoves) {
-                            Button(onClick = { viewModel.showHint() }) {
-                                Text("Hint")
-                            }
-                        }
 
                         FilledTonalIconButton(
                             onClick = { viewModel.nextMove() },

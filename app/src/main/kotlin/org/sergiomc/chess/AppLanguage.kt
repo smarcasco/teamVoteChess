@@ -1189,6 +1189,6 @@ object UiText {
     fun noVotesYet(uiLanguage: AppLanguage): String = t(uiLanguage, "no_votes_yet")
     fun billingErrorCanceled(uiLanguage: AppLanguage): String = t(uiLanguage, "billing_error_canceled")
     fun billingErrorGeneric(uiLanguage: AppLanguage, error: String): String = t(uiLanguage, "billing_error_generic", error)
-    fun nextHint(uiLanguage: AppLanguage): String = t(uiLanguage, "next_hint")
+
     fun featureInDevelopment(uiLanguage: AppLanguage): String = t(uiLanguage, "feature_in_development")
 }
