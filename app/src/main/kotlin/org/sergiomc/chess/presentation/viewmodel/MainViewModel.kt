@@ -48,6 +48,7 @@ class MainViewModel @Inject constructor(
 
         viewModelScope.launch {
             billingManager.purchaseEvents.collect { event ->
+                val uiLanguage = _uiState.value.language
                 when (event) {
                     is PurchaseEvent.Success -> {
                         // In a real app, verify on server. Here we update Firestore.
@@ -55,12 +56,17 @@ class MainViewModel @Inject constructor(
                         if (user != null) {
                             userRepository.updatePremiumStatus(user.uid, true)
                                 .onSuccess {
-                                    _uiState.update { it.copy(error = "Premium activated!") }
+                                    _uiState.update { it.copy(error = org.sergiomc.chess.UiText.userUpdateSuccess(uiLanguage)) }
                                 }
                         }
                     }
                     is PurchaseEvent.Error -> {
-                        _uiState.update { it.copy(error = event.message) }
+                        val translatedError = when (event.key) {
+                            "billing_error_canceled" -> org.sergiomc.chess.UiText.billingErrorCanceled(uiLanguage)
+                            "billing_error_generic" -> org.sergiomc.chess.UiText.billingErrorGeneric(uiLanguage, event.debugMessage ?: "")
+                            else -> event.key
+                        }
+                        _uiState.update { it.copy(error = translatedError) }
                     }
                 }
             }

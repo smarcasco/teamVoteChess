@@ -21,31 +21,41 @@ class UserRepositoryImpl @Inject constructor(
 ) : UserRepository {
 
     override fun getCurrentUser(): Flow<UserProfile?> = callbackFlow {
-        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+        var snapshotListener: com.google.firebase.firestore.ListenerRegistration? = null
+        val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             val user = firebaseAuth.currentUser
+            snapshotListener?.remove()
             if (user == null) {
                 trySend(null)
             } else {
-                // We could also listen to Firestore profile changes here
-                firestore.collection("users").document(user.uid).get()
-                    .addOnSuccessListener { snap ->
-                        trySend(
-                            UserProfile(
-                                uid = user.uid,
-                                email = user.email ?: "",
-                                name = snap.getString("name").orEmpty(),
-                                lastName = snap.getString("lastName").orEmpty(),
-                                isPremium = snap.getBoolean("isPremium") ?: false
+                snapshotListener = firestore.collection("users").document(user.uid)
+                    .addSnapshotListener { snap, error ->
+                        if (error != null) {
+                            trySend(UserProfile(user.uid, user.email ?: "", "", "", false))
+                            return@addSnapshotListener
+                        }
+                        if (snap != null && snap.exists()) {
+                            trySend(
+                                UserProfile(
+                                    uid = user.uid,
+                                    email = user.email ?: snap.getString("email").orEmpty(),
+                                    name = snap.getString("name").orEmpty(),
+                                    lastName = snap.getString("lastName").orEmpty(),
+                                    isPremium = snap.getBoolean("isPremium") ?: false,
+                                    elo = snap.getLong("elo")?.toInt() ?: 1200
+                                )
                             )
-                        )
-                    }
-                    .addOnFailureListener {
-                        trySend(UserProfile(user.uid, user.email ?: "", "", "", false))
+                        } else {
+                            trySend(UserProfile(user.uid, user.email ?: "", "", "", false))
+                        }
                     }
             }
         }
-        auth.addAuthStateListener(listener)
-        awaitClose { auth.removeAuthStateListener(listener) }
+        auth.addAuthStateListener(authListener)
+        awaitClose {
+            auth.removeAuthStateListener(authListener)
+            snapshotListener?.remove()
+        }
     }
 
     override suspend fun login(email: String, password: String): Result<UserProfile> = runCatching {
@@ -155,6 +165,6 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updatePremiumStatus(uid: String, isPremium: Boolean): Result<Unit> = runCatching {
-        firestore.collection("users").document(uid).update("premium", isPremium).await()
+        firestore.collection("users").document(uid).update("isPremium", isPremium).await()
     }
 }

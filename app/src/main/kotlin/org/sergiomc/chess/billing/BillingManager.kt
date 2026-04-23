@@ -101,9 +101,13 @@ class BillingManager @Inject constructor(
                 handlePurchase(purchase)
             }
         } else if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
-            // User canceled the purchase
+            scope.launch {
+                _purchaseEvents.emit(PurchaseEvent.Error("billing_error_canceled"))
+            }
         } else {
-            // Handle any other error codes
+            scope.launch {
+                _purchaseEvents.emit(PurchaseEvent.Error("billing_error_generic", billingResult.debugMessage))
+            }
         }
     }
 
@@ -127,5 +131,5 @@ class BillingManager @Inject constructor(
 
 sealed class PurchaseEvent {
     data class Success(val purchase: Purchase) : PurchaseEvent()
-    data class Error(val message: String) : PurchaseEvent()
+    data class Error(val key: String, val debugMessage: String? = null) : PurchaseEvent()
 }

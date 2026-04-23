@@ -334,6 +334,8 @@ object UiText {
         "premium_team_limit" to "Only premium users can belong to multiple teams.",
         "vote_must_vote_to_see" to "You must vote to see your teammates' votes",
         "no_votes_yet" to "No votes yet",
+        "billing_error_canceled" to "The user canceled the purchase operation",
+        "billing_error_generic" to "Purchase error: %s",
     )
 
     @Suppress("unused")
@@ -1185,4 +1187,6 @@ object UiText {
     fun viewer(uiLanguage: AppLanguage): String = t(uiLanguage, "team_spectator")
     fun voteMustVoteToSee(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_must_vote_to_see")
     fun noVotesYet(uiLanguage: AppLanguage): String = t(uiLanguage, "no_votes_yet")
+    fun billingErrorCanceled(uiLanguage: AppLanguage): String = t(uiLanguage, "billing_error_canceled")
+    fun billingErrorGeneric(uiLanguage: AppLanguage, error: String): String = t(uiLanguage, "billing_error_generic", error)
 }
