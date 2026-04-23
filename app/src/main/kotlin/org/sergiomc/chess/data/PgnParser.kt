@@ -139,10 +139,21 @@ class PgnParser {
                     continue
                 }
                 token == ")" -> { /* Should not happen if balanced */ }
-                token.matches(Regex("""\d+\.+\s*""")) || token.matches(Regex("""\d+""")) || token.startsWith("$") || token in results -> { /* skip */ }
-                token.matches(Regex("""[a-zA-Z0-9+#\-=]+""")) -> {
-                    // It's a SAN move
-                    moves.add(PgnMove(san = token.replace(Regex("""[!\?]"""), "")))
+                else -> {
+                    // Try to extract SAN move from token
+                    // Handle move number prefix like "1.e4" or "1...e5"
+                    var san = token.replace(Regex("^\\d+\\.+"), "")
+                    
+                    // Skip if it's a result, a standalone move number, or empty
+                    if (san.isNotEmpty() && san !in results && !san.matches(Regex("\\d+"))) {
+                        // Remove annotations like !, ?, !!, etc.
+                        san = san.replace(Regex("[!\\?]+"), "")
+                        
+                        // Valid SAN characters (Piece, disambiguation, capture, square, promotion, check/mate)
+                        if (san.isNotEmpty() && san.matches(Regex("[a-zA-Z0-9+#\\-=]+"))) {
+                            moves.add(PgnMove(san = san))
+                        }
+                    }
                 }
             }
             i++
@@ -151,7 +162,7 @@ class PgnParser {
     }
 
     companion object {
-        private val tagRegex = Regex("""\[(\w+)\s+"(.*)"\]""")
+        private val tagRegex = Regex("\\[(\\w+)\\s+\"(.*)\"\\]")
         private val results = setOf("1-0", "0-1", "1/2-1/2", "*")
     }
 }
