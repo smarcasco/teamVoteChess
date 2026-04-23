@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -141,6 +142,7 @@ fun HomeScreen(
     var showTeamsDialog by remember { mutableStateOf(false) }
     var showGuessModeDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var selectedTabIndex by remember { mutableIntStateOf(0) }
 
     // PGN / Guess Mode state
     var parsedGames by remember { mutableStateOf<List<PgnGame>>(emptyList()) }
@@ -167,6 +169,7 @@ fun HomeScreen(
                         showGuessOptionsDialog = true
                     } else if (games.isNotEmpty()) {
                         parsedGames = games
+                        selectedTabIndex = 1
                         showOfflineGamesDialog = true
                     }
                 }
@@ -327,18 +330,21 @@ fun HomeScreen(
     }
 
     if (showOfflineGamesDialog) {
-        var selectedTabIndex by remember { mutableIntStateOf(0) }
         AlertDialog(
             onDismissRequest = { showOfflineGamesDialog = false },
             title = { Text(UiText.guessMoves(uiLanguage)) },
             text = {
                 Column {
                     TabRow(selectedTabIndex = selectedTabIndex) {
-                        Tab(selected = selectedTabIndex == 0, onClick = { selectedTabIndex = 0 }) {
-                            Text(text = "Cargar Partida", modifier = Modifier.padding(16.dp))
+                        Tab(selected = selectedTabIndex == 0, onClick = {
+                            selectedTabIndex = 0
+                        }) {
+                            Text(text = if (uiLanguage == AppLanguage.Spanish) "Predefinidas" else "Preloaded", modifier = Modifier.padding(16.dp))
                         }
-                        Tab(selected = selectedTabIndex == 1, onClick = { selectedTabIndex = 1 }) {
-                            Text(text = "Cargar PGN", modifier = Modifier.padding(16.dp))
+                        Tab(selected = selectedTabIndex == 1, onClick = {
+                            selectedTabIndex = 1
+                        }) {
+                            Text(text = if (uiLanguage == AppLanguage.Spanish) "Cargar PGN" else "Load PGN", modifier = Modifier.padding(16.dp))
                         }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
@@ -399,21 +405,76 @@ fun HomeScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 enabled = selectedAssetGame != null
                             ) {
-                                Text(UiText.viewMoves(uiLanguage))
+                                Text(UiText.play(uiLanguage))
                             }
                         }
                     } else {
                         // PGN File logic
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                            Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(UiText.guessMovesDesc(uiLanguage))
-                            Spacer(modifier = Modifier.height(24.dp))
-                            Button(onClick = { 
-                                showOfflineGamesDialog = false
-                                pgnLauncher.launch("*/*") 
-                            }) {
-                                Text(UiText.uploadPgn(uiLanguage))
+                            if (parsedGames.isNotEmpty()) {
+                                var isListExpanded by remember { mutableStateOf(false) }
+                                var selectedPgnGame by remember { mutableStateOf<PgnGame?>(null) }
+
+                                Text(UiText.selectGame(uiLanguage), style = MaterialTheme.typography.labelMedium)
+                                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                    OutlinedCard(
+                                        modifier = Modifier.fillMaxWidth().clickable { isListExpanded = true }
+                                    ) {
+                                        Text(
+                                            text = selectedPgnGame?.title ?: UiText.selectGame(uiLanguage),
+                                            modifier = Modifier.padding(16.dp)
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = isListExpanded,
+                                        onDismissRequest = { isListExpanded = false },
+                                        modifier = Modifier.fillMaxWidth(0.8f)
+                                    ) {
+                                        parsedGames.forEach { game ->
+                                            DropdownMenuItem(
+                                                text = { Text(game.title) },
+                                                onClick = {
+                                                    selectedPgnGame = game
+                                                    isListExpanded = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = {
+                                            selectedPgnGame?.let { game ->
+                                                selectedGameMoves = game.moves
+                                                selectedGameTitle = game.title
+                                                showOfflineGamesDialog = false
+                                                showGuessOptionsDialog = true
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        enabled = selectedPgnGame != null
+                                    ) {
+                                        Text(UiText.play(uiLanguage))
+                                    }
+                                    TextButton(onClick = { 
+                                        parsedGames = emptyList()
+                                        selectedPgnGame = null
+                                    }) {
+                                        Text(if (uiLanguage == AppLanguage.Spanish) "Limpiar" else "Clear")
+                                    }
+                                }
+                            } else {
+                                Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(UiText.guessMovesDesc(uiLanguage))
+                                Spacer(modifier = Modifier.height(24.dp))
+                                Button(onClick = {
+                                    pgnLauncher.launch("*/*")
+                                }) {
+                                    Text(UiText.uploadPgn(uiLanguage))
+                                }
                             }
                         }
                     }
@@ -886,7 +947,7 @@ fun OfflineModeTab(
             Text(UiText.guessMovesDesc(uiLanguage), modifier = Modifier.padding(horizontal = 32.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(modifier = Modifier.height(24.dp))
             Button(onClick = onOfflineModeClick) {
-                Text(UiText.viewMoves(uiLanguage))
+                Text(UiText.play(uiLanguage))
             }
         }
     }

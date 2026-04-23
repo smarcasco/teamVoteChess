@@ -272,7 +272,7 @@ object UiText {
         "open_games_col_code" to "Code",
         "guess_moves" to "Guess moves",
         "guess_moves_desc" to "Load your own PGN file to analyze or guess moves.",
-        "view_moves" to "Analyze / Guess moves",
+        "play" to "Play",
         "guess_mode_title" to "Guess moves",
         "guess_mode_score" to "Correct: %d, Wrong: %d",
         "guess_mode_progress" to "Move %d of %d",
@@ -1054,7 +1054,7 @@ object UiText {
 
     fun guessMovesDesc(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_moves_desc")
     fun guessMoves(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_moves")
-    fun viewMoves(uiLanguage: AppLanguage): String = t(uiLanguage, "view_moves")
+    fun play(uiLanguage: AppLanguage): String = t(uiLanguage, "play")
 
     fun pieceName(uiLanguage: AppLanguage, type: PieceType): String {
         val key = when (type) {
@@ -1189,4 +1189,6 @@ object UiText {
     fun noVotesYet(uiLanguage: AppLanguage): String = t(uiLanguage, "no_votes_yet")
     fun billingErrorCanceled(uiLanguage: AppLanguage): String = t(uiLanguage, "billing_error_canceled")
     fun billingErrorGeneric(uiLanguage: AppLanguage, error: String): String = t(uiLanguage, "billing_error_generic", error)
+    fun nextHint(uiLanguage: AppLanguage): String = t(uiLanguage, "next_hint")
+    fun featureInDevelopment(uiLanguage: AppLanguage): String = t(uiLanguage, "feature_in_development")
 }

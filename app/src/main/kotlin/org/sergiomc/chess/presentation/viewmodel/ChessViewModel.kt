@@ -634,6 +634,12 @@ class ChessViewModel @Inject constructor(
             }
         }
     }
+
+    fun showFeatureInDevelopment(snackbarHostState: androidx.compose.material3.SnackbarHostState, uiLanguage: AppLanguage) {
+        viewModelScope.launch {
+            snackbarHostState.showSnackbar(UiText.featureInDevelopment(uiLanguage))
+        }
+    }
 }
 
 data class ChessUiState(

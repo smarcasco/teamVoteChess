@@ -463,8 +463,11 @@ fun ChessScreen(
                         }
 
                         if (uiState.viewingMoveIndex < uiState.totalMoves - 1) {
-                            Button(onClick = { viewModel.showHint() }) {
-                                Text(if (uiState.hint == null) "Hint" else "Next Hint")
+                            Button(onClick = {
+                                // Mostrar Snackbar con mensaje de función en desarrollo
+                                viewModel.showFeatureInDevelopment(snackbarHostState, uiLanguage)
+                            }) {
+                                Text(if (uiState.hint == null) UiText.guessHint(uiLanguage, org.sergiomc.chess.domain.model.PieceType.Pawn, "") else UiText.nextHint(uiLanguage))
                             }
                         }
 
