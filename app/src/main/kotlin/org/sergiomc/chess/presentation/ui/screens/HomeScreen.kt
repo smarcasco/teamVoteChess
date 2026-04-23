@@ -111,6 +111,7 @@ fun HomeScreen(
     isTempPremiumActive: Boolean = false,
     tempPremiumExpiryMs: Long = 0L,
     onActivateTempPremium: () -> Unit = {},
+    onUpgradeClick: () -> Unit = {},
     userElo: Int = 1200,
     onLoadGames: () -> Unit,
     onCreateGameClick: (String, Int, String?, String, Int?) -> Unit,
@@ -568,10 +569,7 @@ fun HomeScreen(
                 showModifyUserDialog = false
             },
             onActivateTempPremium = onActivateTempPremium,
-            onUpgrade = {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=org.sergiomc.chess"))
-                context.startActivity(intent)
-            },
+            onUpgrade = onUpgradeClick,
             onLanguageChange = onLanguageChange
         )
     }
@@ -631,10 +629,7 @@ fun HomeScreen(
             blackPieceOptions = emptyList(),
             lightSquareOptions = emptyList(),
             darkSquareOptions = emptyList(),
-            onUpgrade = {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=org.sergiomc.chess"))
-                context.startActivity(intent)
-            },
+            onUpgrade = onUpgradeClick,
             onActivateTempPremium = onActivateTempPremium,
             onDismiss = { showSettingsDialog = false }
         )

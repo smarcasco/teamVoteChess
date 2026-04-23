@@ -146,6 +146,12 @@ fun MainContent(
                         viewModel.activateTempPremium()
                     }
                 },
+                onUpgradeClick = {
+                    val activity = context as? android.app.Activity
+                    if (activity != null) {
+                        viewModel.purchasePremium(activity)
+                    }
+                },
                 onLoadGames = { /* ViewModel loads automatically */ },
                 onCreateGameClick = { name, duration, bot, team, botLevel ->
                     viewModel.createGame(name, team, duration, bot, botLevel)

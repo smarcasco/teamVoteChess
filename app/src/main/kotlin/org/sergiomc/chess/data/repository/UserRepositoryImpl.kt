@@ -153,4 +153,8 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun updateUserElo(uid: String, newElo: Int): Result<Unit> = runCatching {
         firestore.collection("users").document(uid).update("elo", newElo).await()
     }
+
+    override suspend fun updatePremiumStatus(uid: String, isPremium: Boolean): Result<Unit> = runCatching {
+        firestore.collection("users").document(uid).update("premium", isPremium).await()
+    }
 }

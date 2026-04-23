@@ -7,6 +7,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.AppLanguage
+import org.sergiomc.chess.billing.BillingManager
+import org.sergiomc.chess.billing.PurchaseEvent
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.SettingsRepository
@@ -18,7 +20,8 @@ class MainViewModel @Inject constructor(
     private val chessRepository: ChessRepository,
     private val settingsRepository: SettingsRepository,
     private val userRepository: UserRepository,
-    private val teamRepository: TeamRepository
+    private val teamRepository: TeamRepository,
+    private val billingManager: BillingManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MainUiState())
@@ -42,6 +45,26 @@ class MainViewModel @Inject constructor(
                 }
             }
         }
+
+        viewModelScope.launch {
+            billingManager.purchaseEvents.collect { event ->
+                when (event) {
+                    is PurchaseEvent.Success -> {
+                        // In a real app, verify on server. Here we update Firestore.
+                        val user = _uiState.value.currentUser
+                        if (user != null) {
+                            userRepository.updatePremiumStatus(user.uid, true)
+                                .onSuccess {
+                                    _uiState.update { it.copy(error = "Premium activated!") }
+                                }
+                        }
+                    }
+                    is PurchaseEvent.Error -> {
+                        _uiState.update { it.copy(error = event.message) }
+                    }
+                }
+            }
+        }
     }
 
     private fun loadTeams(userId: String) {
@@ -59,9 +82,10 @@ class MainViewModel @Inject constructor(
 
     fun createTeam(name: String, isPublic: Boolean) {
         val user = _uiState.value.currentUser ?: return
+        val isPremium = user.isPremium || _uiState.value.isTempPremiumActive
         
         // Premium check: only one team if not premium
-        if (!user.isPremium && _uiState.value.myTeams.isNotEmpty()) {
+        if (!isPremium && _uiState.value.myTeams.isNotEmpty()) {
             _uiState.update { it.copy(error = "Only premium users can create more than one team") }
             return
         }
@@ -76,9 +100,10 @@ class MainViewModel @Inject constructor(
 
     fun joinTeam(team: Team) {
         val user = _uiState.value.currentUser ?: return
+        val isPremium = user.isPremium || _uiState.value.isTempPremiumActive
         
         // Premium check: only one team if not premium
-        if (!user.isPremium && _uiState.value.myTeams.isNotEmpty()) {
+        if (!isPremium && _uiState.value.myTeams.isNotEmpty()) {
             _uiState.update { it.copy(error = "Only premium users can join more than one team") }
             return
         }
@@ -261,6 +286,10 @@ class MainViewModel @Inject constructor(
         val expiryMs = System.currentTimeMillis() + 60 * 60 * 1000L // 1 hour
         settingsRepository.saveTempPremiumUnlock(expiryMs)
         _uiState.update { it.copy(isTempPremiumActive = true, tempPremiumExpiryMs = expiryMs) }
+    }
+
+    fun purchasePremium(activity: android.app.Activity) {
+        billingManager.launchPurchaseFlow(activity, "premium_unlock")
     }
 }
 

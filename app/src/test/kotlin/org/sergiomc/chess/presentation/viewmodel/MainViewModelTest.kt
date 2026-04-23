@@ -62,4 +62,13 @@ class MainViewModelTest {
             eq(botLevel)
         )
     }
+
+    @Test
+    fun `logout should clear temporary premium in settings and state`() = runTest {
+        viewModel.logout()
+
+        verify(settingsRepository).saveTempPremiumUnlock(0)
+        assert(!viewModel.uiState.value.isTempPremiumActive)
+        assert(viewModel.uiState.value.tempPremiumExpiryMs == 0L)
+    }
 }
