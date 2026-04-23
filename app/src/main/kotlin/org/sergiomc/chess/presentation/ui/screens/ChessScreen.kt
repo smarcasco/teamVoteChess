@@ -336,10 +336,10 @@ fun ChessScreen(
                         uiState.hint?.let { hint ->
                             Text(
                                 text = hint,
-                                style = MaterialTheme.typography.headlineSmall,
+                                style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 8.dp)
+                                modifier = Modifier.padding(top = 4.dp)
                             )
                         }
 
@@ -463,11 +463,8 @@ fun ChessScreen(
                         }
 
                         if (uiState.viewingMoveIndex < uiState.totalMoves - 1) {
-                            Button(onClick = {
-                                // Mostrar Snackbar con mensaje de función en desarrollo
-                                viewModel.showFeatureInDevelopment(snackbarHostState, uiLanguage)
-                            }) {
-                                Text(if (uiState.hint == null) UiText.guessHint(uiLanguage, org.sergiomc.chess.domain.model.PieceType.Pawn, "") else UiText.nextHint(uiLanguage))
+                            Button(onClick = { viewModel.showFeatureInDevelopment(snackbarHostState, uiLanguage) }) {
+                                Text(if (uiState.hint == null) "Hint" else "Next Hint")
                             }
                         }
 
