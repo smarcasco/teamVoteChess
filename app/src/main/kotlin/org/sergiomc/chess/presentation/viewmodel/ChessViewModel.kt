@@ -449,8 +449,9 @@ class ChessViewModel @Inject constructor(
             updateHint(nextIndex, nextBoard)
             checkAutoPlayNextMove(nextIndex)
         } else {
+            val moveSan = ChessLogic.lanToSan(currentBoard, move, moveHistory)
             _uiState.update { it.copy(
-                voteErrorMessage = UiText.guessWrong(language, move),
+                voteErrorMessage = UiText.guessWrong(language, moveSan),
                 error = null
             ) }
         }
