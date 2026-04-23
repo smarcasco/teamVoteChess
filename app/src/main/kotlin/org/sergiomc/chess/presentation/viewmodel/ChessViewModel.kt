@@ -450,7 +450,8 @@ class ChessViewModel @Inject constructor(
             checkAutoPlayNextMove(nextIndex)
         } else {
             _uiState.update { it.copy(
-                error = UiText.guessWrong(language, "")
+                voteErrorMessage = UiText.guessWrong(language, move),
+                error = null
             ) }
         }
     }
@@ -706,6 +707,7 @@ data class ChessUiState(
     ),
     val isWaitingBot: Boolean = false,
     val voteSuccessMessage: String? = null,
+    val voteErrorMessage: String? = null,
     val warningMessage: String? = null
 )
 

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
@@ -539,6 +540,15 @@ fun ChessScreen(
                 showVoteSuccess = false
             }
         }
+
+        var showVoteError by remember { mutableStateOf(false) }
+        LaunchedEffect(uiState.voteErrorMessage) {
+            if (uiState.voteErrorMessage != null) {
+                showVoteError = true
+                delay(2500)
+                showVoteError = false
+            }
+        }
         AnimatedVisibility(
             visible = showVoteSuccess,
             enter = fadeIn(),
@@ -565,6 +575,40 @@ fun ChessScreen(
                     )
                     Text(
                         text = uiState.voteSuccessMessage ?: "",
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showVoteError,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 24.dp)
+        ) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.error),
+                shape = MaterialTheme.shapes.medium,
+                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = uiState.voteErrorMessage ?: "",
                         color = Color.White,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
