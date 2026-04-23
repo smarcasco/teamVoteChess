@@ -139,7 +139,7 @@ class PgnParser {
                     continue
                 }
                 token == ")" -> { /* Should not happen if balanced */ }
-                token.matches(Regex("""\d+\.+\s*""")) || token.startsWith("$") || token in results -> { /* skip */ }
+                token.matches(Regex("""\d+\.+\s*""")) || token.matches(Regex("""\d+""")) || token.startsWith("$") || token in results -> { /* skip */ }
                 token.matches(Regex("""[a-zA-Z0-9+#\-=]+""")) -> {
                     // It's a SAN move
                     moves.add(PgnMove(san = token.replace(Regex("""[!\?]"""), "")))
