@@ -12,6 +12,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.*
 import org.sergiomc.chess.AppLanguage
+import org.sergiomc.chess.billing.BillingManager
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.CreateGameResponse
 import org.sergiomc.chess.domain.repository.SettingsRepository
@@ -26,6 +27,8 @@ class MainViewModelTest {
     private val userRepository: UserRepository = mock()
     private val settingsRepository: SettingsRepository = mock()
     private val teamRepository: TeamRepository = mock()
+
+    private val billingManager: BillingManager = mock()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -33,7 +36,7 @@ class MainViewModelTest {
         Dispatchers.setMain(testDispatcher)
         whenever(settingsRepository.getLanguage()).thenReturn(AppLanguage.English)
         whenever(userRepository.getCurrentUser()).thenReturn(flowOf(null))
-        viewModel = MainViewModel(chessRepository, settingsRepository, userRepository, teamRepository)
+        viewModel = MainViewModel(chessRepository, settingsRepository, userRepository,  teamRepository, billingManager)
     }
 
     @After
