@@ -16,11 +16,15 @@ service cloud.firestore {
         get(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid)).data.team == team;
     }
 
-    // Global rule for members to support collection group queries and easy access.
-    // We allow reading if signed in to simplify collection group queries.
+    // Global rule for members to support collection group queries.
     match /{path=**}/members/{memberId} {
       allow read: if isSignedIn();
-      allow write: if isSelf(memberId) || (isSignedIn() && request.auth.uid != null);
+      allow write: if isSelf(memberId);
+    }
+
+    // Global rule for requests to support collection group queries for invitations.
+    match /{path=**}/requests/{uid} {
+      allow read: if isSignedIn() && isSelf(uid);
     }
 
     // --- USER PROFILE ---
@@ -149,14 +153,21 @@ service cloud.firestore {
         return isSignedIn() && exists(/databases/$(database)/documents/teams/$(tid)/members/$(request.auth.uid));
       }
 
-      allow read: if isSignedIn() && (resource.data.public == true || isTeamMember(teamId));
-      allow create: if isSignedIn();
+      // Allow read for all signed in users to support name uniqueness check and list views.
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
       allow update: if isSignedIn() && resource.data.creatorId == request.auth.uid;
       allow delete: if isSignedIn() && resource.data.creatorId == request.auth.uid;
 
       match /members/{uid} {
         allow read: if isSignedIn() && (get(/databases/$(database)/documents/teams/$(teamId)).data.public == true || isTeamMember(teamId));
         allow write: if isSelf(uid) || (isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.creatorId == request.auth.uid);
+      }
+
+      match /requests/{uid} {
+        allow read: if isSignedIn() && (isSelf(uid) || isTeamMember(teamId));
+        allow create, update: if isSignedIn() && isTeamMember(teamId);
+        allow delete: if isSignedIn() && (isSelf(uid) || isTeamMember(teamId));
       }
 
       match /messages/{messageId} {
