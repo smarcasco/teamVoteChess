@@ -326,6 +326,8 @@ object UiText {
         "team_join" to "Join Team",
         "team_leave" to "Leave Team",
         "team_leave_confirm" to "Are you sure you want to leave this team?",
+        "delete_team" to "Delete Team",
+        "delete_team_confirm" to "Are you sure you want to delete this team? This action cannot be undone.",
         "leave_game" to "Leave Game",
         "leave_game_confirm" to "Are you sure you want to leave this game?",
         "leave_game_warning" to "Warning: If you are the last member of your team, the team will forfeit.",
@@ -1182,6 +1184,8 @@ object UiText {
     fun teamJoin(uiLanguage: AppLanguage): String = t(uiLanguage, "team_join")
     fun teamLeave(uiLanguage: AppLanguage): String = t(uiLanguage, "team_leave")
     fun teamLeaveConfirm(uiLanguage: AppLanguage): String = t(uiLanguage, "team_leave_confirm")
+    fun deleteTeam(uiLanguage: AppLanguage): String = t(uiLanguage, "delete_team")
+    fun deleteTeamConfirm(uiLanguage: AppLanguage): String = t(uiLanguage, "delete_team_confirm")
     fun leaveGame(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game")
     fun leaveGameConfirm(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game_confirm")
     fun leaveGameWarning(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game_warning")

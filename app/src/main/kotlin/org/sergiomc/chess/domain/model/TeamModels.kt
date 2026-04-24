@@ -10,7 +10,9 @@ data class Team(
 
 data class TeamMember(
     val userId: String = "",
-    val userName: String = "",
+    val name: String = "",
+    val lastName: String = "",
+    val email: String = "",
     val joinedAtMs: Long = System.currentTimeMillis()
 )
 

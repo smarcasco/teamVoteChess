@@ -8,15 +8,15 @@ import org.sergiomc.chess.domain.model.TeamMember
 interface TeamRepository {
     fun getMyTeams(userId: String): Flow<List<Team>>
     fun getPublicTeams(): Flow<List<Team>>
-    suspend fun createTeam(name: String, isPublic: Boolean, creatorId: String, creatorName: String): Result<String>
-    suspend fun joinTeam(teamId: String, userId: String, userName: String): Result<Unit>
+    suspend fun createTeam(name: String, isPublic: Boolean, creatorId: String, creatorName: String, creatorLastName: String, creatorEmail: String): Result<String>
+    suspend fun joinTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit>
     suspend fun leaveTeam(teamId: String, userId: String): Result<Unit>
     suspend fun deleteTeam(teamId: String): Result<Unit>
     fun getTeamMembers(teamId: String): Flow<List<TeamMember>>
-    suspend fun addMemberToPrivateTeam(teamId: String, userId: String, userName: String): Result<Unit>
-    suspend fun inviteUserToTeam(teamId: String, userId: String, userName: String): Result<Unit>
+    suspend fun addMemberToPrivateTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit>
+    suspend fun inviteUserToTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit>
     fun getTeamInvitations(userId: String): Flow<List<Team>>
-    suspend fun acceptInvitation(teamId: String, userId: String, userName: String): Result<Unit>
+    suspend fun acceptInvitation(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit>
     suspend fun updateTeamElo(teamId: String, newElo: Int): Result<Unit>
     suspend fun getTeamById(teamId: String): Result<Team>
     fun getTeamMessages(teamId: String): Flow<List<TeamChatMessage>>

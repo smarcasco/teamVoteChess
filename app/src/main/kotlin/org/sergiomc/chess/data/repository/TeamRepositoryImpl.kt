@@ -101,7 +101,7 @@ class TeamRepositoryImpl @Inject constructor(
         awaitClose { registration.remove() }
     }
 
-    override suspend fun createTeam(name: String, isPublic: Boolean, creatorId: String, creatorName: String): Result<String> = runCatching {
+    override suspend fun createTeam(name: String, isPublic: Boolean, creatorId: String, creatorName: String, creatorLastName: String, creatorEmail: String): Result<String> = runCatching {
         if (name.isBlank()) {
             throw IllegalArgumentException("Team name cannot be empty")
         }
@@ -128,7 +128,9 @@ class TeamRepositoryImpl @Inject constructor(
         // Add creator as the first member
         val memberData = mapOf(
             "userId" to creatorId,
-            "userName" to creatorName,
+            "name" to creatorName,
+            "lastName" to creatorLastName,
+            "email" to creatorEmail,
             "joinedAt" to FieldValue.serverTimestamp()
         )
         teamRef.collection("members").document(creatorId).set(memberData).await()
@@ -136,10 +138,12 @@ class TeamRepositoryImpl @Inject constructor(
         teamRef.id
     }
 
-    override suspend fun joinTeam(teamId: String, userId: String, userName: String): Result<Unit> = runCatching {
+    override suspend fun joinTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit> = runCatching {
         val memberData = mapOf(
             "userId" to userId,
-            "userName" to userName,
+            "name" to name,
+            "lastName" to lastName,
+            "email" to email,
             "joinedAt" to FieldValue.serverTimestamp()
         )
         firestore.collection("teams").document(teamId)
@@ -152,7 +156,22 @@ class TeamRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteTeam(teamId: String): Result<Unit> = runCatching {
-        // In a real app, we'd delete members subcollection too, but for now:
+        // First delete members
+        val members = firestore.collection("teams").document(teamId).collection("members").get().await()
+        for (member in members.documents) {
+            member.reference.delete().await()
+        }
+        // Then delete requests
+        val requests = firestore.collection("teams").document(teamId).collection("requests").get().await()
+        for (request in requests.documents) {
+            request.reference.delete().await()
+        }
+        // Then delete messages
+        val messages = firestore.collection("teams").document(teamId).collection("messages").get().await()
+        for (message in messages.documents) {
+            message.reference.delete().await()
+        }
+        // Finally delete the team
         firestore.collection("teams").document(teamId).delete().await()
     }
 
@@ -165,7 +184,9 @@ class TeamRepositoryImpl @Inject constructor(
                 val members = snapshot?.documents?.map { doc ->
                     TeamMember(
                         userId = doc.getString("userId") ?: "",
-                        userName = doc.getString("userName") ?: "",
+                        name = doc.getString("name") ?: "",
+                        lastName = doc.getString("lastName") ?: "",
+                        email = doc.getString("email") ?: "",
                         joinedAtMs = (doc.getTimestamp("joinedAt")?.seconds ?: 0L) * 1000
                     )
                 } ?: emptyList()
@@ -174,12 +195,14 @@ class TeamRepositoryImpl @Inject constructor(
         awaitClose { registration.remove() }
     }
 
-    override suspend fun addMemberToPrivateTeam(teamId: String, userId: String, userName: String): Result<Unit> = joinTeam(teamId, userId, userName)
+    override suspend fun addMemberToPrivateTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit> = joinTeam(teamId, userId, name, lastName, email)
 
-    override suspend fun inviteUserToTeam(teamId: String, userId: String, userName: String): Result<Unit> = runCatching {
+    override suspend fun inviteUserToTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit> = runCatching {
         val requestData = mapOf(
             "userId" to userId,
-            "userName" to userName,
+            "name" to name,
+            "lastName" to lastName,
+            "email" to email,
             "invitedAt" to FieldValue.serverTimestamp()
         )
         firestore.collection("teams").document(teamId)
@@ -226,9 +249,9 @@ class TeamRepositoryImpl @Inject constructor(
         awaitClose { registration.remove() }
     }
 
-    override suspend fun acceptInvitation(teamId: String, userId: String, userName: String): Result<Unit> = runCatching {
+    override suspend fun acceptInvitation(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit> = runCatching {
         // First join the team
-        joinTeam(teamId, userId, userName).getOrThrow()
+        joinTeam(teamId, userId, name, lastName, email).getOrThrow()
         // Then remove the request
         firestore.collection("teams").document(teamId)
             .collection("requests").document(userId).delete().await()

@@ -103,7 +103,7 @@ class MainViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            teamRepository.createTeam(name, isPublic, user.uid, user.displayName)
+            teamRepository.createTeam(name, isPublic, user.uid, user.name, user.lastName, user.email)
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
@@ -121,7 +121,7 @@ class MainViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            teamRepository.joinTeam(team.id, user.uid, user.displayName)
+            teamRepository.joinTeam(team.id, user.uid, user.name, user.lastName, user.email)
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
@@ -138,12 +138,21 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun deleteTeam(teamId: String) {
+        viewModelScope.launch {
+            teamRepository.deleteTeam(teamId)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
     fun inviteUserToTeam(teamId: String, email: String) {
         viewModelScope.launch {
             userRepository.getUserByEmail(email)
                 .onSuccess { userProfile ->
                     if (userProfile != null) {
-                        teamRepository.inviteUserToTeam(teamId, userProfile.uid, userProfile.displayName)
+                        teamRepository.inviteUserToTeam(teamId, userProfile.uid, userProfile.name, userProfile.lastName, userProfile.email)
                             .onSuccess {
                                 _uiState.update { it.copy(error = "User invited successfully") }
                             }
@@ -163,11 +172,15 @@ class MainViewModel @Inject constructor(
     fun acceptTeamInvitation(team: Team) {
         val user = _uiState.value.currentUser ?: return
         viewModelScope.launch {
-            teamRepository.acceptInvitation(team.id, user.uid, user.displayName)
+            teamRepository.acceptInvitation(team.id, user.uid, user.name, user.lastName, user.email)
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
         }
+    }
+
+    fun getTeamMembers(teamId: String): Flow<List<TeamMember>> {
+        return teamRepository.getTeamMembers(teamId)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

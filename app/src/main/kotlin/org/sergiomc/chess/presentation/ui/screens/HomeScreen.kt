@@ -76,6 +76,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.ChessActivity
@@ -86,6 +88,7 @@ import org.sergiomc.chess.domain.model.ParticipatedGameItem
 import org.sergiomc.chess.domain.model.PgnGame
 import org.sergiomc.chess.domain.model.PgnMove
 import org.sergiomc.chess.domain.model.Team
+import org.sergiomc.chess.domain.model.TeamMember
 import org.sergiomc.chess.presentation.ui.components.GuessOptionsDialog
 import org.sergiomc.chess.presentation.ui.components.SettingsDialog
 
@@ -128,9 +131,11 @@ fun HomeScreen(
     onCreateTeam: (String, Boolean) -> Unit = { _, _ -> },
     onJoinTeam: (Team) -> Unit = {},
     onLeaveTeam: (String) -> Unit = {},
+    onDeleteTeam: (String) -> Unit = {},
     onInviteUser: (String, String) -> Unit = { _, _ -> },
     teamInvitations: List<Team> = emptyList(),
-    onAcceptInvitation: (Team) -> Unit = {}
+    onAcceptInvitation: (Team) -> Unit = {},
+    getTeamMembers: (String) -> Flow<List<TeamMember>> = { emptyFlow() }
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -663,10 +668,12 @@ fun HomeScreen(
             onCreateTeam = onCreateTeam,
             onJoinTeam = onJoinTeam,
             onLeaveTeam = onLeaveTeam,
+            onDeleteTeam = onDeleteTeam,
             onInviteUser = onInviteUser,
             teamInvitations = teamInvitations,
             onAcceptInvitation = onAcceptInvitation,
             currentUserId = userEmail,
+            getTeamMembers = getTeamMembers,
             onOpenChat = { team ->
                 val intent = Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {
                     putExtra(org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID, team.id)

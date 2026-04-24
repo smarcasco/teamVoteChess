@@ -8,14 +8,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.Flow
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.Team
+import org.sergiomc.chess.domain.model.TeamMember
 
 @Composable
 fun ModifyUserDialog(
@@ -169,6 +174,130 @@ fun ChangePasswordDialog(
 }
 
 @Composable
+fun TeamDetailsDialog(
+    uiLanguage: AppLanguage,
+    team: Team,
+    currentUserId: String,
+    membersFlow: Flow<List<TeamMember>>,
+    onInviteMember: () -> Unit,
+    onDeleteTeam: () -> Unit,
+    onLeaveTeam: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val members by membersFlow.collectAsState(initial = emptyList())
+    val isCreator = team.creatorId == currentUserId
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var showLeaveConfirmation by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(team.name) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(text = UiText.teamElo(uiLanguage, team.elo), style = MaterialTheme.typography.bodyMedium)
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    if (isCreator) {
+                        Button(onClick = onInviteMember) {
+                            Icon(Icons.Default.Person, contentDescription = null)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(UiText.inviteMember(uiLanguage))
+                        }
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(text = UiText.members(uiLanguage), style = MaterialTheme.typography.titleMedium)
+                LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
+                    items(members) { member ->
+                        ListItem(
+                            headlineContent = { Text("${member.name} ${member.lastName}") },
+                            supportingContent = { Text(member.email) },
+                            leadingContent = { Icon(Icons.Default.Person, contentDescription = null) }
+                        )
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                if (isCreator) {
+                    Button(
+                        onClick = { showDeleteConfirmation = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(UiText.deleteTeam(uiLanguage))
+                    }
+                } else {
+                    Button(
+                        onClick = { showLeaveConfirmation = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text(UiText.teamLeave(uiLanguage))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(UiText.close(uiLanguage)) }
+        }
+    )
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text(UiText.deleteTeam(uiLanguage)) },
+            text = { Text(UiText.deleteTeamConfirm(uiLanguage)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteTeam()
+                        showDeleteConfirmation = false
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(UiText.confirm(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
+        )
+    }
+
+    if (showLeaveConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showLeaveConfirmation = false },
+            title = { Text(UiText.teamLeave(uiLanguage)) },
+            text = { Text(UiText.teamLeaveConfirm(uiLanguage)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onLeaveTeam()
+                        showLeaveConfirmation = false
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(UiText.confirm(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLeaveConfirmation = false }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
+        )
+    }
+}
+
+@Composable
 fun TeamsDialog(
     uiLanguage: AppLanguage,
     myTeams: List<Team>,
@@ -178,14 +307,17 @@ fun TeamsDialog(
     onCreateTeam: (String, Boolean) -> Unit,
     onJoinTeam: (Team) -> Unit,
     onLeaveTeam: (String) -> Unit,
+    onDeleteTeam: (String) -> Unit,
     onInviteUser: (String, String) -> Unit,
     teamInvitations: List<Team>,
     onAcceptInvitation: (Team) -> Unit,
     currentUserId: String,
-    onOpenChat: (Team) -> Unit
+    onOpenChat: (Team) -> Unit,
+    getTeamMembers: (String) -> Flow<List<TeamMember>>
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var showInviteDialog by remember { mutableStateOf<String?>(null) }
+    var showTeamDetails by remember { mutableStateOf<Team?>(null) }
     var selectedTab by remember { mutableIntStateOf(0) }
 
     AlertDialog(
@@ -229,13 +361,8 @@ fun TeamsDialog(
                                         IconButton(onClick = { onOpenChat(team) }) {
                                             Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = UiText.teamChat(uiLanguage))
                                         }
-                                        if (isPremium && team.creatorId == currentUserId) {
-                                            IconButton(onClick = { showInviteDialog = team.id }) {
-                                                Icon(Icons.Default.Add, contentDescription = "Invite")
-                                            }
-                                        }
-                                        IconButton(onClick = { onLeaveTeam(team.id) }) {
-                                            Icon(Icons.Default.Delete, contentDescription = UiText.teamLeave(uiLanguage), tint = MaterialTheme.colorScheme.error)
+                                        IconButton(onClick = { showTeamDetails = team }) {
+                                            Icon(Icons.Default.Edit, contentDescription = "Edit")
                                         }
                                     }
                                 }
@@ -278,6 +405,20 @@ fun TeamsDialog(
             TextButton(onClick = onDismiss) { Text(UiText.close(uiLanguage)) }
         }
     )
+
+    if (showTeamDetails != null) {
+        val team = showTeamDetails!!
+        TeamDetailsDialog(
+            uiLanguage = uiLanguage,
+            team = team,
+            currentUserId = currentUserId,
+            membersFlow = getTeamMembers(team.id),
+            onInviteMember = { showInviteDialog = team.id },
+            onDeleteTeam = { onDeleteTeam(team.id) },
+            onLeaveTeam = { onLeaveTeam(team.id) },
+            onDismiss = { showTeamDetails = null }
+        )
+    }
 
     if (showCreateDialog) {
         var teamName by remember { mutableStateOf("") }
