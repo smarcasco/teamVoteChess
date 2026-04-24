@@ -45,24 +45,26 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `createGame should call repository with correct bot parameters`() = runTest {
+    fun `createGame should call repository with correct bot and restrictedTeamId parameters`() = runTest {
         val gameName = "Bot Game"
         val team = "white"
         val duration = 60
         val botTeam = "black"
         val botLevel = 3
+        val restrictedTeamId = "team123"
 
-        whenever(chessRepository.createGame(any(), any(), any(), anyOrNull(), anyOrNull()))
+        whenever(chessRepository.createGame(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull()))
             .thenReturn(Result.success(CreateGameResponse("gameId", "code")))
 
-        viewModel.createGame(gameName, team, duration, botTeam, botLevel)
+        viewModel.createGame(gameName, team, duration, botTeam, botLevel, restrictedTeamId)
 
         verify(chessRepository).createGame(
             eq(gameName),
             eq(team),
             eq(duration),
             eq(botTeam),
-            eq(botLevel)
+            eq(botLevel),
+            eq(restrictedTeamId)
         )
     }
 

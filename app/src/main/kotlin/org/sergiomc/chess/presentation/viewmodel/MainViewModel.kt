@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.AppLanguage
@@ -154,6 +155,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun loadGames(userId: String) {
         viewModelScope.launch {
             chessRepository.getParticipatedGames(userId).collect { games ->
@@ -161,9 +163,14 @@ class MainViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            chessRepository.getOpenGames().collect { games ->
-                _uiState.update { it.copy(openGames = games) }
-            }
+            _uiState.map { it.myTeams.map { team -> team.id } }
+                .distinctUntilChanged()
+                .flatMapLatest { teamIds ->
+                    chessRepository.getOpenGames(teamIds)
+                }
+                .collect { games ->
+                    _uiState.update { it.copy(openGames = games) }
+                }
         }
     }
 
@@ -243,10 +250,10 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun createGame(name: String, team: String, voteDurationSec: Int, botTeam: String?, botLevel: Int? = null) {
+    fun createGame(name: String, team: String, voteDurationSec: Int, botTeam: String?, botLevel: Int? = null, restrictedTeamId: String? = null) {
         _uiState.update { it.copy(isCreatingGame = true, error = null) }
         viewModelScope.launch {
-            chessRepository.createGame(name, team, voteDurationSec, botTeam, botLevel)
+            chessRepository.createGame(name, team, voteDurationSec, botTeam, botLevel, restrictedTeamId)
                 .onSuccess { response ->
                     _uiState.update { it.copy(isCreatingGame = false) }
                     _events.emit(MainEvent.NavigateToGame(response.gameId, response.gameCode, team))

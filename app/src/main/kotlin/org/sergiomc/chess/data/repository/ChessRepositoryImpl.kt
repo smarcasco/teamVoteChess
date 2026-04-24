@@ -91,30 +91,38 @@ class ChessRepositoryImpl @Inject constructor(
         awaitClose { subscription.remove() }
     }
 
-    override fun getOpenGames(): Flow<List<OpenGameItem>> = callbackFlow {
-        val subscription = firestore.collection("games")
+    override fun getOpenGames(userTeamIds: List<String>): Flow<List<OpenGameItem>> = callbackFlow {
+        val query = firestore.collection("games")
             .whereEqualTo("status", "active")
             .whereEqualTo("voteRound", 0)
-            .limit(10)
-            .addSnapshotListener { snap, error ->
-                if (error != null) {
-                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                        trySend(emptyList())
-                    } else {
-                        close(error)
-                    }
-                    return@addSnapshotListener
+            .limit(20) // Increased limit to allow filtering
+
+        val subscription = query.addSnapshotListener { snap, error ->
+            if (error != null) {
+                if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    trySend(emptyList())
+                } else {
+                    close(error)
                 }
-                val items = snap?.documents?.map { doc ->
-                    OpenGameItem(
-                        gameId = doc.id,
-                        gameCode = doc.getString("gameCode") ?: "",
-                        gameName = doc.getString("gameName") ?: "Unnamed",
-                        botTeam = doc.getString("botTeam")
-                    )
-                } ?: emptyList()
-                trySend(items)
+                return@addSnapshotListener
             }
+            val items = snap?.documents?.mapNotNull { doc ->
+                val restrictedTeamId = doc.getString("restrictedTeamId")
+                
+                // Filter: show if public (no restrictedTeamId) or if user is in that team
+                if (restrictedTeamId != null && restrictedTeamId !in userTeamIds) {
+                    return@mapNotNull null
+                }
+
+                OpenGameItem(
+                    gameId = doc.id,
+                    gameCode = doc.getString("gameCode") ?: "",
+                    gameName = doc.getString("gameName") ?: "Unnamed",
+                    botTeam = doc.getString("botTeam")
+                )
+            } ?: emptyList()
+            trySend(items)
+        }
         awaitClose { subscription.remove() }
     }
 
@@ -123,7 +131,8 @@ class ChessRepositoryImpl @Inject constructor(
         team: String,
         voteDurationSec: Int,
         botTeam: String?,
-        botLevel: Int?
+        botLevel: Int?,
+        restrictedTeamId: String?
     ): Result<CreateGameResponse> = runCatching {
         val params = mutableMapOf<String, Any>(
             "team" to team,
@@ -132,6 +141,7 @@ class ChessRepositoryImpl @Inject constructor(
         if (botTeam != null) params["botTeam"] = botTeam
         if (botLevel != null) params["botLevel"] = botLevel
         if (name.isNotBlank()) params["gameName"] = name
+        if (restrictedTeamId != null) params["restrictedTeamId"] = restrictedTeamId
 
         val result = functions.getHttpsCallable("createGame").call(params).await()
         val data = result.getData() as? Map<*, *>

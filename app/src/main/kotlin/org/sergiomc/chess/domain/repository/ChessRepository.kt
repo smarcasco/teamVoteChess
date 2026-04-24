@@ -5,13 +5,14 @@ import org.sergiomc.chess.domain.model.*
 
 interface ChessRepository {
     fun getParticipatedGames(userId: String): Flow<List<ParticipatedGameItem>>
-    fun getOpenGames(): Flow<List<OpenGameItem>>
+    fun getOpenGames(userTeamIds: List<String> = emptyList()): Flow<List<OpenGameItem>>
     suspend fun createGame(
         name: String,
         team: String,
         voteDurationSec: Int,
         botTeam: String?,
-        botLevel: Int? = null
+        botLevel: Int? = null,
+        restrictedTeamId: String? = null
     ): Result<CreateGameResponse>
     suspend fun joinGame(gameCode: String, team: String): Result<JoinGameResponse>
 

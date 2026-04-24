@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.ColorOption
+import org.sergiomc.chess.domain.model.Team
 
 @Composable
 fun SettingsDialog(
@@ -163,14 +164,17 @@ fun GuessOptionsDialog(
 fun CreateGameDialog(
     uiLanguage: AppLanguage,
     isPremium: Boolean = false,
+    myTeams: List<Team> = emptyList(),
     onDismiss: () -> Unit,
-    onConfirm: (String, Int, String?, String, Int?) -> Unit
+    onConfirm: (String, Int, String?, String, Int?, String?) -> Unit
 ) {
     var gameName by remember { mutableStateOf("") }
     var duration by remember { mutableStateOf("60") }
     var selectedSide by remember { mutableStateOf("white") }
     var isBotGame by remember { mutableStateOf(false) }
     var botLevel by remember { mutableIntStateOf(1) }
+    var restrictedTeamId by remember { mutableStateOf<String?>(null) }
+    var isTeamsMenuExpanded by remember { mutableStateOf(false) }
     
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -279,6 +283,44 @@ fun CreateGameDialog(
                         Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
                     }
                 }
+
+                if (myTeams.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    val visibilityLabel = if (uiLanguage == AppLanguage.Spanish) "Visibilidad" else "Visibility"
+                    Text(visibilityLabel, style = MaterialTheme.typography.labelMedium)
+                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        val selectedTeamName = myTeams.find { it.id == restrictedTeamId }?.name
+                            ?: (if (uiLanguage == AppLanguage.Spanish) "Público (cualquiera puede entrar)" else "Public (anyone can join)")
+
+                        OutlinedCard(
+                            modifier = Modifier.fillMaxWidth().clickable { isTeamsMenuExpanded = true }
+                        ) {
+                            Text(text = selectedTeamName, modifier = Modifier.padding(16.dp))
+                        }
+
+                        DropdownMenu(
+                            expanded = isTeamsMenuExpanded,
+                            onDismissRequest = { isTeamsMenuExpanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(if (uiLanguage == AppLanguage.Spanish) "Público" else "Public") },
+                                onClick = {
+                                    restrictedTeamId = null
+                                    isTeamsMenuExpanded = false
+                                }
+                            )
+                            myTeams.forEach { team ->
+                                DropdownMenuItem(
+                                    text = { Text(team.name) },
+                                    onClick = {
+                                        restrictedTeamId = team.id
+                                        isTeamsMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
@@ -286,7 +328,7 @@ fun CreateGameDialog(
                 val botTeam = if (isBotGame) {
                     if (selectedSide == "white") "black" else "white"
                 } else null
-                onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null) 
+                onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId)
             }) {
                 Text(UiText.confirm(uiLanguage))
             }

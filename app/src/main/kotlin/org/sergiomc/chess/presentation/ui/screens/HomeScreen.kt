@@ -115,7 +115,7 @@ fun HomeScreen(
     onUpgradeClick: () -> Unit = {},
     userElo: Int = 1200,
     onLoadGames: () -> Unit,
-    onCreateGameClick: (String, Int, String?, String, Int?) -> Unit,
+    onCreateGameClick: (String, Int, String?, String, Int?, String?) -> Unit,
     onFindGameClick: (String, String) -> Unit,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
@@ -538,9 +538,10 @@ fun HomeScreen(
         org.sergiomc.chess.presentation.ui.components.CreateGameDialog(
             uiLanguage = uiLanguage,
             isPremium = isPremiumUser,
+            myTeams = myTeams,
             onDismiss = { showCreateGameDialog = false },
-            onConfirm = { name, dur, botTeam, side, level ->
-                onCreateGameClick(name, dur, botTeam, side, level)
+            onConfirm = { name, dur, botTeam, side, level, teamId ->
+                onCreateGameClick(name, dur, botTeam, side, level, teamId)
                 showCreateGameDialog = false
             }
         )
