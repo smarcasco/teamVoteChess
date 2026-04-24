@@ -116,7 +116,6 @@ fun HomeScreen(
     tempPremiumExpiryMs: Long = 0L,
     onActivateTempPremium: () -> Unit = {},
     onUpgradeClick: () -> Unit = {},
-    userElo: Int = 1200,
     onLoadGames: () -> Unit,
     onCreateGameClick: (String, Int, String?, String, Int?, String?) -> Unit,
     onFindGameClick: (String, String) -> Unit,

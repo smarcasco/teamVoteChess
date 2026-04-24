@@ -61,7 +61,6 @@ class TeamRepositoryImpl @Inject constructor(
                                 Team(
                                     id = doc.id,
                                     name = doc.getString("name") ?: "",
-                                    elo = doc.getLong("elo")?.toInt() ?: 1200,
                                     isPublic = doc.getBoolean("public") ?: true,
                                     creatorId = doc.getString("creatorId") ?: ""
                                 )
@@ -91,7 +90,6 @@ class TeamRepositoryImpl @Inject constructor(
                     Team(
                         id = doc.id,
                         name = doc.getString("name") ?: "",
-                        elo = doc.getLong("elo")?.toInt() ?: 1200,
                         isPublic = doc.getBoolean("public") ?: true,
                         creatorId = doc.getString("creatorId") ?: ""
                     )
@@ -119,7 +117,6 @@ class TeamRepositoryImpl @Inject constructor(
         val teamData = mapOf(
             "name" to name,
             "public" to isPublic,
-            "elo" to 1200,
             "creatorId" to creatorId,
             "createdAt" to FieldValue.serverTimestamp()
         )
@@ -234,7 +231,6 @@ class TeamRepositoryImpl @Inject constructor(
                                 invitedTeams.add(Team(
                                     id = doc.id,
                                     name = doc.getString("name") ?: "",
-                                    elo = doc.getLong("elo")?.toInt() ?: 1200,
                                     isPublic = doc.getBoolean("public") ?: true,
                                     creatorId = doc.getString("creatorId") ?: ""
                                 ))
@@ -257,17 +253,11 @@ class TeamRepositoryImpl @Inject constructor(
             .collection("requests").document(userId).delete().await()
     }
 
-    override suspend fun updateTeamElo(teamId: String, newElo: Int): Result<Unit> = runCatching {
-        firestore.collection("teams").document(teamId)
-            .update("elo", newElo).await()
-    }
-
     override suspend fun getTeamById(teamId: String): Result<Team> = runCatching {
         val doc = firestore.collection("teams").document(teamId).get().await()
         Team(
             id = doc.id,
             name = doc.getString("name") ?: "",
-            elo = doc.getLong("elo")?.toInt() ?: 1200,
             isPublic = doc.getBoolean("public") ?: true,
             creatorId = doc.getString("creatorId") ?: ""
         )

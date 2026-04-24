@@ -331,7 +331,6 @@ object UiText {
         "leave_game" to "Leave Game",
         "leave_game_confirm" to "Are you sure you want to leave this game?",
         "leave_game_warning" to "Warning: If you are the last member of your team, the team will forfeit.",
-        "team_elo" to "ELO: %d",
         "team_requests" to "Requests",
         "accept_invitation" to "Accept Invitation",
         "invite_member" to "Invite Member",
@@ -1189,7 +1188,6 @@ object UiText {
     fun leaveGame(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game")
     fun leaveGameConfirm(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game_confirm")
     fun leaveGameWarning(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game_warning")
-    fun teamElo(uiLanguage: AppLanguage, elo: Int): String = t(uiLanguage, "team_elo", elo)
     fun teamRequests(uiLanguage: AppLanguage): String = t(uiLanguage, "team_requests")
     fun acceptInvitation(uiLanguage: AppLanguage): String = t(uiLanguage, "accept_invitation")
     fun inviteMember(uiLanguage: AppLanguage): String = t(uiLanguage, "invite_member")

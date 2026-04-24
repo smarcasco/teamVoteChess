@@ -36,7 +36,7 @@ service cloud.firestore {
       allow create, update: if isSelf(uid)
         && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
         && request.resource.data.keys().hasOnly([
-          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'elo', 'boardSettings'
+          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'boardSettings'
         ])
         && request.resource.data.email is string
         && request.resource.data.name is string

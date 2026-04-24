@@ -13,6 +13,5 @@ interface UserRepository {
     suspend fun changePassword(oldPassword: String, newPassword: String): Result<Unit>
     suspend fun loadProfile(uid: String): Result<UserProfile>
     suspend fun getUserByEmail(email: String): Result<UserProfile?>
-    suspend fun updateUserElo(uid: String, newElo: Int): Result<Unit>
     suspend fun updatePremiumStatus(uid: String, isPremium: Boolean): Result<Unit>
 }

@@ -251,7 +251,7 @@ class ChessViewModel @Inject constructor(
                     val moves = snapshot.pgnMoves
                     
                     if ((snapshot.status == "completed" || snapshot.status == "finished") && oldSnapshot?.status == "active") {
-                        // ELO calculation moved to Cloud Functions for security and consistency
+                        // Game finished
                     }
 
                     _uiState.update { it.copy(

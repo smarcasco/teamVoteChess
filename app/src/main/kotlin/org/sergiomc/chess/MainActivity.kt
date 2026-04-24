@@ -126,7 +126,6 @@ fun MainContent(
                 isUpdatingUser = uiState.isUpdatingUser,
                 isChangingPassword = uiState.isChangingPassword,
                 isPremiumUser = (uiState.currentUser?.isPremium ?: false) || uiState.isTempPremiumActive,
-                userElo = uiState.currentUser?.elo ?: 1200,
                 isLoadingMyGames = uiState.isLoading,
                 myGamesError = null,
                 myParticipatedGames = uiState.participatedGames,

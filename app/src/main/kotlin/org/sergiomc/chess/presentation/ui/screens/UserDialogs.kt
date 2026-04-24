@@ -194,8 +194,7 @@ fun TeamDetailsDialog(
         title = { Text(team.name) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(text = UiText.teamElo(uiLanguage, team.elo), style = MaterialTheme.typography.bodyMedium)
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     if (isCreator) {
@@ -355,7 +354,6 @@ fun TeamsDialog(
                         items(myTeams) { team ->
                             ListItem(
                                 headlineContent = { Text(team.name) },
-                                supportingContent = { Text(UiText.teamElo(uiLanguage, team.elo)) },
                                 trailingContent = {
                                     Row {
                                         IconButton(onClick = { onOpenChat(team) }) {
@@ -375,7 +373,6 @@ fun TeamsDialog(
                         items(availableTeams) { team ->
                             ListItem(
                                 headlineContent = { Text(team.name) },
-                                supportingContent = { Text(UiText.teamElo(uiLanguage, team.elo)) },
                                 trailingContent = {
                                     Button(onClick = { onJoinTeam(team) }) {
                                         Text(UiText.teamJoin(uiLanguage))
@@ -389,7 +386,6 @@ fun TeamsDialog(
                         items(teamInvitations) { team ->
                             ListItem(
                                 headlineContent = { Text(team.name) },
-                                supportingContent = { Text(UiText.teamElo(uiLanguage, team.elo)) },
                                 trailingContent = {
                                     Button(onClick = { onAcceptInvitation(team) }) {
                                         Text(UiText.acceptInvitation(uiLanguage))
