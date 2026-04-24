@@ -408,6 +408,14 @@ fun ChessScreen(
                             }
                         }
 
+                        // Score Display (Aciertos: X, Fallos: Y)
+                        Text(
+                            text = UiText.guessModeScore(uiLanguage, uiState.guessCorrectCount, uiState.guessWrongCount),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+
                         // Warning message for parsing errors
                         uiState.warningMessage?.let { warning ->
                             Card(

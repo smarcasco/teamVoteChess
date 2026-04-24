@@ -100,7 +100,10 @@ class ChessViewModel @Inject constructor(
             canGoForward = false,
             previousMoveSan = null,
             totalMoves = moves.size,
-            pgnMoves = moves
+            pgnMoves = moves,
+            guessCorrectCount = 0,
+            guessWrongCount = 0,
+            hasAttemptedCurrentMove = false
         ) }
         updateHint(0, board)
         checkAutoPlayNextMove(0)
@@ -425,6 +428,7 @@ class ChessViewModel @Inject constructor(
 
         if (move == expectedMoveStr) {
             // Correct guess!
+            val isFirstAttempt = !_uiState.value.hasAttemptedCurrentMove
             val nextIndex = currentIdx + 1
             viewingMoveIndex = nextIndex
             val nextBoard = ChessLogic.replayBoardAtMove(moves.map { it.san }, nextIndex)
@@ -443,16 +447,21 @@ class ChessViewModel @Inject constructor(
                 previousMoveSan = expectedMoveSan,
                 canShowSolution = false,
                 currentPgnComment = nextPgnMove.comment,
-                currentVariations = nextPgnMove.variations
+                currentVariations = nextPgnMove.variations,
+                guessCorrectCount = if (isFirstAttempt) it.guessCorrectCount + 1 else it.guessCorrectCount,
+                hasAttemptedCurrentMove = false // Reset for next move
             ) }
             
             updateHint(nextIndex, nextBoard)
             checkAutoPlayNextMove(nextIndex)
         } else {
+            val isFirstAttempt = !_uiState.value.hasAttemptedCurrentMove
             val moveSan = ChessLogic.lanToSan(currentBoard, move, moveHistory)
             _uiState.update { it.copy(
                 voteErrorMessage = UiText.guessWrong(language, moveSan),
-                error = null
+                error = null,
+                guessWrongCount = if (isFirstAttempt) it.guessWrongCount + 1 else it.guessWrongCount,
+                hasAttemptedCurrentMove = true
             ) }
         }
     }
@@ -709,7 +718,10 @@ data class ChessUiState(
     val isWaitingBot: Boolean = false,
     val voteSuccessMessage: String? = null,
     val voteErrorMessage: String? = null,
-    val warningMessage: String? = null
+    val warningMessage: String? = null,
+    val guessCorrectCount: Int = 0,
+    val guessWrongCount: Int = 0,
+    val hasAttemptedCurrentMove: Boolean = false
 )
 
 // Helper functions moved from ChessActivity or implemented here
