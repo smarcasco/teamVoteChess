@@ -36,6 +36,7 @@ class MainViewModelTest {
         Dispatchers.setMain(testDispatcher)
         whenever(settingsRepository.getLanguage()).thenReturn(AppLanguage.English)
         whenever(userRepository.getCurrentUser()).thenReturn(flowOf(null))
+        whenever(billingManager.purchaseEvents).thenReturn(kotlinx.coroutines.flow.MutableSharedFlow())
         viewModel = MainViewModel(chessRepository, settingsRepository, userRepository,  teamRepository, billingManager)
     }
 
@@ -71,6 +72,8 @@ class MainViewModelTest {
     @Test
     fun `logout should clear temporary premium in settings and state`() = runTest {
         viewModel.logout()
+        // No advanceUntilIdle needed here if we use a simpler approach or mock the flow
+        // But the error might be coming from the init block's collect
 
         verify(settingsRepository).saveTempPremiumUnlock(0)
         assert(!viewModel.uiState.value.isTempPremiumActive)

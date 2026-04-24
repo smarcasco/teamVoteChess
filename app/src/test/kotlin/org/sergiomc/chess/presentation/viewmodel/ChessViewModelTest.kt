@@ -19,6 +19,7 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
+import org.sergiomc.chess.domain.model.PgnMove
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
@@ -55,7 +56,7 @@ class ChessViewModelTest {
 
     @Test
     fun `test guess mode initialization`() = runTest {
-        val pgnMoves = listOf("e4", "e5", "Nf3")
+        val pgnMoves = listOf(PgnMove("e4"), PgnMove("e5"), PgnMove("Nf3"))
         val savedStateHandle = SavedStateHandle(mapOf(
             "extra_is_guess_mode" to true,
             "extra_pgn_moves" to pgnMoves
@@ -75,7 +76,7 @@ class ChessViewModelTest {
 
     @Test
     fun `test navigation in guess mode`() = runTest {
-        val pgnMoves = listOf("e4", "e5", "Nf3")
+        val pgnMoves = listOf(PgnMove("e4"), PgnMove("e5"), PgnMove("Nf3"))
         val savedStateHandle = SavedStateHandle(mapOf(
             "extra_is_guess_mode" to true,
             "extra_pgn_moves" to pgnMoves
