@@ -78,6 +78,13 @@ interface AppliedMove {
   nextTurn: "white" | "black";
 }
 
+interface VoteInfo {
+  uid: string;
+  move: string;
+  userName: string;
+  ref?: DocumentReference;
+}
+
 function requireAuthUid(uid?: string): string {
   if (!uid) {
     throw new HttpsError("unauthenticated", "User must be authenticated.");
@@ -333,6 +340,7 @@ export const joinGameByCode = onCall(async (request) => {
       whiteCloserUid?: string | null;
       blackCloserUid?: string | null;
       botTeam?: "white" | "black" | null;
+      voteRound: number;
     };
 
     // Finished games can still be opened by code in read-only spectator mode.
@@ -342,6 +350,11 @@ export const joinGameByCode = onCall(async (request) => {
 
     if (game.status !== "active") {
       throw new HttpsError("failed-precondition", "Game is not joinable.");
+    }
+
+    // Restriction: Cannot join as a player if the game has already started.
+    if (game.voteRound > 0 && (team === "white" || team === "black")) {
+      throw new HttpsError("failed-precondition", "Cannot join as a player once the game has started.");
     }
 
     // Block joining as the bot team.
@@ -414,9 +427,7 @@ export const sendInboxMessage = onCall(async (request) => {
 
 // ---------------------------------------------------------------------------
 // Shared helper: tallies votes, applies the winning move and updates the game.
-// Called from closeVoteRound (manual/deadline) and from the auto-close path in
-// submitVote (triggered when all team members have voted).
-// Precondition: game is active, voteRound >= 1, voteDeadline is set.
+// Refactored to accept votes directly to ensure "reads before writes" in transactions.
 // ---------------------------------------------------------------------------
 async function executeRoundClose(
   tx: FirebaseFirestore.Transaction,
@@ -428,18 +439,14 @@ async function executeRoundClose(
     voteDurationSec?: number;
   },
   now: number,
+  votes: VoteInfo[],
 ) {
   const voteDurationSec = resolveStoredVoteDurationSec(game.voteDurationSec);
   const round = game.voteRound;
   const teamToPlay = game.turn;
   const currentFen = game.fen?.trim() || START_FEN;
 
-  const votesQuery = ref.collection("votes")
-    .where("round", "==", round)
-    .where("team", "==", teamToPlay);
-  const votesSnap = await tx.get(votesQuery);
-
-  if (votesSnap.empty) {
+  if (votes.length === 0) {
     const winnerTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
     const loserTeam: "white" | "black" = teamToPlay;
     tx.update(ref, {
@@ -469,13 +476,12 @@ async function executeRoundClose(
   const nextTurnByMove = new Map<string, "white" | "black">();
   const votesByUid: Record<string, string> = {};
 
-  for (const d of votesSnap.docs) {
-    const move = String(d.get("move") ?? "");
-    const trimmedMove = move.trim();
+  for (const v of votes) {
+    const trimmedMove = v.move.trim();
     if (trimmedMove) {
-      votesByUid[d.id] = trimmedMove;
+      votesByUid[v.uid] = trimmedMove;
     }
-    const applied = applyMoveOnFen(currentFen, move);
+    const applied = applyMoveOnFen(currentFen, v.move);
     if (!applied) {
       continue;
     }
@@ -495,13 +501,13 @@ async function executeRoundClose(
       voteDeadline: null,
       updatedAt: FieldValue.serverTimestamp(),
     });
-    for (const d of votesSnap.docs) {
-      tx.delete(d.ref);
+    for (const v of votes) {
+      if (v.ref) tx.delete(v.ref);
     }
     return {
       selectedMove: null,
       tieSize: 0,
-      voteCount: votesSnap.size,
+      voteCount: votes.length,
       maxVotes: 0,
       gameFinished: true,
       gameDraw: false,
@@ -521,9 +527,8 @@ async function executeRoundClose(
 
   // Find the SAN for the selected move
   let selectedSan = "";
-  for (const d of votesSnap.docs) {
-    const move = String(d.get("move") ?? "");
-    const applied = applyMoveOnFen(currentFen, move);
+  for (const v of votes) {
+    const applied = applyMoveOnFen(currentFen, v.move);
     if (applied && applied.normalizedMove === selectedMove) {
       selectedSan = applied.san;
       break;
@@ -573,14 +578,14 @@ async function executeRoundClose(
         updatedAt: FieldValue.serverTimestamp(),
       });
 
-  for (const d of votesSnap.docs) {
-    tx.delete(d.ref);
+  for (const v of votes) {
+    if (v.ref) tx.delete(v.ref);
   }
 
   return {
     selectedMove,
     tieSize: topMoves.length,
-    voteCount: votesSnap.size,
+    voteCount: votes.length,
     maxVotes,
     gameFinished: winnerTeam != null || gameDraw,
     gameDraw,
@@ -603,6 +608,7 @@ export const submitVote = onCall(async (request) => {
   const ref = gameRef(gameId);
 
   const result = await db.runTransaction(async (tx) => {
+    // ── READS ─────────────────────────────────────────────────────────────
     const gSnap = await tx.get(ref);
     if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
 
@@ -613,12 +619,27 @@ export const submitVote = onCall(async (request) => {
       voteRound: number;
       createdBy: string;
       botTeam?: "white" | "black" | null;
+      voteDurationSec?: number;
+      fen: string | null;
     };
 
+    const mRef = ref.collection("members").doc(uid);
+    const mSnap = await tx.get(mRef);
+
+    const vRef = ref.collection("votes").doc(uid);
+    const existingVoteSnap = await tx.get(vRef);
+
+    const teamMembersSnap = await tx.get(
+      ref.collection("members").where("team", "==", game.turn)
+    );
+    const votesInRoundSnap = await tx.get(
+      ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
+    );
+
+    // ── VALIDATION & LOGIC ────────────────────────────────────────────────
     if (game.status !== "active") {
       throw new HttpsError("failed-precondition", "Game is not active.");
     }
-
     if (game.voteRound < 1 || !game.voteDeadline) {
       throw new HttpsError("failed-precondition", "Game has not started.");
     }
@@ -629,8 +650,6 @@ export const submitVote = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Voting round already closed.");
     }
 
-    const mRef = ref.collection("members").doc(uid);
-    const mSnap = await tx.get(mRef);
     if (!mSnap.exists) {
       throw new HttpsError("permission-denied", "You are not a member of this game.");
     }
@@ -656,10 +675,9 @@ export const submitVote = onCall(async (request) => {
     // Skip the opposite-team check for bot games (bot team has no human members).
     if (!isBotGame) {
       const oppositeTeam: "white" | "black" = team === "white" ? "black" : "white";
-      const oppositeMembersQuery = ref.collection("members")
-        .where("team", "==", oppositeTeam)
-        .limit(1);
-      const oppositeMembersSnap = await tx.get(oppositeMembersQuery);
+      const oppositeMembersSnap = await tx.get(
+        ref.collection("members").where("team", "==", oppositeTeam).limit(1)
+      );
       if (oppositeMembersSnap.empty) {
         throw new HttpsError("failed-precondition", "No players in opposite team.");
       }
@@ -669,8 +687,6 @@ export const submitVote = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "It is not your team turn.");
     }
 
-    const vRef = ref.collection("votes").doc(uid);
-    const existingVoteSnap = await tx.get(vRef);
     if (existingVoteSnap.exists) {
       const existingRound = Number(existingVoteSnap.get("round") ?? -1);
       if (existingRound === game.voteRound) {
@@ -678,16 +694,31 @@ export const submitVote = onCall(async (request) => {
       }
     }
 
-    tx.set(vRef, {
-      round: game.voteRound,
-      team: game.turn,
-      move,
-      userName,
-      createdAt: FieldValue.serverTimestamp(),
-    } satisfies VoteDoc);
+    // ── WRITES OR AUTO-CLOSE ─────────────────────────────────────────────
+    const isLastVote = votesInRoundSnap.size + 1 >= teamMembersSnap.size;
+
+    if (isLastVote) {
+      const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
+        uid: d.id,
+        move: d.get("move"),
+        userName: d.get("userName"),
+        ref: d.ref,
+      }));
+      votes.push({ uid, move, userName }); // Add the current vote (not yet in DB)
+      return await executeRoundClose(tx, ref, game, now, votes);
+    } else {
+      tx.set(vRef, {
+        round: game.voteRound,
+        team: game.turn,
+        move,
+        userName,
+        createdAt: FieldValue.serverTimestamp(),
+      } satisfies VoteDoc);
+      return { ok: true };
+    }
   });
 
-  return { ok: true };
+  return { ok: true, ...result };
 });
 
 export const closeVoteRound = onCall(async (request) => {
@@ -765,7 +796,17 @@ export const closeVoteRound = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Voting still open.");
     }
 
-    return await executeRoundClose(tx, ref, game, now);
+    const votesInRoundSnap = await tx.get(
+      ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
+    );
+    const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
+      uid: d.id,
+      move: d.get("move"),
+      userName: d.get("userName"),
+      ref: d.ref,
+    }));
+
+    return await executeRoundClose(tx, ref, game, now, votes);
   });
 
   return { ok: true, ...result };
@@ -839,11 +880,6 @@ export const leaveGame = onCall(async (request) => {
     tx.delete(mRef);
 
     // Check if there are ANY members left in the game
-    const anyMembersSnap = await tx.get(ref.collection("members").limit(1));
-    // Important: current transaction deletes mRef, but anyMembersSnap won't see it until commit
-    // unless we check the size and filter. But tx.get() gets current state.
-    // However, Firestore transactions don't reflect pending deletes in queries.
-    // We can count all and subtract 1.
     const allMembersSnap = await tx.get(ref.collection("members"));
     if (allMembersSnap.size <= 1) {
       // No one left? Delete the game.

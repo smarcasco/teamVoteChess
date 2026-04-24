@@ -176,6 +176,64 @@ class TeamRepositoryImpl @Inject constructor(
 
     override suspend fun addMemberToPrivateTeam(teamId: String, userId: String, userName: String): Result<Unit> = joinTeam(teamId, userId, userName)
 
+    override suspend fun inviteUserToTeam(teamId: String, userId: String, userName: String): Result<Unit> = runCatching {
+        val requestData = mapOf(
+            "userId" to userId,
+            "userName" to userName,
+            "invitedAt" to FieldValue.serverTimestamp()
+        )
+        firestore.collection("teams").document(teamId)
+            .collection("requests").document(userId).set(requestData).await()
+    }
+
+    override fun getTeamInvitations(userId: String): Flow<List<Team>> = callbackFlow {
+        // Find all teams where this user has a pending request
+        val registration = firestore.collectionGroup("requests")
+            .whereEqualTo("userId", userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                if (snapshot == null || snapshot.isEmpty) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+
+                val teamIds = snapshot.documents.mapNotNull { it.reference.parent.parent?.id }.distinct()
+                
+                repositoryScope.launch {
+                    try {
+                        val invitedTeams = mutableListOf<Team>()
+                        for (id in teamIds) {
+                            val doc = firestore.collection("teams").document(id).get().await()
+                            if (doc.exists()) {
+                                invitedTeams.add(Team(
+                                    id = doc.id,
+                                    name = doc.getString("name") ?: "",
+                                    elo = doc.getLong("elo")?.toInt() ?: 1200,
+                                    isPublic = doc.getBoolean("public") ?: true,
+                                    creatorId = doc.getString("creatorId") ?: ""
+                                ))
+                            }
+                        }
+                        trySend(invitedTeams)
+                    } catch (e: Exception) {
+                        trySend(emptyList())
+                    }
+                }
+            }
+        awaitClose { registration.remove() }
+    }
+
+    override suspend fun acceptInvitation(teamId: String, userId: String, userName: String): Result<Unit> = runCatching {
+        // First join the team
+        joinTeam(teamId, userId, userName).getOrThrow()
+        // Then remove the request
+        firestore.collection("teams").document(teamId)
+            .collection("requests").document(userId).delete().await()
+    }
+
     override suspend fun updateTeamElo(teamId: String, newElo: Int): Result<Unit> = runCatching {
         firestore.collection("teams").document(teamId)
             .update("elo", newElo).await()

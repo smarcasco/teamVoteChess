@@ -12,9 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
@@ -22,92 +19,97 @@ import org.sergiomc.chess.domain.model.Team
 
 @Composable
 fun ModifyUserDialog(
+    username: String,
+    userEmail: String,
     initialName: String,
     initialLastName: String,
     initialLanguage: AppLanguage,
-    uiLanguage: AppLanguage,
-    currentLanguage: AppLanguage,
-    isUpdating: Boolean,
+    isUpdatingUser: Boolean,
+    isChangingPassword: Boolean,
     isPremiumUser: Boolean,
-    isTempPremiumActive: Boolean,
     tempPremiumExpiryMs: Long,
-    onDismiss: () -> Unit,
-    onConfirm: (String, String, AppLanguage) -> Unit,
     onActivateTempPremium: () -> Unit,
-    onUpgrade: () -> Unit,
-    onLanguageChange: () -> Unit
+    onUpdateUserClick: (String, String, AppLanguage) -> Unit,
+    onChangePasswordClick: () -> Unit,
+    onUpgradeClick: () -> Unit,
+    onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
     var lastName by remember { mutableStateOf(initialLastName) }
-    var selectedLang by remember { mutableStateOf(initialLanguage) }
+    var selectedLanguage by remember { mutableStateOf(initialLanguage) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(UiText.modifyUser(uiLanguage)) },
+        title = { Text(UiText.modifyUserTitle(initialLanguage)) },
         text = {
-            Column {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(text = "Email: $userEmail", style = MaterialTheme.typography.bodyMedium)
+                Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text(UiText.name(uiLanguage)) },
+                    label = { Text(UiText.name(initialLanguage)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = lastName,
                     onValueChange = { lastName = it },
-                    label = { Text(UiText.lastName(uiLanguage)) },
+                    label = { Text(UiText.lastName(initialLanguage)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(UiText.selectLanguage(uiLanguage), style = MaterialTheme.typography.bodySmall)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    listOf(AppLanguage.Spanish, AppLanguage.English).forEach { lang ->
-                        OutlinedButton(
-                            onClick = { selectedLang = lang },
-                            modifier = Modifier.weight(1f).padding(4.dp),
-                            border = if (selectedLang == lang) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-                        ) {
-                            Text(UiText.languageName(lang, uiLanguage))
-                        }
-                    }
+                Text(text = UiText.language(initialLanguage), style = MaterialTheme.typography.titleSmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = selectedLanguage == AppLanguage.Spanish,
+                        onClick = { selectedLanguage = AppLanguage.Spanish }
+                    )
+                    Text(
+                        text = UiText.languageName(AppLanguage.Spanish, initialLanguage),
+                        modifier = Modifier.clickable { selectedLanguage = AppLanguage.Spanish }
+                    )
+                    Spacer(modifier = Modifier.width(16.dp))
+                    RadioButton(
+                        selected = selectedLanguage == AppLanguage.English,
+                        onClick = { selectedLanguage = AppLanguage.English }
+                    )
+                    Text(
+                        text = UiText.languageName(AppLanguage.English, initialLanguage),
+                        modifier = Modifier.clickable { selectedLanguage = AppLanguage.English }
+                    )
                 }
-
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = onChangePasswordClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                ) {
+                    Text(UiText.changePassword(initialLanguage))
+                }
                 if (!isPremiumUser) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    if (isTempPremiumActive) {
-                        val remainingMs = tempPremiumExpiryMs - System.currentTimeMillis()
-                        val remainingMin = (remainingMs / 60000).coerceAtLeast(0)
-                        val remainingSec = ((remainingMs % 60000) / 1000).coerceAtLeast(0)
-                        val remaining = if (remainingMin > 0) "${remainingMin}m ${remainingSec}s" else "${remainingSec}s"
-                        Text(
-                            text = UiText.tempPremiumActive(uiLanguage, remaining),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    } else {
-                        OutlinedButton(onClick = onActivateTempPremium, modifier = Modifier.fillMaxWidth()) {
-                            Text(UiText.tempPremiumUnlock(uiLanguage))
-                        }
-                    }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Button(onClick = onUpgrade, modifier = Modifier.fillMaxWidth()) {
-                        Text(UiText.premiumBuyButton(uiLanguage))
+                    Button(
+                        onClick = onUpgradeClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(UiText.premiumBuyButton(initialLanguage))
                     }
                 }
             }
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(name, lastName, selectedLang) },
-                enabled = !isUpdating
+                onClick = { onUpdateUserClick(name, lastName, selectedLanguage) },
+                enabled = !isUpdatingUser && name.isNotBlank() && lastName.isNotBlank()
             ) {
-                if (isUpdating) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
-                else Text(UiText.confirm(uiLanguage))
+                Text(UiText.saveChanges(initialLanguage))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(UiText.cancel(uiLanguage)) }
+            TextButton(onClick = onDismiss) {
+                Text(UiText.cancel(initialLanguage))
+            }
         }
     )
 }
@@ -115,55 +117,53 @@ fun ModifyUserDialog(
 @Composable
 fun ChangePasswordDialog(
     uiLanguage: AppLanguage,
-    isLoading: Boolean,
+    isChangingPassword: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: (String, String, String) -> Unit
+    onChangePasswordClick: (String, String, String) -> Unit
 ) {
-    var oldPass by remember { mutableStateOf("") }
-    var newPass by remember { mutableStateOf("") }
-    var confirmPass by remember { mutableStateOf("") }
+    var oldPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(UiText.changePassword(uiLanguage)) },
+        title = { Text(UiText.changePasswordTitle(uiLanguage)) },
         text = {
             Column {
                 OutlinedTextField(
-                    value = oldPass,
-                    onValueChange = { oldPass = it },
+                    value = oldPassword,
+                    onValueChange = { oldPassword = it },
                     label = { Text(UiText.currentPassword(uiLanguage)) },
-                    visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
-                    value = newPass,
-                    onValueChange = { newPass = it },
+                    value = newPassword,
+                    onValueChange = { newPassword = it },
                     label = { Text(UiText.newPassword(uiLanguage)) },
-                    visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
-                    value = confirmPass,
-                    onValueChange = { confirmPass = it },
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it },
                     label = { Text(UiText.confirmPassword(uiLanguage)) },
-                    visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(oldPass, newPass, confirmPass) },
-                enabled = !isLoading
+                onClick = { onChangePasswordClick(oldPassword, newPassword, confirmPassword) },
+                enabled = !isChangingPassword && oldPassword.isNotBlank() && newPassword.isNotBlank() && confirmPassword.isNotBlank()
             ) {
-                if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
-                else Text(UiText.saveChanges(uiLanguage))
+                Text(UiText.confirm(uiLanguage))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(UiText.cancel(uiLanguage)) }
+            TextButton(onClick = onDismiss) {
+                Text(UiText.cancel(uiLanguage))
+            }
         }
     )
 }
@@ -179,6 +179,9 @@ fun TeamsDialog(
     onJoinTeam: (Team) -> Unit,
     onLeaveTeam: (String) -> Unit,
     onInviteUser: (String, String) -> Unit,
+    teamInvitations: List<Team>,
+    onAcceptInvitation: (Team) -> Unit,
+    currentUserId: String,
     onOpenChat: (Team) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -204,6 +207,15 @@ fun TeamsDialog(
                 TabRow(selectedTabIndex = selectedTab) {
                     Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text(UiText.myTeams(uiLanguage)) })
                     Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text(UiText.publicTeams(uiLanguage)) })
+                    Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = {
+                        BadgedBox(badge = {
+                            if (teamInvitations.isNotEmpty()) {
+                                Badge { Text(teamInvitations.size.toString()) }
+                            }
+                        }) {
+                            Text(UiText.teamRequests(uiLanguage))
+                        }
+                    })
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 if (selectedTab == 0) {
@@ -217,7 +229,7 @@ fun TeamsDialog(
                                         IconButton(onClick = { onOpenChat(team) }) {
                                             Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = UiText.teamChat(uiLanguage))
                                         }
-                                        if (isPremium) {
+                                        if (isPremium && team.creatorId == currentUserId) {
                                             IconButton(onClick = { showInviteDialog = team.id }) {
                                                 Icon(Icons.Default.Add, contentDescription = "Invite")
                                             }
@@ -230,7 +242,7 @@ fun TeamsDialog(
                             )
                         }
                     }
-                } else {
+                } else if (selectedTab == 1) {
                     LazyColumn {
                         val availableTeams = publicTeams.filter { pt -> myTeams.none { it.id == pt.id } }
                         items(availableTeams) { team ->
@@ -240,6 +252,20 @@ fun TeamsDialog(
                                 trailingContent = {
                                     Button(onClick = { onJoinTeam(team) }) {
                                         Text(UiText.teamJoin(uiLanguage))
+                                    }
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn {
+                        items(teamInvitations) { team ->
+                            ListItem(
+                                headlineContent = { Text(team.name) },
+                                supportingContent = { Text(UiText.teamElo(uiLanguage, team.elo)) },
+                                trailingContent = {
+                                    Button(onClick = { onAcceptInvitation(team) }) {
+                                        Text(UiText.acceptInvitation(uiLanguage))
                                     }
                                 }
                             )
@@ -299,12 +325,12 @@ fun TeamsDialog(
         var email by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showInviteDialog = null },
-            title = { Text("Invite Member") },
+            title = { Text(UiText.inviteMember(uiLanguage)) },
             text = {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("User Email") },
+                    label = { Text(UiText.userEmailLabel(uiLanguage)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             },

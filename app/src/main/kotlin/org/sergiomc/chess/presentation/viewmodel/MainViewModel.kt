@@ -85,6 +85,11 @@ class MainViewModel @Inject constructor(
                 _uiState.update { it.copy(publicTeams = teams) }
             }
         }
+        viewModelScope.launch {
+            teamRepository.getTeamInvitations(userId).collect { invitations ->
+                _uiState.update { it.copy(teamInvitations = invitations) }
+            }
+        }
     }
 
     fun createTeam(name: String, isPublic: Boolean) {
@@ -138,7 +143,7 @@ class MainViewModel @Inject constructor(
             userRepository.getUserByEmail(email)
                 .onSuccess { userProfile ->
                     if (userProfile != null) {
-                        teamRepository.addMemberToPrivateTeam(teamId, userProfile.uid, userProfile.displayName)
+                        teamRepository.inviteUserToTeam(teamId, userProfile.uid, userProfile.displayName)
                             .onSuccess {
                                 _uiState.update { it.copy(error = "User invited successfully") }
                             }
@@ -149,6 +154,16 @@ class MainViewModel @Inject constructor(
                         _uiState.update { it.copy(error = "User not found") }
                     }
                 }
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
+    fun acceptTeamInvitation(team: Team) {
+        val user = _uiState.value.currentUser ?: return
+        viewModelScope.launch {
+            teamRepository.acceptInvitation(team.id, user.uid, user.displayName)
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
@@ -313,6 +328,7 @@ data class MainUiState(
     val openGames: List<OpenGameItem> = emptyList(),
     val myTeams: List<Team> = emptyList(),
     val publicTeams: List<Team> = emptyList(),
+    val teamInvitations: List<Team> = emptyList(),
     val isLoading: Boolean = false,
     val isCreatingGame: Boolean = false,
     val isJoiningGame: Boolean = false,

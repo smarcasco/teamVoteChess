@@ -330,6 +330,10 @@ object UiText {
         "leave_game_confirm" to "Are you sure you want to leave this game?",
         "leave_game_warning" to "Warning: If you are the last member of your team, the team will forfeit.",
         "team_elo" to "ELO: %d",
+        "team_requests" to "Requests",
+        "accept_invitation" to "Accept Invitation",
+        "invite_member" to "Invite Member",
+        "user_email_label" to "User Email",
         "go_to_live" to "Go to Live",
         "premium_team_limit" to "Only premium users can belong to multiple teams.",
         "vote_must_vote_to_see" to "You must vote to see your teammates' votes",
@@ -1182,6 +1186,10 @@ object UiText {
     fun leaveGameConfirm(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game_confirm")
     fun leaveGameWarning(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game_warning")
     fun teamElo(uiLanguage: AppLanguage, elo: Int): String = t(uiLanguage, "team_elo", elo)
+    fun teamRequests(uiLanguage: AppLanguage): String = t(uiLanguage, "team_requests")
+    fun acceptInvitation(uiLanguage: AppLanguage): String = t(uiLanguage, "accept_invitation")
+    fun inviteMember(uiLanguage: AppLanguage): String = t(uiLanguage, "invite_member")
+    fun userEmailLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "user_email_label")
     fun premiumTeamLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_team_limit")
     fun spectator(uiLanguage: AppLanguage): String = t(uiLanguage, "team_spectator")
     fun viewer(uiLanguage: AppLanguage): String = t(uiLanguage, "team_spectator")

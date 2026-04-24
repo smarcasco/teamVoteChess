@@ -128,7 +128,9 @@ fun HomeScreen(
     onCreateTeam: (String, Boolean) -> Unit = { _, _ -> },
     onJoinTeam: (Team) -> Unit = {},
     onLeaveTeam: (String) -> Unit = {},
-    onInviteUser: (String, String) -> Unit = { _, _ -> }
+    onInviteUser: (String, String) -> Unit = { _, _ -> },
+    teamInvitations: List<Team> = emptyList(),
+    onAcceptInvitation: (Team) -> Unit = {}
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -616,32 +618,35 @@ fun HomeScreen(
 
     if (showModifyUserDialog) {
         org.sergiomc.chess.presentation.ui.screens.ModifyUserDialog(
+            username = username,
+            userEmail = userEmail,
             initialName = initialName,
             initialLastName = initialLastName,
             initialLanguage = initialLanguage,
-            uiLanguage = uiLanguage,
-            currentLanguage = initialLanguage,
-            isUpdating = isUpdatingUser,
+            isUpdatingUser = isUpdatingUser,
+            isChangingPassword = isChangingPassword,
             isPremiumUser = isPremiumUser,
-            isTempPremiumActive = isTempPremiumActive,
             tempPremiumExpiryMs = tempPremiumExpiryMs,
             onDismiss = { showModifyUserDialog = false },
-            onConfirm = { name, last, lang ->
+            onUpdateUserClick = { name, last, lang ->
                 onUpdateUserClick(name, last, lang)
                 showModifyUserDialog = false
             },
             onActivateTempPremium = onActivateTempPremium,
-            onUpgrade = onUpgradeClick,
-            onLanguageChange = onLanguageChange
+            onChangePasswordClick = {
+                showModifyUserDialog = false
+                showChangePasswordDialog = true
+            },
+            onUpgradeClick = onUpgradeClick
         )
     }
 
     if (showChangePasswordDialog) {
         org.sergiomc.chess.presentation.ui.screens.ChangePasswordDialog(
             uiLanguage = uiLanguage,
-            isLoading = isChangingPassword,
+            isChangingPassword = isChangingPassword,
             onDismiss = { showChangePasswordDialog = false },
-            onConfirm = { old, new, confirm ->
+            onChangePasswordClick = { old, new, confirm ->
                 onChangePasswordClick(old, new, confirm)
                 showChangePasswordDialog = false
             }
@@ -659,6 +664,9 @@ fun HomeScreen(
             onJoinTeam = onJoinTeam,
             onLeaveTeam = onLeaveTeam,
             onInviteUser = onInviteUser,
+            teamInvitations = teamInvitations,
+            onAcceptInvitation = onAcceptInvitation,
+            currentUserId = userEmail,
             onOpenChat = { team ->
                 val intent = Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {
                     putExtra(org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID, team.id)
