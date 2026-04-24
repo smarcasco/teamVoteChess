@@ -102,6 +102,20 @@ class TeamRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createTeam(name: String, isPublic: Boolean, creatorId: String, creatorName: String): Result<String> = runCatching {
+        if (name.isBlank()) {
+            throw IllegalArgumentException("Team name cannot be empty")
+        }
+
+        val existing = firestore.collection("teams")
+            .whereEqualTo("name", name)
+            .limit(1)
+            .get()
+            .await()
+
+        if (!existing.isEmpty) {
+            throw Exception("A team with this name already exists")
+        }
+
         val teamData = mapOf(
             "name" to name,
             "public" to isPublic,
