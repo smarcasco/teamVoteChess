@@ -809,18 +809,23 @@ fun MyGamesTab(
                            else "white"
 
                 ListItem(
-                    headlineContent = { Text(game.gameName.ifBlank { UiText.gameNameNoName(uiLanguage) }) },
+                    headlineContent = { 
+                        Text(game.gameName.ifBlank { game.gameCode.ifBlank { game.gameId } }) 
+                    },
                     supportingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(UiText.gameCodeShort(uiLanguage, game.gameId))
-                            if (!game.isActive) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = game.result,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.secondary
-                                )
-                            }
+                        Column {
+                            Text(
+                                text = "${UiText.myGamesColResult(uiLanguage)}: ${
+                                    when (game.result.lowercase()) {
+                                        "win", "victoria" -> UiText.myGamesResultWin(uiLanguage)
+                                        "lose", "loss", "derrota" -> UiText.myGamesResultLose(uiLanguage)
+                                        "draw", "tablas", "empate" -> UiText.myGamesResultDraw(uiLanguage)
+                                        "active", "in progress", "en curso" -> UiText.myGamesResultActive(uiLanguage)
+                                        else -> game.result
+                                    }
+                                }",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                         }
                     },
                     trailingContent = {
