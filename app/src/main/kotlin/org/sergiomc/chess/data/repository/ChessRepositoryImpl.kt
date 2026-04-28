@@ -47,11 +47,11 @@ class ChessRepositoryImpl @Inject constructor(
                             val gameCode = doc.getString("gameCode") ?: ""
                             val gameName = doc.getString("gameName") ?: ""
                             val status = doc.getString("status") ?: "active"
-                            val winner = doc.getString("winner") ?: ""
+                            val winnerTeam = doc.getString("winnerTeam") ?: ""
                             val createdBy = doc.getString("createdBy")
 
                             val result = if (status == "finished") {
-                                when (winner) {
+                                when (winnerTeam) {
                                     "white" -> "1-0"
                                     "black" -> "0-1"
                                     "draw" -> "1/2-1/2"
