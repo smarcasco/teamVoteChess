@@ -418,8 +418,28 @@ object ChessLogic {
         }
 
         val movePart = if (type == PieceType.Pawn) cleanSan else cleanSan.substring(1)
-        // Fix: If there is a promotion (=Q), the target square is BEFORE the '='
-        val sanWithoutPromotion = if (movePart.contains("=")) movePart.substringBefore("=") else movePart
+        
+        // Handle promotion suffix in SAN (e.g., e8=Q, e8Q, exd8=Q, exd8Q)
+        // cleanSan for exd8=Q would be 'exd8=Q' (if pawn) or 'Nxd8=Q' (not possible for N)
+        // If type is Pawn, movePart is cleanSan (e.g. 'e8=Q' or 'exd8=Q')
+        // If type is Piece, movePart is cleanSan.substring(1) (e.g. 'xd8')
+        
+        val sanWithoutPromotion = if (movePart.contains("=")) {
+            movePart.substringBefore("=")
+        } else if (type == PieceType.Pawn && movePart.length >= 3 && movePart.last().uppercaseChar() in listOf('Q', 'R', 'B', 'N')) {
+            // Check if it's actually a promotion (target square on 1st or 8th rank)
+            // For 'e8Q', last 2 of 'e8' is 'e8'. For 'exd8Q', last 2 of 'exd8' is 'd8'.
+            val temp = movePart.dropLast(1)
+            val last2 = temp.takeLast(2)
+            if (last2.length == 2 && (last2[1] == '1' || last2[1] == '8')) {
+                temp
+            } else {
+                movePart
+            }
+        } else {
+            movePart
+        }
+
         val targetSquare = sanWithoutPromotion.takeLast(2)
         val target = squareToRowCol(targetSquare) ?: return null
         
@@ -456,6 +476,7 @@ object ChessLogic {
         }
         return null
     }
+
 
     fun encodeVoteMove(from: Pair<Int, Int>, to: Pair<Int, Int>, promotion: PieceType? = null): String {
         val base = boardSquare(from.first, from.second) + boardSquare(to.first, to.second)
@@ -583,7 +604,13 @@ object ChessLogic {
         val baseSan = "$piecePrefix$disambiguation$captureStr$toSq$promotionStr"
 
         // Check / Checkmate
-        val newBoard = movePiece(board, from, to)
+        val promoType = if (promotionChar != null) {
+            when (promotionChar) {
+                'q' -> PieceType.Queen; 'r' -> PieceType.Rook; 'b' -> PieceType.Bishop; 'n' -> PieceType.Knight; else -> PieceType.Queen
+            }
+        } else PieceType.Queen
+        
+        val newBoard = movePiece(board, from, to, promoType)
         val opponentColor = if (color == PieceColor.White) PieceColor.Black else PieceColor.White
         val newHistory = moveHistory + listOf(from to to)
         return when {
@@ -592,6 +619,7 @@ object ChessLogic {
             else -> baseSan
         }
     }
+
 
     private fun pieceToFenChar(piece: Piece): Char {
         val char = when (piece.type) {
