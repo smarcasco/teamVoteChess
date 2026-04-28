@@ -109,7 +109,8 @@ object ChessLogic {
     fun movePiece(
         board: Array<Array<Piece?>>,
         from: Pair<Int, Int>,
-        to: Pair<Int, Int>
+        to: Pair<Int, Int>,
+        promotionType: PieceType = PieceType.Queen
     ): Array<Array<Piece?>> {
         val newBoard = Array(8) { r -> Array(8) { c -> board[r][c] } }
         val piece = newBoard[from.first][from.second]
@@ -129,9 +130,9 @@ object ChessLogic {
             newBoard[from.first][to.second] = null
         }
 
-        // Handle Promotion (simplified: always to Queen for now)
+        // Handle Promotion
         val isPromotion = piece?.type == PieceType.Pawn && (to.first == 0 || to.first == 7)
-        newBoard[to.first][to.second] = if (isPromotion) piece.copy(type = PieceType.Queen) else piece
+        newBoard[to.first][to.second] = if (isPromotion) piece.copy(type = promotionType) else piece
         newBoard[from.first][from.second] = null
         return newBoard
     }
@@ -438,8 +439,15 @@ object ChessLogic {
         return null
     }
 
-    fun encodeVoteMove(from: Pair<Int, Int>, to: Pair<Int, Int>): String {
-        return boardSquare(from.first, from.second) + boardSquare(to.first, to.second)
+    fun encodeVoteMove(from: Pair<Int, Int>, to: Pair<Int, Int>, promotion: PieceType? = null): String {
+        val base = boardSquare(from.first, from.second) + boardSquare(to.first, to.second)
+        return when (promotion) {
+            PieceType.Queen -> base + "q"
+            PieceType.Rook -> base + "r"
+            PieceType.Bishop -> base + "b"
+            PieceType.Knight -> base + "n"
+            else -> base
+        }
     }
 
     fun boardToRepetitionState(board: Array<Array<Piece?>>, turn: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>>): String {

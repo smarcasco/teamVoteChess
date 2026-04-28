@@ -212,6 +212,23 @@ class ChessViewModel @Inject constructor(
         updateBoardForViewingIndexInternal()
     }
 
+    fun onPromotionPieceSelected(pieceType: PieceType) {
+        val pendingMove = _uiState.value.pendingPromotionMove ?: return
+        val moveStr = ChessLogic.encodeVoteMove(pendingMove.first, pendingMove.second, pieceType)
+        
+        if (isGuessMode) {
+            handleGuessMove(moveStr)
+        } else {
+            submitVote(moveStr)
+        }
+        
+        _uiState.update { it.copy(showPromotionDialog = false, pendingPromotionMove = null) }
+    }
+
+    fun onPromotionDismissed() {
+        _uiState.update { it.copy(showPromotionDialog = false, pendingPromotionMove = null) }
+    }
+
     private fun updateBoardForViewingIndexInternal() {
         val moves = if (isGuessMode) pgnMoves else _uiState.value.gameSnapshot?.pgnMoves?.map { PgnMove(it) }
         if (moves == null) return
@@ -318,13 +335,18 @@ class ChessViewModel @Inject constructor(
                     val roundChanged = oldSnapshot != null && oldSnapshot.voteRound != snapshot.voteRound
 
                     val isAtEndBeforeUpdate = oldSnapshot == null || viewingMoveIndex == oldSnapshot.pgnMoves.size
-
                     val newViewingIndex = if (isAtEndBeforeUpdate) snapshot.pgnMoves.size else viewingMoveIndex
                     val moves = snapshot.pgnMoves
-                    
-                    if (snapshot.status == "finished" && oldSnapshot?.status == "active") {
-                        // Game finished
-                    }
+
+                    // Cálculo del último movimiento para el resaltado
+                    val lastMoveCoords = if (newViewingIndex > 0) {
+                        val prevIdx = newViewingIndex - 1
+                        val prevBoard = ChessLogic.replayBoardAtMove(moves, prevIdx)
+                        val san = moves[prevIdx]
+                        val turnColor = if (prevIdx % 2 == 0) PieceColor.White else PieceColor.Black
+                        val history = ChessLogic.replayBoardWithHistory(moves.take(prevIdx))
+                        ChessLogic.findMoveFromSan(prevBoard, san, turnColor, history)
+                    } else null
 
                     _uiState.update { it.copy(
                         gameSnapshot = snapshot,
@@ -346,7 +368,8 @@ class ChessViewModel @Inject constructor(
                         timeLeftSec = timeLeft,
                         lastMoveResult = if (roundChanged) null else it.lastMoveResult,
                         canGoBack = newViewingIndex > 0,
-                        canGoForward = newViewingIndex < snapshot.pgnMoves.size
+                        canGoForward = newViewingIndex < snapshot.pgnMoves.size,
+                        lastMove = lastMoveCoords
                     ) }
                     
                     viewingMoveIndex = newViewingIndex
@@ -454,11 +477,20 @@ class ChessViewModel @Inject constructor(
             val moveHistory = ChessLogic.replayBoardWithHistory(pgnMovesList)
             validMoves = ChessLogic.legalMovesForPiece(currentBoard, row, col, moveHistory).toSet()
         } else if (selectedSquare != null && (row to col) in validMoves) {
-            val moveStr = encodeVoteMove(selectedSquare!!, row to col)
-            if (isGuessMode) {
-                handleGuessMove(moveStr)
+            val from = selectedSquare!!
+            val to = row to col
+            val piece = currentBoard[from.first][from.second]
+            val isPromotion = piece?.type == PieceType.Pawn && (to.first == 0 || to.first == 7)
+
+            if (isPromotion) {
+                _uiState.update { it.copy(showPromotionDialog = true, pendingPromotionMove = from to to) }
             } else {
-                submitVote(moveStr)
+                val moveStr = ChessLogic.encodeVoteMove(from, to)
+                if (isGuessMode) {
+                    handleGuessMove(moveStr)
+                } else {
+                    submitVote(moveStr)
+                }
             }
             selectedSquare = null
             validMoves = emptySet()
@@ -823,7 +855,9 @@ data class ChessUiState(
     val warningMessage: String? = null,
     val guessCorrectCount: Int = 0,
     val guessWrongCount: Int = 0,
-    val hasAttemptedCurrentMove: Boolean = false
+    val hasAttemptedCurrentMove: Boolean = false,
+    val showPromotionDialog: Boolean = false,
+    val pendingPromotionMove: Pair<Pair<Int, Int>, Pair<Int, Int>>? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here

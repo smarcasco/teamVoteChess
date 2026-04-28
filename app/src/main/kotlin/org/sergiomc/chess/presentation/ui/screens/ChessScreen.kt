@@ -49,23 +49,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
-import org.sergiomc.chess.domain.model.ColorOptions
+import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
 import org.sergiomc.chess.presentation.ui.components.MembersDialog
@@ -759,4 +753,42 @@ fun ChessScreen(
             }
         )
     }
+
+    if (uiState.showPromotionDialog) {
+        val promotionColor = if (uiState.turn == "white") PieceColor.White else PieceColor.Black
+        PromotionDialog(
+            color = promotionColor,
+            onPieceSelected = { viewModel.onPromotionPieceSelected(it) },
+            onDismiss = { viewModel.onPromotionDismissed() }
+        )
+    }
+}
+
+@Composable
+fun PromotionDialog(
+    color: PieceColor,
+    onPieceSelected: (PieceType) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Promocionar peón") },
+        text = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                val pieces = listOf(PieceType.Queen, PieceType.Rook, PieceType.Bishop, PieceType.Knight)
+                pieces.forEach { type ->
+                    androidx.compose.material3.IconButton(onClick = { onPieceSelected(type) }) {
+                        Text(
+                            text = org.sergiomc.chess.presentation.ui.components.pieceSymbol(Piece(color, type)),
+                            fontSize = 32.sp
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {}
+    )
 }
