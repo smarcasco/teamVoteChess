@@ -397,7 +397,7 @@ fun MembersDialog(
                 } else {
                     items(whitePlayers.toList()) { (_, name) ->
                         Text(
-                            text = name,
+                            text = name.ifBlank { UiText.anonymousAccess(uiLanguage) },
                             modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -423,7 +423,7 @@ fun MembersDialog(
                 } else {
                     items(blackPlayers.toList()) { (_, name) ->
                         Text(
-                            text = name,
+                            text = name.ifBlank { UiText.anonymousAccess(uiLanguage) },
                             modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
                             style = MaterialTheme.typography.bodyMedium
                         )

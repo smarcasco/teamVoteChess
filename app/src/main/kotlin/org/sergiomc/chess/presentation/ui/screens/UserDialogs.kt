@@ -210,9 +210,18 @@ fun TeamDetailsDialog(
                 Text(text = UiText.members(uiLanguage), style = MaterialTheme.typography.titleMedium)
                 LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
                     items(members) { member ->
+                        val displayName = "${member.name} ${member.lastName}".trim()
                         ListItem(
-                            headlineContent = { Text("${member.name} ${member.lastName}") },
-                            supportingContent = { Text(member.email) },
+                            headlineContent = { 
+                                Text(displayName.ifBlank { UiText.anonymousAccess(uiLanguage) }) 
+                            },
+                            supportingContent = { 
+                                if (member.email.isNotBlank()) {
+                                    Text(member.email)
+                                } else if (displayName.isBlank()) {
+                                    // If both name and email are blank, maybe show UID or nothing
+                                }
+                            },
                             leadingContent = { Icon(Icons.Default.Person, contentDescription = null) }
                         )
                     }
