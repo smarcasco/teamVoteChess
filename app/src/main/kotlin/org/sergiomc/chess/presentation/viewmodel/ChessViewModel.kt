@@ -1,5 +1,6 @@
 package org.sergiomc.chess.presentation.viewmodel
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -389,6 +390,21 @@ class ChessViewModel @Inject constructor(
                         // Auto-close round if time is up and we are not already closing it
                         if (timeLeft == 0 && snapshot?.status == "active" && snapshot.voteRound > 0 && !_uiState.value.isClosingRound) {
                             closeVoteRound()
+                        }
+
+                        // REINTENTO DE BOT: Si faltan menos de 45 segundos y el bot no ha votado aún, reintentamos
+                        if (snapshot?.status == "active" && 
+                            snapshot.botTeam == snapshot.turn && 
+                            snapshot.createdBy == currentUserUid &&
+                            timeLeft in 10..45 && 
+                            timeLeft % 10 == 0 && // Intentar cada 10 segundos
+                            !_uiState.value.isSubmittingVote) {
+                            
+                            val alreadyVoted = snapshot.currentRoundVotes.values.isNotEmpty()
+                            if (!alreadyVoted) {
+                                Log.d("ChessViewModel", "Bot retry: Tiempo restante $timeLeft. Disparando movimiento...")
+                                triggerBotMove(snapshot.fen, snapshot.botLevel ?: 1, timeLeft)
+                            }
                         }
                     }
                 }

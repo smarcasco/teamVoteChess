@@ -208,27 +208,50 @@ class StockfishEngine @Inject constructor(
 
     suspend fun getBestMove(fen: String, level: Int, searchTimeMs: Int): String? = mutex.withLock {
         withContext(Dispatchers.Default) {
-            if (!startEngine()) return@withContext null
+            Log.d(TAG, "Iniciando getBestMove para FEN: $fen")
+            if (!startEngine()) {
+                Log.e(TAG, "No se pudo iniciar el motor Stockfish")
+                return@withContext null
+            }
             
             try {
-                // Limpiar cualquier salida residual antes de empezar
+                // 1. Asegurar que el motor responde. Si no, reiniciar.
+                if (waitForResponse("readyok", 500) == null) {
+                    sendCommand("isready")
+                    if (waitForResponse("readyok", 2000) == null) {
+                        Log.w(TAG, "El motor no responde a isready. Reiniciando...")
+                        stopEngine()
+                        if (!startEngine()) return@withContext null
+                    }
+                }
+
+                // 2. Limpiar y preparar
                 readAvailableOutput()
-
-                sendCommand("setoption name Skill Level value $level")
+                sendCommand("ucinewgame")
                 sendCommand("isready")
-                waitForResponse("readyok", 2000)
+                if (waitForResponse("readyok", 2000) == null) {
+                    Log.e(TAG, "Fallo tras ucinewgame")
+                    return@withContext null
+                }
 
+                // 3. Configurar y buscar
+                sendCommand("setoption name Skill Level value $level")
                 sendCommand("position fen $fen")
                 sendCommand("go movetime $searchTimeMs")
 
+                Log.d(TAG, "Esperando bestmove por ${searchTimeMs + 5000}ms...")
                 val bestMoveLine = waitForResponse("bestmove", searchTimeMs + 5000L)
                 val bestMove = bestMoveLine?.split(" ")?.getOrNull(1)
                 
-                Log.d(TAG, "Mejor movimiento: $bestMove")
+                if (bestMove == null) {
+                    Log.w(TAG, "Stockfish no devolvió bestmove a tiempo o devolvió null")
+                } else {
+                    Log.d(TAG, "Resultado Stockfish: $bestMove")
+                }
                 
                 bestMove
             } catch (e: Exception) {
-                Log.e(TAG, "Error obteniendo movimiento: ${e.message}")
+                Log.e(TAG, "Error crítico en getBestMove: ${e.message}")
                 stopEngine()
                 null
             }
