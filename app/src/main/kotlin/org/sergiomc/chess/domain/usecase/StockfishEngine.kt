@@ -6,6 +6,8 @@ import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.File
@@ -24,6 +26,7 @@ class StockfishEngine @Inject constructor(
     private var process: Process? = null
     private var reader: BufferedReader? = null
     private var writer: OutputStreamWriter? = null
+    private val mutex = Mutex()
 
     private fun getAssetsBinaryName(): String {
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
@@ -203,29 +206,32 @@ class StockfishEngine @Inject constructor(
         writer = null
     }
 
-    suspend fun getBestMove(fen: String, level: Int, searchTimeMs: Int): String? = withContext(Dispatchers.Default) {
-        if (!startEngine()) return@withContext null
-        
-        try {
-            sendCommand("setoption name Skill Level value $level")
-            sendCommand("isready")
-            waitForResponse("readyok", 2000)
-
-            sendCommand("position fen $fen")
-            sendCommand("go movetime $searchTimeMs")
-
-            val bestMoveLine = waitForResponse("bestmove", searchTimeMs + 3000L)
-            val bestMove = bestMoveLine?.split(" ")?.getOrNull(1)
+    suspend fun getBestMove(fen: String, level: Int, searchTimeMs: Int): String? = mutex.withLock {
+        withContext(Dispatchers.Default) {
+            if (!startEngine()) return@withContext null
             
-            Log.d(TAG, "Mejor movimiento: $bestMove")
-            
-            // stopEngine() 
+            try {
+                // Limpiar cualquier salida residual antes de empezar
+                readAvailableOutput()
 
-            bestMove
-        } catch (e: Exception) {
-            Log.e(TAG, "Error obteniendo movimiento: ${e.message}")
-            stopEngine()
-            null
+                sendCommand("setoption name Skill Level value $level")
+                sendCommand("isready")
+                waitForResponse("readyok", 2000)
+
+                sendCommand("position fen $fen")
+                sendCommand("go movetime $searchTimeMs")
+
+                val bestMoveLine = waitForResponse("bestmove", searchTimeMs + 5000L)
+                val bestMove = bestMoveLine?.split(" ")?.getOrNull(1)
+                
+                Log.d(TAG, "Mejor movimiento: $bestMove")
+                
+                bestMove
+            } catch (e: Exception) {
+                Log.e(TAG, "Error obteniendo movimiento: ${e.message}")
+                stopEngine()
+                null
+            }
         }
     }
 }
