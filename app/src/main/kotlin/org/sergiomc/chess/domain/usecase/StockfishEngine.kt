@@ -195,71 +195,74 @@ class StockfishEngine @Inject constructor(
     }
 
     private fun stopEngine() {
-        if (process != null) {
-            Log.d(TAG, "Deteniendo proceso del motor...")
-            process?.destroy()
-            process = null
-        }
-        reader = null
-        writer = null
-    }
-
-    private suspend fun clearBuffer() = withContext(Dispatchers.IO) {
         try {
-            var count = 0
-            while (reader?.ready() == true) {
-                reader?.readLine() ?: break
-                count++
-            }
-            if (count > 0) Log.d(TAG, "Buffer limpiado: $count líneas descartadas")
+            Log.d(TAG, "Cerrando streams y destruyendo proceso...")
+            reader?.close()
+            writer?.close()
         } catch (e: Exception) {
-            Log.e(TAG, "Error limpiando búfer: ${e.message}")
+            Log.w(TAG, "Error cerrando streams: ${e.message}")
+        } finally {
+            reader = null
+            writer = null
         }
+
+        process?.let { p ->
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    p.destroyForcibly()
+                } else {
+                    p.destroy()
+                }
+                Log.d(TAG, "Proceso del motor destruido.")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error destruyendo proceso: ${e.message}")
+            }
+        }
+        process = null
     }
 
     suspend fun getBestMove(fen: String, level: Int, searchTimeMs: Int): String? = mutex.withLock {
         withContext(Dispatchers.Default) {
             Log.d(TAG, "------------------------------------------")
-            Log.d(TAG, "FEN RECIBIDO PARA CALCULAR: $fen")
+            Log.d(TAG, "[1/5] FEN RECIBIDO: $fen")
             
-            // 1. Mata cualquier instancia previa para limpiar pipes del SO
+            // Forzamos cierre de cualquier residuo antes de empezar
             stopEngine()
             
             if (!startEngine()) {
-                Log.e(TAG, "No se pudo iniciar una nueva instancia de Stockfish")
+                Log.e(TAG, "FALLO: No se pudo iniciar Stockfish")
                 return@withContext null
             }
             
             try {
-                // 2. UCI Handshake ya ocurre en startEngine
-                
-                // 3. Reset total del motor
+                Log.d(TAG, "[2/5] UCI Handshake / Reset...")
                 sendCommand("ucinewgame")
                 sendCommand("isready")
-                waitForResponse("readyok", 2000)
+                if (waitForResponse("readyok", 2000) == null) {
+                    Log.w(TAG, "El motor no respondió a readyok tras ucinewgame")
+                }
 
-                // 4. Configurar posición y dificultad
+                Log.d(TAG, "[3/5] Configurando posición...")
                 sendCommand("setoption name Skill Level value $level")
                 sendCommand("position fen $fen")
                 sendCommand("isready")
                 waitForResponse("readyok", 1000)
 
-                // 5. Calcular
-                Log.d(TAG, "Iniciando búsqueda por $searchTimeMs ms")
+                Log.d(TAG, "[4/5] Lanzando búsqueda ($searchTimeMs ms)...")
                 sendCommand("go movetime $searchTimeMs")
 
                 val bestMoveLine = waitForResponse("bestmove", searchTimeMs + 5000L)
                 val bestMove = bestMoveLine?.split(" ")?.getOrNull(1)
                 
-                Log.d(TAG, "MOVIMIENTO CALCULADO: $bestMove")
+                Log.d(TAG, "[5/5] RESULTADO: $bestMove")
                 Log.d(TAG, "------------------------------------------")
                 
-                // Cerramos para la siguiente jugada
+                // Cerramos tras obtener el movimiento para asegurar limpieza
                 stopEngine()
                 
                 bestMove
             } catch (e: Exception) {
-                Log.e(TAG, "Error en el ciclo de cálculo: ${e.message}")
+                Log.e(TAG, "ERROR en getBestMove: ${e.message}")
                 stopEngine()
                 null
             }
