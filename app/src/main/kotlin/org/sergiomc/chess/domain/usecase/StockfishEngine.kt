@@ -174,20 +174,18 @@ class StockfishEngine @Inject constructor(
 
     private suspend fun waitForResponse(target: String, timeoutMs: Long): String? = withContext(Dispatchers.IO) {
         val startTime = System.currentTimeMillis()
-        
         while (System.currentTimeMillis() - startTime < timeoutMs) {
-            if (reader?.ready() == true) {
-                val line = reader?.readLine()
-                if (line == null) {
-                    Log.d(TAG, "<< EOF (Stream cerrado)")
-                    return@withContext null
-                }
+            val r = reader ?: break
+            if (r.ready()) {
+                val line = r.readLine() ?: break
                 Log.d(TAG, "<< $line")
-                if (line.contains(target)) return@withContext line
+                val trimmed = line.trim()
+                if (trimmed.startsWith(target) || (target == "readyok" && trimmed == "readyok")) {
+                    return@withContext line
+                }
             } else {
-                delay(50) 
+                delay(20) 
             }
-            
             if (!isProcessAlive(process)) {
                 Log.w(TAG, "El proceso murió mientras esperábamos '$target'")
                 return@withContext null
@@ -198,7 +196,7 @@ class StockfishEngine @Inject constructor(
 
     private fun stopEngine() {
         if (process != null) {
-            Log.d(TAG, "Deteniendo motor...")
+            Log.d(TAG, "Deteniendo proceso del motor...")
             process?.destroy()
             process = null
         }
@@ -206,52 +204,62 @@ class StockfishEngine @Inject constructor(
         writer = null
     }
 
+    private suspend fun clearBuffer() = withContext(Dispatchers.IO) {
+        try {
+            var count = 0
+            while (reader?.ready() == true) {
+                reader?.readLine() ?: break
+                count++
+            }
+            if (count > 0) Log.d(TAG, "Buffer limpiado: $count líneas descartadas")
+        } catch (e: Exception) {
+            Log.e(TAG, "Error limpiando búfer: ${e.message}")
+        }
+    }
+
     suspend fun getBestMove(fen: String, level: Int, searchTimeMs: Int): String? = mutex.withLock {
         withContext(Dispatchers.Default) {
-            Log.d(TAG, "Iniciando getBestMove para FEN: $fen")
+            Log.d(TAG, "------------------------------------------")
+            Log.d(TAG, "FEN RECIBIDO PARA CALCULAR: $fen")
+            
+            // 1. Mata cualquier instancia previa para limpiar pipes del SO
+            stopEngine()
+            
             if (!startEngine()) {
-                Log.e(TAG, "No se pudo iniciar el motor Stockfish")
+                Log.e(TAG, "No se pudo iniciar una nueva instancia de Stockfish")
                 return@withContext null
             }
             
             try {
-                // 1. Asegurar que el motor responde. Si no, reiniciar.
-                if (waitForResponse("readyok", 500) == null) {
-                    sendCommand("isready")
-                    if (waitForResponse("readyok", 2000) == null) {
-                        Log.w(TAG, "El motor no responde a isready. Reiniciando...")
-                        stopEngine()
-                        if (!startEngine()) return@withContext null
-                    }
-                }
-
-                // 2. Limpiar y preparar
-                readAvailableOutput()
+                // 2. UCI Handshake ya ocurre en startEngine
+                
+                // 3. Reset total del motor
                 sendCommand("ucinewgame")
                 sendCommand("isready")
-                if (waitForResponse("readyok", 2000) == null) {
-                    Log.e(TAG, "Fallo tras ucinewgame")
-                    return@withContext null
-                }
+                waitForResponse("readyok", 2000)
 
-                // 3. Configurar y buscar
+                // 4. Configurar posición y dificultad
                 sendCommand("setoption name Skill Level value $level")
                 sendCommand("position fen $fen")
+                sendCommand("isready")
+                waitForResponse("readyok", 1000)
+
+                // 5. Calcular
+                Log.d(TAG, "Iniciando búsqueda por $searchTimeMs ms")
                 sendCommand("go movetime $searchTimeMs")
 
-                Log.d(TAG, "Esperando bestmove por ${searchTimeMs + 5000}ms...")
                 val bestMoveLine = waitForResponse("bestmove", searchTimeMs + 5000L)
                 val bestMove = bestMoveLine?.split(" ")?.getOrNull(1)
                 
-                if (bestMove == null) {
-                    Log.w(TAG, "Stockfish no devolvió bestmove a tiempo o devolvió null")
-                } else {
-                    Log.d(TAG, "Resultado Stockfish: $bestMove")
-                }
+                Log.d(TAG, "MOVIMIENTO CALCULADO: $bestMove")
+                Log.d(TAG, "------------------------------------------")
+                
+                // Cerramos para la siguiente jugada
+                stopEngine()
                 
                 bestMove
             } catch (e: Exception) {
-                Log.e(TAG, "Error crítico en getBestMove: ${e.message}")
+                Log.e(TAG, "Error en el ciclo de cálculo: ${e.message}")
                 stopEngine()
                 null
             }
