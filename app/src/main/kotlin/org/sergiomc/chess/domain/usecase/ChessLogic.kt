@@ -351,9 +351,11 @@ object ChessLogic {
         val history = mutableListOf<Pair<Pair<Int, Int>, Pair<Int, Int>>>()
         for (i in moves.indices) {
             val color = if (i % 2 == 0) PieceColor.White else PieceColor.Black
-            val move = findMoveFromSan(currentBoard, moves[i], color, history)
+            val san = moves[i]
+            val move = findMoveFromSan(currentBoard, san, color, history)
             if (move != null) {
-                currentBoard = movePiece(currentBoard, move.first, move.second)
+                val promotionType = extractPromotion(san)
+                currentBoard = movePiece(currentBoard, move.first, move.second, promotionType ?: PieceType.Queen)
                 history.add(move)
             }
         }
@@ -365,13 +367,27 @@ object ChessLogic {
         val history = mutableListOf<Pair<Pair<Int, Int>, Pair<Int, Int>>>()
         for (i in 0 until kotlin.math.min(moveCount, moves.size)) {
             val color = if (i % 2 == 0) PieceColor.White else PieceColor.Black
-            val move = findMoveFromSan(currentBoard, moves[i], color, history)
+            val san = moves[i]
+            val move = findMoveFromSan(currentBoard, san, color, history)
             if (move != null) {
-                currentBoard = movePiece(currentBoard, move.first, move.second)
+                val promotionType = extractPromotion(san)
+                currentBoard = movePiece(currentBoard, move.first, move.second, promotionType ?: PieceType.Queen)
                 history.add(move)
             }
         }
         return currentBoard
+    }
+
+    private fun extractPromotion(san: String): PieceType? {
+        val clean = san.replace(Regex("[+#]"), "")
+        if (!clean.contains("=")) return null
+        return when (clean.substringAfter("=").take(1).uppercase()) {
+            "Q" -> PieceType.Queen
+            "R" -> PieceType.Rook
+            "B" -> PieceType.Bishop
+            "N" -> PieceType.Knight
+            else -> null
+        }
     }
 
     fun findMoveFromSan(
@@ -402,11 +418,13 @@ object ChessLogic {
         }
 
         val movePart = if (type == PieceType.Pawn) cleanSan else cleanSan.substring(1)
-        val targetSquare = movePart.takeLast(2)
+        // Fix: If there is a promotion (=Q), the target square is BEFORE the '='
+        val sanWithoutPromotion = if (movePart.contains("=")) movePart.substringBefore("=") else movePart
+        val targetSquare = sanWithoutPromotion.takeLast(2)
         val target = squareToRowCol(targetSquare) ?: return null
         
         // Disambiguation
-        var disambiguation = movePart.dropLast(2).replace("x", "")
+        var disambiguation = sanWithoutPromotion.dropLast(2).replace("x", "")
         if (disambiguation.length > 2) return null // SAN usually doesn't have more than 2 chars for disambiguation
 
         for (r in 0..7) {
