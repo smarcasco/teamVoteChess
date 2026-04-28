@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -160,6 +161,10 @@ fun ChessScreen(
                         }
                         IconButton(onClick = { showVotesDialog = true }) {
                             Icon(Icons.Default.HowToVote, contentDescription = UiText.teamVotes(uiLanguage))
+                        }
+                    } else {
+                        IconButton(onClick = { viewModel.saveGuessGameProgress() }) {
+                            Icon(Icons.Default.Save, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Guardar progreso" else "Save progress")
                         }
                     }
                     IconButton(onClick = { showSettingsDialog = true }) {

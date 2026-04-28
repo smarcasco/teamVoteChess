@@ -134,7 +134,9 @@ fun HomeScreen(
     onInviteUser: (String, String) -> Unit = { _, _ -> },
     teamInvitations: List<Team> = emptyList(),
     onAcceptInvitation: (Team) -> Unit = {},
-    getTeamMembers: (String) -> Flow<List<TeamMember>> = { emptyFlow() }
+    getTeamMembers: (String) -> Flow<List<TeamMember>> = { emptyFlow() },
+    getSavedGuessGame: () -> org.sergiomc.chess.domain.repository.SavedGuessGame? = { null },
+    onClearSavedGuessGame: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -156,6 +158,8 @@ fun HomeScreen(
     var selectedGameTitle by remember { mutableStateOf("") }
     var guessModeOption by remember { mutableStateOf("both") }
     var showGuessOptionsDialog by remember { mutableStateOf(false) }
+    var showContinueSavedGuessDialog by remember { mutableStateOf(false) }
+    var savedGuessGameData by remember { mutableStateOf<org.sergiomc.chess.domain.repository.SavedGuessGame?>(null) }
 
     // Offline Games state
     var showOfflineGamesDialog by remember { mutableStateOf(false) }
@@ -293,7 +297,20 @@ fun HomeScreen(
             floatingActionButton = {
                 Column(horizontalAlignment = Alignment.End) {
                     SmallFloatingActionButton(
-                        onClick = { showOfflineGamesDialog = true },
+                        onClick = { 
+                            val saved = getSavedGuessGame()
+                            if (saved != null) {
+                                savedGuessGameData = saved
+                                // To continue we need the PGN. 
+                                // This FAB usually just opens the dialog to choose a PGN.
+                                // If there is a saved game, we might want to jump directly to it if we have the moves,
+                                // but we don't store the moves in SharedPreferences.
+                                // So we open the dialog, and if they select the SAME game, we ask to continue.
+                                showOfflineGamesDialog = true 
+                            } else {
+                                showOfflineGamesDialog = true 
+                            }
+                        },
                         modifier = Modifier.padding(bottom = 8.dp),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer
                     ) {
@@ -405,7 +422,14 @@ fun HomeScreen(
                                         selectedGameMoves = game.moves
                                         selectedGameTitle = game.title
                                         showOfflineGamesDialog = false
-                                        showGuessOptionsDialog = true
+                                        
+                                        val saved = getSavedGuessGame()
+                                        if (saved != null && saved.gameId == selectedGameTitle) {
+                                            savedGuessGameData = saved
+                                            showContinueSavedGuessDialog = true
+                                        } else {
+                                            showGuessOptionsDialog = true
+                                        }
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
@@ -456,7 +480,14 @@ fun HomeScreen(
                                                 selectedGameMoves = game.moves
                                                 selectedGameTitle = game.title
                                                 showOfflineGamesDialog = false
-                                                showGuessOptionsDialog = true
+                                                
+                                                val saved = getSavedGuessGame()
+                                                if (saved != null && saved.gameId == selectedGameTitle) {
+                                                    savedGuessGameData = saved
+                                                    showContinueSavedGuessDialog = true
+                                                } else {
+                                                    showGuessOptionsDialog = true
+                                                }
                                             }
                                         },
                                         modifier = Modifier.weight(1f),
@@ -539,6 +570,47 @@ fun HomeScreen(
             onDismiss = { showGuessOptionsDialog = false }
         )
     }
+
+    if (showContinueSavedGuessDialog) {
+        AlertDialog(
+            onDismissRequest = { showContinueSavedGuessDialog = false },
+            title = { Text(if (uiLanguage == AppLanguage.Spanish) "¿Continuar partida?" else "Continue game?") },
+            text = { 
+                Text(
+                    if (uiLanguage == AppLanguage.Spanish) 
+                        "Tienes una partida guardada de \"${savedGuessGameData?.gameId}\". ¿Quieres continuar desde el movimiento ${savedGuessGameData?.moveIndex}?" 
+                    else 
+                        "You have a saved game for \"${savedGuessGameData?.gameId}\". Do you want to continue from move ${savedGuessGameData?.moveIndex}?"
+                ) 
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showContinueSavedGuessDialog = false
+                    // Start game with saved data (ViewModel will handle it if it finds it in settings)
+                    val intent = Intent(context, ChessActivity::class.java).apply {
+                        putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                        putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
+                        putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, savedGuessGameData?.guessModeOption ?: "both")
+                        putExtra(ChessActivity.EXTRA_GAME_TITLE, selectedGameTitle)
+                        putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                    }
+                    context.startActivity(intent)
+                }) {
+                    Text(if (uiLanguage == AppLanguage.Spanish) "Sí, continuar" else "Yes, continue")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showContinueSavedGuessDialog = false
+                    onClearSavedGuessGame()
+                    showGuessOptionsDialog = true
+                }) {
+                    Text(if (uiLanguage == AppLanguage.Spanish) "No, empezar nueva" else "No, start new")
+                }
+            }
+        )
+    }
+
 
     if (showCreateGameDialog) {
         org.sergiomc.chess.presentation.ui.components.CreateGameDialog(

@@ -169,7 +169,9 @@ fun MainContent(
                 onDeleteGame = { gameId -> viewModel.deleteGame(gameId) },
                 teamInvitations = uiState.teamInvitations,
                 onAcceptInvitation = { team -> viewModel.acceptTeamInvitation(team) },
-                getTeamMembers = { teamId -> viewModel.getTeamMembers(teamId) }
+                getTeamMembers = { teamId -> viewModel.getTeamMembers(teamId) },
+                getSavedGuessGame = { viewModel.getSavedGuessGame() },
+                onClearSavedGuessGame = { viewModel.clearSavedGuessGame() }
             )
         }
 

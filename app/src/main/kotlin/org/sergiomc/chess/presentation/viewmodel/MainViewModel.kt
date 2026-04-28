@@ -329,6 +329,10 @@ class MainViewModel @Inject constructor(
         _uiState.update { it.copy(isTempPremiumActive = true, tempPremiumExpiryMs = expiryMs) }
     }
 
+    fun getSavedGuessGame() = settingsRepository.getSavedGuessGame()
+
+    fun clearSavedGuessGame() = settingsRepository.clearSavedGuessGame()
+
     fun purchasePremium(activity: android.app.Activity) {
         billingManager.launchPurchaseFlow(activity, "premium_unlock")
     }

@@ -35,7 +35,7 @@ class ChessViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val gameId: String? = savedStateHandle["extra_game_id"] ?: savedStateHandle["gameId"]
+    private val gameId: String? = (savedStateHandle.get<String>("extra_game_id") ?: savedStateHandle.get<String>("gameId") ?: savedStateHandle.get<String>("extra_game_title"))
     private val gameTitle: String? = savedStateHandle["extra_game_title"]
     private val isGuessMode: Boolean = savedStateHandle["extra_is_guess_mode"] ?: false
     private val pgnMoves: List<PgnMove>? = savedStateHandle["extra_pgn_moves"]
@@ -85,28 +85,93 @@ class ChessViewModel @Inject constructor(
 
     private fun setupGuessMode() {
         val moves = pgnMoves ?: return
-        viewingMoveIndex = 0
-        val sanMoves = moves.map { it.san }
-        val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)
-        val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
         
-        _uiState.update { it.copy(
-            board = board,
-            turn = turn,
-            currentMoveIndex = 0,
-            viewingMoveIndex = 0,
-            isLoading = false,
-            canGoBack = false,
-            canGoForward = false,
-            previousMoveSan = null,
-            totalMoves = moves.size,
-            pgnMoves = moves,
-            guessCorrectCount = 0,
-            guessWrongCount = 0,
-            hasAttemptedCurrentMove = false
-        ) }
-        updateHint(0, board)
-        checkAutoPlayNextMove(0)
+        // Check if we should continue a saved game
+        val saved = settingsRepository.getSavedGuessGame()
+        val shouldContinue = saved != null && saved.gameId == gameId && saved.moveIndex < moves.size
+
+        if (shouldContinue && saved != null) {
+            viewingMoveIndex = saved.moveIndex
+            val sanMoves = moves.map { it.san }
+            val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)
+            val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
+            
+            _uiState.update { it.copy(
+                board = board,
+                turn = turn,
+                currentMoveIndex = viewingMoveIndex,
+                viewingMoveIndex = viewingMoveIndex,
+                isLoading = false,
+                canGoBack = viewingMoveIndex > 0,
+                canGoForward = false,
+                previousMoveSan = if (viewingMoveIndex > 0) moves[viewingMoveIndex - 1].san else null,
+                totalMoves = moves.size,
+                pgnMoves = moves,
+                guessCorrectCount = saved.correctCount,
+                guessWrongCount = saved.wrongCount,
+                hasAttemptedCurrentMove = false
+            ) }
+            updateHint(viewingMoveIndex, board)
+            checkAutoPlayNextMove(viewingMoveIndex)
+        } else {
+            viewingMoveIndex = 0
+            val sanMoves = moves.map { it.san }
+            val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)
+            val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
+            
+            _uiState.update { it.copy(
+                board = board,
+                turn = turn,
+                currentMoveIndex = 0,
+                viewingMoveIndex = 0,
+                isLoading = false,
+                canGoBack = false,
+                canGoForward = false,
+                previousMoveSan = null,
+                totalMoves = moves.size,
+                pgnMoves = moves,
+                guessCorrectCount = 0,
+                guessWrongCount = 0,
+                hasAttemptedCurrentMove = false
+            ) }
+            updateHint(0, board)
+            checkAutoPlayNextMove(0)
+        }
+    }
+
+    fun saveGuessGameProgress() {
+        val state = _uiState.value
+        val id = gameId ?: return
+        if (!isGuessMode) return
+        
+        settingsRepository.saveSavedGuessGame(
+            gameId = id,
+            moveIndex = state.currentMoveIndex,
+            correctCount = state.guessCorrectCount,
+            wrongCount = state.guessWrongCount,
+            guessModeOption = guessModeOption ?: "both"
+        )
+
+        // Show a visual confirmation
+        val message = if (language == AppLanguage.Spanish) "Progreso guardado correctamente" else "Progress saved successfully"
+        _uiState.update { it.copy(lastMoveResult = message) }
+        
+        // Clear message after a while if not handled by snackbar naturally
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(3000)
+            if (_uiState.value.lastMoveResult == message) {
+                _uiState.update { it.copy(lastMoveResult = null) }
+            }
+        }
+    }
+
+    fun hasSavedGuessGame(): Boolean {
+        val saved = settingsRepository.getSavedGuessGame()
+        return saved != null && saved.gameId == gameId
+    }
+
+    fun clearSavedGuessGame() {
+        settingsRepository.clearSavedGuessGame()
     }
 
     fun navigateBack() {

@@ -114,4 +114,44 @@ class SettingsRepositoryImpl @Inject constructor(
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getLong(KEY_TEMP_PREMIUM_EXPIRY, 0L)
     }
+
+    private val KEY_SAVED_GUESS_ID = "saved_guess_id"
+    private val KEY_SAVED_GUESS_INDEX = "saved_guess_index"
+    private val KEY_SAVED_GUESS_CORRECT = "saved_guess_correct"
+    private val KEY_SAVED_GUESS_WRONG = "saved_guess_wrong"
+    private val KEY_SAVED_GUESS_MODE_OPTION = "saved_guess_mode_option"
+
+    override fun saveSavedGuessGame(gameId: String, moveIndex: Int, correctCount: Int, wrongCount: Int, guessModeOption: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString(KEY_SAVED_GUESS_ID, gameId)
+            .putInt(KEY_SAVED_GUESS_INDEX, moveIndex)
+            .putInt(KEY_SAVED_GUESS_CORRECT, correctCount)
+            .putInt(KEY_SAVED_GUESS_WRONG, wrongCount)
+            .putString(KEY_SAVED_GUESS_MODE_OPTION, guessModeOption)
+            .apply()
+    }
+
+    override fun getSavedGuessGame(): org.sergiomc.chess.domain.repository.SavedGuessGame? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val id = prefs.getString(KEY_SAVED_GUESS_ID, null) ?: return null
+        return org.sergiomc.chess.domain.repository.SavedGuessGame(
+            gameId = id,
+            moveIndex = prefs.getInt(KEY_SAVED_GUESS_INDEX, 0),
+            correctCount = prefs.getInt(KEY_SAVED_GUESS_CORRECT, 0),
+            wrongCount = prefs.getInt(KEY_SAVED_GUESS_WRONG, 0),
+            guessModeOption = prefs.getString(KEY_SAVED_GUESS_MODE_OPTION, "both") ?: "both"
+        )
+    }
+
+    override fun clearSavedGuessGame() {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .remove(KEY_SAVED_GUESS_ID)
+            .remove(KEY_SAVED_GUESS_INDEX)
+            .remove(KEY_SAVED_GUESS_CORRECT)
+            .remove(KEY_SAVED_GUESS_WRONG)
+            .remove(KEY_SAVED_GUESS_MODE_OPTION)
+            .apply()
+    }
 }

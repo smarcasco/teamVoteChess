@@ -282,22 +282,52 @@ object ChessLogic {
         val row = if (color == PieceColor.White) 7 else 0
         val rookCol = if (kingside) 7 else 0
         
-        // Check if king or rook has moved
+        // 1. Piece presence check: King and Rook must be on their starting squares
+        val king = board[row][4]
+        if (king?.type != PieceType.King || king.color != color) return false
+        val rook = board[row][rookCol]
+        if (rook?.type != PieceType.Rook || rook.color != color) return false
+
+        // 2. History check: Neither the king nor the chosen rook must have moved before
         for (move in moveHistory) {
-            val (f, t) = move
+            val (f, _) = move
             if (f == Pair(row, 4)) return false
             if (f == Pair(row, rookCol)) return false
         }
         
-        // Check if squares are empty
+        // 3. Path check: All squares between the king and the rook must be empty
         val range = if (kingside) 5..6 else 1..3
         if (range.any { board[row][it] != null }) return false
         
-        // Check if king passes through check
-        val passRange = if (kingside) 5..6 else 2..3
-        if (passRange.any { isInCheck(movePiece(board, Pair(row, 4), Pair(row, it)), color) }) return false
+        // 4. Safety check: The squares the king passes through or occupies must not be under attack
+        val checkRange = if (kingside) 5..6 else 2..3
+        if (checkRange.any { isSquareAttacked(board, row, it, color) }) return false
         
         return true
+    }
+
+    fun isSquareAttacked(board: Array<Array<Piece?>>, row: Int, col: Int, color: PieceColor): Boolean {
+        val opponentColor = if (color == PieceColor.White) PieceColor.Black else PieceColor.White
+        for (r in 0..7) {
+            for (c in 0..7) {
+                val p = board[r][c]
+                if (p?.color == opponentColor) {
+                    val moves = when (p.type) {
+                        PieceType.Pawn -> {
+                            val dir = if (opponentColor == PieceColor.White) -1 else 1
+                            listOf(Pair(r + dir, c - 1), Pair(r + dir, c + 1)).filter { isInside(it.first, it.second) }
+                        }
+                        PieceType.Knight -> knightMoves(board, r, c, opponentColor)
+                        PieceType.Bishop -> slidingMoves(board, r, c, opponentColor, listOf(Pair(1, 1), Pair(1, -1), Pair(-1, 1), Pair(-1, -1)))
+                        PieceType.Rook -> slidingMoves(board, r, c, opponentColor, listOf(Pair(1, 0), Pair(-1, 0), Pair(0, 1), Pair(0, -1)))
+                        PieceType.Queen -> slidingMoves(board, r, c, opponentColor, listOf(Pair(1, 1), Pair(1, -1), Pair(-1, 1), Pair(-1, -1), Pair(1, 0), Pair(-1, 0), Pair(0, 1), Pair(0, -1)))
+                        PieceType.King -> kingMoves(board, r, c, opponentColor, emptyList(), false)
+                    }
+                    if (moves.contains(Pair(row, col))) return true
+                }
+            }
+        }
+        return false
     }
 
     fun isInCheck(board: Array<Array<Piece?>>, color: PieceColor): Boolean {
@@ -312,29 +342,7 @@ object ChessLogic {
             }
         }
         if (kingPos == null) return false
-        
-        val opponentColor = if (color == PieceColor.White) PieceColor.Black else PieceColor.White
-        for (r in 0..7) {
-            for (c in 0..7) {
-                val p = board[r][c]
-                if (p?.color == opponentColor) {
-                    // For king check, we don't check castling to avoid recursion
-                    val moves = when (p.type) {
-                        PieceType.Pawn -> {
-                            val dir = if (opponentColor == PieceColor.White) -1 else 1
-                            listOf(Pair(r + dir, c - 1), Pair(r + dir, c + 1)).filter { isInside(it.first, it.second) }
-                        }
-                        PieceType.Knight -> knightMoves(board, r, c, opponentColor)
-                        PieceType.Bishop -> slidingMoves(board, r, c, opponentColor, listOf(Pair(1, 1), Pair(1, -1), Pair(-1, 1), Pair(-1, -1)))
-                        PieceType.Rook -> slidingMoves(board, r, c, opponentColor, listOf(Pair(1, 0), Pair(-1, 0), Pair(0, 1), Pair(0, -1)))
-                        PieceType.Queen -> slidingMoves(board, r, c, opponentColor, listOf(Pair(1, 1), Pair(1, -1), Pair(-1, 1), Pair(-1, -1), Pair(1, 0), Pair(-1, 0), Pair(0, 1), Pair(0, -1)))
-                        PieceType.King -> kingMoves(board, r, c, opponentColor, emptyList(), false)
-                    }
-                    if (moves.contains(kingPos)) return true
-                }
-            }
-        }
-        return false
+        return isSquareAttacked(board, kingPos.first, kingPos.second, color)
     }
 
     fun replayBoardWithHistory(moves: List<String>): List<Pair<Pair<Int, Int>, Pair<Int, Int>>> {

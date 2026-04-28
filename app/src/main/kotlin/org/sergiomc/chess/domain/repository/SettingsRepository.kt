@@ -14,4 +14,16 @@ interface SettingsRepository {
     suspend fun loadBoardSettingsRemote(uid: String): BoardUiSettings?
     fun saveTempPremiumUnlock(expiryMs: Long)
     fun getTempPremiumExpiry(): Long
+
+    fun saveSavedGuessGame(gameId: String, moveIndex: Int, correctCount: Int, wrongCount: Int, guessModeOption: String)
+    fun getSavedGuessGame(): SavedGuessGame?
+    fun clearSavedGuessGame()
 }
+
+data class SavedGuessGame(
+    val gameId: String,
+    val moveIndex: Int,
+    val correctCount: Int,
+    val wrongCount: Int,
+    val guessModeOption: String
+)
