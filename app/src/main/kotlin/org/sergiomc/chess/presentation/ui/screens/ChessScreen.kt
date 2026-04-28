@@ -757,15 +757,13 @@ fun ChessScreen(
     if (uiState.showPromotionDialog) {
         val isWhite = uiState.turn == "white"
         val promotionColor = if (isWhite) PieceColor.White else PieceColor.Black
-        val pieceColor = if (isWhite) {
-            Color(android.graphics.Color.parseColor(uiState.boardSettings.whitePieceColor))
-        } else {
-            Color(android.graphics.Color.parseColor(uiState.boardSettings.blackPieceColor))
-        }
+        
+        // Use the colors from our local state that are already calculated/updated
+        val displayColor = if (isWhite) whitePieceColor else blackPieceColor
 
         PromotionDialog(
             color = promotionColor,
-            displayColor = pieceColor,
+            displayColor = displayColor,
             onPieceSelected = { viewModel.onPromotionPieceSelected(it) },
             onDismiss = { viewModel.onPromotionDismissed() }
         )
