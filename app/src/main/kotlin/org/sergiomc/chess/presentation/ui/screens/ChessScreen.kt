@@ -755,9 +755,17 @@ fun ChessScreen(
     }
 
     if (uiState.showPromotionDialog) {
-        val promotionColor = if (uiState.turn == "white") PieceColor.White else PieceColor.Black
+        val isWhite = uiState.turn == "white"
+        val promotionColor = if (isWhite) PieceColor.White else PieceColor.Black
+        val pieceColor = if (isWhite) {
+            Color(android.graphics.Color.parseColor(uiState.boardSettings.whitePieceColor))
+        } else {
+            Color(android.graphics.Color.parseColor(uiState.boardSettings.blackPieceColor))
+        }
+
         PromotionDialog(
             color = promotionColor,
+            displayColor = pieceColor,
             onPieceSelected = { viewModel.onPromotionPieceSelected(it) },
             onDismiss = { viewModel.onPromotionDismissed() }
         )
@@ -767,6 +775,7 @@ fun ChessScreen(
 @Composable
 fun PromotionDialog(
     color: PieceColor,
+    displayColor: Color,
     onPieceSelected: (PieceType) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -783,7 +792,8 @@ fun PromotionDialog(
                     androidx.compose.material3.IconButton(onClick = { onPieceSelected(type) }) {
                         Text(
                             text = org.sergiomc.chess.presentation.ui.components.pieceSymbol(Piece(color, type)),
-                            fontSize = 32.sp
+                            color = displayColor,
+                            fontSize = 40.sp
                         )
                     }
                 }
