@@ -373,6 +373,7 @@ fun MembersDialog(
     uiLanguage: AppLanguage,
     players: Map<String, String>,
     playerTeams: Map<String, String>,
+    playerEmails: Map<String, String> = emptyMap(),
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -395,12 +396,21 @@ fun MembersDialog(
                 if (whitePlayers.isEmpty()) {
                     item { Text(UiText.noMembers(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
                 } else {
-                    items(whitePlayers.toList()) { (_, name) ->
-                        Text(
-                            text = name.ifBlank { UiText.anonymousAccess(uiLanguage) },
-                            modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                    items(whitePlayers.toList()) { (uid, name) ->
+                        val email = playerEmails[uid]
+                        Column(modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp)) {
+                            Text(
+                                text = name.ifBlank { UiText.anonymousAccess(uiLanguage) },
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            if (!email.isNullOrBlank()) {
+                                Text(
+                                    text = email,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -421,12 +431,21 @@ fun MembersDialog(
                 if (blackPlayers.isEmpty()) {
                     item { Text(UiText.noMembers(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
                 } else {
-                    items(blackPlayers.toList()) { (_, name) ->
-                        Text(
-                            text = name.ifBlank { UiText.anonymousAccess(uiLanguage) },
-                            modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                    items(blackPlayers.toList()) { (uid, name) ->
+                        val email = playerEmails[uid]
+                        Column(modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp)) {
+                            Text(
+                                text = name.ifBlank { UiText.anonymousAccess(uiLanguage) },
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            if (!email.isNullOrBlank()) {
+                                Text(
+                                    text = email,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                        }
                     }
                 }
             }

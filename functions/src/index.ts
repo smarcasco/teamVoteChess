@@ -21,6 +21,13 @@ type GameStatus = "active" | "finished";
 type DrawReason = "stalemate" | "threefold_repetition" | "insufficient_material" | "fifty_move" | "draw";
 type FinishReason = "no_move_forfeit" | "checkmate" | "draw" | "abandoned" | null;
 
+interface RoundVoteHistoryItem {
+  round: number;
+  team: string;
+  selectedMove: string;
+  votesByUid: Record<string, string>;
+}
+
 interface GameDoc {
   gameCode: string;
   gameName: string;
@@ -42,12 +49,14 @@ interface GameDoc {
   pgnMoves: string[];
   botTeam: "white" | "black" | null;
   botLevel: number | null;
+  roundVotesHistory?: RoundVoteHistoryItem[];
 }
 
 interface MemberDoc {
   team: Team;
   joinedAt: FirebaseFirestore.FieldValue;
   userName: string;
+  email?: string;
 }
 
 interface UserGameIndexDoc {
@@ -153,15 +162,24 @@ function generateGameCode(length = 6): string {
   return out;
 }
 
-async function getUserDisplayName(uid: string): Promise<string> {
+async function getUserInfo(uid: string): Promise<{ userName: string; email: string }> {
   const profile = await db.collection("users").doc(uid).get();
   const name = profile.get("name");
   const lastName = profile.get("lastName");
+  const email = profile.get("email") || "";
   const display = [name, lastName]
     .filter((part) => typeof part === "string" && part.trim().length > 0)
     .join(" ")
     .trim();
-  return display || uid;
+  return {
+    userName: display, // Can be empty if no name set
+    email: email,
+  };
+}
+
+async function getUserDisplayName(uid: string): Promise<string> {
+  const { userName } = await getUserInfo(uid);
+  return userName || uid;
 }
 
 function gameRef(gameId: string): DocumentReference {
@@ -268,7 +286,7 @@ export const createGame = onCall(async (request) => {
   const ref = db.collection("games").doc();
   const gameId = ref.id;
 
-  const userName = await getUserDisplayName(uid);
+  const { userName, email } = await getUserInfo(uid);
 
   const game: GameDoc = {
     gameCode,
@@ -297,6 +315,7 @@ export const createGame = onCall(async (request) => {
     team: requestedTeam,
     joinedAt: FieldValue.serverTimestamp(),
     userName,
+    email,
   };
 
   const batch = db.batch();
@@ -330,7 +349,7 @@ export const joinGameByCode = onCall(async (request) => {
   const gameId = gameDoc.id;
   const ref = gameRef(gameId);
 
-  const userName = await getUserDisplayName(uid);
+  const { userName, email } = await getUserInfo(uid);
 
   const joinedTeam = await db.runTransaction(async (tx) => {
     const g = await tx.get(ref);
@@ -367,6 +386,7 @@ export const joinGameByCode = onCall(async (request) => {
       team,
       joinedAt: FieldValue.serverTimestamp(),
       userName,
+      email,
     } satisfies MemberDoc);
 
     tx.set(db.collection("users").doc(uid).collection("games").doc(gameId), {
@@ -527,11 +547,14 @@ async function executeRoundClose(
 
   // Find the SAN for the selected move
   let selectedSan = "";
+  const votesByUidSan: Record<string, string> = {};
   for (const v of votes) {
     const applied = applyMoveOnFen(currentFen, v.move);
-    if (applied && applied.normalizedMove === selectedMove) {
-      selectedSan = applied.san;
-      break;
+    if (applied) {
+      votesByUidSan[v.uid] = applied.san;
+      if (applied.normalizedMove === selectedMove && !selectedSan) {
+        selectedSan = applied.san;
+      }
     }
   }
 
@@ -553,6 +576,13 @@ async function executeRoundClose(
     tieSize: topMoves.length,
   });
 
+  const historyItem: RoundVoteHistoryItem = {
+    round,
+    team: teamToPlay,
+    selectedMove: selectedSan,
+    votesByUid: votesByUidSan,
+  };
+
   tx.update(ref, winnerTeam == null && !gameDraw
     ? {
         lastMove: selectedMove,
@@ -561,6 +591,7 @@ async function executeRoundClose(
         voteRound: round + 1,
         voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
         pgnMoves: FieldValue.arrayUnion(selectedSan),
+        roundVotesHistory: FieldValue.arrayUnion(historyItem),
         drawReason: null,
         finishReason: null,
         updatedAt: FieldValue.serverTimestamp(),
@@ -572,6 +603,7 @@ async function executeRoundClose(
         status: "finished",
         winnerTeam,
         pgnMoves: FieldValue.arrayUnion(selectedSan),
+        roundVotesHistory: FieldValue.arrayUnion(historyItem),
         drawReason,
         finishReason: winnerTeam != null ? "checkmate" : "draw",
         voteDeadline: null,
@@ -781,12 +813,7 @@ export const closeVoteRound = onCall(async (request) => {
       return { started: true, selectedMove: null, tieSize: 0, voteCount: 0, maxVotes: 0 };
     }
 
-    // ── CLOSE ACTIVE ROUND: any game member, after deadline ─────────────
-    const mSnap = await tx.get(ref.collection("members").doc(uid));
-    if (!mSnap.exists) {
-      throw new HttpsError("permission-denied", "Only game members can close the round.");
-    }
-
+    // ── CLOSE ACTIVE ROUND: anyone can trigger after deadline ──────────
     if (!game.voteDeadline) {
       throw new HttpsError("failed-precondition", "Round timer is not active.");
     }

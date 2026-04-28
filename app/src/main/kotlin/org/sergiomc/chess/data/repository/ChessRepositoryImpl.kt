@@ -50,7 +50,7 @@ class ChessRepositoryImpl @Inject constructor(
                             val winner = doc.getString("winner") ?: ""
                             val createdBy = doc.getString("createdBy")
 
-                            val result = if (status == "completed") {
+                            val result = if (status == "finished") {
                                 when (winner) {
                                     "white" -> "1-0"
                                     "black" -> "0-1"
@@ -228,14 +228,17 @@ class ChessRepositoryImpl @Inject constructor(
                 // Equipos y Nombres desde la subcolección members (usando el campo userName persistido)
                 val playerTeams = mutableMapOf<String, String>()
                 val players = mutableMapOf<String, String>()
+                val playerEmails = mutableMapOf<String, String>()
 
                 membersSnap.documents.forEach { doc ->
                     val uid = doc.id
                     val team = doc.getString("team") ?: ""
                     val userName = doc.getString("userName") ?: uid
+                    val email = doc.getString("email") ?: ""
                     
                     playerTeams[uid] = team
                     players[uid] = userName
+                    playerEmails[uid] = email
                 }
 
                 // En partidas con bot: añadir entrada sintética para Stockfish y reasignar su voto
@@ -289,6 +292,7 @@ class ChessRepositoryImpl @Inject constructor(
                     myVote = myVote,
                     timeLeftSec = timeLeftSec,
                     players = players,
+                    playerEmails = playerEmails,
                     playerTeams = playerTeams,
                     currentRoundVotes = finalCurrentVotes,
                     roundVotesHistory = roundVotesHistory,

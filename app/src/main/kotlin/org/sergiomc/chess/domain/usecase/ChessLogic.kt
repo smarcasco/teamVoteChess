@@ -397,8 +397,9 @@ object ChessLogic {
         val target = squareToRowCol(targetSquare) ?: return null
         
         // Disambiguation
-        val disambiguation = movePart.dropLast(2).replace("x", "")
-        
+        var disambiguation = movePart.dropLast(2).replace("x", "")
+        if (disambiguation.length > 2) return null // SAN usually doesn't have more than 2 chars for disambiguation
+
         for (r in 0..7) {
             for (c in 0..7) {
                 val p = board[r][c]
@@ -406,7 +407,20 @@ object ChessLogic {
                     val moves = legalMovesForPiece(board, r, c, moveHistory)
                     if (moves.contains(target)) {
                         val square = boardSquare(r, c)
-                        if (disambiguation.isEmpty() || square.contains(disambiguation) || (type == PieceType.Pawn && square[0].toString() == disambiguation)) {
+                        val match = when (disambiguation.length) {
+                            0 -> true
+                            1 -> {
+                                if (disambiguation[0] in 'a'..'h') {
+                                    square[0] == disambiguation[0]
+                                } else if (disambiguation[0] in '1'..'8') {
+                                    square[1] == disambiguation[0]
+                                } else false
+                            }
+                            2 -> square == disambiguation
+                            else -> false
+                        }
+
+                        if (match) {
                             return Pair(Pair(r, c), target)
                         }
                     }

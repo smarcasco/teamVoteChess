@@ -253,7 +253,7 @@ class ChessViewModel @Inject constructor(
                     val newViewingIndex = if (isAtEndBeforeUpdate) snapshot.pgnMoves.size else viewingMoveIndex
                     val moves = snapshot.pgnMoves
                     
-                    if ((snapshot.status == "completed" || snapshot.status == "finished") && oldSnapshot?.status == "active") {
+                    if (snapshot.status == "finished" && oldSnapshot?.status == "active") {
                         // Game finished
                     }
 

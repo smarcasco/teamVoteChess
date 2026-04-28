@@ -698,6 +698,7 @@ fun ChessScreen(
             uiLanguage = uiLanguage,
             players = snapshot?.players ?: emptyMap(),
             playerTeams = snapshot?.playerTeams ?: emptyMap(),
+            playerEmails = snapshot?.playerEmails ?: emptyMap(),
             onDismiss = { showMembersDialog = false }
         )
     }
