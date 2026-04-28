@@ -174,60 +174,63 @@ class StockfishEngine @Inject constructor(
 
     private suspend fun waitForResponse(target: String, timeoutMs: Long): String? = withContext(Dispatchers.IO) {
         val startTime = System.currentTimeMillis()
-        while (System.currentTimeMillis() - startTime < timeoutMs) {
-            val r = reader ?: break
-            if (r.ready()) {
-                val line = r.readLine() ?: break
-                Log.d(TAG, "<< $line")
-                val trimmed = line.trim()
-                if (trimmed.startsWith(target) || (target == "readyok" && trimmed == "readyok")) {
-                    return@withContext line
+        try {
+            while (System.currentTimeMillis() - startTime < timeoutMs) {
+                val r = reader ?: break
+                if (r.ready()) {
+                    val line = r.readLine() ?: break
+                    // Log.d(TAG, "<< $line") // Habilitar solo para debug profundo
+                    val trimmed = line.trim()
+                    // Detectamos el target al inicio o como palabra completa
+                    if (trimmed.contains(target)) {
+                        return@withContext line
+                    }
+                } else {
+                    delay(50) // No saturamos el hilo mientras esperamos
                 }
-            } else {
-                delay(20) 
+                
+                if (!isProcessAlive(process)) {
+                    Log.w(TAG, "El proceso murió mientras esperábamos '$target'")
+                    return@withContext null
+                }
             }
-            if (!isProcessAlive(process)) {
-                Log.w(TAG, "El proceso murió mientras esperábamos '$target'")
-                return@withContext null
-            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error en lectura: ${e.message}")
         }
         null
     }
 
     private fun stopEngine() {
-        try {
-            Log.d(TAG, "Cerrando streams y destruyendo proceso...")
-            reader?.close()
-            writer?.close()
-        } catch (e: Exception) {
-            Log.w(TAG, "Error cerrando streams: ${e.message}")
-        } finally {
-            reader = null
-            writer = null
-        }
-
-        process?.let { p ->
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    p.destroyForcibly()
-                } else {
-                    p.destroy()
-                }
-                Log.d(TAG, "Proceso del motor destruido.")
-            } catch (e: Exception) {
-                Log.e(TAG, "Error destruyendo proceso: ${e.message}")
-            }
-        }
+        val p = process
+        val r = reader
+        val w = writer
+        
         process = null
+        reader = null
+        writer = null
+
+        // Limpieza en segundo plano sin comprobaciones de versión innecesarias
+        // ya que minSdk es 28 (Android 9) y destroyForcibly es de la 26.
+        Thread {
+            try {
+                r?.close()
+                w?.close()
+                p?.destroyForcibly()
+            } catch (e: Exception) {
+                // Silencioso en hilos de limpieza
+            }
+        }.start()
     }
 
     suspend fun getBestMove(fen: String, level: Int, searchTimeMs: Int): String? = mutex.withLock {
         withContext(Dispatchers.Default) {
-            Log.d(TAG, "------------------------------------------")
             Log.d(TAG, "[1/5] FEN RECIBIDO: $fen")
             
-            // Forzamos cierre de cualquier residuo antes de empezar
+            // 1. Limpieza asíncrona (no bloquea este flujo)
             stopEngine()
+            
+            // Pequeña espera para que el SO procese el cierre
+            delay(100)
             
             if (!startEngine()) {
                 Log.e(TAG, "FALLO: No se pudo iniciar Stockfish")
@@ -238,9 +241,7 @@ class StockfishEngine @Inject constructor(
                 Log.d(TAG, "[2/5] UCI Handshake / Reset...")
                 sendCommand("ucinewgame")
                 sendCommand("isready")
-                if (waitForResponse("readyok", 2000) == null) {
-                    Log.w(TAG, "El motor no respondió a readyok tras ucinewgame")
-                }
+                waitForResponse("readyok", 1500)
 
                 Log.d(TAG, "[3/5] Configurando posición...")
                 sendCommand("setoption name Skill Level value $level")
@@ -255,9 +256,8 @@ class StockfishEngine @Inject constructor(
                 val bestMove = bestMoveLine?.split(" ")?.getOrNull(1)
                 
                 Log.d(TAG, "[5/5] RESULTADO: $bestMove")
-                Log.d(TAG, "------------------------------------------")
                 
-                // Cerramos tras obtener el movimiento para asegurar limpieza
+                // Limpieza final asíncrona
                 stopEngine()
                 
                 bestMove

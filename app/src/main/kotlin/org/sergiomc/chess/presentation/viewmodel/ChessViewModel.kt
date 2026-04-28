@@ -48,6 +48,9 @@ class ChessViewModel @Inject constructor(
         get() = _currentUserUid
     private var _currentUserUid: String? = null
 
+    private var botMoveJob: Job? = null
+    private var lastBotTriggeredRound: Int = -1
+
     private val _uiState = MutableStateFlow(ChessUiState(isGuessMode = isGuessMode, gameTitle = gameTitle))
     val uiState: StateFlow<ChessUiState> = _uiState.asStateFlow()
 
@@ -352,18 +355,11 @@ class ChessViewModel @Inject constructor(
                     if (snapshot.status == "active" && 
                         snapshot.botTeam == snapshot.turn && 
                         snapshot.createdBy == currentUserUid && 
-                        snapshot.voteRound > 0 &&
-                        !_uiState.value.isSubmittingVote) {
+                        snapshot.voteRound > 0) {
                         
-                        val alreadyVoted = snapshot.currentRoundVotes.values.isNotEmpty() 
-                        // Note: currentRoundVotes is Map<uid, move>. 
-                        // But for bot team, creator submits on behalf of bot.
-                        // Actually, we should check if a vote exists in this round for the bot team.
-                        // The repository might need to expose this, or we rely on the fact that
-                        // submitVote will fail if already voted.
-                        // For simplicity, we trigger it once when round changes or if no vote yet.
+                        val alreadyVoted = snapshot.currentRoundVotes.containsKey("bot")
                         if (!alreadyVoted) {
-                            triggerBotMove(snapshot.fen, snapshot.botLevel ?: 1, timeLeft)
+                            triggerBotMove(snapshot.fen, snapshot.voteRound, snapshot.botLevel ?: 1, timeLeft)
                         }
                     }
                 }.onFailure { error ->
@@ -397,13 +393,12 @@ class ChessViewModel @Inject constructor(
                             snapshot.botTeam == snapshot.turn && 
                             snapshot.createdBy == currentUserUid &&
                             timeLeft in 10..45 && 
-                            timeLeft % 10 == 0 && // Intentar cada 10 segundos
-                            !_uiState.value.isSubmittingVote) {
+                            timeLeft % 10 == 0) { // Intentar cada 10 segundos
                             
-                            val alreadyVoted = snapshot.currentRoundVotes.values.isNotEmpty()
-                            if (!alreadyVoted) {
-                                Log.d("ChessViewModel", "Bot retry: Tiempo restante $timeLeft. Disparando movimiento...")
-                                triggerBotMove(snapshot.fen, snapshot.botLevel ?: 1, timeLeft)
+                            val alreadyVoted = snapshot.currentRoundVotes.containsKey("bot")
+                            if (!alreadyVoted && !_uiState.value.isSubmittingVote) {
+                                Log.d("ChessViewModel", ">>> BOT RETRY: Tiempo restante $timeLeft. Re-disparando...")
+                                triggerBotMove(snapshot.fen, snapshot.voteRound, snapshot.botLevel ?: 1, timeLeft)
                             }
                         }
                     }
@@ -718,19 +713,45 @@ class ChessViewModel @Inject constructor(
         viewModelScope.coroutineContext[Job]?.cancelChildren()
     }
 
-    private fun triggerBotMove(fen: String, level: Int, timeLeftSec: Int) {
-        viewModelScope.launch {
-            // Calculamos un tiempo de búsqueda prudente (máximo 5s, o menos si queda poco tiempo)
+    private fun triggerBotMove(fen: String, round: Int, level: Int, timeLeftSec: Int) {
+        // Si ya hay un job activo para esta misma ronda, no duplicamos
+        if (lastBotTriggeredRound == round && botMoveJob?.isActive == true) {
+            return
+        }
+
+        Log.d("ChessViewModel", ">>> BOT DISPARADO (Ronda $round, FEN: $fen)")
+        botMoveJob?.cancel()
+        botMoveJob = viewModelScope.launch {
+            lastBotTriggeredRound = round
+            
             val searchTimeMs = when {
-                timeLeftSec > 30 -> 5000
+                timeLeftSec > 30 -> 4000
                 timeLeftSec > 10 -> 2000
-                timeLeftSec > 2 -> 1000
-                else -> 500
+                else -> 800
             }
             
-            val bestMove = stockfishEngine.getBestMove(fen, level, searchTimeMs)
-            if (bestMove != null) {
+            val bestMove = try {
+                stockfishEngine.getBestMove(fen, level, searchTimeMs)
+            } catch (e: Exception) {
+                Log.e("ChessViewModel", ">>> BOT ERROR MOTOR: ${e.message}")
+                null
+            }
+            
+            // Verificamos si la ronda sigue siendo la misma tras el cálculo
+            val currentSnapshot = _uiState.value.gameSnapshot
+            val currentRound = currentSnapshot?.voteRound
+            
+            if (isActive && bestMove != null && currentRound == round) {
+                Log.d("ChessViewModel", ">>> BOT ENVIANDO VOTO: $bestMove para ronda $round")
                 submitVote(bestMove)
+            } else {
+                if (bestMove == null) {
+                    Log.w("ChessViewModel", ">>> BOT FALLÓ (move null). Reseteando para reintento.")
+                    lastBotTriggeredRound = -1 
+                } else if (currentRound != round) {
+                    Log.w("ChessViewModel", ">>> BOT DESCARTÓ: Ronda cambió ($round -> $currentRound) mientras calculaba.")
+                    // No reseteamos lastBotTriggeredRound aquí para no entrar en bucle con la ronda vieja
+                }
             }
         }
     }
