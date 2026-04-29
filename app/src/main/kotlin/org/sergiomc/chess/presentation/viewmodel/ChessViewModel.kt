@@ -647,7 +647,7 @@ class ChessViewModel @Inject constructor(
             val moveSan = if (isSelectionState) move else ChessLogic.lanToSan(boardSnapshot, move, moveHistory)
 
             chessRepository.submitVote(id, move)
-                .onSuccess {
+                .onSuccess { response ->
                     _uiState.update { state ->
                         val snapshot = state.gameSnapshot
                         // Si es el turno del bot, el voto se mapea a "bot" en el diálogo
@@ -657,10 +657,17 @@ class ChessViewModel @Inject constructor(
                             myVote = move,
                             currentRoundVotes = snapshot.currentRoundVotes + (voteKey to moveSan)
                         )
+
+                        val successMessage = if (response.voteIndex != null && response.maxVotes != null && response.maxVotes > 1) {
+                            UiText.voteSubmittedMulti(language, response.voteIndex, response.maxVotes, moveSan)
+                        } else {
+                            UiText.voteSubmitted(language, moveSan)
+                        }
+
                         state.copy(
                             isSubmittingVote = false,
                             gameSnapshot = updatedSnapshot ?: state.gameSnapshot,
-                            voteSuccessMessage = UiText.voteSubmitted(language, moveSan)
+                            voteSuccessMessage = successMessage
                         )
                     }
                 }

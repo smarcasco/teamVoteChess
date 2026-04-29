@@ -358,10 +358,16 @@ class ChessRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun submitVote(gameId: String, move: String): Result<Unit> = runCatching {
-        functions.getHttpsCallable("submitVote")
+    override suspend fun submitVote(gameId: String, move: String): Result<SubmitVoteResponse> = runCatching {
+        val result = functions.getHttpsCallable("submitVote")
             .call(mapOf("gameId" to gameId, "move" to move))
             .await()
+        val data = result.getData() as? Map<*, *>
+        SubmitVoteResponse(
+            ok = (data?.get("ok") as? Boolean) ?: false,
+            voteIndex = (data?.get("voteIndex") as? Number)?.toInt(),
+            maxVotes = (data?.get("maxVotes") as? Number)?.toInt()
+        )
     }
 
     override suspend fun closeVoteRound(gameId: String, force: Boolean): Result<Unit> = runCatching {

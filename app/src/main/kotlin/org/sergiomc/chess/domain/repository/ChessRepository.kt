@@ -20,11 +20,13 @@ interface ChessRepository {
 
     // Game play methods
     fun getGameById(gameId: String): Flow<Result<GameSnapshot>>
-    suspend fun submitVote(gameId: String, move: String): Result<Unit>
+    suspend fun submitVote(gameId: String, move: String): Result<SubmitVoteResponse>
     suspend fun closeVoteRound(gameId: String, force: Boolean = false): Result<Unit>
 
     suspend fun deleteGame(gameId: String): Result<Unit>
 }
+
+data class SubmitVoteResponse(val ok: Boolean, val voteIndex: Int? = null, val maxVotes: Int? = null)
 
 data class GameSnapshot(
     val gameId: String,

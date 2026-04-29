@@ -1,3 +1,4 @@
+// Version 1.0.1 - Updated voteDurationSec limit and restrictedTeamId support
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { initializeApp } from "firebase-admin/app";
@@ -51,6 +52,7 @@ interface GameDoc {
   pgnMoves: string[];
   botTeam: "white" | "black" | null;
   botLevel: number | null;
+  restrictedTeamId: string | null;
   roundVotesHistory?: RoundVoteHistoryItem[];
   moveSelectionMode?: MoveSelectionMode;
   selectionCandidates?: string[];
@@ -72,6 +74,7 @@ interface UserGameIndexDoc {
 
 interface VoteDoc {
   round: number;
+  uid: string;
   team: "white" | "black";
   move: string;
   userName: string;
@@ -275,6 +278,7 @@ export const createGame = onCall(async (request) => {
   const gameName = normalizeGameName(request.data?.gameName);
   const moveSelectionMode = normalizeMoveSelectionMode(request.data?.moveSelectionMode);
   const maxMovesPerPlayer = normalizeMaxMovesPerPlayer(request.data?.maxMovesPerPlayer);
+  const restrictedTeamId = typeof request.data?.restrictedTeamId === "string" ? request.data.restrictedTeamId : null;
 
   if (requestedTeam === "spectator") {
     throw new HttpsError("invalid-argument", "Creator cannot be spectator.");
@@ -326,6 +330,7 @@ export const createGame = onCall(async (request) => {
     pgnMoves: [],
     botTeam,
     botLevel,
+    restrictedTeamId,
     moveSelectionMode,
     maxMovesPerPlayer,
   };
@@ -515,11 +520,15 @@ async function executeRoundClose(
   const fenByMove = new Map<string, string>();
   const nextTurnByMove = new Map<string, "white" | "black">();
   const votesByUid: Record<string, string> = {};
+  const userVoteCount: Record<string, number> = {};
 
   for (const v of votes) {
     const trimmedMove = v.move.trim();
     if (trimmedMove) {
-      votesByUid[v.uid] = trimmedMove;
+      const count = userVoteCount[v.uid] || 0;
+      const key = count === 0 ? v.uid : `${v.uid}_${count}`;
+      votesByUid[key] = trimmedMove;
+      userVoteCount[v.uid] = count + 1;
     }
     const applied = applyMoveOnFen(currentFen, v.move);
     if (!applied) {
@@ -613,10 +622,14 @@ async function applySelectedMove(
   const selectedSan = appliedForSelected.san;
 
   const votesByUidSan: Record<string, string> = {};
+  const userVoteCount: Record<string, number> = {};
   for (const v of votes) {
     const applied = applyMoveOnFen(currentFen, v.move);
     if (applied) {
-      votesByUidSan[v.uid] = applied.san;
+      const count = userVoteCount[v.uid] || 0;
+      const key = count === 0 ? v.uid : `${v.uid}_${count}`;
+      votesByUidSan[key] = applied.san;
+      userVoteCount[v.uid] = count + 1;
     }
   }
 
@@ -712,8 +725,12 @@ export const submitVote = onCall(async (request) => {
     const mRef = ref.collection("members").doc(uid);
     const mSnap = await tx.get(mRef);
 
-    const vRef = ref.collection("votes").doc(uid);
-    const existingVoteSnap = await tx.get(vRef);
+    // Query existing votes by this user in this round
+    const userVotesInRoundSnap = await tx.get(
+      ref.collection("votes")
+        .where("round", "==", game.voteRound)
+        .where("uid", "==", uid)
+    );
 
     // ── VALIDATION & LOGIC ────────────────────────────────────────────────
     if (game.status !== "active" && game.status !== "selection") {
@@ -782,20 +799,9 @@ export const submitVote = onCall(async (request) => {
       }
 
       // Check maxMovesPerPlayer limit
-      if (game.maxMovesPerPlayer != null) {
-        const userMovesSnap = await tx.get(
-          ref.collection("moves").where(`votesByUid.${uid}`, "!=", null)
-        );
-        if (userMovesSnap.size >= game.maxMovesPerPlayer) {
-          throw new HttpsError("failed-precondition", "You have reached the maximum moves allowed for this game.");
-        }
-      }
-    }
-
-    if (existingVoteSnap.exists) {
-      const existingRound = Number(existingVoteSnap.get("round") ?? -1);
-      if (existingRound === game.voteRound) {
-        throw new HttpsError("failed-precondition", "You already voted in this round.");
+      const maxMoves = game.maxMovesPerPlayer || 1;
+      if (userVotesInRoundSnap.size >= maxMoves) {
+        throw new HttpsError("failed-precondition", `You already cast your maximum of ${maxMoves} votes this round.`);
       }
     }
 
@@ -807,11 +813,13 @@ export const submitVote = onCall(async (request) => {
       ref.collection("members").where("team", "==", team)
     );
 
-    const isLastVote = currentTeamVotesSnap.size + 1 >= teamMembersSnap.size;
+    const maxMovesPerPlayer = game.maxMovesPerPlayer || 1;
+    const totalPossibleVotes = teamMembersSnap.size * maxMovesPerPlayer;
+    const isLastVote = currentTeamVotesSnap.size + 1 >= totalPossibleVotes;
 
     if (isLastVote) {
       const votes: VoteInfo[] = currentTeamVotesSnap.docs.map((d) => ({
-        uid: d.id,
+        uid: d.get("uid") || d.id,
         move: d.get("move"),
         userName: d.get("userName"),
         ref: d.ref,
@@ -838,7 +846,7 @@ export const submitVote = onCall(async (request) => {
           ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
         );
         const originalVotes: VoteInfo[] = originalVotesSnap.docs.map(d => ({
-          uid: d.id,
+          uid: d.get("uid") || d.id,
           move: d.get("move"),
           userName: d.get("userName"),
           ref: d.ref
@@ -860,14 +868,16 @@ export const submitVote = onCall(async (request) => {
         return await executeRoundClose(tx, ref, game, now, votes);
       }
     } else {
+      const vRef = ref.collection("votes").doc(); // Use auto-id to allow multiple votes
       tx.set(vRef, {
         round: game.voteRound,
+        uid,
         team: team,
         move,
         userName,
         createdAt: FieldValue.serverTimestamp(),
       } satisfies VoteDoc);
-      return { ok: true };
+      return { ok: true, voteIndex: userVotesInRoundSnap.size + 1, maxVotes: maxMovesPerPlayer };
     }
   });
 
@@ -948,7 +958,7 @@ export const closeVoteRound = onCall(async (request) => {
         ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
       );
       const originalVotes: VoteInfo[] = originalVotesSnap.docs.map(d => ({
-        uid: d.id, move: d.get("move"), userName: d.get("userName"), ref: d.ref
+        uid: d.get("uid") || d.id, move: d.get("move"), userName: d.get("userName"), ref: d.ref
       }));
       const originalVotesByUid: Record<string, string> = {};
       const originalCountByMove = new Map<string, number>();
@@ -968,7 +978,7 @@ export const closeVoteRound = onCall(async (request) => {
         ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
       );
       const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
-        uid: d.id, move: d.get("move"), userName: d.get("userName"), ref: d.ref
+        uid: d.get("uid") || d.id, move: d.get("move"), userName: d.get("userName"), ref: d.ref
       }));
       return await executeRoundClose(tx, ref, game, now, votes);
     }

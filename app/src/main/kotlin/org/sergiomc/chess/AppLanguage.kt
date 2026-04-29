@@ -198,6 +198,7 @@ object UiText {
         "round_closed_without_move" to "Round closed. No votes this round.",
         "round_closed_no_votes_forfeit" to "Round closed without votes. The team to move loses the game.",
         "vote_submitted" to "Vote submitted: %s",
+        "vote_submitted_multi" to "Vote %d of %d submitted: %s",
         "vote_error" to "Could not submit vote. Please try again.",
         "user_update_success" to "User profile updated.",
         "user_update_error" to "Could not update user profile. Please try again.",
@@ -827,6 +828,9 @@ object UiText {
 
     fun voteSubmitted(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "vote_submitted", move)
+
+    fun voteSubmittedMulti(uiLanguage: AppLanguage, index: Int, max: Int, move: String): String =
+        t(uiLanguage, "vote_submitted_multi", index, max, move)
 
     fun voteSubmitError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "vote_error")
