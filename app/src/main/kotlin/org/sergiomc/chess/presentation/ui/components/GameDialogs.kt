@@ -612,10 +612,15 @@ fun VotesDialog(
     currentVotes: Map<String, String>,
     myUid: String,
     turn: String,
+    maxMoves: Int = 1,
     onDismiss: () -> Unit
 ) {
     val myTeam = playerTeams[myUid]?.lowercase()
-    val hasVoted = currentVotes.containsKey(myUid)
+    
+    // Contar cuántos votos ha emitido el usuario actual
+    val myVotesCount = currentVotes.keys.count { it == myUid || it.startsWith("${myUid}_") }
+    val hasVotedAll = myVotesCount >= maxMoves
+    
     val isMyTeamTurn = myTeam == turn.lowercase()
 
     AlertDialog(
@@ -637,25 +642,41 @@ fun VotesDialog(
                     )
                 }
 
-                if (isMyTeamTurn && !hasVoted) {
+                if (isMyTeamTurn && !hasVotedAll) {
                     item {
+                        val message = if (maxMoves > 1) {
+                            // "Debes emitir todos tus votos ($myVotesCount/$maxMoves) para ver los de los demás"
+                            if (uiLanguage == AppLanguage.Spanish) 
+                                "Debes emitir todos tus votos ($myVotesCount/$maxMoves) para ver los de los demás"
+                            else 
+                                "You must cast all your votes ($myVotesCount/$maxMoves) to see others' votes"
+                        } else {
+                            UiText.voteMustVoteToSee(uiLanguage)
+                        }
+                        
                         Text(
-                            text = UiText.voteMustVoteToSee(uiLanguage),
+                            text = message,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(8.dp)
                         )
                     }
                 } else {
-                    val votesMap = currentVotes.entries.associate { it.key to it.value }
-                    if (teamPlayers.none { votesMap.containsKey(it.key) }) {
+                    val votesMap = currentVotes // ya contiene uid, uid_1, etc.
+                    
+                    if (teamPlayers.none { (uid, _) -> 
+                        votesMap.keys.any { k -> k == uid || k.startsWith("${uid}_") } 
+                    }) {
                         item { Text(UiText.noVotesYet(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
                     } else {
                         items(teamPlayers.toList()) { (uid, name) ->
-                            val vote = votesMap[uid]
-                            if (vote != null) {
+                            // Encontrar todos los votos de este jugador
+                            val playerVotes = votesMap.filter { it.key == uid || it.key.startsWith("${uid}_") }.values
+                            
+                            if (playerVotes.isNotEmpty()) {
+                                val votesStr = playerVotes.joinToString(", ")
                                 Text(
-                                    text = "$name: $vote",
+                                    text = "$name: $votesStr",
                                     modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
                                     style = MaterialTheme.typography.bodyMedium
                                 )

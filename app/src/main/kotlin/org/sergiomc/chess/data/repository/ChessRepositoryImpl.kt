@@ -182,13 +182,16 @@ class ChessRepositoryImpl @Inject constructor(
 
         val gameRef = firestore.collection("games").document(gameId)
         val membersRef = gameRef.collection("members")
+        val votesRef = gameRef.collection("votes")
 
         var lastGameSnap: com.google.firebase.firestore.DocumentSnapshot? = null
         var lastMembersSnap: com.google.firebase.firestore.QuerySnapshot? = null
+        var lastVotesSnap: com.google.firebase.firestore.QuerySnapshot? = null
 
         fun emitCombined() {
             val snapshot = lastGameSnap ?: return
             val membersSnap = lastMembersSnap ?: return
+            val votesSnap = lastVotesSnap ?: return
             
             if (!snapshot.exists()) {
                 trySend(Result.failure(Exception("Game not found")))
@@ -206,12 +209,27 @@ class ChessRepositoryImpl @Inject constructor(
                 val voteRound = (snapshot.getLong("voteRound") ?: 0L).toInt()
                 val createdBy = snapshot.getString("createdBy") ?: ""
 
-                // Votos de la ronda actual (campo movesN) — convertidos a SAN
-                val currentVotesMap = snapshot.get("moves$voteRound") as? Map<*, *> ?: emptyMap<Any, Any>()
-                val currentVotesRaw = currentVotesMap.entries.associate { (k, v) -> k.toString() to v.toString() }
-                // Convertir cada voto LAN → SAN usando el tablero actual
+                // Votos de la ronda actual desde la subcolección 'votes'
                 val boardForVotes = ChessLogic.replayBoardAtMove(pgnMoves, pgnMoves.size)
                 val historyForVotes = ChessLogic.replayBoardWithHistory(pgnMoves)
+
+                val currentVotesRaw = mutableMapOf<String, String>()
+                val userVoteCount = mutableMapOf<String, Int>()
+
+                votesSnap.documents.forEach { doc ->
+                    val vRound = doc.getLong("round")?.toInt() ?: -1
+                    if (vRound == voteRound) {
+                        val uid = doc.getString("uid") ?: ""
+                        val lan = doc.getString("move") ?: ""
+                        if (uid.isNotEmpty() && lan.isNotEmpty()) {
+                            val count = userVoteCount[uid] ?: 0
+                            val key = if (count == 0) uid else "${uid}_$count"
+                            currentVotesRaw[key] = lan
+                            userVoteCount[uid] = count + 1
+                        }
+                    }
+                }
+
                 val currentVotes = currentVotesRaw.mapValues { (_, lan) ->
                     ChessLogic.lanToSan(boardForVotes, lan, historyForVotes)
                 }
@@ -321,7 +339,8 @@ class ChessRepositoryImpl @Inject constructor(
                     botTeam = botTeamValue,
                     botLevel = snapshot.getLong("botLevel")?.toInt(),
                     moveSelectionMode = moveSelectionMode,
-                    selectionCandidates = selectionCandidates
+                    selectionCandidates = selectionCandidates,
+                    maxMovesPerPlayer = (snapshot.getLong("maxMovesPerPlayer") ?: 1L).toInt()
                 )))
             } catch (e: Exception) {
                 trySend(Result.failure(e))
@@ -352,9 +371,21 @@ class ChessRepositoryImpl @Inject constructor(
             emitCombined()
         }
 
+        val votesSub = votesRef.addSnapshotListener { snap, err ->
+            if (err != null) {
+                if (err.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    return@addSnapshotListener
+                }
+                return@addSnapshotListener
+            }
+            lastVotesSnap = snap
+            emitCombined()
+        }
+
         awaitClose {
             gameSub.remove()
             membersSub.remove()
+            votesSub.remove()
         }
     }
 

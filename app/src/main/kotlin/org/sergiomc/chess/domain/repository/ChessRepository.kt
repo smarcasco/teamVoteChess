@@ -54,7 +54,8 @@ data class GameSnapshot(
     val botTeam: String?,
     val botLevel: Int?,
     val moveSelectionMode: MoveSelectionMode = MoveSelectionMode.RANDOM,
-    val selectionCandidates: List<String> = emptyList()
+    val selectionCandidates: List<String> = emptyList(),
+    val maxMovesPerPlayer: Int = 1
 )
 
 
