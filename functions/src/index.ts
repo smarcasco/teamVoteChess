@@ -54,6 +54,7 @@ interface GameDoc {
   roundVotesHistory?: RoundVoteHistoryItem[];
   moveSelectionMode?: MoveSelectionMode;
   selectionCandidates?: string[];
+  maxMovesPerPlayer?: number | null;
 }
 
 interface MemberDoc {
@@ -260,6 +261,11 @@ function normalizeMoveSelectionMode(value: unknown): MoveSelectionMode {
   return "random";
 }
 
+function normalizeMaxMovesPerPlayer(value: unknown): number | null {
+  if (value === 1 || value === 2 || value === 3) return value;
+  return null;
+}
+
 export const createGame = onCall(async (request) => {
   const uid = requireAuthUid(request.auth?.uid);
   const requestedTeam = normalizeTeam(request.data?.team ?? "white");
@@ -268,6 +274,7 @@ export const createGame = onCall(async (request) => {
   const botLevel = typeof request.data?.botLevel === "number" ? request.data.botLevel : null;
   const gameName = normalizeGameName(request.data?.gameName);
   const moveSelectionMode = normalizeMoveSelectionMode(request.data?.moveSelectionMode);
+  const maxMovesPerPlayer = normalizeMaxMovesPerPlayer(request.data?.maxMovesPerPlayer);
 
   if (requestedTeam === "spectator") {
     throw new HttpsError("invalid-argument", "Creator cannot be spectator.");
@@ -320,6 +327,7 @@ export const createGame = onCall(async (request) => {
     botTeam,
     botLevel,
     moveSelectionMode,
+    maxMovesPerPlayer,
   };
 
   const member: MemberDoc = {
@@ -771,6 +779,16 @@ export const submitVote = onCall(async (request) => {
 
       if (team !== game.turn) {
         throw new HttpsError("failed-precondition", "It is not your team turn.");
+      }
+
+      // Check maxMovesPerPlayer limit
+      if (game.maxMovesPerPlayer != null) {
+        const userMovesSnap = await tx.get(
+          ref.collection("moves").where(`votesByUid.${uid}`, "!=", null)
+        );
+        if (userMovesSnap.size >= game.maxMovesPerPlayer) {
+          throw new HttpsError("failed-precondition", "You have reached the maximum moves allowed for this game.");
+        }
       }
     }
 
