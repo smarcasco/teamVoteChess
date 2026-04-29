@@ -152,8 +152,8 @@ fun MainContent(
                     }
                 },
                 onLoadGames = { /* ViewModel loads automatically */ },
-                onCreateGameClick = { name, duration, bot, team, botLevel, restrictedTeamId ->
-                    viewModel.createGame(name, team, duration, bot, botLevel, restrictedTeamId)
+                onCreateGameClick = { name, duration, bot, team, botLevel, restrictedTeamId, mode, maxMoves ->
+                    viewModel.createGame(name, team, duration, bot, botLevel, restrictedTeamId, mode, maxMoves)
                 },
                 onFindGameClick = { code, team -> viewModel.joinGame(code, team) },
                 onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },

@@ -54,7 +54,7 @@ class MainViewModelTest {
         val botLevel = 3
         val restrictedTeamId = "team123"
 
-        whenever(chessRepository.createGame(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull()))
+        whenever(chessRepository.createGame(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any()))
             .thenReturn(Result.success(CreateGameResponse("gameId", "code")))
 
         viewModel.createGame(gameName, team, duration, botTeam, botLevel, restrictedTeamId)
@@ -65,7 +65,9 @@ class MainViewModelTest {
             eq(duration),
             eq(botTeam),
             eq(botLevel),
-            eq(restrictedTeamId)
+            eq(restrictedTeamId),
+            any(),
+            any()
         )
     }
 

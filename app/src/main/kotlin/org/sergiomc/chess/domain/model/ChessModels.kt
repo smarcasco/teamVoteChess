@@ -8,6 +8,8 @@ enum class PieceColor { White, Black }
 enum class PieceType { King, Queen, Rook, Bishop, Knight, Pawn }
 data class Piece(val color: PieceColor, val type: PieceType)
 
+enum class MoveSelectionMode { RANDOM, OPPONENT_SELECT }
+
 data class RoundVoteHistoryItem(
     val round: Int,
     val team: String,

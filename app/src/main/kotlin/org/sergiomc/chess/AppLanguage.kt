@@ -220,8 +220,9 @@ object UiText {
         "bot_level_3" to "Level 3 - Medium",
         "bot_level_4" to "Level 4 - Hard",
         "bot_level_5" to "Level 5 - Professional",
-        "play_vs_bot" to "Play vs Bot",
-        "play_vs_humans" to "Play vs Humans",
+        "mode_vs_humans_random" to "Vs Humans (random tie-break)",
+        "mode_vs_humans_opponent" to "Vs Humans (opponent selects tie-break)",
+        "mode_vs_bot" to "Vs Bot",
         "history_live" to "Live",
         "history_round_label" to "Round %s",
         "history_round_votes_title" to "Round %s votes",
@@ -341,6 +342,7 @@ object UiText {
         "no_votes_yet" to "No votes yet",
         "billing_error_canceled" to "The user canceled the purchase operation",
         "billing_error_generic" to "Purchase error: %s",
+        "max_moves_per_player" to "Moves per player",
     )
 
     @Suppress("unused")
@@ -907,8 +909,9 @@ object UiText {
 
     fun botLevelLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "bot_level_label")
     fun botLevelName(uiLanguage: AppLanguage, level: Int): String = t(uiLanguage, "bot_level_$level")
-    fun playVsBot(uiLanguage: AppLanguage): String = t(uiLanguage, "play_vs_bot")
-    fun playVsHumans(uiLanguage: AppLanguage): String = t(uiLanguage, "play_vs_humans")
+    fun modeVsHumansRandom(uiLanguage: AppLanguage): String = t(uiLanguage, "mode_vs_humans_random")
+    fun modeVsHumansOpponent(uiLanguage: AppLanguage): String = t(uiLanguage, "mode_vs_humans_opponent")
+    fun modeVsBot(uiLanguage: AppLanguage): String = t(uiLanguage, "mode_vs_bot")
 
     fun historyLive(uiLanguage: AppLanguage): String =
         t(uiLanguage, "history_live")
@@ -1199,6 +1202,8 @@ object UiText {
     fun noVotesYet(uiLanguage: AppLanguage): String = t(uiLanguage, "no_votes_yet")
     fun billingErrorCanceled(uiLanguage: AppLanguage): String = t(uiLanguage, "billing_error_canceled")
     fun billingErrorGeneric(uiLanguage: AppLanguage, error: String): String = t(uiLanguage, "billing_error_generic", error)
+
+    fun maxMovesPerPlayer(uiLanguage: AppLanguage): String = t(uiLanguage, "max_moves_per_player")
 
     fun featureInDevelopment(uiLanguage: AppLanguage): String = t(uiLanguage, "feature_in_development")
 }

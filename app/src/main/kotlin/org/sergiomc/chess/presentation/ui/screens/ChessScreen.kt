@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -266,6 +267,59 @@ fun ChessScreen(
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.padding(top = 4.dp)
                         )
+                    }
+
+                    if (!uiState.isGuessMode && snapshot?.status == "selection" && !isViewingHistory) {
+                        val myTeam = snapshot.playerTeams[viewModel.currentUserUid]?.lowercase()
+                        val isMyTurnToSelect = myTeam == snapshot.turn
+                        
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                val title = if (uiLanguage == AppLanguage.Spanish) "¡EMPATE! El rival elige" else "TIE! Opponent selects"
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                                val instruction = if (isMyTurnToSelect) {
+                                    if (uiLanguage == AppLanguage.Spanish) "Vota por la jugada que hará el rival:" else "Vote for the move the opponent will make:"
+                                } else {
+                                    if (uiLanguage == AppLanguage.Spanish) "Esperando a que el rival elija vuestra jugada..." else "Waiting for opponent to select your move..."
+                                }
+                                Text(
+                                    text = instruction,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                                
+                                if (isMyTurnToSelect) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    snapshot.selectionCandidates.forEach { moveSan ->
+                                        val hasVotedThis = snapshot.myVote == moveSan
+                                        Button(
+                                            onClick = { viewModel.submitVote(moveSan) },
+                                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                            enabled = !uiState.isSubmittingVote,
+                                            colors = if (hasVotedThis) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary) 
+                                                     else ButtonDefaults.filledTonalButtonColors()
+                                        ) {
+                                            Text(moveSan)
+                                            if (hasVotedThis) {
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     // Historical votes panel (when browsing past moves)

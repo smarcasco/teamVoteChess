@@ -132,11 +132,15 @@ class ChessRepositoryImpl @Inject constructor(
         voteDurationSec: Int,
         botTeam: String?,
         botLevel: Int?,
-        restrictedTeamId: String?
+        restrictedTeamId: String?,
+        moveSelectionMode: MoveSelectionMode,
+        maxMovesPerPlayer: Int
     ): Result<CreateGameResponse> = runCatching {
         val params = mutableMapOf<String, Any>(
             "team" to team,
-            "voteDurationSec" to voteDurationSec
+            "voteDurationSec" to voteDurationSec,
+            "moveSelectionMode" to moveSelectionMode.name.lowercase(),
+            "maxMovesPerPlayer" to maxMovesPerPlayer
         )
         if (botTeam != null) params["botTeam"] = botTeam
         if (botLevel != null) params["botLevel"] = botLevel
@@ -280,6 +284,17 @@ class ChessRepositoryImpl @Inject constructor(
                     )
                 }
 
+                val moveSelectionMode = when (snapshot.getString("moveSelectionMode")) {
+                    "opponent_select" -> MoveSelectionMode.OPPONENT_SELECT
+                    else -> MoveSelectionMode.RANDOM
+                }
+
+                val candidatesRaw = snapshot.get("selectionCandidates") as? List<*>
+                val candidatesLan = candidatesRaw?.mapNotNull { it as? String } ?: emptyList()
+                val selectionCandidates = candidatesLan.map { lan ->
+                    ChessLogic.lanToSan(boardForVotes, lan, historyForVotes)
+                }
+
                 trySend(Result.success(GameSnapshot(
                     gameId = gameId,
                     gameCode = gameCode,
@@ -304,7 +319,9 @@ class ChessRepositoryImpl @Inject constructor(
                     whitePlayerId = snapshot.getString("whitePlayerId"),
                     blackPlayerId = snapshot.getString("blackPlayerId"),
                     botTeam = botTeamValue,
-                    botLevel = snapshot.getLong("botLevel")?.toInt()
+                    botLevel = snapshot.getLong("botLevel")?.toInt(),
+                    moveSelectionMode = moveSelectionMode,
+                    selectionCandidates = selectionCandidates
                 )))
             } catch (e: Exception) {
                 trySend(Result.failure(e))

@@ -641,7 +641,11 @@ class ChessViewModel @Inject constructor(
             val boardSnapshot = _uiState.value.board
             val pgnHistory = _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
             val moveHistory = ChessLogic.replayBoardWithHistory(pgnHistory)
-            val moveSan = ChessLogic.lanToSan(boardSnapshot, move, moveHistory)
+            
+            // Check if we are in selection mode (the move might already be SAN)
+            val isSelectionState = _uiState.value.gameSnapshot?.status == "selection"
+            val moveSan = if (isSelectionState) move else ChessLogic.lanToSan(boardSnapshot, move, moveHistory)
+
             chessRepository.submitVote(id, move)
                 .onSuccess {
                     _uiState.update { state ->

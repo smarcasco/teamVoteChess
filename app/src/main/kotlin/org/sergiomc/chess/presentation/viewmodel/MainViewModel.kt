@@ -278,10 +278,10 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun createGame(name: String, team: String, voteDurationSec: Int, botTeam: String?, botLevel: Int? = null, restrictedTeamId: String? = null) {
+    fun createGame(name: String, team: String, voteDurationSec: Int, botTeam: String?, botLevel: Int? = null, restrictedTeamId: String? = null, selectionMode: MoveSelectionMode = MoveSelectionMode.RANDOM, maxMovesPerPlayer: Int = 1) {
         _uiState.update { it.copy(isCreatingGame = true, error = null) }
         viewModelScope.launch {
-            chessRepository.createGame(name, team, voteDurationSec, botTeam, botLevel, restrictedTeamId)
+            chessRepository.createGame(name, team, voteDurationSec, botTeam, botLevel, restrictedTeamId, selectionMode, maxMovesPerPlayer)
                 .onSuccess { response ->
                     _uiState.update { it.copy(isCreatingGame = false) }
                     _events.emit(MainEvent.NavigateToGame(response.gameId, response.gameCode, team))

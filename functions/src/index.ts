@@ -28,10 +28,12 @@ interface RoundVoteHistoryItem {
   votesByUid: Record<string, string>;
 }
 
+type MoveSelectionMode = "random" | "opponent_select";
+
 interface GameDoc {
   gameCode: string;
   gameName: string;
-  status: GameStatus;
+  status: GameStatus | "selection";
   turn: "white" | "black";
   voteRound: number;
   voteDurationSec: number;
@@ -50,6 +52,8 @@ interface GameDoc {
   botTeam: "white" | "black" | null;
   botLevel: number | null;
   roundVotesHistory?: RoundVoteHistoryItem[];
+  moveSelectionMode?: MoveSelectionMode;
+  selectionCandidates?: string[];
 }
 
 interface MemberDoc {
@@ -251,6 +255,11 @@ function resolveDrawReasonFromFen(fen: string): DrawReason | null {
   return "draw";
 }
 
+function normalizeMoveSelectionMode(value: unknown): MoveSelectionMode {
+  if (value === "opponent_select") return "opponent_select";
+  return "random";
+}
+
 export const createGame = onCall(async (request) => {
   const uid = requireAuthUid(request.auth?.uid);
   const requestedTeam = normalizeTeam(request.data?.team ?? "white");
@@ -258,6 +267,7 @@ export const createGame = onCall(async (request) => {
   const botTeam = normalizeBotTeam(request.data?.botTeam);
   const botLevel = typeof request.data?.botLevel === "number" ? request.data.botLevel : null;
   const gameName = normalizeGameName(request.data?.gameName);
+  const moveSelectionMode = normalizeMoveSelectionMode(request.data?.moveSelectionMode);
 
   if (requestedTeam === "spectator") {
     throw new HttpsError("invalid-argument", "Creator cannot be spectator.");
@@ -309,6 +319,7 @@ export const createGame = onCall(async (request) => {
     pgnMoves: [],
     botTeam,
     botLevel,
+    moveSelectionMode,
   };
 
   const member: MemberDoc = {
@@ -457,6 +468,7 @@ async function executeRoundClose(
     voteRound: number;
     fen: string | null;
     voteDurationSec?: number;
+    moveSelectionMode?: MoveSelectionMode;
   },
   now: number,
   votes: VoteInfo[],
@@ -543,23 +555,63 @@ async function executeRoundClose(
     .filter(([, c]) => c === maxVotes)
     .map(([m]) => m);
 
-  const selectedMove = topMoves[randomInt(0, topMoves.length)];
+  // --- NEW LOGIC FOR OPPONENT SELECT ---
+  if (game.moveSelectionMode === "opponent_select" && topMoves.length > 1) {
+    // Change status to selection so the opponent team can vote which move to play.
+    tx.update(ref, {
+      status: "selection",
+      selectionCandidates: topMoves,
+      voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    // We don't delete votes yet, they are needed to show what was voted.
+    // Actually, we might want to keep them or move them to a round history.
+    return {
+      status: "selection",
+      candidates: topMoves,
+    };
+  }
 
-  // Find the SAN for the selected move
-  let selectedSan = "";
+  const selectedMove = topMoves[randomInt(0, topMoves.length)];
+  return await applySelectedMove(tx, ref, game, now, votes, selectedMove, topMoves.length, maxVotes, votesByUid, currentFen);
+}
+
+async function applySelectedMove(
+  tx: FirebaseFirestore.Transaction,
+  ref: DocumentReference,
+  game: {
+    turn: "white" | "black";
+    voteRound: number;
+    fen: string | null;
+    voteDurationSec?: number;
+  },
+  now: number,
+  votes: VoteInfo[],
+  selectedMove: string,
+  tieSize: number,
+  maxVotes: number,
+  votesByUid: Record<string, string>,
+  currentFen: string
+) {
+  const voteDurationSec = resolveStoredVoteDurationSec(game.voteDurationSec);
+  const round = game.voteRound;
+  const teamToPlay = game.turn;
+
+  const appliedForSelected = applyMoveOnFen(currentFen, selectedMove);
+  if (!appliedForSelected) throw new HttpsError("internal", "Selected move is invalid.");
+
+  const fenAfter = appliedForSelected.fenAfter;
+  const nextTurn = appliedForSelected.nextTurn;
+  const selectedSan = appliedForSelected.san;
+
   const votesByUidSan: Record<string, string> = {};
   for (const v of votes) {
     const applied = applyMoveOnFen(currentFen, v.move);
     if (applied) {
       votesByUidSan[v.uid] = applied.san;
-      if (applied.normalizedMove === selectedMove && !selectedSan) {
-        selectedSan = applied.san;
-      }
     }
   }
 
-  const fenAfter = fenByMove.get(selectedMove) ?? currentFen;
-  const nextTurn = nextTurnByMove.get(selectedMove) ?? (teamToPlay === "white" ? "black" : "white");
   const winnerTeam = winnerTeamFromCheckmateFen(fenAfter);
   const drawReason = winnerTeam == null ? resolveDrawReasonFromFen(fenAfter) : null;
   const gameDraw = drawReason != null;
@@ -573,7 +625,7 @@ async function executeRoundClose(
     appliedAt: FieldValue.serverTimestamp(),
     fenAfter,
     maxVotes,
-    tieSize: topMoves.length,
+    tieSize,
   });
 
   const historyItem: RoundVoteHistoryItem = {
@@ -585,6 +637,7 @@ async function executeRoundClose(
 
   tx.update(ref, winnerTeam == null && !gameDraw
     ? {
+        status: "active",
         lastMove: selectedMove,
         fen: fenAfter,
         turn: nextTurn,
@@ -595,6 +648,7 @@ async function executeRoundClose(
         drawReason: null,
         finishReason: null,
         updatedAt: FieldValue.serverTimestamp(),
+        selectionCandidates: null,
       }
     : {
         lastMove: selectedMove,
@@ -608,6 +662,7 @@ async function executeRoundClose(
         finishReason: winnerTeam != null ? "checkmate" : "draw",
         voteDeadline: null,
         updatedAt: FieldValue.serverTimestamp(),
+        selectionCandidates: null,
       });
 
   for (const v of votes) {
@@ -616,7 +671,7 @@ async function executeRoundClose(
 
   return {
     selectedMove,
-    tieSize: topMoves.length,
+    tieSize,
     voteCount: votes.length,
     maxVotes,
     gameFinished: winnerTeam != null || gameDraw,
@@ -644,16 +699,7 @@ export const submitVote = onCall(async (request) => {
     const gSnap = await tx.get(ref);
     if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
 
-    const game = gSnap.data() as {
-      status: GameStatus;
-      turn: "white" | "black";
-      voteDeadline?: Timestamp | null;
-      voteRound: number;
-      createdBy: string;
-      botTeam?: "white" | "black" | null;
-      voteDurationSec?: number;
-      fen: string | null;
-    };
+    const game = gSnap.data() as GameDoc;
 
     const mRef = ref.collection("members").doc(uid);
     const mSnap = await tx.get(mRef);
@@ -661,17 +707,11 @@ export const submitVote = onCall(async (request) => {
     const vRef = ref.collection("votes").doc(uid);
     const existingVoteSnap = await tx.get(vRef);
 
-    const teamMembersSnap = await tx.get(
-      ref.collection("members").where("team", "==", game.turn)
-    );
-    const votesInRoundSnap = await tx.get(
-      ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
-    );
-
     // ── VALIDATION & LOGIC ────────────────────────────────────────────────
-    if (game.status !== "active") {
+    if (game.status !== "active" && game.status !== "selection") {
       throw new HttpsError("failed-precondition", "Game is not active.");
     }
+
     if (game.voteRound < 1 || !game.voteDeadline) {
       throw new HttpsError("failed-precondition", "Game has not started.");
     }
@@ -694,29 +734,44 @@ export const submitVote = onCall(async (request) => {
     const isBotGame = botTeam != null;
     const isCreator = uid === game.createdBy;
 
-    // In a bot game, when it is the bot's turn, allow the creator to vote for the bot.
-    if (isBotGame && botTeam === game.turn && isCreator) {
-      team = botTeam;
-      userName = "Stockfish";
-    }
+    if (game.status === "selection") {
+      // In selection mode, the OPPONENT team votes which move to play
+      const teamToPlay = game.turn;
+      const opponentTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
 
-    if (team !== "white" && team !== "black") {
-      throw new HttpsError("failed-precondition", "Spectators cannot vote.");
-    }
-
-    // Skip the opposite-team check for bot games (bot team has no human members).
-    if (!isBotGame) {
-      const oppositeTeam: "white" | "black" = team === "white" ? "black" : "white";
-      const oppositeMembersSnap = await tx.get(
-        ref.collection("members").where("team", "==", oppositeTeam).limit(1)
-      );
-      if (oppositeMembersSnap.empty) {
-        throw new HttpsError("failed-precondition", "No players in opposite team.");
+      if (team !== opponentTeam) {
+        throw new HttpsError("failed-precondition", "It is the opponent team's turn to select the move.");
       }
-    }
 
-    if (team !== game.turn) {
-      throw new HttpsError("failed-precondition", "It is not your team turn.");
+      if (!game.selectionCandidates?.includes(move)) {
+        throw new HttpsError("invalid-argument", "Selected move is not among candidates.");
+      }
+    } else {
+      // Normal voting mode
+      // In a bot game, when it is the bot's turn, allow the creator to vote for the bot.
+      if (isBotGame && botTeam === game.turn && isCreator) {
+        team = botTeam;
+        userName = "Stockfish";
+      }
+
+      if (team !== "white" && team !== "black") {
+        throw new HttpsError("failed-precondition", "Spectators cannot vote.");
+      }
+
+      // Skip the opposite-team check for bot games (bot team has no human members).
+      if (!isBotGame) {
+        const oppositeTeam: "white" | "black" = team === "white" ? "black" : "white";
+        const oppositeMembersSnap = await tx.get(
+          ref.collection("members").where("team", "==", oppositeTeam).limit(1)
+        );
+        if (oppositeMembersSnap.empty) {
+          throw new HttpsError("failed-precondition", "No players in opposite team.");
+        }
+      }
+
+      if (team !== game.turn) {
+        throw new HttpsError("failed-precondition", "It is not your team turn.");
+      }
     }
 
     if (existingVoteSnap.exists) {
@@ -727,21 +782,69 @@ export const submitVote = onCall(async (request) => {
     }
 
     // ── WRITES OR AUTO-CLOSE ─────────────────────────────────────────────
-    const isLastVote = votesInRoundSnap.size + 1 >= teamMembersSnap.size;
+    const currentTeamVotesSnap = await tx.get(
+      ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", team)
+    );
+    const teamMembersSnap = await tx.get(
+      ref.collection("members").where("team", "==", team)
+    );
+
+    const isLastVote = currentTeamVotesSnap.size + 1 >= teamMembersSnap.size;
 
     if (isLastVote) {
-      const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
+      const votes: VoteInfo[] = currentTeamVotesSnap.docs.map((d) => ({
         uid: d.id,
         move: d.get("move"),
         userName: d.get("userName"),
         ref: d.ref,
       }));
-      votes.push({ uid, move, userName }); // Add the current vote (not yet in DB)
-      return await executeRoundClose(tx, ref, game, now, votes);
+      votes.push({ uid, move, userName }); // Add the current vote
+
+      if (game.status === "selection") {
+        // Find winner of selection
+        const countByMove = new Map<string, number>();
+        for (const v of votes) {
+          countByMove.set(v.move, (countByMove.get(v.move) ?? 0) + 1);
+        }
+        const maxVotes = Math.max(...Array.from(countByMove.values()));
+        const topMoves = Array.from(countByMove.entries())
+          .filter(([, c]) => c === maxVotes)
+          .map(([m]) => m);
+        const finalSelectedMove = topMoves[randomInt(0, topMoves.length)];
+
+        // We need the original votes (from teamToPlay) to record history properly
+        // This is a bit tricky because we've been using 'votes' which now contains opponent's selection votes.
+        // Let's get the original votes from the DB (stored in a subcollection or field?)
+        // In my logic, I didn't delete the original votes yet.
+        const originalVotesSnap = await tx.get(
+          ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
+        );
+        const originalVotes: VoteInfo[] = originalVotesSnap.docs.map(d => ({
+          uid: d.id,
+          move: d.get("move"),
+          userName: d.get("userName"),
+          ref: d.ref
+        }));
+
+        const originalCountByMove = new Map<string, number>();
+        const originalVotesByUid: Record<string, string> = {};
+        for (const v of originalVotes) {
+          originalCountByMove.set(v.move, (originalCountByMove.get(v.move) ?? 0) + 1);
+          originalVotesByUid[v.uid] = v.move;
+        }
+
+        const currentFen = game.fen?.trim() || START_FEN;
+        // Selection votes are also in 'votes'. Let's clean up all votes for this round.
+        for (const v of votes) { if (v.ref) tx.delete(v.ref); }
+
+        return await applySelectedMove(tx, ref, game, now, originalVotes, finalSelectedMove, game.selectionCandidates?.length || 0, originalCountByMove.get(finalSelectedMove) || 0, originalVotesByUid, currentFen);
+      } else {
+        return await executeRoundClose(tx, ref, game, now, votes);
+      }
     } else {
       tx.set(vRef, {
         round: game.voteRound,
-        team: game.turn,
+        team: team,
         move,
         userName,
         createdAt: FieldValue.serverTimestamp(),
@@ -764,76 +867,93 @@ export const closeVoteRound = onCall(async (request) => {
   const result = await db.runTransaction(async (tx) => {
     const gSnap = await tx.get(ref);
     if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
-    const game = gSnap.data() as {
-      status: GameStatus;
-      createdBy: string;
-      voteDeadline?: Timestamp | null;
-      voteRound: number;
-      turn: "white" | "black";
-      voteDurationSec?: number;
-      fen: string | null;
-      botTeam?: "white" | "black" | null;
-    };
+    const game = gSnap.data() as GameDoc;
     const voteDurationSec = resolveStoredVoteDurationSec(game.voteDurationSec);
 
-    if (game.status !== "active") {
+    if (game.status !== "active" && game.status !== "selection") {
       throw new HttpsError("failed-precondition", "Game is not active.");
     }
 
     const now = Date.now();
 
     if (game.voteRound === 0) {
-      // ── START GAME: creator-only ────────────────────────────────────────
+      // ... same start logic ...
       if (game.createdBy !== uid) {
         throw new HttpsError("permission-denied", "Only game creator can start the game.");
       }
-
       const botTeam = game.botTeam ?? null;
-
       if (!botTeam) {
-        const whiteMembersSnap = await tx.get(
-          ref.collection("members").where("team", "==", "white").limit(1)
-        );
-        const blackMembersSnap = await tx.get(
-          ref.collection("members").where("team", "==", "black").limit(1)
-        );
-
+        const whiteMembersSnap = await tx.get(ref.collection("members").where("team", "==", "white").limit(1));
+        const blackMembersSnap = await tx.get(ref.collection("members").where("team", "==", "black").limit(1));
         if (whiteMembersSnap.empty || blackMembersSnap.empty) {
           throw new HttpsError("failed-precondition", "Both teams need at least one player.");
         }
       }
-
       tx.update(ref, {
         voteRound: 1,
         turn: "white",
         voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
         updatedAt: FieldValue.serverTimestamp(),
       });
-
       return { started: true, selectedMove: null, tieSize: 0, voteCount: 0, maxVotes: 0 };
     }
 
-    // ── CLOSE ACTIVE ROUND: anyone can trigger after deadline ──────────
-    if (!game.voteDeadline) {
-      throw new HttpsError("failed-precondition", "Round timer is not active.");
-    }
-
+    if (!game.voteDeadline) throw new HttpsError("failed-precondition", "Round timer is not active.");
     const deadlineMs = game.voteDeadline.toMillis();
-    if (now < deadlineMs) {
-      throw new HttpsError("failed-precondition", "Voting still open.");
+    if (now < deadlineMs) throw new HttpsError("failed-precondition", "Voting still open.");
+
+    if (game.status === "selection") {
+      // Selection round expired. Choose randomly from candidates.
+      const candidates = game.selectionCandidates || [];
+      const teamToPlay = game.turn;
+      const opponentTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
+
+      const selectionVotesSnap = await tx.get(
+        ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", opponentTeam)
+      );
+
+      let finalSelectedMove: string;
+      if (selectionVotesSnap.empty) {
+        finalSelectedMove = candidates[randomInt(0, candidates.length)];
+      } else {
+        const countByMove = new Map<string, number>();
+        for (const d of selectionVotesSnap.docs) {
+          const m = d.get("move");
+          countByMove.set(m, (countByMove.get(m) ?? 0) + 1);
+        }
+        const maxVotes = Math.max(...Array.from(countByMove.values()));
+        const topMoves = Array.from(countByMove.entries()).filter(([, c]) => c === maxVotes).map(([m]) => m);
+        finalSelectedMove = topMoves[randomInt(0, topMoves.length)];
+      }
+
+      const originalVotesSnap = await tx.get(
+        ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
+      );
+      const originalVotes: VoteInfo[] = originalVotesSnap.docs.map(d => ({
+        uid: d.id, move: d.get("move"), userName: d.get("userName"), ref: d.ref
+      }));
+      const originalVotesByUid: Record<string, string> = {};
+      const originalCountByMove = new Map<string, number>();
+      for (const v of originalVotes) {
+        originalVotesByUid[v.uid] = v.move;
+        originalCountByMove.set(v.move, (originalCountByMove.get(v.move) ?? 0) + 1);
+      }
+
+      // Cleanup selection votes
+      for (const d of selectionVotesSnap.docs) tx.delete(d.ref);
+
+      const currentFen = game.fen?.trim() || START_FEN;
+      return await applySelectedMove(tx, ref, game, now, originalVotes, finalSelectedMove, candidates.length, originalCountByMove.get(finalSelectedMove) || 0, originalVotesByUid, currentFen);
+
+    } else {
+      const votesInRoundSnap = await tx.get(
+        ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
+      );
+      const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
+        uid: d.id, move: d.get("move"), userName: d.get("userName"), ref: d.ref
+      }));
+      return await executeRoundClose(tx, ref, game, now, votes);
     }
-
-    const votesInRoundSnap = await tx.get(
-      ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
-    );
-    const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
-      uid: d.id,
-      move: d.get("move"),
-      userName: d.get("userName"),
-      ref: d.ref,
-    }));
-
-    return await executeRoundClose(tx, ref, game, now, votes);
   });
 
   return { ok: true, ...result };

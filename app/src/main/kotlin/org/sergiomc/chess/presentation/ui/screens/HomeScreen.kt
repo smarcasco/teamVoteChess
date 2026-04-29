@@ -83,6 +83,7 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.ChessActivity
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.data.PgnParser
+import org.sergiomc.chess.domain.model.MoveSelectionMode
 import org.sergiomc.chess.domain.model.OpenGameItem
 import org.sergiomc.chess.domain.model.ParticipatedGameItem
 import org.sergiomc.chess.domain.model.PgnGame
@@ -117,7 +118,7 @@ fun HomeScreen(
     onActivateTempPremium: () -> Unit = {},
     onUpgradeClick: () -> Unit = {},
     onLoadGames: () -> Unit,
-    onCreateGameClick: (String, Int, String?, String, Int?, String?) -> Unit,
+    onCreateGameClick: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int) -> Unit,
     onFindGameClick: (String, String) -> Unit,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
@@ -618,8 +619,8 @@ fun HomeScreen(
             isPremium = isPremiumUser,
             myTeams = myTeams,
             onDismiss = { showCreateGameDialog = false },
-            onConfirm = { name, dur, botTeam, side, level, teamId ->
-                onCreateGameClick(name, dur, botTeam, side, level, teamId)
+            onConfirm = { name, dur, botTeam, side, level, teamId, mode, maxMoves ->
+                onCreateGameClick(name, dur, botTeam, side, level, teamId, mode, maxMoves)
                 showCreateGameDialog = false
             }
         )

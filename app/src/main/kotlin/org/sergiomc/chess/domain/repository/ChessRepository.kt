@@ -12,7 +12,9 @@ interface ChessRepository {
         voteDurationSec: Int,
         botTeam: String?,
         botLevel: Int? = null,
-        restrictedTeamId: String? = null
+        restrictedTeamId: String? = null,
+        moveSelectionMode: MoveSelectionMode = MoveSelectionMode.RANDOM,
+        maxMovesPerPlayer: Int = 1
     ): Result<CreateGameResponse>
     suspend fun joinGame(gameCode: String, team: String): Result<JoinGameResponse>
 
@@ -48,7 +50,9 @@ data class GameSnapshot(
     val whitePlayerId: String? = null,
     val blackPlayerId: String? = null,
     val botTeam: String?,
-    val botLevel: Int?
+    val botLevel: Int?,
+    val moveSelectionMode: MoveSelectionMode = MoveSelectionMode.RANDOM,
+    val selectionCandidates: List<String> = emptyList()
 )
 
 

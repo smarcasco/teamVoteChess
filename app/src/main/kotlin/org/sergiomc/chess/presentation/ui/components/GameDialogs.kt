@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.ColorOption
+import org.sergiomc.chess.domain.model.MoveSelectionMode
 import org.sergiomc.chess.domain.model.Team
 
 @Composable
@@ -166,16 +167,24 @@ fun CreateGameDialog(
     isPremium: Boolean = false,
     myTeams: List<Team> = emptyList(),
     onDismiss: () -> Unit,
-    onConfirm: (String, Int, String?, String, Int?, String?) -> Unit
+    onConfirm: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int) -> Unit
 ) {
     var gameName by remember { mutableStateOf("") }
     var duration by remember { mutableStateOf("60") }
     var selectedSide by remember { mutableStateOf("white") }
-    var isBotGame by remember { mutableStateOf(false) }
-    var botLevel by remember { mutableIntStateOf(1) }
     var restrictedTeamId by remember { mutableStateOf<String?>(null) }
-    var isTeamsMenuExpanded by remember { mutableStateOf(false) }
+    var maxMovesPerPlayer by remember { mutableIntStateOf(1) }
     
+    // Combined selection: Bot, Humans (Random), Humans (Opponent Select)
+    var gameMode by remember { mutableStateOf("humans_random") }
+    var botLevel by remember { mutableIntStateOf(1) }
+    
+    val isBotGame = gameMode == "bot"
+    val selectionMode = when (gameMode) {
+        "humans_opponent" -> MoveSelectionMode.OPPONENT_SELECT
+        else -> MoveSelectionMode.RANDOM
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.createGame(uiLanguage)) },
@@ -190,45 +199,48 @@ fun CreateGameDialog(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 
+                // Mode Selection
+                Text(if (uiLanguage == AppLanguage.Spanish) "Modo de juego" else "Game Mode", style = MaterialTheme.typography.labelMedium)
+                
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { isBotGame = false }
+                    modifier = Modifier.fillMaxWidth().clickable { gameMode = "humans_random" }
                 ) {
-                    RadioButton(
-                        selected = !isBotGame,
-                        onClick = { isBotGame = false }
-                    )
-                    Text(UiText.playVsHumans(uiLanguage))
+                    RadioButton(selected = gameMode == "humans_random", onClick = { gameMode = "humans_random" })
+                    Text(UiText.modeVsHumansRandom(uiLanguage))
                 }
+                
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { if (isPremium) isBotGame = true }
+                    modifier = Modifier.fillMaxWidth().clickable { gameMode = "humans_opponent" }
+                ) {
+                    RadioButton(selected = gameMode == "humans_opponent", onClick = { gameMode = "humans_opponent" })
+                    Text(UiText.modeVsHumansOpponent(uiLanguage))
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { if (isPremium) gameMode = "bot" }
                 ) {
                     RadioButton(
-                        selected = isBotGame,
-                        onClick = { if (isPremium) isBotGame = true },
+                        selected = gameMode == "bot",
+                        onClick = { if (isPremium) gameMode = "bot" },
                         enabled = isPremium
                     )
                     Text(
-                        text = UiText.playVsBot(uiLanguage),
+                        text = UiText.modeVsBot(uiLanguage),
                         color = if (isPremium) MaterialTheme.colorScheme.onSurface
                                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     )
                     if (!isPremium) {
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "🔒",
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                        Text(text = "🔒", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                if (!isPremium) {
-                    Text(
-                        text = UiText.premiumMessage(uiLanguage),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(start = 48.dp, bottom = 4.dp)
-                    )
+
+                if (!isPremium && gameMode != "bot") {
+                    // Show premium message only if trying to select bot? 
+                    // Or keep it as a general reminder if they want to play vs bot
                 }
 
                 if (isBotGame) {
@@ -284,41 +296,19 @@ fun CreateGameDialog(
                     }
                 }
 
-                if (myTeams.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    val visibilityLabel = if (uiLanguage == AppLanguage.Spanish) "Visibilidad" else "Visibility"
-                    Text(visibilityLabel, style = MaterialTheme.typography.labelMedium)
-                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        val selectedTeamName = myTeams.find { it.id == restrictedTeamId }?.name
-                            ?: (if (uiLanguage == AppLanguage.Spanish) "Público (cualquiera puede entrar)" else "Public (anyone can join)")
-
-                        OutlinedCard(
-                            modifier = Modifier.fillMaxWidth().clickable { isTeamsMenuExpanded = true }
-                        ) {
-                            Text(text = selectedTeamName, modifier = Modifier.padding(16.dp))
-                        }
-
-                        DropdownMenu(
-                            expanded = isTeamsMenuExpanded,
-                            onDismissRequest = { isTeamsMenuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(if (uiLanguage == AppLanguage.Spanish) "Público" else "Public") },
-                                onClick = {
-                                    restrictedTeamId = null
-                                    isTeamsMenuExpanded = false
-                                }
-                            )
-                            myTeams.forEach { team ->
-                                DropdownMenuItem(
-                                    text = { Text(team.name) },
-                                    onClick = {
-                                        restrictedTeamId = team.id
-                                        isTeamsMenuExpanded = false
-                                    }
-                                )
-                            }
-                        }
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(UiText.maxMovesPerPlayer(uiLanguage), style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    listOf(1, 2, 3).forEach { count ->
+                        val isSelected = maxMovesPerPlayer == count
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { maxMovesPerPlayer = count },
+                            label = { Text(count.toString()) }
+                        )
                     }
                 }
             }
@@ -328,7 +318,7 @@ fun CreateGameDialog(
                 val botTeam = if (isBotGame) {
                     if (selectedSide == "white") "black" else "white"
                 } else null
-                onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId)
+                onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer)
             }) {
                 Text(UiText.confirm(uiLanguage))
             }
