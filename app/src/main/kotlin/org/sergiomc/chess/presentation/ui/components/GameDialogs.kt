@@ -7,10 +7,14 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -162,6 +166,47 @@ fun GuessOptionsDialog(
 }
 
 @Composable
+fun CollapsibleSection(
+    title: String,
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Surface(
+            onClick = onToggle,
+            color = Color.Transparent,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Icon(
+                    imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        if (isExpanded) {
+            content()
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+        HorizontalDivider(modifier = Modifier.alpha(0.3f))
+    }
+}
+
+@Composable
 fun CreateGameDialog(
     uiLanguage: AppLanguage,
     isPremium: Boolean = false,
@@ -174,6 +219,12 @@ fun CreateGameDialog(
     var selectedSide by remember { mutableStateOf("white") }
     var restrictedTeamId by remember { mutableStateOf<String?>(null) }
     var maxMovesPerPlayer by remember { mutableIntStateOf(1) }
+    
+    var nameExpanded by remember { mutableStateOf(true) }
+    var modeExpanded by remember { mutableStateOf(true) }
+    var durationExpanded by remember { mutableStateOf(false) }
+    var teamExpanded by remember { mutableStateOf(false) }
+    var movesExpanded by remember { mutableStateOf(false) }
     
     // Combined selection: Bot, Humans (Random), Humans (Opponent Select)
     var gameMode by remember { mutableStateOf("humans_random") }
@@ -189,126 +240,191 @@ fun CreateGameDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.createGame(uiLanguage)) },
         text = {
-            Column {
-                OutlinedTextField(
-                    value = gameName,
-                    onValueChange = { gameName = it },
-                    label = { Text(UiText.gameNameLabel(uiLanguage)) },
-                    placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                // Mode Selection
-                Text(if (uiLanguage == AppLanguage.Spanish) "Modo de juego" else "Game Mode", style = MaterialTheme.typography.labelMedium)
-                
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { gameMode = "humans_random" }
-                ) {
-                    RadioButton(selected = gameMode == "humans_random", onClick = { gameMode = "humans_random" })
-                    Text(UiText.modeVsHumansRandom(uiLanguage))
-                }
-                
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { gameMode = "humans_opponent" }
-                ) {
-                    RadioButton(selected = gameMode == "humans_opponent", onClick = { gameMode = "humans_opponent" })
-                    Text(UiText.modeVsHumansOpponent(uiLanguage))
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { if (isPremium) gameMode = "bot" }
-                ) {
-                    RadioButton(
-                        selected = gameMode == "bot",
-                        onClick = { if (isPremium) gameMode = "bot" },
-                        enabled = isPremium
-                    )
-                    Text(
-                        text = UiText.modeVsBot(uiLanguage),
-                        color = if (isPremium) MaterialTheme.colorScheme.onSurface
-                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    )
-                    if (!isPremium) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "🔒", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-
-                if (!isPremium && gameMode != "bot") {
-                    // Show premium message only if trying to select bot? 
-                    // Or keep it as a general reminder if they want to play vs bot
-                }
-
-                if (isBotGame) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("${UiText.botLevelLabel(uiLanguage)}: ${UiText.botLevelName(uiLanguage, botLevel)}")
-                    Slider(
-                        value = botLevel.toFloat(),
-                        onValueChange = { botLevel = it.toInt() },
-                        valueRange = 1f..5f,
-                        steps = 3
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(UiText.voteDuration(uiLanguage) + ": $duration s")
-                
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    listOf(10, 30, 60, 200).forEach { time ->
-                        val isSelected = duration == time.toString()
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { duration = time.toString() },
-                            label = { Text("${time}s") }
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                item {
+                    CollapsibleSection(
+                        title = UiText.gameNameLabel(uiLanguage),
+                        isExpanded = nameExpanded,
+                        onToggle = { nameExpanded = !nameExpanded }
+                    ) {
+                        OutlinedTextField(
+                            value = gameName,
+                            onValueChange = { gameName = it },
+                            placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
                         )
                     }
                 }
 
-                Slider(
-                    value = duration.toFloat(),
-                    onValueChange = { duration = it.toInt().toString() },
-                    valueRange = 10f..300f,
-                    steps = 29
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(UiText.selectTeam(uiLanguage), style = MaterialTheme.typography.labelMedium)
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = selectedSide == "white",
-                            onClick = { selectedSide = "white" }
-                        )
-                        Text(UiText.teamWhite(uiLanguage), modifier = Modifier.clickable { selectedSide = "white" })
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = selectedSide == "black",
-                            onClick = { selectedSide = "black" }
-                        )
-                        Text(UiText.teamBlack(uiLanguage), modifier = Modifier.clickable { selectedSide = "black" })
+                item {
+                    CollapsibleSection(
+                        title = if (uiLanguage == AppLanguage.Spanish) "Modo de juego" else "Game Mode",
+                        isExpanded = modeExpanded,
+                        onToggle = { modeExpanded = !modeExpanded }
+                    ) {
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { gameMode = "humans_random" }
+                            ) {
+                                RadioButton(
+                                    selected = gameMode == "humans_random",
+                                    onClick = { gameMode = "humans_random" })
+                                Text(UiText.modeVsHumansRandom(uiLanguage))
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { gameMode = "humans_opponent" }
+                            ) {
+                                RadioButton(
+                                    selected = gameMode == "humans_opponent",
+                                    onClick = { gameMode = "humans_opponent" })
+                                Text(UiText.modeVsHumansOpponent(uiLanguage))
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { if (isPremium) gameMode = "bot" }
+                            ) {
+                                RadioButton(
+                                    selected = gameMode == "bot",
+                                    onClick = { if (isPremium) gameMode = "bot" },
+                                    enabled = isPremium
+                                )
+                                Text(
+                                    text = UiText.modeVsBot(uiLanguage),
+                                    color = if (isPremium) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                )
+                                if (!isPremium) {
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(text = "🔒", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+
+                            if (isBotGame) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    "${UiText.botLevelLabel(uiLanguage)}: ${
+                                        UiText.botLevelName(
+                                            uiLanguage,
+                                            botLevel
+                                        )
+                                    }",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Slider(
+                                    value = botLevel.toFloat(),
+                                    onValueChange = { botLevel = it.toInt() },
+                                    valueRange = 1f..5f,
+                                    steps = 3
+                                )
+                            }
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(UiText.maxMovesPerPlayer(uiLanguage), style = MaterialTheme.typography.labelMedium)
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    listOf(1, 2, 3).forEach { count ->
-                        val isSelected = maxMovesPerPlayer == count
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { maxMovesPerPlayer = count },
-                            label = { Text(count.toString()) }
-                        )
+                item {
+                    CollapsibleSection(
+                        title = UiText.voteDuration(uiLanguage),
+                        isExpanded = durationExpanded,
+                        onToggle = { durationExpanded = !durationExpanded }
+                    ) {
+                        Column {
+                            Text(
+                                text = "$duration s",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(10, 30, 60, 200).forEach { time ->
+                                    val isSelected = duration == time.toString()
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = { duration = time.toString() },
+                                        label = { Text("${time}s") }
+                                    )
+                                }
+                            }
+
+                            Slider(
+                                value = duration.toFloat(),
+                                onValueChange = { duration = it.toInt().toString() },
+                                valueRange = 10f..300f,
+                                steps = 29
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    CollapsibleSection(
+                        title = UiText.selectTeam(uiLanguage),
+                        isExpanded = teamExpanded,
+                        onToggle = { teamExpanded = !teamExpanded }
+                    ) {
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selectedSide = "white" }
+                            ) {
+                                RadioButton(
+                                    selected = selectedSide == "white",
+                                    onClick = { selectedSide = "white" }
+                                )
+                                Text(UiText.teamWhite(uiLanguage))
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selectedSide = "black" }
+                            ) {
+                                RadioButton(
+                                    selected = selectedSide == "black",
+                                    onClick = { selectedSide = "black" }
+                                )
+                                Text(UiText.teamBlack(uiLanguage))
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    CollapsibleSection(
+                        title = UiText.maxMovesPerPlayer(uiLanguage),
+                        isExpanded = movesExpanded,
+                        onToggle = { movesExpanded = !movesExpanded }
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(1, 2, 3).forEach { count ->
+                                val isSelected = maxMovesPerPlayer == count
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = { maxMovesPerPlayer = count },
+                                    label = { Text(count.toString()) }
+                                )
+                            }
+                        }
                     }
                 }
             }
