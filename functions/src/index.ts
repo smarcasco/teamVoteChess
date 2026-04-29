@@ -854,9 +854,13 @@ export const submitVote = onCall(async (request) => {
 
         const originalCountByMove = new Map<string, number>();
         const originalVotesByUid: Record<string, string> = {};
+        const userVoteCountOriginal: Record<string, number> = {};
         for (const v of originalVotes) {
           originalCountByMove.set(v.move, (originalCountByMove.get(v.move) ?? 0) + 1);
-          originalVotesByUid[v.uid] = v.move;
+          const count = userVoteCountOriginal[v.uid] || 0;
+          const key = count === 0 ? v.uid : `${v.uid}_${count}`;
+          originalVotesByUid[key] = v.move;
+          userVoteCountOriginal[v.uid] = count + 1;
         }
 
         const currentFen = game.fen?.trim() || START_FEN;
@@ -962,8 +966,12 @@ export const closeVoteRound = onCall(async (request) => {
       }));
       const originalVotesByUid: Record<string, string> = {};
       const originalCountByMove = new Map<string, number>();
+      const userVoteCountOriginal: Record<string, number> = {};
       for (const v of originalVotes) {
-        originalVotesByUid[v.uid] = v.move;
+        const count = userVoteCountOriginal[v.uid] || 0;
+        const key = count === 0 ? v.uid : `${v.uid}_${count}`;
+        originalVotesByUid[key] = v.move;
+        userVoteCountOriginal[v.uid] = count + 1;
         originalCountByMove.set(v.move, (originalCountByMove.get(v.move) ?? 0) + 1);
       }
 
