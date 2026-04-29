@@ -222,6 +222,7 @@ fun CreateGameDialog(
     
     var nameExpanded by remember { mutableStateOf(true) }
     var modeExpanded by remember { mutableStateOf(true) }
+    var visibilityExpanded by remember { mutableStateOf(false) }
     var durationExpanded by remember { mutableStateOf(false) }
     var teamExpanded by remember { mutableStateOf(false) }
     var movesExpanded by remember { mutableStateOf(false) }
@@ -330,6 +331,45 @@ fun CreateGameDialog(
                                     valueRange = 1f..5f,
                                     steps = 3
                                 )
+                            }
+                        }
+                    }
+                }
+
+                if (!isBotGame) {
+                    item {
+                        CollapsibleSection(
+                            title = if (uiLanguage == AppLanguage.Spanish) "Visibilidad" else "Visibility",
+                            isExpanded = visibilityExpanded,
+                            onToggle = { visibilityExpanded = !visibilityExpanded }
+                        ) {
+                            Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { restrictedTeamId = null }
+                                ) {
+                                    RadioButton(
+                                        selected = restrictedTeamId == null,
+                                        onClick = { restrictedTeamId = null }
+                                    )
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Pública (cualquiera puede unirse)" else "Public (anyone can join)")
+                                }
+                                myTeams.forEach { team ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { restrictedTeamId = team.id }
+                                    ) {
+                                        RadioButton(
+                                            selected = restrictedTeamId == team.id,
+                                            onClick = { restrictedTeamId = team.id }
+                                        )
+                                        Text(team.name)
+                                    }
+                                }
                             }
                         }
                     }

@@ -136,15 +136,15 @@ function normalizeGameCode(value: unknown): string {
 function normalizeVoteDurationSec(value: unknown): number {
   if (value == null) return 30;
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 10 || n > 120) {
-    throw new HttpsError("invalid-argument", "voteDurationSec must be between 10 and 120.");
+  if (!Number.isFinite(n) || n < 10 || n > 300) {
+    throw new HttpsError("invalid-argument", "voteDurationSec must be between 10 and 300.");
   }
   return Math.floor(n);
 }
 
 function resolveStoredVoteDurationSec(value: unknown): number {
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 10 || n > 120) return 30;
+  if (!Number.isFinite(n) || n < 10 || n > 300) return 30;
   return Math.floor(n);
 }
 
