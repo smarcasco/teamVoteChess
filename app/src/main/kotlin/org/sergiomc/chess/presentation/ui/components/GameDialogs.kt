@@ -613,75 +613,66 @@ fun VotesDialog(
     myUid: String,
     turn: String,
     maxMoves: Int = 1,
+    isGameFinished: Boolean = false,
     onDismiss: () -> Unit
 ) {
     val myTeam = playerTeams[myUid]?.lowercase()
-    
-    // Contar cuántos votos ha emitido el usuario actual
     val myVotesCount = currentVotes.keys.count { it == myUid || it.startsWith("${myUid}_") }
     val hasVotedAll = myVotesCount >= maxMoves
-    
     val isMyTeamTurn = myTeam == turn.lowercase()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.teamVotes(uiLanguage)) },
         text = {
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                val teamToDisplay = turn.lowercase()
-                val teamPlayers = players.filter { playerTeams[it.key]?.lowercase() == teamToDisplay }
-
-                item {
-                    val label = if (teamToDisplay == "white") UiText.membersWhite(uiLanguage) else UiText.membersBlack(uiLanguage)
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (teamToDisplay == "white") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
-
-                if (isMyTeamTurn && !hasVotedAll) {
-                    item {
-                        val message = if (maxMoves > 1) {
-                            // "Debes emitir todos tus votos ($myVotesCount/$maxMoves) para ver los de los demás"
-                            if (uiLanguage == AppLanguage.Spanish) 
-                                "Debes emitir todos tus votos ($myVotesCount/$maxMoves) para ver los de los demás"
-                            else 
-                                "You must cast all your votes ($myVotesCount/$maxMoves) to see others' votes"
-                        } else {
-                            UiText.voteMustVoteToSee(uiLanguage)
-                        }
-                        
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(8.dp)
+            Column(modifier = Modifier.widthIn(max = 300.dp)) {
+                if (isGameFinished) {
+                    var selectedTab by remember { mutableIntStateOf(if (turn.lowercase() == "white") 0 else 1) }
+                    TabRow(selectedTabIndex = selectedTab) {
+                        Tab(
+                            selected = selectedTab == 0,
+                            onClick = { selectedTab = 0 },
+                            text = { Text(UiText.teamWhite(uiLanguage)) }
+                        )
+                        Tab(
+                            selected = selectedTab == 1,
+                            onClick = { selectedTab = 1 },
+                            text = { Text(UiText.teamBlack(uiLanguage)) }
                         )
                     }
+                    val teamToShow = if (selectedTab == 0) "white" else "black"
+                    VoteList(
+                        teamToDisplay = teamToShow,
+                        currentVotes = currentVotes,
+                        players = players,
+                        playerTeams = playerTeams,
+                        uiLanguage = uiLanguage,
+                        isRestricted = false,
+                        myVotesCount = myVotesCount,
+                        maxMoves = maxMoves
+                    )
                 } else {
-                    val votesMap = currentVotes // ya contiene uid, uid_1, etc.
-                    
-                    if (teamPlayers.none { (uid, _) -> 
-                        votesMap.keys.any { k -> k == uid || k.startsWith("${uid}_") } 
-                    }) {
-                        item { Text(UiText.noVotesYet(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp)) }
+                    if (isMyTeamTurn) {
+                        VoteList(
+                            teamToDisplay = turn.lowercase(),
+                            currentVotes = currentVotes,
+                            players = players,
+                            playerTeams = playerTeams,
+                            uiLanguage = uiLanguage,
+                            isRestricted = !hasVotedAll,
+                            myVotesCount = myVotesCount,
+                            maxMoves = maxMoves
+                        )
                     } else {
-                        items(teamPlayers.toList()) { (uid, name) ->
-                            // Encontrar todos los votos de este jugador
-                            val playerVotes = votesMap.filter { it.key == uid || it.key.startsWith("${uid}_") }.values
-                            
-                            if (playerVotes.isNotEmpty()) {
-                                val votesStr = playerVotes.joinToString(", ")
-                                Text(
-                                    text = "$name: $votesStr",
-                                    modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                        }
+                        Text(
+                            text = if (uiLanguage == AppLanguage.Spanish)
+                                "No puedes ver los votos del equipo rival hasta que termine la partida."
+                            else
+                                "You cannot see the opponent team's votes until the game is finished.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
                 }
             }
@@ -692,4 +683,125 @@ fun VotesDialog(
             }
         }
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VoteList(
+    teamToDisplay: String,
+    currentVotes: Map<String, String>,
+    players: Map<String, String>,
+    playerTeams: Map<String, String>,
+    uiLanguage: AppLanguage,
+    isRestricted: Boolean,
+    myVotesCount: Int,
+    maxMoves: Int
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 400.dp)
+    ) {
+        item {
+            val label = if (teamToDisplay == "white") UiText.membersWhite(uiLanguage) else UiText.membersBlack(uiLanguage)
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (teamToDisplay == "white") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        }
+
+        if (isRestricted) {
+            item {
+                val message = if (maxMoves > 1) {
+                    if (uiLanguage == AppLanguage.Spanish)
+                        "Debes emitir todos tus votos ($myVotesCount/$maxMoves) para ver los de los demás"
+                    else
+                        "You must cast all your votes ($myVotesCount/$maxMoves) to see others' votes"
+                } else {
+                    UiText.voteMustVoteToSee(uiLanguage)
+                }
+
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(8.dp)
+                )
+            }
+        } else {
+            val teamUids = players.filter { playerTeams[it.key]?.lowercase() == teamToDisplay }.keys
+            val votesForTeam = currentVotes.filterKeys { key ->
+                val uid = key.split("_")[0]
+                uid in teamUids
+            }
+
+            if (votesForTeam.isEmpty()) {
+                item {
+                    Text(
+                        UiText.noVotesYet(uiLanguage),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            } else {
+                val groupedByMove = votesForTeam.entries
+                    .groupBy({ it.value }, { it.key.split("_")[0] })
+
+                items(groupedByMove.toList()) { (move, uids) ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(8.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = move,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Badge(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ) {
+                                    Text(uids.size.toString())
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                uids.distinct().forEach { uid ->
+                                    val name = players[uid] ?: "Unknown"
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                        modifier = Modifier.alpha(0.8f)
+                                    ) {
+                                        Text(
+                                            text = name,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

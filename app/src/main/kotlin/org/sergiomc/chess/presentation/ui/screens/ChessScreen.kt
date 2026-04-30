@@ -766,6 +766,7 @@ fun ChessScreen(
             myUid = viewModel.currentUserUid ?: "",
             turn = snapshot?.turn ?: "white",
             maxMoves = snapshot?.maxMovesPerPlayer ?: 1,
+            isGameFinished = snapshot?.status == "finished",
             onDismiss = { showVotesDialog = false }
         )
     }
