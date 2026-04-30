@@ -832,6 +832,9 @@ object UiText {
     fun voteSubmittedMulti(uiLanguage: AppLanguage, index: Int, max: Int, move: String): String =
         t(uiLanguage, "vote_submitted_multi", index, max, move)
 
+    fun voteAlreadyVotedMove(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "vote_already_voted_move")
+
     fun voteSubmitError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "vote_error")
 

@@ -639,12 +639,25 @@ class ChessViewModel @Inject constructor(
             _uiState.update { it.copy(isSubmittingVote = true) }
             // Capture board state and history before submitting
             val boardSnapshot = _uiState.value.board
-            val pgnHistory = _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
+            val snapshot = _uiState.value.gameSnapshot
+            val pgnHistory = snapshot?.pgnMoves ?: emptyList()
             val moveHistory = ChessLogic.replayBoardWithHistory(pgnHistory)
             
             // Check if we are in selection mode (the move might already be SAN)
-            val isSelectionState = _uiState.value.gameSnapshot?.status == "selection"
+            val isSelectionState = snapshot?.status == "selection"
             val moveSan = if (isSelectionState) move else ChessLogic.lanToSan(boardSnapshot, move, moveHistory)
+
+            // Block duplicate votes in the same round
+            val alreadyVotedThisMove = snapshot?.currentRoundVotes?.filterKeys { it == uid || it.startsWith("${uid}_") }
+                ?.values?.contains(moveSan) ?: false
+            
+            if (alreadyVotedThisMove) {
+                _uiState.update { it.copy(
+                    isSubmittingVote = false,
+                    warningMessage = UiText.voteAlreadyVotedMove(language)
+                ) }
+                return@launch
+            }
 
             chessRepository.submitVote(id, move)
                 .onSuccess { response ->

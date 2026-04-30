@@ -338,36 +338,50 @@ fun CreateGameDialog(
 
                 if (!isBotGame) {
                     item {
+                        var visibilityMenuExpanded by remember { mutableStateOf(false) }
+                        val visibilityLabel = if (uiLanguage == AppLanguage.Spanish) "Visibilidad" else "Visibility"
+                        val publicLabel = if (uiLanguage == AppLanguage.Spanish) "Pública (cualquiera puede unirse)" else "Public (anyone can join)"
+                        val selectedVisibilityName = if (restrictedTeamId == null) publicLabel else (myTeams.find { it.id == restrictedTeamId }?.name ?: "")
+
                         CollapsibleSection(
-                            title = if (uiLanguage == AppLanguage.Spanish) "Visibilidad" else "Visibility",
+                            title = visibilityLabel,
                             isExpanded = visibilityExpanded,
                             onToggle = { visibilityExpanded = !visibilityExpanded }
                         ) {
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
+                            ExposedDropdownMenuBox(
+                                expanded = visibilityMenuExpanded,
+                                onExpandedChange = { visibilityMenuExpanded = it },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                OutlinedTextField(
+                                    value = selectedVisibilityName,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text(visibilityLabel) },
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = visibilityMenuExpanded) },
                                     modifier = Modifier
+                                        .menuAnchor()
                                         .fillMaxWidth()
-                                        .clickable { restrictedTeamId = null }
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = visibilityMenuExpanded,
+                                    onDismissRequest = { visibilityMenuExpanded = false }
                                 ) {
-                                    RadioButton(
-                                        selected = restrictedTeamId == null,
-                                        onClick = { restrictedTeamId = null }
+                                    DropdownMenuItem(
+                                        text = { Text(publicLabel) },
+                                        onClick = {
+                                            restrictedTeamId = null
+                                            visibilityMenuExpanded = false
+                                        }
                                     )
-                                    Text(if (uiLanguage == AppLanguage.Spanish) "Pública (cualquiera puede unirse)" else "Public (anyone can join)")
-                                }
-                                myTeams.forEach { team ->
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { restrictedTeamId = team.id }
-                                    ) {
-                                        RadioButton(
-                                            selected = restrictedTeamId == team.id,
-                                            onClick = { restrictedTeamId = team.id }
+                                    myTeams.forEach { team ->
+                                        DropdownMenuItem(
+                                            text = { Text(team.name) },
+                                            onClick = {
+                                                restrictedTeamId = team.id
+                                                visibilityMenuExpanded = false
+                                            }
                                         )
-                                        Text(team.name)
                                     }
                                 }
                             }
