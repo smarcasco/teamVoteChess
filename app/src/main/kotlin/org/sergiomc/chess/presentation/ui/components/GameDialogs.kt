@@ -165,6 +165,7 @@ fun GuessOptionsDialog(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CollapsibleSection(
     title: String,
@@ -206,6 +207,7 @@ fun CollapsibleSection(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateGameDialog(
     uiLanguage: AppLanguage,
