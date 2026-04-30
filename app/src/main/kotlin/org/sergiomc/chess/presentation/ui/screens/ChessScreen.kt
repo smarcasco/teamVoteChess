@@ -343,10 +343,15 @@ fun ChessScreen(
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
-                                    historyItem.votesByUid.entries.forEach { (uid, move) ->
-                                        val playerName = snapshot.players[uid] ?: uid.take(8)
+                                    // Agrupar votos por jugada
+                                    val votesByMove = historyItem.votesByUid.entries
+                                        .groupBy({ it.value }, { it.key })
+                                    
+                                    votesByMove.entries.forEach { (move, uids) ->
+                                        val playerNames = uids.map { uid -> snapshot.players[uid] ?: uid.take(8) }
+                                            .joinToString(", ")
                                         Text(
-                                            text = "  $playerName → $move",
+                                            text = "  $move: $playerNames",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )

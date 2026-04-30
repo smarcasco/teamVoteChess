@@ -729,13 +729,29 @@ private fun VoteList(
             )
         }
 
+        // Mostrar siempre el progreso si hay múltiples movimientos
+        if (maxMoves > 1) {
+            item {
+                Text(
+                    text = if (uiLanguage == AppLanguage.Spanish)
+                        "Tus votos: $myVotesCount/$maxMoves"
+                    else
+                        "Your votes: $myVotesCount/$maxMoves",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+
         if (isRestricted) {
             item {
                 val message = if (maxMoves > 1) {
                     if (uiLanguage == AppLanguage.Spanish)
-                        "Debes emitir todos tus votos ($myVotesCount/$maxMoves) para ver los de los demás"
+                        "Debes emitir todos tus votos para ver los de los demás"
                     else
-                        "You must cast all your votes ($myVotesCount/$maxMoves) to see others' votes"
+                        "You must cast all your votes to see others' votes"
                 } else {
                     UiText.voteMustVoteToSee(uiLanguage)
                 }
