@@ -486,7 +486,9 @@ class ChessViewModel @Inject constructor(
                 _uiState.update { it.copy(showPromotionDialog = true, pendingPromotionMove = from to to) }
             } else {
                 val moveStr = ChessLogic.encodeVoteMove(from, to)
-                if (isGuessMode) {
+                if (_uiState.value.isLocalBotPlay) {
+                    handleLocalMove(moveStr)
+                } else if (isGuessMode) {
                     handleGuessMove(moveStr)
                 } else {
                     submitVote(moveStr)
@@ -760,6 +762,83 @@ class ChessViewModel @Inject constructor(
         ) }
     }
 
+    fun startLocalBotPlay(level: Int, playerColor: String) {
+        _uiState.update { it.copy(
+            isLocalBotPlay = true,
+            localBotLevel = level,
+            localPlayerColor = playerColor,
+            // Reset viewing index to current to ensure we are playing from the "now"
+            viewingMoveIndex = it.currentMoveIndex
+        ) }
+        
+        checkLocalBotMove()
+    }
+
+    fun stopLocalBotPlay() {
+        _uiState.update { it.copy(isLocalBotPlay = false) }
+    }
+
+    private fun checkLocalBotMove() {
+        val state = _uiState.value
+        if (!state.isLocalBotPlay) return
+        
+        if (state.turn != state.localPlayerColor) {
+            triggerLocalBotMove()
+        }
+    }
+
+    private fun triggerLocalBotMove() {
+        val state = _uiState.value
+        val fen = ChessLogic.boardToRepetitionState(state.board, if (state.turn == "white") PieceColor.White else PieceColor.Black, emptyList()) // Simplified history for now
+        
+        viewModelScope.launch {
+            _uiState.update { it.copy(isWaitingBot = true) }
+            val bestMove = try {
+                stockfishEngine.getBestMove(fen, state.localBotLevel, 2000)
+            } catch (e: Exception) {
+                null
+            }
+            
+            if (bestMove != null) {
+                handleLocalMove(bestMove)
+            }
+            _uiState.update { it.copy(isWaitingBot = false) }
+        }
+    }
+
+    private fun handleLocalMove(moveLan: String) {
+        val fromSq = moveLan.substring(0, 2)
+        val toSq = moveLan.substring(2, 4)
+        val from = ChessLogic.squareToRowCol(fromSq) ?: return
+        val to = ChessLogic.squareToRowCol(toSq) ?: return
+        val promotionChar = if (moveLan.length >= 5) moveLan[4] else null
+        val promotionType = when(promotionChar) {
+            'q' -> PieceType.Queen
+            'r' -> PieceType.Rook
+            'b' -> PieceType.Bishop
+            'n' -> PieceType.Knight
+            else -> PieceType.Queen
+        }
+
+        val currentBoard = _uiState.value.board
+        val moveSan = ChessLogic.lanToSan(currentBoard, moveLan)
+        val nextBoard = ChessLogic.movePiece(currentBoard, from, to, promotionType)
+        val nextTurn = if (_uiState.value.turn == "white") "black" else "white"
+        val nextIndex = _uiState.value.currentMoveIndex + 1
+
+        _uiState.update { it.copy(
+            board = nextBoard,
+            turn = nextTurn,
+            currentMoveIndex = nextIndex,
+            viewingMoveIndex = nextIndex,
+            lastMove = from to to,
+            previousMoveSan = moveSan,
+            canGoBack = true
+        ) }
+        
+        checkLocalBotMove()
+    }
+
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
@@ -874,6 +953,9 @@ data class ChessUiState(
         darkSquareKey = "classic_dark"
     ),
     val isWaitingBot: Boolean = false,
+    val isLocalBotPlay: Boolean = false,
+    val localBotLevel: Int = 1,
+    val localPlayerColor: String = "white",
     val voteSuccessMessage: String? = null,
     val voteErrorMessage: String? = null,
     val warningMessage: String? = null,

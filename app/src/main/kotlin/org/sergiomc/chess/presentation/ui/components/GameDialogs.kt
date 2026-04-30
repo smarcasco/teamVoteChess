@@ -126,6 +126,62 @@ fun ColorSelector(
 }
 
 @Composable
+fun PlayAgainstBotDialog(
+    uiLanguage: AppLanguage,
+    onConfirm: (Int, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedLevel by remember { mutableIntStateOf(1) }
+    var selectedColor by remember { mutableStateOf("white") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (uiLanguage == AppLanguage.Spanish) "Jugar contra la máquina" else "Play against Bot") },
+        text = {
+            Column {
+                Text(
+                    text = if (uiLanguage == AppLanguage.Spanish) "Nivel de la máquina: $selectedLevel" else "Bot Level: $selectedLevel",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Slider(
+                    value = selectedLevel.toFloat(),
+                    onValueChange = { selectedLevel = it.toInt() },
+                    valueRange = 1f..10f,
+                    steps = 9
+                )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Text(
+                    text = if (uiLanguage == AppLanguage.Spanish) "Tu color:" else "Your color:",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selectedColor == "white", onClick = { selectedColor = "white" })
+                        Text(if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White")
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selectedColor == "black", onClick = { selectedColor = "black" })
+                        Text(if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(selectedLevel, selectedColor) }) {
+                Text(if (uiLanguage == AppLanguage.Spanish) "Empezar" else "Start")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(UiText.cancel(uiLanguage))
+            }
+        }
+    )
+}
+
+@Composable
 fun GuessOptionsDialog(
     uiLanguage: AppLanguage,
     onGuessWhite: () -> Unit,

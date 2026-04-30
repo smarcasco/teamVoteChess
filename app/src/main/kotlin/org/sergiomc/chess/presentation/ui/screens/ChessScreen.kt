@@ -90,6 +90,7 @@ fun ChessScreen(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showMembersDialog by remember { mutableStateOf(false) }
     var showVotesDialog by remember { mutableStateOf(false) }
+    var showPlayAgainstBotDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.boardSettings) {
         pieceSize = uiState.boardSettings.pieceSize
@@ -160,6 +161,9 @@ fun ChessScreen(
                     } else {
                         IconButton(onClick = { viewModel.saveGuessGameProgress() }) {
                             Icon(Icons.Default.Save, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Guardar progreso" else "Save progress")
+                        }
+                        IconButton(onClick = { showPlayAgainstBotDialog = true }) {
+                            Icon(Icons.Default.LiveTv, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Jugar contra máquina" else "Play against bot")
                         }
                     }
                     IconButton(onClick = { showSettingsDialog = true }) {
@@ -786,6 +790,17 @@ fun ChessScreen(
                 onDismiss = { showFinishedDialog = false }
             )
         }
+    }
+
+    if (showPlayAgainstBotDialog) {
+        org.sergiomc.chess.presentation.ui.components.PlayAgainstBotDialog(
+            uiLanguage = uiLanguage,
+            onConfirm = { level, color ->
+                viewModel.startLocalBotPlay(level, color)
+                showPlayAgainstBotDialog = false
+            },
+            onDismiss = { showPlayAgainstBotDialog = false }
+        )
     }
 
     uiState.variationToShow?.let { variation ->

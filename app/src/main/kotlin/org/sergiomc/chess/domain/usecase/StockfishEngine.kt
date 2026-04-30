@@ -39,11 +39,19 @@ class StockfishEngine @Inject constructor(
 
     private suspend fun ensureBinaryExists(): String = withContext(Dispatchers.IO) {
         val nativeDir = context.applicationInfo.nativeLibraryDir
-        val stockfishFile = File(nativeDir, "libstockfish.so")
+        // Prioritize the 16KB aligned binary
+        val stockfishFile = File(nativeDir, "libstockfish_bin.so")
         
         if (stockfishFile.exists() && stockfishFile.length() > 0) {
             Log.d(TAG, "Motor encontrado en nativeLibraryDir: ${stockfishFile.absolutePath} (${stockfishFile.length()} bytes)")
             return@withContext stockfishFile.absolutePath
+        }
+
+        // Fallback to original name if bin not found
+        val originalFile = File(nativeDir, "libstockfish.so")
+        if (originalFile.exists() && originalFile.length() > 0) {
+            Log.d(TAG, "Motor original encontrado en nativeLibraryDir: ${originalFile.absolutePath}")
+            return@withContext originalFile.absolutePath
         }
 
         Log.w(TAG, "Motor NO encontrado o vacío en $nativeDir. Intentando fallback desde assets.")
