@@ -48,7 +48,13 @@ class PgnParser {
         val white = metadata["White"] ?: "White"
         val black = metadata["Black"] ?: "Black"
         val date = metadata["Date"] ?: ""
-        val title = "$white vs $black ($date)".trim()
+        val event = metadata["Event"] ?: ""
+        
+        val title = if (event.isNotBlank()) {
+            "$event: $white vs $black ($date)".trim()
+        } else {
+            "$white vs $black ($date)".trim()
+        }
 
         val tokens = tokenize(movesText)
         val moves = parseMoves(tokens)

@@ -19,11 +19,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Lock
@@ -33,6 +35,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -75,6 +78,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -299,18 +303,7 @@ fun HomeScreen(
                 Column(horizontalAlignment = Alignment.End) {
                     SmallFloatingActionButton(
                         onClick = { 
-                            val saved = getSavedGuessGame()
-                            if (saved != null) {
-                                savedGuessGameData = saved
-                                // To continue we need the PGN. 
-                                // This FAB usually just opens the dialog to choose a PGN.
-                                // If there is a saved game, we might want to jump directly to it if we have the moves,
-                                // but we don't store the moves in SharedPreferences.
-                                // So we open the dialog, and if they select the SAME game, we ask to continue.
-                                showOfflineGamesDialog = true 
-                            } else {
-                                showOfflineGamesDialog = true 
-                            }
+                            showOfflineGamesDialog = true 
                         },
                         modifier = Modifier.padding(bottom = 8.dp),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer
@@ -373,47 +366,105 @@ fun HomeScreen(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     if (selectedTabIndex == 0) {
-                        // Preloaded games logic
-                        var isListExpanded by remember { mutableStateOf(false) }
-                        var selectedAssetGame by remember { mutableStateOf<PgnGame?>(null) }
+                        // Preloaded games logic (Fischer / Nakamura)
+                        var isPlayerExpanded by remember { mutableStateOf(false) }
+                        var selectedPlayer by remember { mutableStateOf("") }
+                        var gameNumberText by remember { mutableStateOf("1") }
+                        var isLoadingOfflineGames by remember { mutableStateOf(false) }
                         
-                        LaunchedEffect(Unit) {
-                            try {
-                                context.assets.open("offline_games/famous_games.pgn").use { inputStream ->
-                                    val reader = inputStream.bufferedReader()
-                                    offlineGames = PgnParser().parse(reader)
+                        LaunchedEffect(selectedPlayer) {
+                            if (selectedPlayer.isNotEmpty()) {
+                                isLoadingOfflineGames = true
+                                try {
+                                    val fileName = "offline_games/$selectedPlayer.pgn"
+                                    context.assets.open(fileName).use { inputStream ->
+                                        val reader = inputStream.bufferedReader()
+                                        offlineGames = PgnParser().parse(reader)
+                                    }
+                                } catch (e: Exception) {
+                                    Log.e("VoteChess", "Error loading asset PGN", e)
+                                    offlineGames = emptyList()
+                                } finally {
+                                    isLoadingOfflineGames = false
                                 }
-                            } catch (e: Exception) {
-                                Log.e("VoteChess", "Error loading asset PGN", e)
+                            } else {
+                                offlineGames = emptyList()
                             }
                         }
 
+                        val selectedIdx = (gameNumberText.toIntOrNull() ?: 1).minus(1).coerceIn(0, (offlineGames.size - 1).coerceAtLeast(0))
+                        val selectedAssetGame = if (offlineGames.isNotEmpty() && selectedIdx in offlineGames.indices) offlineGames[selectedIdx] else null
+
                         Column {
-                            Text(UiText.selectGame(uiLanguage), style = MaterialTheme.typography.labelMedium)
+                            Text(if (uiLanguage == AppLanguage.Spanish) "Selecciona Jugador" else "Select Player", style = MaterialTheme.typography.labelMedium)
                             Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                                 OutlinedCard(
-                                    modifier = Modifier.fillMaxWidth().clickable { isListExpanded = true }
+                                    modifier = Modifier.fillMaxWidth().clickable { isPlayerExpanded = true }
                                 ) {
-                                    Text(
-                                        text = selectedAssetGame?.title ?: UiText.selectGame(uiLanguage),
-                                        modifier = Modifier.padding(16.dp)
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(text = if (selectedPlayer.isEmpty()) (if (uiLanguage == AppLanguage.Spanish) "Seleccione jugador" else "Select player") else selectedPlayer)
+                                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                    }
                                 }
                                 DropdownMenu(
-                                    expanded = isListExpanded,
-                                    onDismissRequest = { isListExpanded = false },
+                                    expanded = isPlayerExpanded,
+                                    onDismissRequest = { isPlayerExpanded = false },
                                     modifier = Modifier.fillMaxWidth(0.8f)
                                 ) {
-                                    offlineGames.forEach { game ->
+                                    listOf("", "Fischer", "Nakamura").forEach { player ->
                                         DropdownMenuItem(
-                                            text = { Text(game.title) },
+                                            text = { Text(if (player.isEmpty()) (if (uiLanguage == AppLanguage.Spanish) "Seleccione jugador" else "Select player") else player) },
                                             onClick = {
-                                                selectedAssetGame = game
-                                                isListExpanded = false
+                                                selectedPlayer = player
+                                                isPlayerExpanded = false
+                                                gameNumberText = "1"
                                             }
                                         )
                                     }
                                 }
+                            }
+
+                            if (isLoadingOfflineGames) {
+                                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
+                            } else if (selectedPlayer.isNotEmpty() && offlineGames.isNotEmpty()) {
+                                Text(
+                                    text = if (uiLanguage == AppLanguage.Spanish) 
+                                        "Partidas encontradas: ${offlineGames.size}" 
+                                    else 
+                                        "Games found: ${offlineGames.size}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                                
+                                Spacer(modifier = Modifier.height(16.dp))
+                                
+                                OutlinedTextField(
+                                    value = gameNumberText,
+                                    onValueChange = { 
+                                        if (it.isEmpty() || it.all { char -> char.isDigit() }) {
+                                            gameNumberText = it
+                                        }
+                                    },
+                                    label = { Text(if (uiLanguage == AppLanguage.Spanish) "Número de partida" else "Game number") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                
+                                Spacer(modifier = Modifier.height(8.dp))
+                                
+                                Text(
+                                    text = selectedAssetGame?.title ?: (if (uiLanguage == AppLanguage.Spanish) "Partida no encontrada" else "Game not found"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selectedAssetGame != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                    minLines = 2
+                                )
                             }
                             
                             Spacer(modifier = Modifier.height(16.dp))
@@ -434,7 +485,7 @@ fun HomeScreen(
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                enabled = selectedAssetGame != null
+                                enabled = selectedAssetGame != null && !isLoadingOfflineGames
                             ) {
                                 Text(UiText.play(uiLanguage))
                             }
