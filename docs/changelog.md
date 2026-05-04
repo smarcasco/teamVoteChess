@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.1.0 — 2026-05-04 (Closed Testing)
+
+### Android App
+- **Cierre automático de ronda corregido:** el temporizador ahora reintenta cerrar la ronda cada segundo mientras el tiempo es 0, en lugar de hacerlo solo la primera vez que cambia. Esto resuelve el bloqueo cuando el primer intento fallaba por diferencia de reloj entre cliente y servidor.
+- **Forfeit sin votos funcional:** al expirar el tiempo sin votos, el backend ya terminaba la partida correctamente; ahora el cliente llama al cierre de forma fiable en todos los casos.
+- **Ganador mostrado correctamente:** el campo `winnerTeam` escrito por el backend ya se lee correctamente en la app (antes se leía `winner`, que siempre era nulo). El diálogo de fin de partida ahora muestra el equipo ganador real.
+- **Errores de cierre silenciosos:** los reintentos automáticos de cierre de ronda ya no muestran mensajes de error transitorios ("Voting still open") al usuario.
+- **Pista de siguiente movimiento (Next Hint):** nuevo botón en la pantalla de adivinanza que muestra la pista del siguiente movimiento esperado.
+- **Niveles de bot en texto:** el nombre del nivel del bot (Fácil / Medio / Difícil) ahora se muestra en el selector de dificultad.
+
+### Backend / Cloud Functions
+- Sin cambios en esta versión.
+
+---
+
 ## v0.0.2 — 2026-04-13 (Closed Testing)
 
 ### Backend / Cloud Functions
