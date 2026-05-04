@@ -54,7 +54,8 @@ readelf -l stockfish | grep -E "Type|LOAD|Align"
 echo "=== Deploying to project ==="
 OUTPUT_ASSETS="/mnt/c/workspaces/projects/VoteChess/app/src/main/assets/bin"
 cp stockfish "${OUTPUT}/libstockfish.so"
-cp stockfish "${OUTPUT}/libstockfish_bin.so"
+# NOTE: libstockfish_bin.so is intentionally NOT copied. StockfishEngine falls back to
+# libstockfish.so, and including the duplicate would push the AAB over the 200 MB Play Store limit.
 cp stockfish "${OUTPUT_ASSETS}/stockfish-arm64-v8a"
 echo "=== DONE. Files deployed ==="
 ls -lh "${OUTPUT}/libstockfish.so" "${OUTPUT_ASSETS}/stockfish-arm64-v8a"
