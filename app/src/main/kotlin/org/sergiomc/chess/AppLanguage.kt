@@ -561,6 +561,9 @@ object UiText {
     fun authAnonymousDefault(uiLanguage: AppLanguage): String =
         t(uiLanguage, "auth_anonymous_default")
 
+    fun turn(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "turn")
+
     fun turnWhite(uiLanguage: AppLanguage): String =
         t(uiLanguage, "turn_white")
 
@@ -1114,6 +1117,18 @@ object UiText {
     fun guessModePlayed(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "guess_mode_played", move)
 
+    fun guessModeFinished(uiLanguage: AppLanguage, correct: Int, wrong: Int): String =
+        t(uiLanguage, "guess_mode_finished", correct, wrong)
+
+    fun guessModeResult(uiLanguage: AppLanguage, result: String): String {
+        val key = when {
+            result.contains("1-0") -> "guess_mode_result_white_win"
+            result.contains("0-1") -> "guess_mode_result_black_win"
+            else -> "guess_mode_result_draw"
+        }
+        return t(uiLanguage, key)
+    }
+
     fun guessModeGuessWhite(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_white")
     fun guessModeGuessBlack(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_black")
     fun guessModeGuessBoth(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_both")
@@ -1213,4 +1228,6 @@ object UiText {
     fun maxMovesPerPlayer(uiLanguage: AppLanguage): String = t(uiLanguage, "max_moves_per_player")
 
     fun featureInDevelopment(uiLanguage: AppLanguage): String = t(uiLanguage, "feature_in_development")
+
+    fun backToGuess(uiLanguage: AppLanguage): String = t(uiLanguage, "back_to_guess")
 }

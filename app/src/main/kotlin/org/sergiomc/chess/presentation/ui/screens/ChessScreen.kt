@@ -5,6 +5,7 @@ import android.media.ToneGenerator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -241,21 +242,57 @@ fun ChessScreen(
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        if (!uiState.isGuessMode) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            if (uiState.isLocalBotPlay) {
+                                val botTeam = if (uiState.localPlayerColor == "white") "black" else "white"
+                                val botColorName = if (botTeam == "white") UiText.teamWhite(uiLanguage).lowercase() else UiText.teamBlack(uiLanguage).lowercase()
+                                Text(
+                                    text = UiText.botGameLabel(uiLanguage, botColorName),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                        }
+
+                        if (uiState.isLocalBotPlay) {
+                            Button(
+                                onClick = { viewModel.stopLocalBotPlay() },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondary
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                modifier = Modifier.height(36.dp)
+                            ) {
+                                Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(UiText.backToGuess(uiLanguage), style = MaterialTheme.typography.labelLarge)
+                            }
+                        } else if (!uiState.isGuessMode) {
                             Text(
                                 text = UiText.timeRemaining(uiLanguage, uiState.timeLeftSec.toLong()),
                                 style = MaterialTheme.typography.bodyLarge
                             )
-                        } else {
+                        } else if (uiState.isGuessMode) {
                             Text(
                                 text = UiText.guessModeProgress(uiLanguage, uiState.viewingMoveIndex + 1, uiState.totalMoves),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    if (uiState.isLocalBotPlay) {
+                        uiState.previousMoveSan?.let { prevMove ->
+                            Text(
+                                text = UiText.lastMove(uiLanguage, prevMove),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.padding(top = 4.dp)
                             )
                         }
                     }
@@ -394,7 +431,7 @@ fun ChessScreen(
                         }
                     }
 
-                    if (uiState.isGuessMode) {
+                    if (uiState.isGuessMode && !uiState.isLocalBotPlay) {
                         uiState.hint?.let { hint ->
                             Text(
                                 text = hint,
@@ -542,7 +579,7 @@ fun ChessScreen(
                 }
 
                 // Controls
-                if (uiState.isGuessMode) {
+                if (uiState.isGuessMode && !uiState.isLocalBotPlay) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

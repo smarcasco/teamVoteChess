@@ -16,7 +16,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.TeamVoteChess"
-        android:extractNativeLibs="false">
+        android:extractNativeLibs="true">
 
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"

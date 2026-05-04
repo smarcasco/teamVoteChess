@@ -136,41 +136,41 @@ fun PlayAgainstBotDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (uiLanguage == AppLanguage.Spanish) "Jugar contra la máquina" else "Play against Bot") },
+        title = { Text(UiText.botOpponent(uiLanguage)) },
         text = {
             Column {
                 Text(
-                    text = if (uiLanguage == AppLanguage.Spanish) "Nivel de la máquina: $selectedLevel" else "Bot Level: $selectedLevel",
+                    text = "${UiText.botLevelLabel(uiLanguage)}: ${UiText.botLevelName(uiLanguage, selectedLevel)}",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Slider(
                     value = selectedLevel.toFloat(),
                     onValueChange = { selectedLevel = it.toInt() },
-                    valueRange = 1f..10f,
-                    steps = 9
+                    valueRange = 1f..5f,
+                    steps = 3
                 )
                 
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 Text(
-                    text = if (uiLanguage == AppLanguage.Spanish) "Tu color:" else "Your color:",
+                    text = "${UiText.selectTeam(uiLanguage)}:",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = selectedColor == "white", onClick = { selectedColor = "white" })
-                        Text(if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White")
+                        Text(UiText.teamWhite(uiLanguage))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = selectedColor == "black", onClick = { selectedColor = "black" })
-                        Text(if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black")
+                        Text(UiText.teamBlack(uiLanguage))
                     }
                 }
             }
         },
         confirmButton = {
             Button(onClick = { onConfirm(selectedLevel, selectedColor) }) {
-                Text(if (uiLanguage == AppLanguage.Spanish) "Empezar" else "Start")
+                Text(UiText.confirm(uiLanguage))
             }
         },
         dismissButton = {

@@ -530,6 +530,23 @@ object ChessLogic {
         if (castling.isEmpty()) castling = "-"
         fen.append(castling)
         
+        // En passant target square
+        val lastMove = moveHistory.lastOrNull()
+        var epSquare = "-"
+        if (lastMove != null) {
+            val (f, t) = lastMove
+            val p = board[t.first][t.second]
+            if (p?.type == PieceType.Pawn && kotlin.math.abs(f.first - t.first) == 2) {
+                val epRow = (f.first + t.first) / 2
+                epSquare = boardSquare(epRow, t.second)
+            }
+        }
+        fen.append(" ").append(epSquare)
+        
+        // Halfmove clock and Fullmove number
+        // For simplicity in bot play, we use 0 and 1, but we could track them if needed
+        fen.append(" 0 1")
+        
         return fen.toString()
     }
 

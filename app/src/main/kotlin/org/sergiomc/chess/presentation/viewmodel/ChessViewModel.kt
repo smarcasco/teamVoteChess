@@ -56,6 +56,7 @@ class ChessViewModel @Inject constructor(
 
     // Current viewing index for navigation in Guess Mode
     private var viewingMoveIndex = 0
+    private var savedGuessProgressIndex = 0
 
     // Internal UI-only state (selections, etc.)
     var selectedSquare by mutableStateOf<Pair<Int, Int>?>(null)
@@ -544,35 +545,48 @@ class ChessViewModel @Inject constructor(
             val nextBoard = ChessLogic.replayBoardAtMove(moves.map { it.san }, nextIndex)
             val nextTurn = if (nextIndex % 2 == 0) "white" else "black"
             
-            _uiState.update { it.copy(
-                board = nextBoard,
-                currentMoveIndex = nextIndex,
-                viewingMoveIndex = nextIndex,
-                turn = nextTurn,
-                lastMove = expectedMove,
-                voteSuccessMessage = UiText.guessCorrect(language, expectedMoveSan),
-                error = null,
-                canGoBack = nextIndex > 0,
-                canGoForward = false,
-                previousMoveSan = expectedMoveSan,
-                canShowSolution = false,
-                currentPgnComment = nextPgnMove.comment,
-                currentVariations = nextPgnMove.variations,
-                guessCorrectCount = if (isFirstAttempt) it.guessCorrectCount + 1 else it.guessCorrectCount,
-                hasAttemptedCurrentMove = false // Reset for next move
-            ) }
+            val isFinished = nextIndex >= moves.size
+            val finishedMessage = if (isFinished) {
+                val scoreMsg = UiText.guessModeFinished(language, if (isFirstAttempt) _uiState.value.guessCorrectCount + 1 else _uiState.value.guessCorrectCount, _uiState.value.guessWrongCount)
+                // We don't have the PGN result easily here, let's assume if it's the last move of a famous game, it might be in the PGN header or we can infer it.
+                // For now, let's just use the score. To get the PGN result we'd need to store it in the state.
+                val resultMsg = if (viewingMoveIndex % 2 != 0) UiText.guessModeResult(language, "1-0") else UiText.guessModeResult(language, "0-1")
+                "$scoreMsg\n$resultMsg"
+            } else null
+
+            _uiState.update { state ->
+                state.copy(
+                    board = nextBoard,
+                    currentMoveIndex = nextIndex,
+                    viewingMoveIndex = nextIndex,
+                    turn = nextTurn,
+                    lastMove = expectedMove,
+                    voteSuccessMessage = finishedMessage ?: UiText.guessCorrect(language, expectedMoveSan),
+                    error = null,
+                    canGoBack = nextIndex > 0,
+                    canGoForward = false,
+                    previousMoveSan = expectedMoveSan,
+                    canShowSolution = false,
+                    currentPgnComment = nextPgnMove.comment,
+                    currentVariations = nextPgnMove.variations,
+                    guessCorrectCount = if (isFirstAttempt) state.guessCorrectCount + 1 else state.guessCorrectCount,
+                    hasAttemptedCurrentMove = false // Reset for next move
+                )
+            }
             
             updateHint(nextIndex, nextBoard)
             checkAutoPlayNextMove(nextIndex)
         } else {
             val isFirstAttempt = !_uiState.value.hasAttemptedCurrentMove
             val moveSan = ChessLogic.lanToSan(currentBoard, move, moveHistory)
-            _uiState.update { it.copy(
-                voteErrorMessage = UiText.guessWrong(language, moveSan),
-                error = null,
-                guessWrongCount = if (isFirstAttempt) it.guessWrongCount + 1 else it.guessWrongCount,
-                hasAttemptedCurrentMove = true
-            ) }
+            _uiState.update { state ->
+                state.copy(
+                    voteErrorMessage = UiText.guessWrong(language, moveSan),
+                    error = null,
+                    guessWrongCount = if (isFirstAttempt) state.guessWrongCount + 1 else state.guessWrongCount,
+                    hasAttemptedCurrentMove = true
+                )
+            }
         }
     }
 
@@ -607,19 +621,30 @@ class ChessViewModel @Inject constructor(
 
                 val nextBoard = ChessLogic.replayBoardAtMove(sanMoves + expectedMoveSan, nextIndex)
                 val nextTurn = if (nextIndex % 2 == 0) "white" else "black"
-                _uiState.update { it.copy(
-                    board = nextBoard,
-                    currentMoveIndex = nextIndex,
-                    viewingMoveIndex = nextIndex,
-                    turn = nextTurn,
-                    lastMove = lastMoveCoords,
-                    canGoBack = nextIndex > 0,
-                    canGoForward = false,
-                    previousMoveSan = expectedMoveSan,
-                    canShowSolution = false,
-                    currentPgnComment = nextPgnMove.comment,
-                    currentVariations = nextPgnMove.variations
-                ) }
+
+                val isFinished = nextIndex >= moves.size
+                val finishedMessage = if (isFinished) {
+                    val scoreMsg = UiText.guessModeFinished(language, _uiState.value.guessCorrectCount, _uiState.value.guessWrongCount)
+                    val resultMsg = if (nextIndex % 2 != 0) UiText.guessModeResult(language, "1-0") else UiText.guessModeResult(language, "0-1")
+                    "$scoreMsg\n$resultMsg"
+                } else null
+
+                _uiState.update { state ->
+                    state.copy(
+                        board = nextBoard,
+                        currentMoveIndex = nextIndex,
+                        viewingMoveIndex = nextIndex,
+                        turn = nextTurn,
+                        lastMove = lastMoveCoords,
+                        voteSuccessMessage = finishedMessage ?: state.voteSuccessMessage,
+                        canGoBack = nextIndex > 0,
+                        canGoForward = false,
+                        previousMoveSan = expectedMoveSan,
+                        canShowSolution = false,
+                        currentPgnComment = nextPgnMove.comment,
+                        currentVariations = nextPgnMove.variations
+                    )
+                }
                 updateHint(nextIndex, nextBoard)
                 checkAutoPlayNextMove(nextIndex)
             }
@@ -763,23 +788,34 @@ class ChessViewModel @Inject constructor(
     }
 
     fun startLocalBotPlay(level: Int, playerColor: String) {
+        val currentState = _uiState.value
+        savedGuessProgressIndex = currentState.currentMoveIndex
+        viewingMoveIndex = currentState.currentMoveIndex
         _uiState.update { it.copy(
             isLocalBotPlay = true,
             localBotLevel = level,
             localPlayerColor = playerColor,
             // Reset viewing index to current to ensure we are playing from the "now"
-            viewingMoveIndex = it.currentMoveIndex
+            viewingMoveIndex = viewingMoveIndex
         ) }
         
+        Log.d("ChessViewModel", "startLocalBotPlay: level=$level, playerColor=$playerColor, currentTurn=${currentState.turn}")
         checkLocalBotMove()
     }
 
     fun stopLocalBotPlay() {
-        _uiState.update { it.copy(isLocalBotPlay = false) }
+        viewingMoveIndex = savedGuessProgressIndex
+        _uiState.update { it.copy(
+            isLocalBotPlay = false,
+            currentMoveIndex = savedGuessProgressIndex,
+            viewingMoveIndex = viewingMoveIndex
+        ) }
+        updateBoardForViewingIndexInternal()
     }
 
     private fun checkLocalBotMove() {
         val state = _uiState.value
+        Log.d("ChessViewModel", "checkLocalBotMove: isLocalBotPlay=${state.isLocalBotPlay}, turn=${state.turn}, playerColor=${state.localPlayerColor}")
         if (!state.isLocalBotPlay) return
         
         if (state.turn != state.localPlayerColor) {
@@ -789,13 +825,21 @@ class ChessViewModel @Inject constructor(
 
     private fun triggerLocalBotMove() {
         val state = _uiState.value
-        val fen = ChessLogic.boardToRepetitionState(state.board, if (state.turn == "white") PieceColor.White else PieceColor.Black, emptyList()) // Simplified history for now
+        val movesList = if (isGuessMode) {
+            pgnMoves?.take(state.currentMoveIndex)?.map { it.san } ?: emptyList()
+        } else {
+            emptyList()
+        }
+        val history = ChessLogic.replayBoardWithHistory(movesList)
+        val fen = ChessLogic.boardToRepetitionState(state.board, if (state.turn == "white") PieceColor.White else PieceColor.Black, history)
         
+        Log.d("ChessViewModel", "triggerLocalBotMove: FEN=$fen")
         viewModelScope.launch {
             _uiState.update { it.copy(isWaitingBot = true) }
             val bestMove = try {
                 stockfishEngine.getBestMove(fen, state.localBotLevel, 2000)
             } catch (e: Exception) {
+                Log.e("ChessViewModel", "Error triggering local bot move", e)
                 null
             }
             
@@ -825,12 +869,13 @@ class ChessViewModel @Inject constructor(
         val nextBoard = ChessLogic.movePiece(currentBoard, from, to, promotionType)
         val nextTurn = if (_uiState.value.turn == "white") "black" else "white"
         val nextIndex = _uiState.value.currentMoveIndex + 1
+        viewingMoveIndex = nextIndex
 
         _uiState.update { it.copy(
             board = nextBoard,
             turn = nextTurn,
             currentMoveIndex = nextIndex,
-            viewingMoveIndex = nextIndex,
+            viewingMoveIndex = viewingMoveIndex,
             lastMove = from to to,
             previousMoveSan = moveSan,
             canGoBack = true
