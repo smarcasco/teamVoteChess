@@ -587,6 +587,41 @@ fun GameFinishedDialog(
 }
 
 @Composable
+fun GuessFinishedDialog(
+    uiLanguage: AppLanguage,
+    correctCount: Int,
+    wrongCount: Int,
+    gameResult: String?,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(UiText.guessModeTitle(uiLanguage)) },
+        text = {
+            Column {
+                Text(
+                    text = UiText.guessModeFinished(uiLanguage, correctCount, wrongCount),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                gameResult?.let { result ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = UiText.guessModeResult(uiLanguage, result),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(UiText.confirm(uiLanguage))
+            }
+        }
+    )
+}
+
+@Composable
 fun MembersDialog(
     uiLanguage: AppLanguage,
     players: Map<String, String>,

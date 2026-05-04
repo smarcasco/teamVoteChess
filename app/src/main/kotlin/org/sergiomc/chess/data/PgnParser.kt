@@ -6,45 +6,41 @@ import java.io.BufferedReader
 
 class PgnParser {
 
-    fun parse(reader: BufferedReader): List<PgnGame> {
+    fun parse(reader: BufferedReader, skipMoves: Boolean = false): List<PgnGame> {
         val games = mutableListOf<PgnGame>()
         var line: String? = reader.readLine()
         var currentMetadata = mutableMapOf<String, String>()
         val currentMovesText = StringBuilder()
-        var inGame = false
+        var inMetadata = false
 
         while (line != null) {
             val trimmedLine = line.trim()
             if (trimmedLine.startsWith("[")) {
-                if (!inGame && currentMovesText.isNotEmpty()) {
-                    processGame(currentMetadata, currentMovesText.toString())?.let { games.add(it) }
+                if (!inMetadata && (currentMetadata.isNotEmpty() || currentMovesText.isNotEmpty())) {
+                    processGame(currentMetadata, currentMovesText.toString(), skipMoves)?.let { games.add(it) }
                     currentMetadata = mutableMapOf()
                     currentMovesText.setLength(0)
                 }
-                inGame = true
+                inMetadata = true
                 val match = tagRegex.find(trimmedLine)
                 if (match != null) {
                     currentMetadata[match.groupValues[1]] = match.groupValues[2]
                 }
             } else if (trimmedLine.isNotEmpty()) {
-                inGame = false
+                inMetadata = false
                 currentMovesText.append(trimmedLine).append(" ")
-            } else if (!inGame && currentMovesText.isNotEmpty()) {
-                processGame(currentMetadata, currentMovesText.toString())?.let { games.add(it) }
-                currentMetadata = mutableMapOf()
-                currentMovesText.setLength(0)
             }
             line = reader.readLine()
         }
 
-        if (currentMovesText.isNotEmpty()) {
-            processGame(currentMetadata, currentMovesText.toString())?.let { games.add(it) }
+        if (currentMetadata.isNotEmpty() || currentMovesText.isNotEmpty()) {
+            processGame(currentMetadata, currentMovesText.toString(), skipMoves)?.let { games.add(it) }
         }
 
         return games
     }
 
-    private fun processGame(metadata: Map<String, String>, movesText: String): PgnGame? {
+    private fun processGame(metadata: Map<String, String>, movesText: String, skipMoves: Boolean): PgnGame? {
         val white = metadata["White"] ?: "White"
         val black = metadata["Black"] ?: "Black"
         val date = metadata["Date"] ?: ""
@@ -54,6 +50,10 @@ class PgnParser {
             "$event: $white vs $black ($date)".trim()
         } else {
             "$white vs $black ($date)".trim()
+        }
+
+        if (skipMoves) {
+            return PgnGame(title, emptyList())
         }
 
         val tokens = tokenize(movesText)
@@ -117,8 +117,10 @@ class PgnParser {
         var i = 0
         while (i < tokens.size) {
             val token = tokens[i]
+            if (token.isEmpty()) { i++; continue }
+            
             when {
-                token.startsWith("{") -> {
+                token[0] == '{' -> {
                     if (moves.isNotEmpty()) {
                         val lastMove = moves.last()
                         moves[moves.size - 1] = lastMove.copy(comment = token.substring(1, token.length - 1).trim())
@@ -146,17 +148,25 @@ class PgnParser {
                 }
                 token == ")" -> { /* Should not happen if balanced */ }
                 else -> {
-                    // Try to extract SAN move from token
-                    // Handle move number prefix like "1.e4" or "1...e5"
-                    var san = token.replace(Regex("^\\d+\\.+"), "")
+                    var san = token
+                    // Skip move number prefixes (e.g., "1.", "1...")
+                    if (san[0].isDigit()) {
+                        val lastDot = san.lastIndexOf('.')
+                        if (lastDot != -1) {
+                            san = san.substring(lastDot + 1)
+                        } else if (san.all { it.isDigit() }) {
+                            san = "" // Just a number
+                        }
+                    }
                     
-                    // Skip if it's a result, a standalone move number, or empty
-                    if (san.isNotEmpty() && san !in results && !san.matches(Regex("\\d+"))) {
-                        // Remove annotations like !, ?, !!, etc.
-                        san = san.replace(Regex("[!\\?]+"), "")
+                    if (san.isNotEmpty() && san !in results) {
+                        // Remove annotations
+                        if (san.contains('!') || san.contains('?')) {
+                            san = san.filter { it != '!' && it != '?' }
+                        }
                         
-                        // Valid SAN characters (Piece, disambiguation, capture, square, promotion, check/mate)
-                        if (san.isNotEmpty() && san.matches(Regex("[a-zA-Z0-9+#\\-=]+"))) {
+                        // Basic SAN validation
+                        if (san.isNotEmpty() && san.all { it.isLetterOrDigit() || it == '+' || it == '#' || it == '-' || it == '=' }) {
                             moves.add(PgnMove(san = san))
                         }
                     }
@@ -170,5 +180,9 @@ class PgnParser {
     companion object {
         private val tagRegex = Regex("\\[(\\w+)\\s+\"(.*)\"\\]")
         private val results = setOf("1-0", "0-1", "1/2-1/2", "*")
+        private val moveNumberPrefixRegex = Regex("^\\d+\\.+")
+        private val moveNumberOnlyRegex = Regex("\\d+")
+        private val annotationsRegex = Regex("[!\\?]+")
+        private val sanCharsRegex = Regex("[a-zA-Z0-9+#\\-=]+")
     }
 }

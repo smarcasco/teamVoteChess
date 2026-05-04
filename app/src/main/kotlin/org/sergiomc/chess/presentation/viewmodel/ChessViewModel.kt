@@ -546,22 +546,15 @@ class ChessViewModel @Inject constructor(
             val nextTurn = if (nextIndex % 2 == 0) "white" else "black"
             
             val isFinished = nextIndex >= moves.size
-            val finishedMessage = if (isFinished) {
-                val scoreMsg = UiText.guessModeFinished(language, if (isFirstAttempt) _uiState.value.guessCorrectCount + 1 else _uiState.value.guessCorrectCount, _uiState.value.guessWrongCount)
-                // We don't have the PGN result easily here, let's assume if it's the last move of a famous game, it might be in the PGN header or we can infer it.
-                // For now, let's just use the score. To get the PGN result we'd need to store it in the state.
-                val resultMsg = if (viewingMoveIndex % 2 != 0) UiText.guessModeResult(language, "1-0") else UiText.guessModeResult(language, "0-1")
-                "$scoreMsg\n$resultMsg"
-            } else null
-
+            
             _uiState.update { state ->
-                state.copy(
+                val updatedState = state.copy(
                     board = nextBoard,
                     currentMoveIndex = nextIndex,
                     viewingMoveIndex = nextIndex,
                     turn = nextTurn,
                     lastMove = expectedMove,
-                    voteSuccessMessage = finishedMessage ?: UiText.guessCorrect(language, expectedMoveSan),
+                    voteSuccessMessage = if (isFinished) null else UiText.guessCorrect(language, expectedMoveSan),
                     error = null,
                     canGoBack = nextIndex > 0,
                     canGoForward = false,
@@ -570,8 +563,26 @@ class ChessViewModel @Inject constructor(
                     currentPgnComment = nextPgnMove.comment,
                     currentVariations = nextPgnMove.variations,
                     guessCorrectCount = if (isFirstAttempt) state.guessCorrectCount + 1 else state.guessCorrectCount,
-                    hasAttemptedCurrentMove = false // Reset for next move
+                    hasAttemptedCurrentMove = false, // Reset for next move
+                    showGuessFinishedDialog = isFinished,
+                    guessGameResult = if (isFinished) {
+                        if (nextIndex % 2 != 0) "1-0" else "0-1"
+                    } else null
                 )
+                
+                // Auto-save progress or clear if finished
+                if (isFinished) {
+                    clearSavedGuessGame()
+                } else {
+                    settingsRepository.saveSavedGuessGame(
+                        gameId = gameId ?: "",
+                        moveIndex = nextIndex,
+                        correctCount = updatedState.guessCorrectCount,
+                        wrongCount = updatedState.guessWrongCount,
+                        guessModeOption = guessModeOption ?: "both"
+                    )
+                }
+                updatedState
             }
             
             updateHint(nextIndex, nextBoard)
@@ -592,6 +603,14 @@ class ChessViewModel @Inject constructor(
 
     fun closeVariationPopup() {
         _uiState.update { it.copy(variationToShow = null) }
+    }
+
+    fun dismissGuessFinishedDialog() {
+        _uiState.update { it.copy(showGuessFinishedDialog = false) }
+    }
+
+    fun showGuessFinishedDialog() {
+        _uiState.update { it.copy(showGuessFinishedDialog = true) }
     }
 
     private fun checkAutoPlayNextMove(index: Int) {
@@ -623,27 +642,39 @@ class ChessViewModel @Inject constructor(
                 val nextTurn = if (nextIndex % 2 == 0) "white" else "black"
 
                 val isFinished = nextIndex >= moves.size
-                val finishedMessage = if (isFinished) {
-                    val scoreMsg = UiText.guessModeFinished(language, _uiState.value.guessCorrectCount, _uiState.value.guessWrongCount)
-                    val resultMsg = if (nextIndex % 2 != 0) UiText.guessModeResult(language, "1-0") else UiText.guessModeResult(language, "0-1")
-                    "$scoreMsg\n$resultMsg"
-                } else null
 
                 _uiState.update { state ->
-                    state.copy(
+                    val updatedState = state.copy(
                         board = nextBoard,
                         currentMoveIndex = nextIndex,
                         viewingMoveIndex = nextIndex,
                         turn = nextTurn,
                         lastMove = lastMoveCoords,
-                        voteSuccessMessage = finishedMessage ?: state.voteSuccessMessage,
                         canGoBack = nextIndex > 0,
                         canGoForward = false,
                         previousMoveSan = expectedMoveSan,
                         canShowSolution = false,
                         currentPgnComment = nextPgnMove.comment,
-                        currentVariations = nextPgnMove.variations
+                        currentVariations = nextPgnMove.variations,
+                        showGuessFinishedDialog = isFinished,
+                        guessGameResult = if (isFinished) {
+                            if (nextIndex % 2 != 0) "1-0" else "0-1"
+                        } else null
                     )
+                    
+                    // Auto-save progress or clear if finished
+                    if (isFinished) {
+                        clearSavedGuessGame()
+                    } else {
+                        settingsRepository.saveSavedGuessGame(
+                            gameId = gameId ?: "",
+                            moveIndex = nextIndex,
+                            correctCount = updatedState.guessCorrectCount,
+                            wrongCount = updatedState.guessWrongCount,
+                            guessModeOption = guessModeOption ?: "both"
+                        )
+                    }
+                    updatedState
                 }
                 updateHint(nextIndex, nextBoard)
                 checkAutoPlayNextMove(nextIndex)
@@ -1008,7 +1039,9 @@ data class ChessUiState(
     val guessWrongCount: Int = 0,
     val hasAttemptedCurrentMove: Boolean = false,
     val showPromotionDialog: Boolean = false,
-    val pendingPromotionMove: Pair<Pair<Int, Int>, Pair<Int, Int>>? = null
+    val pendingPromotionMove: Pair<Pair<Int, Int>, Pair<Int, Int>>? = null,
+    val showGuessFinishedDialog: Boolean = false,
+    val guessGameResult: String? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here

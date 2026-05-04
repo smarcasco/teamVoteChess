@@ -64,6 +64,7 @@ import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
+import org.sergiomc.chess.presentation.ui.components.GuessFinishedDialog
 import org.sergiomc.chess.presentation.ui.components.MembersDialog
 import org.sergiomc.chess.presentation.ui.components.SettingsDialog
 import org.sergiomc.chess.presentation.ui.components.VotesDialog
@@ -162,6 +163,11 @@ fun ChessScreen(
                     } else {
                         IconButton(onClick = { viewModel.saveGuessGameProgress() }) {
                             Icon(Icons.Default.Save, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Guardar progreso" else "Save progress")
+                        }
+                        if (uiState.viewingMoveIndex == uiState.totalMoves - 1 && uiState.totalMoves > 0) {
+                            IconButton(onClick = { viewModel.showGuessFinishedDialog() }) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver resumen" else "Show summary")
+                            }
                         }
                         IconButton(onClick = { showPlayAgainstBotDialog = true }) {
                             Icon(Icons.Default.LiveTv, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Jugar contra máquina" else "Play against bot")
@@ -817,6 +823,16 @@ fun ChessScreen(
         )
     }
 
+
+    if (uiState.showGuessFinishedDialog) {
+        GuessFinishedDialog(
+            uiLanguage = uiLanguage,
+            correctCount = uiState.guessCorrectCount,
+            wrongCount = uiState.guessWrongCount,
+            gameResult = uiState.guessGameResult,
+            onDismiss = { viewModel.dismissGuessFinishedDialog() }
+        )
+    }
 
     var showFinishedDialog by remember { mutableStateOf(true) }
     uiState.gameSnapshot?.let { snapshot ->

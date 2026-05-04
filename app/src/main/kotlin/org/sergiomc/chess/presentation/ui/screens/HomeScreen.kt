@@ -375,12 +375,17 @@ fun HomeScreen(
                         LaunchedEffect(selectedPlayer) {
                             if (selectedPlayer.isNotEmpty()) {
                                 isLoadingOfflineGames = true
+                                offlineGames = emptyList()
                                 try {
-                                    val fileName = "offline_games/$selectedPlayer.pgn"
-                                    context.assets.open(fileName).use { inputStream ->
-                                        val reader = inputStream.bufferedReader()
-                                        offlineGames = PgnParser().parse(reader)
+                                    val games = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                        val fileName = "offline_games/$selectedPlayer.pgn"
+                                        context.assets.open(fileName).use { inputStream ->
+                                            val reader = inputStream.bufferedReader()
+                                            // Solo cargamos los títulos (metadatos) para que sea instantáneo
+                                            PgnParser().parse(reader, skipMoves = true)
+                                        }
                                     }
+                                    offlineGames = games
                                 } catch (e: Exception) {
                                     Log.e("VoteChess", "Error loading asset PGN", e)
                                     offlineGames = emptyList()
@@ -470,24 +475,48 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                             Button(
                                 onClick = {
-                                    selectedAssetGame?.let { game ->
-                                        selectedGameMoves = game.moves
-                                        selectedGameTitle = game.title
-                                        showOfflineGamesDialog = false
-                                        
-                                        val saved = getSavedGuessGame()
-                                        if (saved != null && saved.gameId == selectedGameTitle) {
-                                            savedGuessGameData = saved
-                                            showContinueSavedGuessDialog = true
-                                        } else {
-                                            showGuessOptionsDialog = true
+                                    selectedAssetGame?.let { gamePreview ->
+                                        scope.launch {
+                                            isLoadingOfflineGames = true
+                                            val fullGame = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                try {
+                                                    val fileName = "offline_games/$selectedPlayer.pgn"
+                                                    context.assets.open(fileName).use { inputStream ->
+                                                        val reader = inputStream.bufferedReader()
+                                                        // Buscamos la partida específica por índice para cargar sus movimientos
+                                                        val games = PgnParser().parse(reader)
+                                                        if (selectedIdx in games.indices) games[selectedIdx] else null
+                                                    }
+                                                } catch (e: Exception) {
+                                                    null
+                                                }
+                                            }
+                                            
+                                            isLoadingOfflineGames = false
+                                            if (fullGame != null) {
+                                                selectedGameMoves = fullGame.moves
+                                                selectedGameTitle = fullGame.title
+                                                showOfflineGamesDialog = false
+                                                
+                                                val saved = getSavedGuessGame()
+                                                if (saved != null && saved.gameId == selectedGameTitle) {
+                                                    savedGuessGameData = saved
+                                                    showContinueSavedGuessDialog = true
+                                                } else {
+                                                    showGuessOptionsDialog = true
+                                                }
+                                            }
                                         }
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 enabled = selectedAssetGame != null && !isLoadingOfflineGames
                             ) {
-                                Text(UiText.play(uiLanguage))
+                                if (isLoadingOfflineGames) {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                                } else {
+                                    Text(UiText.play(uiLanguage))
+                                }
                             }
                         }
                     } else {
