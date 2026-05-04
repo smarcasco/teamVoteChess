@@ -278,6 +278,7 @@ object UiText {
         "guess_mode_title" to "Guess moves",
         "guess_mode_score" to "Correct: %d, Wrong: %d",
         "guess_mode_progress" to "Move %d of %d",
+        "guess_mode_progress_no_total" to "Move %d",
         "guess_mode_correct" to "Correct! (%s)",
         "guess_mode_wrong" to "Incorrect: %s",
         "guess_mode_retry_title" to "Incorrect move",
@@ -1098,8 +1099,9 @@ object UiText {
     fun guessModeScore(uiLanguage: AppLanguage, correct: Int, wrong: Int): String =
         t(uiLanguage, "guess_mode_score", correct, wrong)
 
-    fun guessModeProgress(uiLanguage: AppLanguage, current: Int, total: Int): String =
-        t(uiLanguage, "guess_mode_progress", current, total)
+    fun guessModeProgress(uiLanguage: AppLanguage, current: Int, total: Int?): String =
+        if (total != null) t(uiLanguage, "guess_mode_progress", current, total)
+        else t(uiLanguage, "guess_mode_progress_no_total", current)
 
     fun guessCorrect(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "guess_mode_correct", move)

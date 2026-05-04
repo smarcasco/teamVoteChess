@@ -284,8 +284,9 @@ fun ChessScreen(
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         } else if (uiState.isGuessMode) {
+                            val totalMoves = if (uiState.isLocalBotPlay) null else uiState.totalMoves
                             Text(
-                                text = UiText.guessModeProgress(uiLanguage, uiState.viewingMoveIndex + 1, uiState.totalMoves),
+                                text = UiText.guessModeProgress(uiLanguage, uiState.viewingMoveIndex + 1, totalMoves),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
