@@ -203,7 +203,7 @@ class ChessRepositoryImpl @Inject constructor(
                 val fen = snapshot.getString("fen") ?: ""
                 val status = snapshot.getString("status") ?: "active"
                 val turn = snapshot.getString("turn") ?: "white"
-                val winner = snapshot.getString("winner")
+                val winner = snapshot.getString("winnerTeam") ?: snapshot.getString("winner")
                 val pgnMoves = (snapshot.get("pgnMoves") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
                 
                 val voteRound = (snapshot.getLong("voteRound") ?: 0L).toInt()

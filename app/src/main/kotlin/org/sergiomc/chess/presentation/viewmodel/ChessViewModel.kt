@@ -329,7 +329,7 @@ class ChessViewModel @Inject constructor(
 
                     // Auto-close round if time is up and we are not already closing it
                     if (timeLeft == 0 && snapshot.status == "active" && snapshot.voteRound > 0 && !_uiState.value.isClosingRound) {
-                        closeVoteRound()
+                        closeVoteRound(isAutoClose = true)
                     }
 
                     val oldSnapshot = _uiState.value.gameSnapshot
@@ -404,13 +404,15 @@ class ChessViewModel @Inject constructor(
                     } else {
                         0
                     }
+                    // Auto-close check runs EVERY second regardless of whether timeLeft changed.
+                    // This ensures retries after transient failures (e.g. clock skew).
+                    if (timeLeft == 0 && snapshot?.status == "active" && snapshot.voteRound > 0 && !_uiState.value.isClosingRound) {
+                        closeVoteRound(isAutoClose = true)
+                    }
+
                     if (timeLeft != _uiState.value.timeLeftSec) {
                         _uiState.update { it.copy(timeLeftSec = timeLeft) }
 
-                        // Auto-close round if time is up and we are not already closing it
-                        if (timeLeft == 0 && snapshot?.status == "active" && snapshot.voteRound > 0 && !_uiState.value.isClosingRound) {
-                            closeVoteRound()
-                        }
 
                         // REINTENTO DE BOT: Si faltan menos de 45 segundos y el bot no ha votado aún, reintentamos
                         if (snapshot?.status == "active" && 
@@ -792,7 +794,7 @@ class ChessViewModel @Inject constructor(
         onSquareClick(to.first, to.second)
     }
 
-    fun closeVoteRound(force: Boolean = false) {
+    fun closeVoteRound(force: Boolean = false, isAutoClose: Boolean = false) {
         val id = gameId ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isClosingRound = true) }
@@ -801,7 +803,13 @@ class ChessViewModel @Inject constructor(
                     _uiState.update { it.copy(isClosingRound = false) }
                 }
                 .onFailure { error ->
-                    _uiState.update { it.copy(isClosingRound = false, error = error.message) }
+                    // Suppress transient "Voting still open" errors from automatic closes
+                    // (e.g. clock skew where client sees 0 but server deadline hasn't passed yet).
+                    // The timer retries every second so the round will eventually close.
+                    _uiState.update { it.copy(
+                        isClosingRound = false,
+                        error = if (isAutoClose) null else error.message
+                    ) }
                 }
         }
     }
