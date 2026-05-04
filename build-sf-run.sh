@@ -39,7 +39,7 @@ echo "CPUs: $NCPUS"
 
 make -j$NCPUS \
     ARCH=armv8 \
-    COMP=clang \
+    COMP=clang
     CXX="$CXX" \
     CC="$CC" \
     EXTRALDFLAGS="-static -z max-page-size=16384" \
