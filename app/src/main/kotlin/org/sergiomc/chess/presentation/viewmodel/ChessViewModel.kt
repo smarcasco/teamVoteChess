@@ -217,7 +217,9 @@ class ChessViewModel @Inject constructor(
         val pendingMove = _uiState.value.pendingPromotionMove ?: return
         val moveStr = ChessLogic.encodeVoteMove(pendingMove.first, pendingMove.second, pieceType)
         
-        if (isGuessMode) {
+        if (_uiState.value.isLocalBotPlay) {
+            handleLocalMove(moveStr)
+        } else if (isGuessMode) {
             handleGuessMove(moveStr)
         } else {
             submitVote(moveStr)
@@ -904,7 +906,13 @@ class ChessViewModel @Inject constructor(
         }
 
         val currentBoard = _uiState.value.board
-        val moveSan = ChessLogic.lanToSan(currentBoard, moveLan)
+        val movesList = if (isGuessMode) {
+            pgnMoves?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
+        } else {
+            _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
+        }
+        val moveHistory = ChessLogic.replayBoardWithHistory(movesList)
+        val moveSan = ChessLogic.lanToSan(currentBoard, moveLan, moveHistory)
         val nextBoard = ChessLogic.movePiece(currentBoard, from, to, promotionType)
         val nextTurn = if (_uiState.value.turn == "white") "black" else "white"
         val nextIndex = _uiState.value.currentMoveIndex + 1
