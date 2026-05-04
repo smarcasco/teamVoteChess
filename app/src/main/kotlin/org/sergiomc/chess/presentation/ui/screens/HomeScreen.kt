@@ -415,7 +415,7 @@ fun HomeScreen(
                                     onDismissRequest = { isPlayerExpanded = false },
                                     modifier = Modifier.fillMaxWidth(0.8f)
                                 ) {
-                                    listOf("", "Fischer", "Nakamura").forEach { player ->
+                                    listOf("", "Capablanca", "Carlsen", "Caruana", "Fischer", "Morphy", "Nakamura", "Nimzowithsc", "PolgarJ").forEach { player ->
                                         DropdownMenuItem(
                                             text = { Text(if (player.isEmpty()) (if (uiLanguage == AppLanguage.Spanish) "Seleccione jugador" else "Select player") else player) },
                                             onClick = {
