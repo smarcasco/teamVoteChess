@@ -396,8 +396,10 @@ fun ChessScreen(
                                         .groupBy({ it.value }, { it.key })
                                     
                                     votesByMove.entries.forEach { (move, uids) ->
-                                        val playerNames = uids.map { uid -> snapshot.players[uid] ?: uid.take(8) }
-                                            .joinToString(", ")
+                                        val playerNames = uids.map { key ->
+                                            val actualUid = key.split("_")[0]
+                                            snapshot?.players?.get(actualUid) ?: key.take(8)
+                                        }.distinct().joinToString(", ")
                                         Text(
                                             text = "  $move: $playerNames",
                                             style = MaterialTheme.typography.bodySmall,

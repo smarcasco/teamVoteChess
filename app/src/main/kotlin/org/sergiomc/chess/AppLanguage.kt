@@ -341,6 +341,8 @@ object UiText {
         "go_to_live" to "Go to Live",
         "premium_team_limit" to "Only premium users can belong to multiple teams.",
         "vote_must_vote_to_see" to "You must vote to see your teammates' votes",
+        "vote_must_cast_all" to "You must cast all your votes to see others' votes",
+        "your_votes_progress" to "Your votes: %d/%d",
         "no_votes_yet" to "No votes yet",
         "billing_error_canceled" to "The user canceled the purchase operation",
         "billing_error_generic" to "Purchase error: %s",
@@ -1223,6 +1225,8 @@ object UiText {
     fun spectator(uiLanguage: AppLanguage): String = t(uiLanguage, "team_spectator")
     fun viewer(uiLanguage: AppLanguage): String = t(uiLanguage, "team_spectator")
     fun voteMustVoteToSee(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_must_vote_to_see")
+    fun mustCastAllVotes(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_must_cast_all")
+    fun yourVotesProgress(uiLanguage: AppLanguage, current: Int, total: Int): String = t(uiLanguage, "your_votes_progress", current, total)
     fun noVotesYet(uiLanguage: AppLanguage): String = t(uiLanguage, "no_votes_yet")
     fun billingErrorCanceled(uiLanguage: AppLanguage): String = t(uiLanguage, "billing_error_canceled")
     fun billingErrorGeneric(uiLanguage: AppLanguage, error: String): String = t(uiLanguage, "billing_error_generic", error)

@@ -824,10 +824,7 @@ private fun VoteList(
         if (maxMoves > 1) {
             item {
                 Text(
-                    text = if (uiLanguage == AppLanguage.Spanish)
-                        "Tus votos: $myVotesCount/$maxMoves"
-                    else
-                        "Your votes: $myVotesCount/$maxMoves",
+                    text = UiText.yourVotesProgress(uiLanguage, myVotesCount, maxMoves),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -839,10 +836,7 @@ private fun VoteList(
         if (isRestricted) {
             item {
                 val message = if (maxMoves > 1) {
-                    if (uiLanguage == AppLanguage.Spanish)
-                        "Debes emitir todos tus votos para ver los de los demás"
-                    else
-                        "You must cast all your votes to see others' votes"
+                    UiText.mustCastAllVotes(uiLanguage)
                 } else {
                     UiText.voteMustVoteToSee(uiLanguage)
                 }

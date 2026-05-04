@@ -265,24 +265,23 @@ class ChessRepositoryImpl @Inject constructor(
 
                 // En partidas con bot: añadir entrada sintética para Stockfish y reasignar su voto
                 val botTeamValue = snapshot.getString("botTeam")
-                val finalCurrentVotes: Map<String, String>
+                var finalCurrentVotes = currentVotes
                 if (botTeamValue != null) {
                     // Siempre añadir la entrada sintética del bot
-                    players["bot"] = "\uD83E\uDD16 Stockfish"
+                    players["bot"] = "Stockfish"
                     playerTeams["bot"] = botTeamValue
-                    // Solo reasignar el voto del creador al bot cuando es el turno del bot
+                    
+                    // Si el creador controla al bot, reasignar sus votos al bot
                     if (turn == botTeamValue) {
-                        val botVote = currentVotes[createdBy]
-                        finalCurrentVotes = if (botVote != null) {
-                            (currentVotes - createdBy) + ("bot" to botVote)
-                        } else {
-                            currentVotes
+                        val botVotes = currentVotes.filterKeys { it == createdBy || it.startsWith("${createdBy}_") }
+                        if (botVotes.isNotEmpty()) {
+                            val withoutCreator = currentVotes.filterKeys { it != createdBy && !it.startsWith("${createdBy}_") }
+                            val remapped = botVotes.mapKeys { (k, _) ->
+                                if (k == createdBy) "bot" else "bot_" + k.substringAfterLast("_")
+                            }
+                            finalCurrentVotes = withoutCreator + remapped
                         }
-                    } else {
-                        finalCurrentVotes = currentVotes
                     }
-                } else {
-                    finalCurrentVotes = currentVotes
                 }
 
                 val myUid = auth.currentUser?.uid
@@ -292,12 +291,21 @@ class ChessRepositoryImpl @Inject constructor(
                 val roundVotesRaw = snapshot.get("roundVotesHistory") as? List<*> ?: emptyList<Any>()
                 val roundVotesHistory = roundVotesRaw.mapNotNull { item ->
                     val map = item as? Map<*, *> ?: return@mapNotNull null
+                    val team = map["team"] as? String ?: ""
+                    val isBotTeamRound = botTeamValue != null && team == botTeamValue
+                    
                     RoundVoteHistoryItem(
                         round = (map["round"] as? Number)?.toInt() ?: 0,
-                        team = map["team"] as? String ?: "",
+                        team = team,
                         selectedMove = map["selectedMove"] as? String ?: "",
                         votesByUid = (map["votesByUid"] as? Map<*, *>)?.entries?.associate { (k, v) ->
-                            k.toString() to v.toString()
+                            val key = k.toString()
+                            val actualUid = key.split("_")[0]
+                            // Si era el turno del bot en esa ronda histórica, el voto del creador cuenta como del bot
+                            val finalUid = if (isBotTeamRound && actualUid == createdBy) "bot" else actualUid
+                            val suffix = if (key.contains("_")) "_" + key.substringAfterLast("_") else ""
+                            val finalKey = if (suffix.isNotEmpty()) "${finalUid}$suffix" else finalUid
+                            finalKey to v.toString()
                         } ?: emptyMap()
                     )
                 }
