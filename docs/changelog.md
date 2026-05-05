@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.1 — 2026-05-05 (Closed Testing)
+
+### Backend / Cloud Functions
+- **Filtro de partidas abiertas por antigüedad:** `searchOpenGames` ahora solo devuelve partidas creadas hace menos de 1 hora, evitando que aparezcan lobbies abandonados.
+
+### Android App
+- **Promoción en modo adivinar + bot:** al pasar al modo "jugar contra Stockfish" dentro del modo adivinar, la promoción de peón ahora muestra correctamente el panel de selección de pieza (igual que en el modo jugar normal).
+- **Movimientos en SAN:** los movimientos en el modo "jugar contra bot" desde el modo adivinar se muestran correctamente en notación SAN, incluyendo desambiguación y en passant.
+
+---
+
 ## v0.1.0 — 2026-05-04 (Closed Testing)
 
 ### Android App
