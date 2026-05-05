@@ -115,7 +115,8 @@ class ChessViewModel @Inject constructor(
                 pgnMoves = moves,
                 guessCorrectCount = saved.correctCount,
                 guessWrongCount = saved.wrongCount,
-                hasAttemptedCurrentMove = false
+                hasAttemptedCurrentMove = false,
+                guessModeOption = guessModeOption
             ) }
             updateHint(viewingMoveIndex, board)
             checkAutoPlayNextMove(viewingMoveIndex)
@@ -138,7 +139,8 @@ class ChessViewModel @Inject constructor(
                 pgnMoves = moves,
                 guessCorrectCount = 0,
                 guessWrongCount = 0,
-                hasAttemptedCurrentMove = false
+                hasAttemptedCurrentMove = false,
+                guessModeOption = guessModeOption
             ) }
             updateHint(0, board)
             checkAutoPlayNextMove(0)
@@ -1091,7 +1093,8 @@ data class ChessUiState(
     val pendingPromotionMove: Pair<Pair<Int, Int>, Pair<Int, Int>>? = null,
     val showGuessFinishedDialog: Boolean = false,
     val guessGameResult: String? = null,
-    val stockfishEval: StockfishEngine.StockfishEval? = null
+    val stockfishEval: StockfishEngine.StockfishEval? = null,
+    val guessModeOption: String? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here

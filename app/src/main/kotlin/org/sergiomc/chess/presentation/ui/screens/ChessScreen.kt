@@ -589,7 +589,14 @@ fun ChessScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     val myTeam = snapshot?.playerTeams?.get(viewModel.currentUserUid) ?: "white"
-                    val isFlipped = myTeam == "black"
+                    val isFlipped = when {
+                        uiState.isGuessMode -> when (uiState.guessModeOption) {
+                            "black" -> true                          // always flipped when guessing black
+                            "both"  -> uiState.turn == "black"      // flipped when it's black's turn
+                            else    -> false                         // guessing white: never flipped
+                        }
+                        else -> myTeam == "black"
+                    }
 
                     ChessBoard(
                         board = uiState.board,
