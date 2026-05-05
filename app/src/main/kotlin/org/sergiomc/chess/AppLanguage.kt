@@ -360,7 +360,7 @@ object UiText {
     private fun loadProperties(context: Context, path: String): Map<String, String> {
         return try {
             val props = Properties()
-            context.assets.open(path).use { props.load(it) }
+            context.assets.open(path).use { props.load(it.reader(Charsets.UTF_8)) }
             props.entries.associate { (k, v) -> k.toString() to v.toString() }
         } catch (_: Exception) {
             emptyMap()
