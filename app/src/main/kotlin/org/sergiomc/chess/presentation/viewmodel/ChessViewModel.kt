@@ -810,6 +810,22 @@ class ChessViewModel @Inject constructor(
 
     fun closeVoteRound(force: Boolean = false, isAutoClose: Boolean = false) {
         val id = gameId ?: return
+
+        // Client-side validation: when starting the game (voteRound == 0),
+        // check that both teams have at least one player before calling the backend.
+        if (!isAutoClose) {
+            val snapshot = _uiState.value.gameSnapshot
+            if (snapshot?.voteRound == 0) {
+                val teams = snapshot.playerTeams
+                val hasWhite = teams.values.any { it.equals("white", ignoreCase = true) }
+                val hasBlack = teams.values.any { it.equals("black", ignoreCase = true) }
+                if (!hasWhite || !hasBlack) {
+                    _uiState.update { it.copy(warningMessage = UiText.startGameNeedTeams(language)) }
+                    return
+                }
+            }
+        }
+
         viewModelScope.launch {
             _uiState.update { it.copy(isClosingRound = true) }
             chessRepository.closeVoteRound(id, force)
@@ -820,9 +836,13 @@ class ChessViewModel @Inject constructor(
                     // Suppress transient "Voting still open" errors from automatic closes
                     // (e.g. clock skew where client sees 0 but server deadline hasn't passed yet).
                     // The timer retries every second so the round will eventually close.
+                    val isNoTeamsError = error.message?.contains("Both teams need at least one player", ignoreCase = true) == true
                     _uiState.update { it.copy(
                         isClosingRound = false,
-                        error = if (isAutoClose) null else error.message
+                        // If "no teams" error from backend, show localized warning overlay;
+                        // otherwise fall back to generic error field (suppressed for auto-closes).
+                        warningMessage = if (!isAutoClose && isNoTeamsError) UiText.startGameNeedTeams(language) else null,
+                        error = if (isAutoClose || isNoTeamsError) null else error.message
                     ) }
                 }
         }
