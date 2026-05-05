@@ -112,6 +112,7 @@ fun HomeScreen(
     isUpdatingUser: Boolean,
     isChangingPassword: Boolean,
     isPremiumUser: Boolean,
+    isCreatorUser: Boolean = false,
     isLoadingMyGames: Boolean,
     myGamesError: String?,
     myParticipatedGames: List<ParticipatedGameItem>,
@@ -420,7 +421,15 @@ fun HomeScreen(
                                     onDismissRequest = { isPlayerExpanded = false },
                                     modifier = Modifier.fillMaxWidth(0.8f)
                                 ) {
-                                    listOf("", "Capablanca", "Carlsen", "Caruana", "Fischer", "Morphy", "Nakamura", "Nimzowithsc", "PolgarJ").forEach { player ->
+                                    val playerList = buildList {
+                                        add("")
+                                        addAll(listOf("Capablanca", "Carlsen", "Caruana", "Fischer", "Morphy", "Nakamura", "Nimzowithsc", "PolgarJ"))
+                                        if (isCreatorUser) {
+                                            add("sergioChess")
+                                            add("sergioLichess")
+                                        }
+                                    }
+                                    playerList.forEach { player ->
                                         DropdownMenuItem(
                                             text = { Text(if (player.isEmpty()) (if (uiLanguage == AppLanguage.Spanish) "Seleccione jugador" else "Select player") else player) },
                                             onClick = {

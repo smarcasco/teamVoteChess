@@ -41,7 +41,8 @@ class UserRepositoryImpl @Inject constructor(
                                     email = user.email ?: snap.getString("email").orEmpty(),
                                     name = snap.getString("name").orEmpty(),
                                     lastName = snap.getString("lastName").orEmpty(),
-                                    isPremium = snap.getBoolean("isPremium") ?: false
+                                    isPremium = snap.getBoolean("isPremium") ?: false,
+                                    isCreator = snap.getBoolean("isCreator") ?: false
                                 )
                             )
                         } else {
@@ -133,7 +134,8 @@ class UserRepositoryImpl @Inject constructor(
             email = user?.email ?: snap.getString("email").orEmpty(),
             name = snap.getString("name").orEmpty(),
             lastName = snap.getString("lastName").orEmpty(),
-            isPremium = snap.getBoolean("isPremium") ?: false
+            isPremium = snap.getBoolean("isPremium") ?: false,
+            isCreator = snap.getBoolean("isCreator") ?: false
         )
     }
 
@@ -152,7 +154,8 @@ class UserRepositoryImpl @Inject constructor(
             email = doc.getString("email").orEmpty(),
             name = doc.getString("name").orEmpty(),
             lastName = doc.getString("lastName").orEmpty(),
-            isPremium = doc.getBoolean("isPremium") ?: false
+            isPremium = doc.getBoolean("isPremium") ?: false,
+            isCreator = doc.getBoolean("isCreator") ?: false
         )
     }
 
