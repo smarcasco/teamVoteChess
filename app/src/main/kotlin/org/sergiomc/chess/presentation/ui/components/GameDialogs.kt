@@ -36,6 +36,8 @@ fun SettingsDialog(
     onLightSquareColorChange: (Color) -> Unit,
     darkSquareColor: Color,
     onDarkSquareColorChange: (Color) -> Unit,
+    showCoordinates: Boolean = false,
+    onShowCoordinatesChange: (Boolean) -> Unit = {},
     uiLanguage: AppLanguage,
     isPremium: Boolean,
     isTempPremiumActive: Boolean = false,
@@ -64,7 +66,20 @@ fun SettingsDialog(
                 ColorSelector(UiText.blackPiecesColor(uiLanguage), blackPieceOptions, blackPieceColor, onBlackPieceColorChange)
                 ColorSelector(UiText.lightSquares(uiLanguage), lightSquareOptions, lightSquareColor, onLightSquareColorChange)
                 ColorSelector(UiText.darkSquares(uiLanguage), darkSquareOptions, darkSquareColor, onDarkSquareColorChange)
-                
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(UiText.showCoordinates(uiLanguage), style = MaterialTheme.typography.bodyMedium)
+                    Switch(
+                        checked = showCoordinates,
+                        onCheckedChange = onShowCoordinatesChange
+                    )
+                }
+
                 if (!isPremium) {
                     Spacer(modifier = Modifier.height(16.dp))
                     if (isTempPremiumActive) {

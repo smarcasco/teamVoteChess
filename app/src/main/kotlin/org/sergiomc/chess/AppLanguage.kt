@@ -632,6 +632,9 @@ object UiText {
     fun darkSquares(uiLanguage: AppLanguage): String =
         t(uiLanguage, "dark_squares")
 
+    fun showCoordinates(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "show_coordinates")
+
     fun close(uiLanguage: AppLanguage): String =
         t(uiLanguage, "close")
 

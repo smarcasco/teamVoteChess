@@ -11,6 +11,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,6 +33,7 @@ fun ChessBoard(
     lightSquareColor: Color,
     darkSquareColor: Color,
     isFlipped: Boolean = false,
+    showCoordinates: Boolean = false,
     onSquareClick: (Int, Int) -> Unit
 ) {
     BoxWithConstraints(modifier = Modifier.aspectRatio(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
@@ -65,6 +69,50 @@ fun ChessBoard(
                             radius = squareSize.toPx() / 6,
                             center = Offset((displayC + 0.5f) * squareSize.toPx(), (displayR + 0.5f) * squareSize.toPx())
                         )
+                    }
+                }
+            }
+
+            // Draw board coordinates
+            if (showCoordinates) {
+                val coordPaint = android.graphics.Paint().apply {
+                    textSize = squareSize.toPx() * 0.26f
+                    isAntiAlias = true
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                }
+                drawIntoCanvas { canvas ->
+                    for (displayR in 0 until 8) {
+                        for (displayC in 0 until 8) {
+                            val r = if (isFlipped) 7 - displayR else displayR
+                            val c = if (isFlipped) 7 - displayC else displayC
+                            // Contrast color: opposite square color
+                            val squareIsLight = (r + c) % 2 == 0
+                            coordPaint.color = if (squareIsLight) darkSquareColor.copy(alpha = 0.85f).toArgb()
+                                               else lightSquareColor.copy(alpha = 0.85f).toArgb()
+
+                            // File letter (a-h) at bottom-right of bottom row
+                            if (displayR == 7) {
+                                val fileChar = ('a' + c).toString()
+                                val textWidth = coordPaint.measureText(fileChar)
+                                canvas.nativeCanvas.drawText(
+                                    fileChar,
+                                    (displayC + 1) * squareSize.toPx() - textWidth - squareSize.toPx() * 0.04f,
+                                    (displayR + 1) * squareSize.toPx() - coordPaint.descent() - squareSize.toPx() * 0.03f,
+                                    coordPaint
+                                )
+                            }
+
+                            // Rank number (1-8) at top-left of leftmost column
+                            if (displayC == 0) {
+                                val rankChar = (8 - r).toString()
+                                canvas.nativeCanvas.drawText(
+                                    rankChar,
+                                    displayC * squareSize.toPx() + squareSize.toPx() * 0.04f,
+                                    displayR * squareSize.toPx() + coordPaint.textSize + squareSize.toPx() * 0.02f,
+                                    coordPaint
+                                )
+                            }
+                        }
                     }
                 }
             }

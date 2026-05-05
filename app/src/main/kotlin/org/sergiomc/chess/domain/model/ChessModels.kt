@@ -31,7 +31,8 @@ data class BoardUiSettings(
     val whitePieceKey: String,
     val blackPieceKey: String,
     val lightSquareKey: String,
-    val darkSquareKey: String
+    val darkSquareKey: String,
+    val showCoordinates: Boolean = false
 )
 
 data class ParticipatedGameItem(

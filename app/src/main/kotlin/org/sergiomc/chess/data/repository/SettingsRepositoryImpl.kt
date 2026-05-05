@@ -26,6 +26,7 @@ class SettingsRepositoryImpl @Inject constructor(
     private val KEY_BLACK_PIECE = "black_piece_color"
     private val KEY_LIGHT_SQUARE = "light_square_color"
     private val KEY_DARK_SQUARE = "dark_square_color"
+    private val KEY_SHOW_COORDINATES = "show_coordinates"
     private val KEY_TEMP_PREMIUM_EXPIRY = "temp_premium_expiry_ms"
 
     override fun getLanguage(): AppLanguage {
@@ -57,7 +58,8 @@ class SettingsRepositoryImpl @Inject constructor(
             whitePieceKey = prefs.getString(KEY_WHITE_PIECE, "blue") ?: "blue",
             blackPieceKey = prefs.getString(KEY_BLACK_PIECE, "red") ?: "red",
             lightSquareKey = prefs.getString(KEY_LIGHT_SQUARE, "light_gray") ?: "light_gray",
-            darkSquareKey = prefs.getString(KEY_DARK_SQUARE, "dark_gray") ?: "dark_gray"
+            darkSquareKey = prefs.getString(KEY_DARK_SQUARE, "dark_gray") ?: "dark_gray",
+            showCoordinates = prefs.getBoolean(KEY_SHOW_COORDINATES, false)
         )
     }
 
@@ -69,6 +71,7 @@ class SettingsRepositoryImpl @Inject constructor(
             putString(KEY_BLACK_PIECE, settings.blackPieceKey)
             putString(KEY_LIGHT_SQUARE, settings.lightSquareKey)
             putString(KEY_DARK_SQUARE, settings.darkSquareKey)
+            putBoolean(KEY_SHOW_COORDINATES, settings.showCoordinates)
             apply()
         }
     }
@@ -80,7 +83,8 @@ class SettingsRepositoryImpl @Inject constructor(
                 "whitePieceKey" to settings.whitePieceKey,
                 "blackPieceKey" to settings.blackPieceKey,
                 "lightSquareKey" to settings.lightSquareKey,
-                "darkSquareKey" to settings.darkSquareKey
+                "darkSquareKey" to settings.darkSquareKey,
+                "showCoordinates" to settings.showCoordinates
             )
         )
         firestore.collection("users").document(uid).update(data).await()
@@ -95,7 +99,8 @@ class SettingsRepositoryImpl @Inject constructor(
                 whitePieceKey = map["whitePieceKey"] as? String ?: return null,
                 blackPieceKey = map["blackPieceKey"] as? String ?: return null,
                 lightSquareKey = map["lightSquareKey"] as? String ?: return null,
-                darkSquareKey = map["darkSquareKey"] as? String ?: return null
+                darkSquareKey = map["darkSquareKey"] as? String ?: return null,
+                showCoordinates = map["showCoordinates"] as? Boolean ?: false
             )
             // Update local cache
             saveBoardSettings(settings)
