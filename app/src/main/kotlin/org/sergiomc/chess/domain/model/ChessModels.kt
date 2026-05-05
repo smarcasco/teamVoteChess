@@ -50,7 +50,8 @@ data class OpenGameItem(
     val gameId: String,
     val gameCode: String,
     val gameName: String,
-    val botTeam: String?
+    val botTeam: String?,
+    val createdAtMs: Long = 0L
 )
 
 enum class AuthFlow {

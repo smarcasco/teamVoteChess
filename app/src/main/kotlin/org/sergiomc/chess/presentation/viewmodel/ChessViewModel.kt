@@ -50,6 +50,7 @@ class ChessViewModel @Inject constructor(
 
     private var botMoveJob: Job? = null
     private var lastBotTriggeredRound: Int = -1
+    private var evalJob: Job? = null
 
     private val _uiState = MutableStateFlow(ChessUiState(isGuessMode = isGuessMode, gameTitle = gameTitle))
     val uiState: StateFlow<ChessUiState> = _uiState.asStateFlow()
@@ -591,6 +592,15 @@ class ChessViewModel @Inject constructor(
             
             updateHint(nextIndex, nextBoard)
             checkAutoPlayNextMove(nextIndex)
+
+            // Request eval for the new position in guess mode
+            if (!isFinished) {
+                val nextTurnColor = if (nextIndex % 2 == 0) PieceColor.White else PieceColor.Black
+                val evalMoveHistory = ChessLogic.replayBoardWithHistory(moves.take(nextIndex).map { it.san })
+                val evalFen = ChessLogic.boardToRepetitionState(nextBoard, nextTurnColor, evalMoveHistory)
+                _uiState.update { it.copy(stockfishEval = null) }
+                requestEvaluation(evalFen)
+            }
         } else {
             val isFirstAttempt = !_uiState.value.hasAttemptedCurrentMove
             val moveSan = ChessLogic.lanToSan(currentBoard, move, moveHistory)
@@ -865,6 +875,8 @@ class ChessViewModel @Inject constructor(
     }
 
     private fun triggerLocalBotMove() {
+        evalJob?.cancel()  // cancel any pending evaluation before bot thinks
+        evalJob = null
         val state = _uiState.value
         val movesList = if (isGuessMode) {
             pgnMoves?.take(state.currentMoveIndex)?.map { it.san } ?: emptyList()
@@ -925,10 +937,31 @@ class ChessViewModel @Inject constructor(
             viewingMoveIndex = viewingMoveIndex,
             lastMove = from to to,
             previousMoveSan = moveSan,
-            canGoBack = true
+            canGoBack = true,
+            stockfishEval = null  // reset while new eval is calculated
         ) }
-        
+
+        // Request eval for the new position (player's turn only; bot turn eval will come after bot moves)
+        val movesList2 = if (isGuessMode) {
+            pgnMoves?.take(nextIndex)?.map { it.san } ?: emptyList()
+        } else {
+            _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
+        }
+        val history2 = ChessLogic.replayBoardWithHistory(movesList2)
+        val evalFen = ChessLogic.boardToRepetitionState(nextBoard, if (nextTurn == "white") PieceColor.White else PieceColor.Black, history2)
+        requestEvaluation(evalFen)
+
         checkLocalBotMove()
+    }
+
+    fun requestEvaluation(fen: String) {
+        evalJob?.cancel()
+        evalJob = viewModelScope.launch {
+            val eval = try {
+                stockfishEngine.getEvaluation(fen, 600)
+            } catch (_: Exception) { null }
+            _uiState.update { it.copy(stockfishEval = eval) }
+        }
     }
 
     fun clearError() {
@@ -1057,7 +1090,8 @@ data class ChessUiState(
     val showPromotionDialog: Boolean = false,
     val pendingPromotionMove: Pair<Pair<Int, Int>, Pair<Int, Int>>? = null,
     val showGuessFinishedDialog: Boolean = false,
-    val guessGameResult: String? = null
+    val guessGameResult: String? = null,
+    val stockfishEval: StockfishEngine.StockfishEval? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here

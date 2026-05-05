@@ -230,6 +230,51 @@ class StockfishEngine @Inject constructor(
         }.start()
     }
 
+    data class StockfishEval(
+        val centipawns: Int?,  // null if mate
+        val mateIn: Int?       // null if no forced mate; negative = opponent mates
+    )
+
+    suspend fun getEvaluation(fen: String, searchTimeMs: Int = 500): StockfishEval? = mutex.withLock {
+        withContext(Dispatchers.Default) {
+            stopEngine()
+            delay(100)
+            if (!startEngine()) return@withContext null
+            try {
+                sendCommand("ucinewgame")
+                sendCommand("isready")
+                waitForResponse("readyok", 1500)
+                sendCommand("position fen $fen")
+                sendCommand("isready")
+                waitForResponse("readyok", 1000)
+                sendCommand("go movetime $searchTimeMs")
+
+                var lastEval: StockfishEval? = null
+                val deadline = System.currentTimeMillis() + searchTimeMs + 5000L
+                while (System.currentTimeMillis() < deadline) {
+                    val r = reader ?: break
+                    val line = if (r.ready()) r.readLine() ?: break else { delay(20); continue }
+                    if (line.startsWith("info") && line.contains("score")) {
+                        val cpMatch = Regex("score cp (-?\\d+)").find(line)
+                        val mateMatch = Regex("score mate (-?\\d+)").find(line)
+                        lastEval = when {
+                            mateMatch != null -> StockfishEval(null, mateMatch.groupValues[1].toInt())
+                            cpMatch != null   -> StockfishEval(cpMatch.groupValues[1].toInt(), null)
+                            else -> lastEval
+                        }
+                    }
+                    if (line.startsWith("bestmove")) break
+                }
+                stopEngine()
+                lastEval
+            } catch (e: Exception) {
+                Log.e(TAG, "ERROR en getEvaluation: ${e.message}")
+                stopEngine()
+                null
+            }
+        }
+    }
+
     suspend fun getBestMove(fen: String, level: Int, searchTimeMs: Int): String? = mutex.withLock {
         withContext(Dispatchers.Default) {
             Log.d(TAG, "[1/5] FEN RECIBIDO: $fen")

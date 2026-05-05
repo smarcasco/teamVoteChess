@@ -114,11 +114,22 @@ class ChessRepositoryImpl @Inject constructor(
                     return@mapNotNull null
                 }
 
+                val createdAtMs = try {
+                    doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L
+                } catch (_: Exception) { 0L }
+
+                // Filter: only show games created in the last hour
+                val oneHourAgo = System.currentTimeMillis() - 60 * 60 * 1000L
+                if (createdAtMs > 0L && createdAtMs < oneHourAgo) {
+                    return@mapNotNull null
+                }
+
                 OpenGameItem(
                     gameId = doc.id,
                     gameCode = doc.getString("gameCode") ?: "",
                     gameName = doc.getString("gameName") ?: "Unnamed",
-                    botTeam = doc.getString("botTeam")
+                    botTeam = doc.getString("botTeam"),
+                    createdAtMs = createdAtMs
                 )
             } ?: emptyList()
             trySend(items)

@@ -1104,9 +1104,24 @@ fun OpenGamesTab(
         } else {
             LazyColumn(modifier = Modifier.weight(1f)) {
                 items(games) { game ->
+                    val createdAgo = if (game.createdAtMs > 0L) {
+                        val diffMin = ((System.currentTimeMillis() - game.createdAtMs) / 60_000L).coerceAtLeast(0L)
+                        if (diffMin < 1L) {
+                            if (uiLanguage == AppLanguage.Spanish) "Ahora mismo" else "Just now"
+                        } else {
+                            if (uiLanguage == AppLanguage.Spanish) "Hace $diffMin min" else "${diffMin}m ago"
+                        }
+                    } else ""
                     ListItem(
                         headlineContent = { Text(game.gameName ?: UiText.gameNameNoName(uiLanguage)) },
-                        supportingContent = { Text(UiText.gameCodeShort(uiLanguage, game.gameCode)) },
+                        supportingContent = {
+                            Column {
+                                Text(UiText.gameCodeShort(uiLanguage, game.gameCode))
+                                if (createdAgo.isNotEmpty()) {
+                                    Text(createdAgo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        },
                         trailingContent = { Button(onClick = { showJoinOptionsDialog = game }) { Text(UiText.join(uiLanguage)) } }
                     )
                 }

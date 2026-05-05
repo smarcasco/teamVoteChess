@@ -304,6 +304,36 @@ fun ChessScreen(
                         }
                     }
 
+                    // Stockfish evaluation (guess mode & local bot play)
+                    if (uiState.isGuessMode || uiState.isLocalBotPlay) {
+                        val eval = uiState.stockfishEval
+                        val evalText = when {
+                            eval == null -> if (uiState.isWaitingBot) "" else "…"
+                            eval.mateIn != null -> if (eval.mateIn >= 0) "M${eval.mateIn}" else "M${eval.mateIn}"
+                            eval.centipawns != null -> {
+                                val pawn = eval.centipawns / 100.0
+                                if (pawn >= 0) "+%.2f".format(pawn) else "%.2f".format(pawn)
+                            }
+                            else -> ""
+                        }
+                        if (evalText.isNotEmpty()) {
+                            val evalColor = when {
+                                eval?.mateIn != null && (eval.mateIn ?: 0) > 0 -> MaterialTheme.colorScheme.primary
+                                eval?.mateIn != null && (eval.mateIn ?: 0) < 0 -> MaterialTheme.colorScheme.error
+                                (eval?.centipawns ?: 0) > 30 -> MaterialTheme.colorScheme.primary
+                                (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.outline
+                            }
+                            Text(
+                                text = "⚖ $evalText",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = evalColor,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                    }
+
                     // Current round votes (only when at live position)
                     if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && snapshot.votes.isNotEmpty()) {
                         val votesText = snapshot.votes.entries.sortedByDescending { it.value }
