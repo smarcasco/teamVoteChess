@@ -1239,4 +1239,12 @@ object UiText {
     fun featureInDevelopment(uiLanguage: AppLanguage): String = t(uiLanguage, "feature_in_development")
 
     fun backToGuess(uiLanguage: AppLanguage): String = t(uiLanguage, "back_to_guess")
+
+    fun voteResign(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign")
+    fun voteResignConfirmTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign_confirm_title")
+    fun voteResignConfirmMessage(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign_confirm_message")
+    fun voteResignCount(uiLanguage: AppLanguage, count: Int, total: Int): String = t(uiLanguage, "vote_resign_count", count, total)
+    fun voteResignVoted(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign_voted")
+    fun voteResignError(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign_error")
+    fun voteResignCancel(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign_cancel")
 }

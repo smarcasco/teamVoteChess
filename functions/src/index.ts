@@ -20,7 +20,7 @@ const START_FEN = new Chess().fen();
 type Team = "white" | "black" | "spectator";
 type GameStatus = "active" | "finished";
 type DrawReason = "stalemate" | "threefold_repetition" | "insufficient_material" | "fifty_move" | "draw";
-type FinishReason = "no_move_forfeit" | "checkmate" | "draw" | "abandoned" | null;
+type FinishReason = "no_move_forfeit" | "checkmate" | "draw" | "abandoned" | "resign" | null;
 
 interface RoundVoteHistoryItem {
   round: number;
@@ -57,6 +57,8 @@ interface GameDoc {
   moveSelectionMode?: MoveSelectionMode;
   selectionCandidates?: string[];
   maxMovesPerPlayer?: number | null;
+  resignVotesWhite?: string[];
+  resignVotesBlack?: string[];
 }
 
 interface MemberDoc {
@@ -1106,3 +1108,86 @@ export const leaveGame = onCall(async (request) => {
 
   return { ok: true, ...result };
 });
+
+// ---------------------------------------------------------------------------
+// voteResign: allows a player to toggle their resign vote for their team.
+// If a strict majority (>50%) of team members vote resign, the game ends.
+// ---------------------------------------------------------------------------
+export const voteResign = onCall(async (request) => {
+  const uid = requireAuthUid(request.auth?.uid);
+  const gameId = String(request.data?.gameId ?? "").trim();
+
+  if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
+
+  const ref = gameRef(gameId);
+
+  const result = await db.runTransaction(async (tx) => {
+    const gSnap = await tx.get(ref);
+    if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
+
+    const game = gSnap.data() as GameDoc;
+
+    if (game.status !== "active") {
+      throw new HttpsError("failed-precondition", "Game is not active.");
+    }
+
+    if (game.voteRound < 1) {
+      throw new HttpsError("failed-precondition", "Game has not started.");
+    }
+
+    const mSnap = await tx.get(ref.collection("members").doc(uid));
+    if (!mSnap.exists) {
+      throw new HttpsError("permission-denied", "You are not a member of this game.");
+    }
+
+    const member = mSnap.data() as MemberDoc;
+    const team = member.team;
+
+    if (team !== "white" && team !== "black") {
+      throw new HttpsError("failed-precondition", "Spectators cannot vote to resign.");
+    }
+
+    const teamMembersSnap = await tx.get(
+      ref.collection("members").where("team", "==", team)
+    );
+    const teamSize = teamMembersSnap.size;
+
+    const resignField = team === "white" ? "resignVotesWhite" : "resignVotesBlack";
+    const currentResignVotes: string[] = (game as any)[resignField] ?? [];
+
+    // Toggle vote
+    let newResignVotes: string[];
+    if (currentResignVotes.includes(uid)) {
+      newResignVotes = currentResignVotes.filter((id) => id !== uid);
+    } else {
+      newResignVotes = [...currentResignVotes, uid];
+    }
+
+    const resignCount = newResignVotes.length;
+    const majority = resignCount > teamSize / 2;
+
+    if (majority) {
+      const winnerTeam: "white" | "black" = team === "white" ? "black" : "white";
+      tx.update(ref, {
+        status: "finished",
+        winnerTeam,
+        drawReason: null,
+        finishReason: "resign" as FinishReason,
+        [resignField]: newResignVotes,
+        voteDeadline: null,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return { gameFinished: true, winnerTeam, myVote: true, resignCount, teamSize };
+    } else {
+      tx.update(ref, {
+        [resignField]: newResignVotes,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      const myVote = newResignVotes.includes(uid);
+      return { gameFinished: false, winnerTeam: null, myVote, resignCount, teamSize };
+    }
+  });
+
+  return { ok: true, ...result };
+});
+

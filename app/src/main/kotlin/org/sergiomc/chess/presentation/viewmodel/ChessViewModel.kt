@@ -1045,6 +1045,20 @@ class ChessViewModel @Inject constructor(
             snackbarHostState.showSnackbar(UiText.featureInDevelopment(uiLanguage))
         }
     }
+
+    fun voteResign() {
+        val id = gameId ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmittingResignVote = true) }
+            chessRepository.voteResign(id)
+                .onSuccess { response ->
+                    _uiState.update { it.copy(isSubmittingResignVote = false) }
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(isSubmittingResignVote = false, error = error.message) }
+                }
+        }
+    }
 }
 
 data class ChessUiState(
@@ -1096,7 +1110,8 @@ data class ChessUiState(
     val showGuessFinishedDialog: Boolean = false,
     val guessGameResult: String? = null,
     val stockfishEval: StockfishEngine.StockfishEval? = null,
-    val guessModeOption: String? = null
+    val guessModeOption: String? = null,
+    val isSubmittingResignVote: Boolean = false
 )
 
 // Helper functions moved from ChessActivity or implemented here

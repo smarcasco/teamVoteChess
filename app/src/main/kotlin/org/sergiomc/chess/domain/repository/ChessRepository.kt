@@ -22,11 +22,13 @@ interface ChessRepository {
     fun getGameById(gameId: String): Flow<Result<GameSnapshot>>
     suspend fun submitVote(gameId: String, move: String): Result<SubmitVoteResponse>
     suspend fun closeVoteRound(gameId: String, force: Boolean = false): Result<Unit>
+    suspend fun voteResign(gameId: String): Result<VoteResignResponse>
 
     suspend fun deleteGame(gameId: String): Result<Unit>
 }
 
 data class SubmitVoteResponse(val ok: Boolean, val voteIndex: Int? = null, val maxVotes: Int? = null)
+data class VoteResignResponse(val ok: Boolean, val gameFinished: Boolean = false, val winnerTeam: String? = null, val myVote: Boolean = false, val resignCount: Int = 0, val teamSize: Int = 0)
 
 data class GameSnapshot(
     val gameId: String,
@@ -55,7 +57,9 @@ data class GameSnapshot(
     val botLevel: Int?,
     val moveSelectionMode: MoveSelectionMode = MoveSelectionMode.RANDOM,
     val selectionCandidates: List<String> = emptyList(),
-    val maxMovesPerPlayer: Int = 1
+    val maxMovesPerPlayer: Int = 1,
+    val resignVotesWhite: List<String> = emptyList(),
+    val resignVotesBlack: List<String> = emptyList()
 )
 
 

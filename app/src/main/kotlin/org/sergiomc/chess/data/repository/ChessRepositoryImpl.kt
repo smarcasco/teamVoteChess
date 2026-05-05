@@ -332,6 +332,9 @@ class ChessRepositoryImpl @Inject constructor(
                     ChessLogic.lanToSan(boardForVotes, lan, historyForVotes)
                 }
 
+                val resignVotesWhite = (snapshot.get("resignVotesWhite") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+                val resignVotesBlack = (snapshot.get("resignVotesBlack") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+
                 trySend(Result.success(GameSnapshot(
                     gameId = gameId,
                     gameCode = gameCode,
@@ -359,7 +362,9 @@ class ChessRepositoryImpl @Inject constructor(
                     botLevel = snapshot.getLong("botLevel")?.toInt(),
                     moveSelectionMode = moveSelectionMode,
                     selectionCandidates = selectionCandidates,
-                    maxMovesPerPlayer = (snapshot.getLong("maxMovesPerPlayer") ?: 1L).toInt()
+                    maxMovesPerPlayer = (snapshot.getLong("maxMovesPerPlayer") ?: 1L).toInt(),
+                    resignVotesWhite = resignVotesWhite,
+                    resignVotesBlack = resignVotesBlack
                 )))
             } catch (e: Exception) {
                 trySend(Result.failure(e))
@@ -424,6 +429,21 @@ class ChessRepositoryImpl @Inject constructor(
         functions.getHttpsCallable("closeVoteRound")
             .call(mapOf("gameId" to gameId, "force" to force))
             .await()
+    }
+
+    override suspend fun voteResign(gameId: String): Result<VoteResignResponse> = runCatching {
+        val result = functions.getHttpsCallable("voteResign")
+            .call(mapOf("gameId" to gameId))
+            .await()
+        val data = result.getData() as? Map<*, *>
+        VoteResignResponse(
+            ok = (data?.get("ok") as? Boolean) ?: false,
+            gameFinished = (data?.get("gameFinished") as? Boolean) ?: false,
+            winnerTeam = data?.get("winnerTeam") as? String,
+            myVote = (data?.get("myVote") as? Boolean) ?: false,
+            resignCount = (data?.get("resignCount") as? Number)?.toInt() ?: 0,
+            teamSize = (data?.get("teamSize") as? Number)?.toInt() ?: 0
+        )
     }
 
 

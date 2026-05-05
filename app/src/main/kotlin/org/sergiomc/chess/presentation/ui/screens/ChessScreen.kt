@@ -41,6 +41,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -466,6 +467,82 @@ fun ChessScreen(
                                 )
                             } else {
                                 Text(UiText.startGame(uiLanguage))
+                            }
+                        }
+                    }
+
+                    // Resign vote button (only in active online games, round >= 1)
+                    if (!uiState.isGuessMode && !uiState.isLocalBotPlay && snapshot != null
+                        && snapshot.status == "active" && snapshot.voteRound >= 1
+                    ) {
+                        val myUid = viewModel.currentUserUid
+                        val myTeam = snapshot.playerTeams[myUid]?.lowercase()
+                        if (myTeam == "white" || myTeam == "black") {
+                            val resignVotesMyTeam = if (myTeam == "white") snapshot.resignVotesWhite else snapshot.resignVotesBlack
+                            val teamSize = snapshot.playerTeams.values.count { it.lowercase() == myTeam }
+                            val myResignVote = myUid != null && resignVotesMyTeam.contains(myUid)
+
+                            var showResignConfirmDialog by remember { mutableStateOf(false) }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    if (myResignVote) {
+                                        viewModel.voteResign() // toggle off
+                                    } else {
+                                        showResignConfirmDialog = true
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = !uiState.isSubmittingResignVote,
+                                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                    contentColor = if (myResignVote) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                                ),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (myResignVote) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+                                )
+                            ) {
+                                if (uiState.isSubmittingResignVote) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                } else {
+                                    val label = if (myResignVote) {
+                                        UiText.voteResignVoted(uiLanguage) + "  ✗"
+                                    } else {
+                                        UiText.voteResign(uiLanguage)
+                                    }
+                                    Text(
+                                        text = if (resignVotesMyTeam.isEmpty()) label
+                                               else "$label  (${UiText.voteResignCount(uiLanguage, resignVotesMyTeam.size, teamSize)})",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            }
+
+                            if (showResignConfirmDialog) {
+                                AlertDialog(
+                                    onDismissRequest = { showResignConfirmDialog = false },
+                                    title = { Text(UiText.voteResignConfirmTitle(uiLanguage)) },
+                                    text = { Text(UiText.voteResignConfirmMessage(uiLanguage)) },
+                                    confirmButton = {
+                                        Button(
+                                            onClick = {
+                                                viewModel.voteResign()
+                                                showResignConfirmDialog = false
+                                            },
+                                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.error
+                                            )
+                                        ) {
+                                            Text(UiText.voteResign(uiLanguage))
+                                        }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = { showResignConfirmDialog = false }) {
+                                            Text(UiText.cancel(uiLanguage))
+                                        }
+                                    }
+                                )
                             }
                         }
                     }
