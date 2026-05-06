@@ -1038,6 +1038,7 @@ class ChessViewModel @Inject constructor(
             showCoordinates = showCoordinates
         )
         settingsRepository.saveBoardSettings(settings)
+        _uiState.update { it.copy(boardSettings = settings) }
         val uid = _currentUserUid
         if (uid != null) {
             viewModelScope.launch {

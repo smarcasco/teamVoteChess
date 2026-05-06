@@ -48,6 +48,7 @@ fun SettingsDialog(
     darkSquareOptions: List<ColorOption>,
     onUpgrade: () -> Unit,
     onActivateTempPremium: () -> Unit = {},
+    onSave: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -105,8 +106,16 @@ fun SettingsDialog(
             }
         },
         confirmButton = {
+            Button(onClick = {
+                onSave()
+                onDismiss()
+            }) {
+                Text(UiText.saveChanges(uiLanguage))
+            }
+        },
+        dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(UiText.close(uiLanguage))
+                Text(UiText.cancel(uiLanguage))
             }
         }
     )
