@@ -33,13 +33,13 @@ class EloViewModel @Inject constructor(
     }
 
     fun addEntry(name: String, elo: Int) {
-        val entry = EloEntry(id = UUID.randomUUID().toString(), name = name.trim(), elo = elo)
+        val entry = EloEntry(id = UUID.randomUUID().toString(), name = name.trim().uppercase(), elo = elo)
         eloRepository.addEntry(entry)
         loadEntries()
     }
 
     fun updateEntry(id: String, name: String, elo: Int) {
-        val entry = EloEntry(id = id, name = name.trim(), elo = elo)
+        val entry = EloEntry(id = id, name = name.trim().uppercase(), elo = elo)
         eloRepository.updateEntry(entry)
         loadEntries()
     }
