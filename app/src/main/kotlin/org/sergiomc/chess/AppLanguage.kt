@@ -365,6 +365,9 @@ object UiText {
         "elo_delete_group" to "Delete group",
         "elo_delete_group_confirm" to "Delete group \"%s\"?",
         "elo_all" to "All",
+        "elo_subgroup" to "Subgroup",
+        "elo_no_parent" to "Top-level group (no parent)",
+        "elo_subgroup_of" to "Subgroup of",
     )
 
     @Suppress("unused")
@@ -1284,4 +1287,7 @@ object UiText {
     fun eloDeleteGroup(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_delete_group")
     fun eloDeleteGroupConfirm(uiLanguage: AppLanguage, name: String): String = t(uiLanguage, "elo_delete_group_confirm", name)
     fun eloAll(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_all")
+    fun eloSubGroup(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_subgroup")
+    fun eloNoParent(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_no_parent")
+    fun eloSubGroupOf(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_subgroup_of")
 }

@@ -63,9 +63,9 @@ class EloViewModel @Inject constructor(
         }
     }
 
-    fun addGroup(groupName: String) {
+    fun addGroup(groupName: String, parentId: String = "") {
         viewModelScope.launch {
-            eloRepository.addGroup(groupName.trim().uppercase())
+            eloRepository.addGroup(groupName.trim().uppercase(), parentId)
                 .onFailure { e -> _uiState.update { it.copy(error = e.message) } }
         }
     }

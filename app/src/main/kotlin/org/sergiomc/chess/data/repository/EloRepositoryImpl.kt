@@ -55,7 +55,8 @@ class EloRepositoryImpl @Inject constructor(
                 val list = snapshot?.documents?.mapNotNull { doc ->
                     EloGroup(
                         id        = doc.id,
-                        groupName = doc.getString("groupName") ?: return@mapNotNull null
+                        groupName = doc.getString("groupName") ?: return@mapNotNull null,
+                        parentId  = doc.getString("parentId") ?: ""
                     )
                 } ?: emptyList()
                 trySend(list)
@@ -81,9 +82,9 @@ class EloRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun addGroup(groupName: String): Result<EloGroup> = runCatching {
-        val ref = groupsRef()!!.add(mapOf("groupName" to groupName)).await()
-        EloGroup(id = ref.id, groupName = groupName)
+    override suspend fun addGroup(groupName: String, parentId: String): Result<EloGroup> = runCatching {
+        val ref = groupsRef()!!.add(mapOf("groupName" to groupName, "parentId" to parentId)).await()
+        EloGroup(id = ref.id, groupName = groupName, parentId = parentId)
     }
 
     override suspend fun deleteGroup(id: String): Result<Unit> = runCatching {

@@ -41,7 +41,7 @@ class EloActivity : ComponentActivity() {
                     onAddPlayer = { name, elo, groupId -> viewModel.addPlayer(name, elo, groupId) },
                     onUpdatePlayer = { id, name, elo, groupId -> viewModel.updatePlayer(id, name, elo, groupId) },
                     onDeletePlayer = { id -> viewModel.deletePlayer(id) },
-                    onAddGroup = { groupName -> viewModel.addGroup(groupName) },
+                    onAddGroup   = { groupName, parentId -> viewModel.addGroup(groupName, parentId) },
                     onDeleteGroup = { id -> viewModel.deleteGroup(id) }
                 )
 

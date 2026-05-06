@@ -66,7 +66,7 @@ fun EloScreen(
     onAddPlayer: (name: String, elo: Int, groupId: String) -> Unit,
     onUpdatePlayer: (id: String, name: String, elo: Int, groupId: String) -> Unit,
     onDeletePlayer: (id: String) -> Unit,
-    onAddGroup: (groupName: String) -> Unit,
+    onAddGroup: (groupName: String, parentId: String) -> Unit,
     onDeleteGroup: (id: String) -> Unit
 ) {
     var showAddPlayerDialog by remember { mutableStateOf(false) }
@@ -74,10 +74,26 @@ fun EloScreen(
     var deletePlayerTarget by remember { mutableStateOf<EloEntry?>(null) }
     var showManageGroupsDialog by remember { mutableStateOf(false) }
     var selectedGroupId by remember { mutableStateOf<String?>(null) }
+    var selectedSubGroupId by remember { mutableStateOf<String?>(null) }
     var filterDropdownExpanded by remember { mutableStateOf(false) }
+    var subFilterDropdownExpanded by remember { mutableStateOf(false) }
 
-    val filteredPlayers = if (selectedGroupId == null) uiState.players
-                         else uiState.players.filter { it.groupId == selectedGroupId }
+    // Only top-level groups in main combo
+    val topLevelGroups = uiState.groups.filter { !it.isSubGroup }
+    // Subgroups of the currently selected top-level group
+    val subGroupsOfSelected = if (selectedGroupId != null)
+        uiState.groups.filter { it.parentId == selectedGroupId }
+    else emptyList()
+
+    val filteredPlayers = when {
+        selectedSubGroupId != null ->
+            uiState.players.filter { it.groupId == selectedSubGroupId }
+        selectedGroupId != null -> {
+            val childIds = uiState.groups.filter { it.parentId == selectedGroupId }.map { it.id }.toSet()
+            uiState.players.filter { it.groupId == selectedGroupId || it.groupId in childIds }
+        }
+        else -> uiState.players
+    }
 
     Scaffold(
         topBar = {
@@ -103,25 +119,16 @@ fun EloScreen(
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
 
-            // Group filter combo
-            val filterLabel = uiState.groups.find { it.id == selectedGroupId }?.groupName
+            // ── Group filter combo (top-level groups only) ──
+            val groupFilterLabel = topLevelGroups.find { it.id == selectedGroupId }?.groupName
                 ?: UiText.eloAll(uiLanguage)
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                OutlinedCard(
-                    modifier = Modifier.fillMaxWidth().clickable { filterDropdownExpanded = true }
-                ) {
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)) {
+                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { filterDropdownExpanded = true }) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = filterLabel,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        Text(groupFilterLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                     }
                 }
@@ -132,16 +139,62 @@ fun EloScreen(
                 ) {
                     DropdownMenuItem(
                         text = { Text(UiText.eloAll(uiLanguage)) },
-                        onClick = { selectedGroupId = null; filterDropdownExpanded = false }
+                        onClick = {
+                            selectedGroupId = null
+                            selectedSubGroupId = null
+                            filterDropdownExpanded = false
+                        }
                     )
-                    uiState.groups.forEach { group ->
+                    topLevelGroups.forEach { group ->
                         DropdownMenuItem(
                             text = { Text(group.groupName) },
-                            onClick = { selectedGroupId = group.id; filterDropdownExpanded = false }
+                            onClick = {
+                                selectedGroupId = group.id
+                                selectedSubGroupId = null
+                                filterDropdownExpanded = false
+                            }
                         )
                     }
                 }
             }
+
+            // ── Subgroup filter combo (only when selected group has subgroups) ──
+            if (subGroupsOfSelected.isNotEmpty()) {
+                val subFilterLabel = subGroupsOfSelected.find { it.id == selectedSubGroupId }?.groupName
+                    ?: UiText.eloAll(uiLanguage)
+                Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+                    OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { subFilterDropdownExpanded = true }) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = UiText.eloSubGroup(uiLanguage) + ": $subFilterLabel",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = subFilterDropdownExpanded,
+                        onDismissRequest = { subFilterDropdownExpanded = false },
+                        modifier = Modifier.fillMaxWidth(0.9f)
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(UiText.eloAll(uiLanguage)) },
+                            onClick = { selectedSubGroupId = null; subFilterDropdownExpanded = false }
+                        )
+                        subGroupsOfSelected.forEach { subGroup ->
+                            DropdownMenuItem(
+                                text = { Text(subGroup.groupName) },
+                                onClick = { selectedSubGroupId = subGroup.id; subFilterDropdownExpanded = false }
+                            )
+                        }
+                    }
+                }
+            }
+
             HorizontalDivider()
 
             // Table header
@@ -288,8 +341,14 @@ private fun EloPlayerDialog(
 
     val eloValid = eloText.toIntOrNull() != null
     val nameValid = name.isNotBlank()
-    val selectedGroupName = groups.find { it.id == selectedGroupId }?.groupName
-        ?: UiText.eloNoGroup(uiLanguage)
+
+    fun groupDisplayName(g: EloGroup): String = if (g.isSubGroup) {
+        val parent = groups.find { it.id == g.parentId }?.groupName ?: ""
+        "$parent / ${g.groupName}"
+    } else g.groupName
+
+    val selectedGroupDisplayName = groups.find { it.id == selectedGroupId }
+        ?.let { groupDisplayName(it) } ?: UiText.eloNoGroup(uiLanguage)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -312,7 +371,7 @@ private fun EloPlayerDialog(
                     modifier = Modifier.fillMaxWidth(),
                     isError = eloText.isNotEmpty() && !eloValid
                 )
-                // Group picker
+                // Group picker (top-level + subgroups with parent prefix)
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedCard(
                         modifier = Modifier
@@ -324,7 +383,7 @@ private fun EloPlayerDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = selectedGroupName,
+                                text = selectedGroupDisplayName,
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -339,11 +398,19 @@ private fun EloPlayerDialog(
                             text = { Text(UiText.eloNoGroup(uiLanguage)) },
                             onClick = { selectedGroupId = ""; groupDropdownExpanded = false }
                         )
-                        groups.forEach { group ->
+                        // Show top-level groups then their subgroups indented
+                        val topLevel = groups.filter { !it.isSubGroup }
+                        topLevel.forEach { group ->
                             androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(group.groupName) },
+                                text = { Text(group.groupName, fontWeight = FontWeight.Medium) },
                                 onClick = { selectedGroupId = group.id; groupDropdownExpanded = false }
                             )
+                            groups.filter { it.parentId == group.id }.forEach { sub ->
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text("  ↳ ${sub.groupName}") },
+                                    onClick = { selectedGroupId = sub.id; groupDropdownExpanded = false }
+                                )
+                            }
                         }
                     }
                 }
@@ -365,12 +432,17 @@ private fun EloPlayerDialog(
 private fun EloManageGroupsDialog(
     uiLanguage: AppLanguage,
     groups: List<EloGroup>,
-    onAddGroup: (String) -> Unit,
+    onAddGroup: (groupName: String, parentId: String) -> Unit,
     onDeleteGroup: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var newGroupName by remember { mutableStateOf("") }
+    var selectedParentId by remember { mutableStateOf("") }
+    var parentDropdownExpanded by remember { mutableStateOf(false) }
     var deleteGroupTarget by remember { mutableStateOf<EloGroup?>(null) }
+
+    val topLevelGroups = groups.filter { !it.isSubGroup }
+    val selectedParentName = topLevelGroups.find { it.id == selectedParentId }?.groupName ?: ""
 
     val filteredGroups = remember(newGroupName, groups) {
         if (newGroupName.isBlank()) groups
@@ -382,7 +454,7 @@ private fun EloManageGroupsDialog(
         title = { Text(UiText.eloManageGroups(uiLanguage)) },
         text = {
             Column {
-                // Add / filter row
+                // New group name field (also filters existing list)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = newGroupName,
@@ -395,8 +467,9 @@ private fun EloManageGroupsDialog(
                     IconButton(
                         onClick = {
                             if (newGroupName.isNotBlank()) {
-                                onAddGroup(newGroupName.trim())
+                                onAddGroup(newGroupName.trim(), selectedParentId)
                                 newGroupName = ""
+                                selectedParentId = ""
                             }
                         },
                         enabled = newGroupName.isNotBlank()
@@ -404,26 +477,65 @@ private fun EloManageGroupsDialog(
                         Icon(Icons.Default.Add, contentDescription = UiText.eloAddGroup(uiLanguage))
                     }
                 }
+
+                // Parent group selector (to create a subgroup)
+                if (topLevelGroups.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedCard(
+                            modifier = Modifier.fillMaxWidth().clickable { parentDropdownExpanded = true }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (selectedParentId.isEmpty())
+                                        UiText.eloNoParent(uiLanguage)
+                                    else
+                                        "${UiText.eloSubGroupOf(uiLanguage)}: $selectedParentName",
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (selectedParentId.isEmpty())
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    else
+                                        MaterialTheme.colorScheme.primary
+                                )
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                            }
+                        }
+                        DropdownMenu(
+                            expanded = parentDropdownExpanded,
+                            onDismissRequest = { parentDropdownExpanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(UiText.eloNoParent(uiLanguage)) },
+                                onClick = { selectedParentId = ""; parentDropdownExpanded = false }
+                            )
+                            topLevelGroups.forEach { group ->
+                                DropdownMenuItem(
+                                    text = { Text(group.groupName) },
+                                    onClick = { selectedParentId = group.id; parentDropdownExpanded = false }
+                                )
+                            }
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(4.dp))
 
                 // Scrollable filtered list
                 if (groups.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                         Text(
                             text = if (uiLanguage == AppLanguage.Spanish) "No hay grupos" else "No groups yet",
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 } else if (filteredGroups.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                         Text(
                             text = if (uiLanguage == AppLanguage.Spanish) "Sin resultados" else "No results",
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -433,27 +545,33 @@ private fun EloManageGroupsDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 280.dp)
+                            .heightIn(max = 240.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
                         filteredGroups.forEach { group ->
+                            val parentName = if (group.isSubGroup)
+                                groups.find { it.id == group.parentId }?.groupName
+                            else null
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 2.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = group.groupName,
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                IconButton(onClick = { deleteGroupTarget = group }) {
-                                    Icon(
-                                        Icons.Default.Delete,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (group.isSubGroup) "  ↳ ${group.groupName}" else group.groupName,
+                                        style = MaterialTheme.typography.bodyMedium
                                     )
+                                    if (parentName != null) {
+                                        Text(
+                                            text = parentName,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 16.dp)
+                                        )
+                                    }
+                                }
+                                IconButton(onClick = { deleteGroupTarget = group }) {
+                                    Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                             HorizontalDivider()
@@ -468,7 +586,7 @@ private fun EloManageGroupsDialog(
         }
     )
 
-    // Delete group confirm (nested dialog)
+    // Delete group confirm
     deleteGroupTarget?.let { group ->
         AlertDialog(
             onDismissRequest = { deleteGroupTarget = null },
