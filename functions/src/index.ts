@@ -1,5 +1,6 @@
 // Version 1.0.1 - Updated voteDurationSec limit and restrictedTeamId support
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { initializeApp } from "firebase-admin/app";
 import {
@@ -1189,5 +1190,37 @@ export const voteResign = onCall(async (request) => {
   });
 
   return { ok: true, ...result };
+});
+
+/**
+ * Proceso diario para borrar partidas creadas hace más de 24h que no han finalizado.
+ */
+export const cleanupOldGames = onSchedule("every 24 hours", async () => {
+  const oneDayAgo = Timestamp.fromMillis(Date.now() - 24 * 60 * 60 * 1000);
+
+  const snap = await db.collection("games")
+    .where("finishReason", "==", null)
+    .where("createdAt", "<", oneDayAgo)
+    .get();
+
+  if (snap.empty) {
+    console.log("No hay partidas antiguas para limpiar.");
+    return;
+  }
+
+  console.log(`Iniciando limpieza de ${snap.size} partidas...`);
+
+  // Borramos en lotes (chunks) de 500 para respetar los límites de WriteBatch
+  const docs = snap.docs;
+  for (let i = 0; i < docs.length; i += 500) {
+    const batch = db.batch();
+    const chunk = docs.slice(i, i + 500);
+    chunk.forEach((doc) => {
+      batch.delete(doc.ref);
+    });
+    await batch.commit();
+  }
+
+  console.log(`Limpieza completada: ${docs.length} partidas eliminadas.`);
 });
 
