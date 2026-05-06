@@ -277,6 +277,7 @@ fun EloScreen(
             uiLanguage = uiLanguage,
             title = UiText.eloAdd(uiLanguage),
             groups = uiState.groups,
+            initialGroupId = selectedSubGroupId ?: selectedGroupId ?: "",
             onDismiss = { showAddPlayerDialog = false },
             onConfirm = { name, elo, groupId -> onAddPlayer(name, elo, groupId); showAddPlayerDialog = false }
         )
