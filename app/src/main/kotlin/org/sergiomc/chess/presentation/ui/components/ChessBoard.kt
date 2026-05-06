@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -126,22 +128,29 @@ fun ChessBoard(
                         Box(
                             modifier = Modifier
                                 .size(squareSize)
+                                .clipToBounds()
                                 .clickable { onSquareClick(r, c) },
                             contentAlignment = Alignment.Center
                         ) {
                             val piece = board[r][c]
                             if (piece != null) {
                                 val isWhite = piece.color == PieceColor.White
+                                // Clamp font size so the piece fits inside its square with a small bottom margin
+                                val maxFontSize = squareSize.value * 0.85f
+                                val requestedFontSize = squareSize.value * pieceSize
+                                val effectiveFontSize = requestedFontSize.coerceAtMost(maxFontSize)
                                 Text(
                                     text = pieceSymbol(piece),
                                     color = if (isWhite) whitePieceColor else blackPieceColor,
-                                    fontSize = (squareSize.value * pieceSize).sp,
+                                    fontSize = effectiveFontSize.sp,
                                     style = TextStyle(
                                         shadow = Shadow(
                                             color = if (isWhite) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f),
                                             offset = Offset(1f, 1f),
                                             blurRadius = 2f
-                                        )
+                                        ),
+                                        lineHeight = effectiveFontSize.sp,
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
                                     )
                                 )
                             }
