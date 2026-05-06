@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.domain.model.EloEntry
-import org.sergiomc.chess.domain.model.EloGroupimport org.sergiomc.chess.domain.repository.EloRepository
+import org.sergiomc.chess.domain.model.EloGroup
+import org.sergiomc.chess.domain.repository.EloRepository
 import javax.inject.Inject
 
 data class EloUiState(
