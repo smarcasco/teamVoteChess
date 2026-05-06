@@ -329,6 +329,7 @@ object UiText {
         "team_public" to "Public",
         "team_private" to "Private",
         "team_join" to "Join Team",
+        "team_request_to_join" to "Request to Join",
         "team_leave" to "Leave Team",
         "team_leave_confirm" to "Are you sure you want to leave this team?",
         "delete_team" to "Delete Team",
@@ -338,6 +339,7 @@ object UiText {
         "leave_game_warning" to "Warning: If you are the last member of your team, the team will forfeit.",
         "team_requests" to "Requests",
         "accept_invitation" to "Accept Invitation",
+        "reject_invitation" to "Reject Invitation",
         "invite_member" to "Invite Member",
         "user_email_label" to "User Email",
         "go_to_live" to "Go to Live",
@@ -1244,6 +1246,7 @@ object UiText {
     fun teamPublic(uiLanguage: AppLanguage): String = t(uiLanguage, "team_public")
     fun teamPrivate(uiLanguage: AppLanguage): String = t(uiLanguage, "team_private")
     fun teamJoin(uiLanguage: AppLanguage): String = t(uiLanguage, "team_join")
+    fun teamRequestToJoin(uiLanguage: AppLanguage): String = t(uiLanguage, "team_request_to_join")
     fun teamLeave(uiLanguage: AppLanguage): String = t(uiLanguage, "team_leave")
     fun teamLeaveConfirm(uiLanguage: AppLanguage): String = t(uiLanguage, "team_leave_confirm")
     fun deleteTeam(uiLanguage: AppLanguage): String = t(uiLanguage, "delete_team")
@@ -1253,6 +1256,7 @@ object UiText {
     fun leaveGameWarning(uiLanguage: AppLanguage): String = t(uiLanguage, "leave_game_warning")
     fun teamRequests(uiLanguage: AppLanguage): String = t(uiLanguage, "team_requests")
     fun acceptInvitation(uiLanguage: AppLanguage): String = t(uiLanguage, "accept_invitation")
+    fun rejectInvitation(uiLanguage: AppLanguage): String = t(uiLanguage, "reject_invitation")
     fun inviteMember(uiLanguage: AppLanguage): String = t(uiLanguage, "invite_member")
     fun userEmailLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "user_email_label")
     fun premiumTeamLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_team_limit")

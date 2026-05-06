@@ -78,7 +78,6 @@ class TeamRepositoryImpl @Inject constructor(
 
     override fun getPublicTeams(): Flow<List<Team>> = callbackFlow {
         val registration = firestore.collection("teams")
-            .whereEqualTo("public", true)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
@@ -249,6 +248,11 @@ class TeamRepositoryImpl @Inject constructor(
         // First join the team
         joinTeam(teamId, userId, name, lastName, email).getOrThrow()
         // Then remove the request
+        firestore.collection("teams").document(teamId)
+            .collection("requests").document(userId).delete().await()
+    }
+
+    override suspend fun rejectInvitation(teamId: String, userId: String): Result<Unit> = runCatching {
         firestore.collection("teams").document(teamId)
             .collection("requests").document(userId).delete().await()
     }

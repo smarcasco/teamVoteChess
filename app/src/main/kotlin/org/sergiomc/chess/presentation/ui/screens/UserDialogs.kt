@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
@@ -15,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import org.sergiomc.chess.AppLanguage
@@ -319,6 +322,7 @@ fun TeamsDialog(
     onInviteUser: (String, String) -> Unit,
     teamInvitations: List<Team>,
     onAcceptInvitation: (Team) -> Unit,
+    onRejectInvitation: (Team) -> Unit,
     currentUserId: String,
     onOpenChat: (Team) -> Unit,
     getTeamMembers: (String) -> Flow<List<TeamMember>>
@@ -383,8 +387,14 @@ fun TeamsDialog(
                             ListItem(
                                 headlineContent = { Text(team.name) },
                                 trailingContent = {
-                                    Button(onClick = { onJoinTeam(team) }) {
-                                        Text(UiText.teamJoin(uiLanguage))
+                                    if (team.isPublic) {
+                                        Button(onClick = { onJoinTeam(team) }) {
+                                            Text(UiText.teamJoin(uiLanguage))
+                                        }
+                                    } else {
+                                        Button(onClick = { onInviteUser(team.id, currentUserId) }) {
+                                            Text(UiText.teamRequestToJoin(uiLanguage))
+                                        }
                                     }
                                 }
                             )
@@ -396,8 +406,13 @@ fun TeamsDialog(
                             ListItem(
                                 headlineContent = { Text(team.name) },
                                 trailingContent = {
-                                    Button(onClick = { onAcceptInvitation(team) }) {
-                                        Text(UiText.acceptInvitation(uiLanguage))
+                                    Row {
+                                        IconButton(onClick = { onAcceptInvitation(team) }) {
+                                            Icon(Icons.Default.Check, contentDescription = UiText.acceptInvitation(uiLanguage), tint = Color.Green)
+                                        }
+                                        IconButton(onClick = { onRejectInvitation(team) }) {
+                                            Icon(Icons.Default.Close, contentDescription = UiText.rejectInvitation(uiLanguage), tint = MaterialTheme.colorScheme.error)
+                                        }
                                     }
                                 }
                             )

@@ -161,7 +161,9 @@ service cloud.firestore {
 
       match /members/{uid} {
         allow read: if isSignedIn() && (get(/databases/$(database)/documents/teams/$(teamId)).data.public == true || isTeamMember(teamId));
-        allow write: if isSelf(uid) || (isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.creatorId == request.auth.uid);
+        allow create: if (isSelf(uid) && (get(/databases/$(database)/documents/teams/$(teamId)).data.public == true || exists(/databases/$(database)/documents/teams/$(teamId)/requests/$(uid))))
+          || (isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.creatorId == request.auth.uid);
+        allow update, delete: if isSelf(uid) || (isSignedIn() && get(/databases/$(database)/documents/teams/$(teamId)).data.creatorId == request.auth.uid);
       }
 
       match /requests/{uid} {

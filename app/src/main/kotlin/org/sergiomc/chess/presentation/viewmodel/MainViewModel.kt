@@ -147,25 +147,38 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun inviteUserToTeam(teamId: String, email: String) {
+    fun inviteUserToTeam(teamId: String, emailOrId: String) {
         viewModelScope.launch {
-            userRepository.getUserByEmail(email)
-                .onSuccess { userProfile ->
-                    if (userProfile != null) {
-                        teamRepository.inviteUserToTeam(teamId, userProfile.uid, userProfile.name, userProfile.lastName, userProfile.email)
-                            .onSuccess {
-                                _uiState.update { it.copy(error = "User invited successfully") }
-                            }
-                            .onFailure { error ->
-                                _uiState.update { it.copy(error = error.message) }
-                            }
-                    } else {
-                        _uiState.update { it.copy(error = "User not found") }
+            // Check if emailOrId is actually an email or a UID
+            if (emailOrId.contains("@")) {
+                userRepository.getUserByEmail(emailOrId)
+                    .onSuccess { userProfile ->
+                        if (userProfile != null) {
+                            teamRepository.inviteUserToTeam(teamId, userProfile.uid, userProfile.name, userProfile.lastName, userProfile.email)
+                                .onSuccess {
+                                    _uiState.update { it.copy(error = "User invited successfully") }
+                                }
+                                .onFailure { error ->
+                                    _uiState.update { it.copy(error = error.message) }
+                                }
+                        } else {
+                            _uiState.update { it.copy(error = "User not found") }
+                        }
                     }
-                }
-                .onFailure { error ->
-                    _uiState.update { it.copy(error = error.message) }
-                }
+                    .onFailure { error ->
+                        _uiState.update { it.copy(error = error.message) }
+                    }
+            } else {
+                // It's a UID (request to join from private team)
+                val currentUser = _uiState.value.currentUser ?: return@launch
+                teamRepository.inviteUserToTeam(teamId, currentUser.uid, currentUser.name, currentUser.lastName, currentUser.email)
+                    .onSuccess {
+                        _uiState.update { it.copy(error = "Request sent successfully") }
+                    }
+                    .onFailure { error ->
+                        _uiState.update { it.copy(error = error.message) }
+                    }
+            }
         }
     }
 
@@ -173,6 +186,16 @@ class MainViewModel @Inject constructor(
         val user = _uiState.value.currentUser ?: return
         viewModelScope.launch {
             teamRepository.acceptInvitation(team.id, user.uid, user.name, user.lastName, user.email)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
+    fun rejectTeamInvitation(team: Team) {
+        val user = _uiState.value.currentUser ?: return
+        viewModelScope.launch {
+            teamRepository.rejectInvitation(team.id, user.uid)
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
