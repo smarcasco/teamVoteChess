@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -25,8 +27,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -71,6 +74,7 @@ fun EloScreen(
     var deletePlayerTarget by remember { mutableStateOf<EloEntry?>(null) }
     var showManageGroupsDialog by remember { mutableStateOf(false) }
     var selectedGroupId by remember { mutableStateOf<String?>(null) }
+    var filterDropdownExpanded by remember { mutableStateOf(false) }
 
     val filteredPlayers = if (selectedGroupId == null) uiState.players
                          else uiState.players.filter { it.groupId == selectedGroupId }
@@ -99,31 +103,46 @@ fun EloScreen(
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
 
-            // Group filter chips
-            if (uiState.groups.isNotEmpty()) {
-                LazyRow(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // Group filter combo
+            val filterLabel = uiState.groups.find { it.id == selectedGroupId }?.groupName
+                ?: UiText.eloAll(uiLanguage)
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth().clickable { filterDropdownExpanded = true }
                 ) {
-                    item {
-                        FilterChip(
-                            selected = selectedGroupId == null,
-                            onClick = { selectedGroupId = null },
-                            label = { Text(UiText.eloAll(uiLanguage)) }
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = filterLabel,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium
                         )
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                     }
-                    items(uiState.groups) { group ->
-                        FilterChip(
-                            selected = selectedGroupId == group.id,
-                            onClick = {
-                                selectedGroupId = if (selectedGroupId == group.id) null else group.id
-                            },
-                            label = { Text(group.groupName) }
+                }
+                DropdownMenu(
+                    expanded = filterDropdownExpanded,
+                    onDismissRequest = { filterDropdownExpanded = false },
+                    modifier = Modifier.fillMaxWidth(0.9f)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(UiText.eloAll(uiLanguage)) },
+                        onClick = { selectedGroupId = null; filterDropdownExpanded = false }
+                    )
+                    uiState.groups.forEach { group ->
+                        DropdownMenuItem(
+                            text = { Text(group.groupName) },
+                            onClick = { selectedGroupId = group.id; filterDropdownExpanded = false }
                         )
                     }
                 }
-                HorizontalDivider()
             }
+            HorizontalDivider()
 
             // Table header
             Row(
@@ -353,12 +372,17 @@ private fun EloManageGroupsDialog(
     var newGroupName by remember { mutableStateOf("") }
     var deleteGroupTarget by remember { mutableStateOf<EloGroup?>(null) }
 
+    val filteredGroups = remember(newGroupName, groups) {
+        if (newGroupName.isBlank()) groups
+        else groups.filter { it.groupName.contains(newGroupName.trim(), ignoreCase = true) }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.eloManageGroups(uiLanguage)) },
         text = {
             Column {
-                // Add group row
+                // Add / filter row
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = newGroupName,
@@ -384,6 +408,7 @@ private fun EloManageGroupsDialog(
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(4.dp))
 
+                // Scrollable filtered list
                 if (groups.isEmpty()) {
                     Box(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -394,20 +419,44 @@ private fun EloManageGroupsDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                } else if (filteredGroups.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (uiLanguage == AppLanguage.Spanish) "Sin resultados" else "No results",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 } else {
-                    groups.forEach { group ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(group.groupName, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { deleteGroupTarget = group }) {
-                                Icon(
-                                    Icons.Default.Delete,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 280.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        filteredGroups.forEach { group ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = group.groupName,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
+                                IconButton(onClick = { deleteGroupTarget = group }) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
                             }
+                            HorizontalDivider()
                         }
                     }
                 }
