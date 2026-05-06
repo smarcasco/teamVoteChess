@@ -52,7 +52,13 @@ class ChessViewModel @Inject constructor(
     private var lastBotTriggeredRound: Int = -1
     private var evalJob: Job? = null
 
-    private val _uiState = MutableStateFlow(ChessUiState(isGuessMode = isGuessMode, gameTitle = gameTitle))
+    private val _uiState = MutableStateFlow(
+        ChessUiState(
+            isGuessMode = isGuessMode,
+            gameTitle = gameTitle,
+            boardSettings = settingsRepository.getBoardSettings()
+        )
+    )
     val uiState: StateFlow<ChessUiState> = _uiState.asStateFlow()
 
     // Current viewing index for navigation in Guess Mode
@@ -66,12 +72,14 @@ class ChessViewModel @Inject constructor(
         private set
 
     init {
+        var boardSettingsLoaded = false
         viewModelScope.launch {
             userRepository.getCurrentUser().collect { user ->
                 _currentUserUid = user?.uid
                 updateCreatorStatus()
-                // Cargar ajustes del tablero desde Firestore cuando el usuario esté disponible
-                if (user?.uid != null) {
+                // Cargar ajustes del tablero desde Firestore SOLO la primera vez que el usuario esté disponible
+                if (user?.uid != null && !boardSettingsLoaded) {
+                    boardSettingsLoaded = true
                     val remote = settingsRepository.loadBoardSettingsRemote(user.uid)
                     if (remote != null) {
                         _uiState.update { it.copy(boardSettings = remote) }
