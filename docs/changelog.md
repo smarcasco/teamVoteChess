@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.2 — 2026-05-06 (Closed Testing)
+
+### Android App
+- **Ajustes del tablero corregidos:** los cambios realizados en el diálogo de ajustes (tamaño de piezas, colores, mostrar coordenadas) ahora se guardan correctamente. Se corrigieron tres problemas: el diálogo ahora gestiona su propio estado interno y pasa todos los valores al guardar; el ViewModel inicializa los ajustes desde SharedPreferences al arrancar; la carga remota desde Firebase solo se realiza una vez al inicio, evitando que re-emisiones del Flow de Auth sobreescriban los cambios del usuario.
+- **Pantalla ELO — crash al borrar jugador corregido:** error de formato `MissingFormatWidthException` en el mensaje de confirmación eliminado.
+- **Botones premium ocultos en ajustes si ya eres premium:** los botones "Probar 1 hora premium" y "Comprar premium" ya no se muestran si el usuario tiene suscripción activa al acceder desde la pantalla de partida.
+
+### Backend / Cloud Functions
+- Sin cambios en esta versión.
+
+---
+
 ## v0.1.1 — 2026-05-05 (Closed Testing)
 
 ### Android App
