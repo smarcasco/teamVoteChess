@@ -37,7 +37,7 @@ class PgnParserTest {
 
         assertEquals(1, games.size)
         val game = games[0]
-        assertEquals("Fischer, Robert J. vs Spassky, Boris V. (1992.11.04)", game.title)
+        assertEquals("F/S Return Match: Fischer, Robert J. vs Spassky, Boris V. (1992.11.04)", game.title)
         val sanMoves = game.moves.map { it.san }
         assertTrue(sanMoves.contains("e4"))
         assertTrue(sanMoves.contains("e5"))
