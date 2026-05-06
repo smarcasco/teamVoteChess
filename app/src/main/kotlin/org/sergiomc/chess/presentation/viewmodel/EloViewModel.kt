@@ -36,7 +36,15 @@ class EloViewModel @Inject constructor(
         }
         viewModelScope.launch {
             eloRepository.getGroupsFlow().collect { groups ->
-                _uiState.update { it.copy(groups = groups.sortedBy { g -> g.groupName }) }
+                val sorted = buildList {
+                    val topLevel = groups.filter { !it.isSubGroup }.sortedBy { it.groupName }
+                    for (parent in topLevel) {
+                        add(parent)
+                        val subGroups = groups.filter { it.parentId == parent.id }.sortedBy { it.groupName }
+                        addAll(subGroups)
+                    }
+                }
+                _uiState.update { it.copy(groups = sorted) }
             }
         }
     }
