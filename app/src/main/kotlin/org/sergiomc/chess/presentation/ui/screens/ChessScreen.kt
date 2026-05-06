@@ -89,6 +89,7 @@ fun ChessScreen(
     var blackPieceColor by remember { mutableStateOf(ColorOptions.BlackPiece.find { it.key == uiState.boardSettings.blackPieceKey }?.color ?: Color(0xFF444444)) }
     var lightSquareColor by remember { mutableStateOf(ColorOptions.LightSquare.find { it.key == uiState.boardSettings.lightSquareKey }?.color ?: Color(0xFFEBECD0)) }
     var darkSquareColor by remember { mutableStateOf(ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareKey }?.color ?: Color(0xFF779556)) }
+    var showCoordinates by remember { mutableStateOf(uiState.boardSettings.showCoordinates) }
 
     // UI Local state (Dialogs)
     var showSettingsDialog by remember { mutableStateOf(false) }
@@ -102,6 +103,7 @@ fun ChessScreen(
         blackPieceColor = ColorOptions.BlackPiece.find { it.key == uiState.boardSettings.blackPieceKey }?.color ?: Color(0xFF444444)
         lightSquareColor = ColorOptions.LightSquare.find { it.key == uiState.boardSettings.lightSquareKey }?.color ?: Color(0xFFEBECD0)
         darkSquareColor = ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareKey }?.color ?: Color(0xFF779556)
+        showCoordinates = uiState.boardSettings.showCoordinates
     }
 
     LaunchedEffect(showSettingsDialog) {
@@ -112,7 +114,7 @@ fun ChessScreen(
         val lightKey = ColorOptions.LightSquare.find { it.color == lightSquareColor }?.key ?: "classic_light"
         val darkKey = ColorOptions.DarkSquare.find { it.color == darkSquareColor }?.key ?: "classic_dark"
         
-        viewModel.saveBoardSettings(pieceSize, whiteKey, blackKey, lightKey, darkKey)
+        viewModel.saveBoardSettings(pieceSize, whiteKey, blackKey, lightKey, darkKey, showCoordinates)
     }
 
     LaunchedEffect(uiState.lastMoveResult) {
@@ -715,6 +717,7 @@ fun ChessScreen(
                         lightSquareColor = lightSquareColor,
                         darkSquareColor = darkSquareColor,
                         isFlipped = isFlipped,
+                        showCoordinates = showCoordinates,
                         onSquareClick = { r, c -> viewModel.onSquareClick(r, c) }
                     )
 
@@ -941,6 +944,8 @@ fun ChessScreen(
             onLightSquareColorChange = { lightSquareColor = it },
             darkSquareColor = darkSquareColor,
             onDarkSquareColorChange = { darkSquareColor = it },
+            showCoordinates = showCoordinates,
+            onShowCoordinatesChange = { showCoordinates = it },
             uiLanguage = uiLanguage,
             isPremium = isPremium,
             whitePieceOptions = ColorOptions.WhitePiece,
