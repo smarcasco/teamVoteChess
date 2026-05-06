@@ -11,5 +11,6 @@ interface EloRepository {
     suspend fun updatePlayer(entry: EloEntry): Result<Unit>
     suspend fun deletePlayer(id: String): Result<Unit>
     suspend fun addGroup(groupName: String, parentId: String = ""): Result<EloGroup>
+    suspend fun updateGroup(group: EloGroup): Result<Unit>
     suspend fun deleteGroup(id: String): Result<Unit>
 }

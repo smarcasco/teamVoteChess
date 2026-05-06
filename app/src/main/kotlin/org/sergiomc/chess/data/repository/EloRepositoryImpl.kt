@@ -87,6 +87,13 @@ class EloRepositoryImpl @Inject constructor(
         EloGroup(id = ref.id, groupName = groupName, parentId = parentId)
     }
 
+    override suspend fun updateGroup(group: EloGroup): Result<Unit> = runCatching {
+        groupsRef()!!.document(group.id)
+            .set(mapOf("groupName" to group.groupName, "parentId" to group.parentId))
+            .await()
+        Unit
+    }
+
     override suspend fun deleteGroup(id: String): Result<Unit> = runCatching {
         groupsRef()!!.document(id).delete().await()
         Unit

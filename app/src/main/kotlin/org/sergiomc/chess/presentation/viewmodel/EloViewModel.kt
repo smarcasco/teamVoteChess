@@ -9,8 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.domain.model.EloEntry
-import org.sergiomc.chess.domain.model.EloGroup
-import org.sergiomc.chess.domain.repository.EloRepository
+import org.sergiomc.chess.domain.model.EloGroupimport org.sergiomc.chess.domain.repository.EloRepository
 import javax.inject.Inject
 
 data class EloUiState(
@@ -66,6 +65,14 @@ class EloViewModel @Inject constructor(
     fun addGroup(groupName: String, parentId: String = "") {
         viewModelScope.launch {
             eloRepository.addGroup(groupName.trim().uppercase(), parentId)
+                .onFailure { e -> _uiState.update { it.copy(error = e.message) } }
+        }
+    }
+
+    fun updateGroup(id: String, groupName: String, parentId: String) {
+        viewModelScope.launch {
+            val group = EloGroup(id = id, groupName = groupName.trim().uppercase(), parentId = parentId)
+            eloRepository.updateGroup(group)
                 .onFailure { e -> _uiState.update { it.copy(error = e.message) } }
         }
     }
