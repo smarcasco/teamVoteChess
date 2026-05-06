@@ -168,7 +168,8 @@ service cloud.firestore {
 
       match /requests/{uid} {
         allow read: if isSignedIn() && (isSelf(uid) || isTeamMember(teamId));
-        allow create, update: if isSignedIn() && isTeamMember(teamId);
+        allow create: if isSignedIn() && isSelf(uid);
+        allow update: if false;
         allow delete: if isSignedIn() && (isSelf(uid) || isTeamMember(teamId));
       }
 

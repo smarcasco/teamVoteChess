@@ -49,16 +49,16 @@ class EloViewModel @Inject constructor(
         }
     }
 
-    fun addPlayer(name: String, elo: Int, groupId: String) {
+    fun addPlayer(name: String, elo: Int, groupId: String, comment: String = "") {
         viewModelScope.launch {
-            eloRepository.addPlayer(name.trim().uppercase(), elo, groupId)
+            eloRepository.addPlayer(name.trim().uppercase(), elo, groupId, comment)
                 .onFailure { e -> _uiState.update { it.copy(error = e.message) } }
         }
     }
 
-    fun updatePlayer(id: String, name: String, elo: Int, groupId: String) {
+    fun updatePlayer(id: String, name: String, elo: Int, groupId: String, comment: String) {
         viewModelScope.launch {
-            val entry = EloEntry(id = id, name = name.trim().uppercase(), elo = elo, groupId = groupId)
+            val entry = EloEntry(id = id, name = name.trim().uppercase(), elo = elo, groupId = groupId, comment = comment)
             eloRepository.updatePlayer(entry)
                 .onFailure { e -> _uiState.update { it.copy(error = e.message) } }
         }

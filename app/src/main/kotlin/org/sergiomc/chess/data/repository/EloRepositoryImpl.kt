@@ -38,7 +38,8 @@ class EloRepositoryImpl @Inject constructor(
                         id      = doc.id,
                         name    = doc.getString("name")  ?: return@mapNotNull null,
                         elo     = (doc.getLong("elo") ?: 0L).toInt(),
-                        groupId = doc.getString("group") ?: ""
+                        groupId = doc.getString("group") ?: "",
+                        comment = doc.getString("comment") ?: ""
                     )
                 } ?: emptyList()
                 trySend(list)
@@ -66,13 +67,18 @@ class EloRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addPlayer(name: String, elo: Int, groupId: String): Result<Unit> = runCatching {
-        playersRef()!!.add(mapOf("name" to name, "elo" to elo, "group" to groupId)).await()
+        playersRef()!!.add(mapOf("name" to name, "elo" to elo, "group" to groupId, "comment" to "")).await()
         Unit
     }
 
     override suspend fun updatePlayer(entry: EloEntry): Result<Unit> = runCatching {
         playersRef()!!.document(entry.id)
-            .set(mapOf("name" to entry.name, "elo" to entry.elo, "group" to entry.groupId))
+            .set(mapOf(
+                "name" to entry.name,
+                "elo" to entry.elo,
+                "group" to entry.groupId,
+                "comment" to entry.comment
+            ))
             .await()
         Unit
     }

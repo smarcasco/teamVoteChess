@@ -75,6 +75,7 @@ fun EloScreen(
 ) {
     var showAddPlayerDialog by remember { mutableStateOf(false) }
     var editingPlayer by remember { mutableStateOf<EloEntry?>(null) }
+    var editingPlayerComment by remember { mutableStateOf("") }
     var deletePlayerTarget by remember { mutableStateOf<EloEntry?>(null) }
     var showManageGroupsDialog by remember { mutableStateOf(false) }
     var selectedGroupId by remember { mutableStateOf<String?>(null) }
@@ -290,9 +291,13 @@ fun EloScreen(
             initialName = player.name,
             initialElo = player.elo.toString(),
             initialGroupId = player.groupId,
+            initialComment = player.comment,
             groups = uiState.groups,
             onDismiss = { editingPlayer = null },
-            onConfirm = { name, elo, groupId -> onUpdatePlayer(player.id, name, elo, groupId); editingPlayer = null }
+            onConfirm = { name, elo, groupId, comment ->
+                onUpdatePlayer(player.id, name, elo, groupId, comment)
+                editingPlayer = null
+            }
         )
     }
 
@@ -335,12 +340,14 @@ private fun EloPlayerDialog(
     initialName: String = "",
     initialElo: String = "",
     initialGroupId: String = "",
+    initialComment: String = "",
     onDismiss: () -> Unit,
-    onConfirm: (name: String, elo: Int, groupId: String) -> Unit
+    onConfirm: (name: String, elo: Int, groupId: String, comment: String) -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
     var eloText by remember { mutableStateOf(initialElo) }
     var selectedGroupId by remember { mutableStateOf(initialGroupId) }
+    var comment by remember { mutableStateOf(initialComment) }
     var groupDropdownExpanded by remember { mutableStateOf(false) }
 
     val eloValid = eloText.toIntOrNull() != null
@@ -403,10 +410,20 @@ private fun EloPlayerDialog(
                         }
                     }
                 }
+                // Campo de comentario solo en edición
+                if (title == UiText.eloEdit(uiLanguage)) {
+                    OutlinedTextField(
+                        value = comment,
+                        onValueChange = { comment = it },
+                        label = { Text(if (uiLanguage == AppLanguage.Spanish) "Opinión / comentario" else "Comment / opinion") },
+                        singleLine = false,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 120.dp)
+                    )
+                }
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(name, eloText.toInt(), selectedGroupId) }, enabled = nameValid && eloValid) {
+            Button(onClick = { onConfirm(name, eloText.toInt(), selectedGroupId, comment) }, enabled = nameValid && eloValid) {
                 Text(UiText.saveChanges(uiLanguage))
             }
         },
