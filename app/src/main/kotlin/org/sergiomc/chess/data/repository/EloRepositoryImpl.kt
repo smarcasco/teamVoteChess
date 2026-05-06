@@ -66,8 +66,8 @@ class EloRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun addPlayer(name: String, elo: Int, groupId: String): Result<Unit> = runCatching {
-        playersRef()!!.add(mapOf("name" to name, "elo" to elo, "group" to groupId, "comment" to "")).await()
+    override suspend fun addPlayer(name: String, elo: Int, groupId: String, comment: String): Result<Unit> = runCatching {
+        playersRef()!!.add(mapOf("name" to name, "elo" to elo, "group" to groupId, "comment" to comment)).await()
         Unit
     }
 

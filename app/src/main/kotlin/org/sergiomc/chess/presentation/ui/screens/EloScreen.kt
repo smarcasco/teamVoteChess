@@ -66,8 +66,8 @@ fun EloScreen(
     uiLanguage: AppLanguage,
     uiState: EloUiState,
     onBack: () -> Unit,
-    onAddPlayer: (name: String, elo: Int, groupId: String) -> Unit,
-    onUpdatePlayer: (id: String, name: String, elo: Int, groupId: String) -> Unit,
+    onAddPlayer: (name: String, elo: Int, groupId: String, comment: String) -> Unit,
+    onUpdatePlayer: (id: String, name: String, elo: Int, groupId: String, comment: String) -> Unit,
     onDeletePlayer: (id: String) -> Unit,
     onAddGroup: (groupName: String, parentId: String) -> Unit,
     onUpdateGroup: (id: String, groupName: String, parentId: String) -> Unit,
@@ -75,7 +75,6 @@ fun EloScreen(
 ) {
     var showAddPlayerDialog by remember { mutableStateOf(false) }
     var editingPlayer by remember { mutableStateOf<EloEntry?>(null) }
-    var editingPlayerComment by remember { mutableStateOf("") }
     var deletePlayerTarget by remember { mutableStateOf<EloEntry?>(null) }
     var showManageGroupsDialog by remember { mutableStateOf(false) }
     var selectedGroupId by remember { mutableStateOf<String?>(null) }
@@ -280,7 +279,10 @@ fun EloScreen(
             groups = uiState.groups,
             initialGroupId = selectedSubGroupId ?: selectedGroupId ?: "",
             onDismiss = { showAddPlayerDialog = false },
-            onConfirm = { name, elo, groupId -> onAddPlayer(name, elo, groupId); showAddPlayerDialog = false }
+            onConfirm = { name, elo, groupId, comment ->
+                onAddPlayer(name, elo, groupId, comment)
+                showAddPlayerDialog = false
+            }
         )
     }
 
