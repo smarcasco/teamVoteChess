@@ -22,8 +22,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -79,20 +81,24 @@ fun EloScreen(
     var selectedSubGroupId by remember { mutableStateOf<String?>(null) }
     var filterDropdownExpanded by remember { mutableStateOf(false) }
     var subFilterDropdownExpanded by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
     val topLevelGroups = uiState.groups.filter { !it.isSubGroup }
     val subGroupsOfSelected = if (selectedGroupId != null)
         uiState.groups.filter { it.parentId == selectedGroupId }
     else emptyList()
 
-    val filteredPlayers = when {
-        selectedSubGroupId != null ->
-            uiState.players.filter { it.groupId == selectedSubGroupId }
-        selectedGroupId != null -> {
-            val childIds = uiState.groups.filter { it.parentId == selectedGroupId }.map { it.id }.toSet()
-            uiState.players.filter { it.groupId == selectedGroupId || it.groupId in childIds }
+    val filteredPlayers = uiState.players.filter { player ->
+        val matchesGroup = when {
+            selectedSubGroupId != null -> player.groupId == selectedSubGroupId
+            selectedGroupId != null -> {
+                val childIds = uiState.groups.filter { it.parentId == selectedGroupId }.map { it.id }.toSet()
+                player.groupId == selectedGroupId || player.groupId in childIds
+            }
+            else -> true
         }
-        else -> uiState.players
+        val matchesSearch = searchQuery.isBlank() || player.name.contains(searchQuery, ignoreCase = true)
+        matchesGroup && matchesSearch
     }
 
     Scaffold(
@@ -186,6 +192,22 @@ fun EloScreen(
                     }
                 }
             }
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it.uppercase() },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                placeholder = { Text(UiText.eloSearchLabel(uiLanguage)) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                singleLine = true,
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = UiText.clear(uiLanguage))
+                        }
+                    }
+                }
+            )
 
             HorizontalDivider()
 
