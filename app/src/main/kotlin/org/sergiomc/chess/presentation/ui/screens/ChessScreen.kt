@@ -106,12 +106,19 @@ fun ChessScreen(
         showCoordinates = uiState.boardSettings.showCoordinates
     }
 
-    fun saveCurrentBoardSettings(coordsVisible: Boolean = showCoordinates) {
-        val whiteKey = ColorOptions.WhitePiece.find { it.color == whitePieceColor }?.key ?: "classic_white"
-        val blackKey = ColorOptions.BlackPiece.find { it.color == blackPieceColor }?.key ?: "classic_black"
-        val lightKey = ColorOptions.LightSquare.find { it.color == lightSquareColor }?.key ?: "classic_light"
-        val darkKey = ColorOptions.DarkSquare.find { it.color == darkSquareColor }?.key ?: "classic_dark"
-        viewModel.saveBoardSettings(pieceSize, whiteKey, blackKey, lightKey, darkKey, coordsVisible)
+    fun saveCurrentBoardSettings(
+        pSize: Float = pieceSize,
+        wColor: Color = whitePieceColor,
+        bColor: Color = blackPieceColor,
+        lColor: Color = lightSquareColor,
+        dColor: Color = darkSquareColor,
+        coordsVisible: Boolean = showCoordinates
+    ) {
+        val whiteKey = ColorOptions.WhitePiece.find { it.color == wColor }?.key ?: "classic_white"
+        val blackKey = ColorOptions.BlackPiece.find { it.color == bColor }?.key ?: "classic_black"
+        val lightKey = ColorOptions.LightSquare.find { it.color == lColor }?.key ?: "classic_light"
+        val darkKey = ColorOptions.DarkSquare.find { it.color == dColor }?.key ?: "classic_dark"
+        viewModel.saveBoardSettings(pSize, whiteKey, blackKey, lightKey, darkKey, coordsVisible)
     }
 
     LaunchedEffect(uiState.lastMoveResult) {
@@ -932,15 +939,10 @@ fun ChessScreen(
     if (showSettingsDialog) {
         SettingsDialog(
             pieceSize = pieceSize,
-            onPieceSizeChange = { pieceSize = it },
             whitePieceColor = whitePieceColor,
-            onWhitePieceColorChange = { whitePieceColor = it },
             blackPieceColor = blackPieceColor,
-            onBlackPieceColorChange = { blackPieceColor = it },
             lightSquareColor = lightSquareColor,
-            onLightSquareColorChange = { lightSquareColor = it },
             darkSquareColor = darkSquareColor,
-            onDarkSquareColorChange = { darkSquareColor = it },
             showCoordinates = showCoordinates,
             uiLanguage = uiLanguage,
             isPremium = isPremium,
@@ -949,9 +951,14 @@ fun ChessScreen(
             lightSquareOptions = ColorOptions.LightSquare,
             darkSquareOptions = ColorOptions.DarkSquare,
             onUpgrade = { /* TODO */ },
-            onSave = { newCoords ->
+            onSave = { newPieceSize, newWhite, newBlack, newLight, newDark, newCoords ->
+                pieceSize = newPieceSize
+                whitePieceColor = newWhite
+                blackPieceColor = newBlack
+                lightSquareColor = newLight
+                darkSquareColor = newDark
                 showCoordinates = newCoords
-                saveCurrentBoardSettings(newCoords)
+                saveCurrentBoardSettings(newPieceSize, newWhite, newBlack, newLight, newDark, newCoords)
             },
             onDismiss = { showSettingsDialog = false }
         )

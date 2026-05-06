@@ -872,15 +872,10 @@ fun HomeScreen(
     if (showSettingsDialog) {
         SettingsDialog(
             pieceSize = 100f,
-            onPieceSizeChange = {},
             whitePieceColor = Color.White,
-            onWhitePieceColorChange = {},
             blackPieceColor = Color.Black,
-            onBlackPieceColorChange = {},
             lightSquareColor = Color.LightGray,
-            onLightSquareColorChange = {},
             darkSquareColor = Color.DarkGray,
-            onDarkSquareColorChange = {},
             uiLanguage = uiLanguage,
             isPremium = isPremiumUser,
             isTempPremiumActive = isTempPremiumActive,

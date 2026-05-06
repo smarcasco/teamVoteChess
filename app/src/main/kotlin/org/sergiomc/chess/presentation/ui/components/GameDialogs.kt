@@ -27,15 +27,10 @@ import org.sergiomc.chess.domain.model.Team
 @Composable
 fun SettingsDialog(
     pieceSize: Float,
-    onPieceSizeChange: (Float) -> Unit,
     whitePieceColor: Color,
-    onWhitePieceColorChange: (Color) -> Unit,
     blackPieceColor: Color,
-    onBlackPieceColorChange: (Color) -> Unit,
     lightSquareColor: Color,
-    onLightSquareColorChange: (Color) -> Unit,
     darkSquareColor: Color,
-    onDarkSquareColorChange: (Color) -> Unit,
     showCoordinates: Boolean = false,
     uiLanguage: AppLanguage,
     isPremium: Boolean,
@@ -47,10 +42,15 @@ fun SettingsDialog(
     darkSquareOptions: List<ColorOption>,
     onUpgrade: () -> Unit,
     onActivateTempPremium: () -> Unit = {},
-    onSave: (showCoordinates: Boolean) -> Unit = {},
+    onSave: (pieceSize: Float, whitePieceColor: Color, blackPieceColor: Color, lightSquareColor: Color, darkSquareColor: Color, showCoordinates: Boolean) -> Unit = { _, _, _, _, _, _ -> },
     onDismiss: () -> Unit
 ) {
-    // Estado local para showCoordinates - evita problemas de captura en lambdas
+    // Todo el estado se gestiona localmente para evitar problemas de captura en lambdas
+    var localPieceSize by remember { mutableFloatStateOf(pieceSize) }
+    var localWhitePieceColor by remember { mutableStateOf(whitePieceColor) }
+    var localBlackPieceColor by remember { mutableStateOf(blackPieceColor) }
+    var localLightSquareColor by remember { mutableStateOf(lightSquareColor) }
+    var localDarkSquareColor by remember { mutableStateOf(darkSquareColor) }
     var localShowCoordinates by remember { mutableStateOf(showCoordinates) }
 
     AlertDialog(
@@ -58,17 +58,17 @@ fun SettingsDialog(
         title = { Text(UiText.settings(uiLanguage)) },
         text = {
             Column {
-                Text(UiText.pieceSize(uiLanguage, (pieceSize * 100).toInt()))
+                Text(UiText.pieceSize(uiLanguage, (localPieceSize * 100).toInt()))
                 Slider(
-                    value = pieceSize,
-                    onValueChange = onPieceSizeChange,
+                    value = localPieceSize,
+                    onValueChange = { localPieceSize = it },
                     valueRange = 0.5f..1.5f
                 )
-                
-                ColorSelector(UiText.whitePiecesColor(uiLanguage), whitePieceOptions, whitePieceColor, onWhitePieceColorChange)
-                ColorSelector(UiText.blackPiecesColor(uiLanguage), blackPieceOptions, blackPieceColor, onBlackPieceColorChange)
-                ColorSelector(UiText.lightSquares(uiLanguage), lightSquareOptions, lightSquareColor, onLightSquareColorChange)
-                ColorSelector(UiText.darkSquares(uiLanguage), darkSquareOptions, darkSquareColor, onDarkSquareColorChange)
+
+                ColorSelector(UiText.whitePiecesColor(uiLanguage), whitePieceOptions, localWhitePieceColor) { localWhitePieceColor = it }
+                ColorSelector(UiText.blackPiecesColor(uiLanguage), blackPieceOptions, localBlackPieceColor) { localBlackPieceColor = it }
+                ColorSelector(UiText.lightSquares(uiLanguage), lightSquareOptions, localLightSquareColor) { localLightSquareColor = it }
+                ColorSelector(UiText.darkSquares(uiLanguage), darkSquareOptions, localDarkSquareColor) { localDarkSquareColor = it }
 
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
@@ -109,7 +109,7 @@ fun SettingsDialog(
         },
         confirmButton = {
             Button(onClick = {
-                onSave(localShowCoordinates)
+                onSave(localPieceSize, localWhitePieceColor, localBlackPieceColor, localLightSquareColor, localDarkSquareColor, localShowCoordinates)
                 onDismiss()
             }) {
                 Text(UiText.saveChanges(uiLanguage))
