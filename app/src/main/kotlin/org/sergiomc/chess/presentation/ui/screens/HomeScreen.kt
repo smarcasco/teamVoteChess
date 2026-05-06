@@ -647,6 +647,7 @@ fun HomeScreen(
                     putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
                     putExtra(ChessActivity.EXTRA_GAME_TITLE, selectedGameTitle)
                     putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
                 }
                 context.startActivity(intent)
             },
@@ -659,6 +660,7 @@ fun HomeScreen(
                     putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
                     putExtra(ChessActivity.EXTRA_GAME_TITLE, selectedGameTitle)
                     putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
                 }
                 context.startActivity(intent)
             },
@@ -671,6 +673,7 @@ fun HomeScreen(
                     putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
                     putExtra(ChessActivity.EXTRA_GAME_TITLE, selectedGameTitle)
                     putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
                 }
                 context.startActivity(intent)
             },
@@ -700,6 +703,7 @@ fun HomeScreen(
                         putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, savedGuessGameData?.guessModeOption ?: "both")
                         putExtra(ChessActivity.EXTRA_GAME_TITLE, selectedGameTitle)
                         putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                        putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
                     }
                     context.startActivity(intent)
                 }) {

@@ -37,7 +37,6 @@ fun SettingsDialog(
     darkSquareColor: Color,
     onDarkSquareColorChange: (Color) -> Unit,
     showCoordinates: Boolean = false,
-    onShowCoordinatesChange: (Boolean) -> Unit = {},
     uiLanguage: AppLanguage,
     isPremium: Boolean,
     isTempPremiumActive: Boolean = false,
@@ -48,9 +47,12 @@ fun SettingsDialog(
     darkSquareOptions: List<ColorOption>,
     onUpgrade: () -> Unit,
     onActivateTempPremium: () -> Unit = {},
-    onSave: () -> Unit = {},
+    onSave: (showCoordinates: Boolean) -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    // Estado local para showCoordinates - evita problemas de captura en lambdas
+    var localShowCoordinates by remember { mutableStateOf(showCoordinates) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.settings(uiLanguage)) },
@@ -76,8 +78,8 @@ fun SettingsDialog(
                 ) {
                     Text(UiText.showCoordinates(uiLanguage), style = MaterialTheme.typography.bodyMedium)
                     Switch(
-                        checked = showCoordinates,
-                        onCheckedChange = onShowCoordinatesChange
+                        checked = localShowCoordinates,
+                        onCheckedChange = { localShowCoordinates = it }
                     )
                 }
 
@@ -107,7 +109,7 @@ fun SettingsDialog(
         },
         confirmButton = {
             Button(onClick = {
-                onSave()
+                onSave(localShowCoordinates)
                 onDismiss()
             }) {
                 Text(UiText.saveChanges(uiLanguage))
