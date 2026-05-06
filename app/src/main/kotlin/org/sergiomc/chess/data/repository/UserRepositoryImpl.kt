@@ -42,7 +42,8 @@ class UserRepositoryImpl @Inject constructor(
                                     name = snap.getString("name").orEmpty(),
                                     lastName = snap.getString("lastName").orEmpty(),
                                     isPremium = snap.getBoolean("isPremium") ?: false,
-                                    isCreator = snap.getBoolean("isCreator") ?: false
+                                    isCreator = snap.getBoolean("isCreator") ?: false,
+                                    isEloVisible = snap.getBoolean("isEloVisible") ?: false
                                 )
                             )
                         } else {

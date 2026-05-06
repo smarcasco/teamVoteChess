@@ -191,21 +191,13 @@ service cloud.firestore {
       allow create, update: if false;
     }
 
-    // --- ELO ---
-    function isCreator() {
-      return isSignedIn() &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isCreator == true;
+    // --- ELO (por usuario, privado) ---
+    match /users/{uid}/players/{playerId} {
+      allow read, write: if isSelf(uid);
     }
 
-    match /elo/player/players/{playerId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isCreator();
-    }
-
-    match /elo/group/groups/{groupId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isCreator();
+    match /users/{uid}/groups/{groupId} {
+      allow read, write: if isSelf(uid);
     }
   }
 }

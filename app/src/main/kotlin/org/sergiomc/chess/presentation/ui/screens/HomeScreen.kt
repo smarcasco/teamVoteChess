@@ -114,6 +114,7 @@ fun HomeScreen(
     isChangingPassword: Boolean,
     isPremiumUser: Boolean,
     isCreatorUser: Boolean = false,
+    isEloVisible: Boolean = false,
     isLoadingMyGames: Boolean,
     myGamesError: String?,
     myParticipatedGames: List<ParticipatedGameItem>,
@@ -256,7 +257,7 @@ fun HomeScreen(
                         }
                     }
                 )
-                if (isCreatorUser) {
+                if (isEloVisible) {
                     NavigationDrawerItem(
                         icon = { Icon(Icons.Default.StarRate, contentDescription = null) },
                         label = { Text(UiText.eloTitle(uiLanguage)) },

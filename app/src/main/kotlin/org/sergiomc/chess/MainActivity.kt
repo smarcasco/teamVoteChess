@@ -127,6 +127,7 @@ fun MainContent(
                 isChangingPassword = uiState.isChangingPassword,
                 isPremiumUser = (uiState.currentUser?.isPremium ?: false) || uiState.isTempPremiumActive,
                 isCreatorUser = uiState.currentUser?.isCreator ?: false,
+                isEloVisible = uiState.currentUser?.isEloVisible ?: false,
                 isLoadingMyGames = uiState.isLoading,
                 myGamesError = null,
                 myParticipatedGames = uiState.participatedGames,
