@@ -243,20 +243,6 @@ class ChessViewModel @Inject constructor(
         val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)
         val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
         
-        // Error detection: check if board reconstruction is consistent with SAN
-        var warning: String? = null
-        if (viewingMoveIndex > 0) {
-            val prevIdx = viewingMoveIndex - 1
-            val prevSan = sanMoves[prevIdx]
-            val prevBoard = ChessLogic.replayBoardAtMove(sanMoves, prevIdx)
-            val turnColor = if (prevIdx % 2 == 0) PieceColor.White else PieceColor.Black
-            val history = ChessLogic.replayBoardWithHistory(sanMoves.take(prevIdx))
-            
-            if (ChessLogic.findMoveFromSan(prevBoard, prevSan, turnColor, history) == null) {
-                warning = "Warning: Move $prevSan at index $prevIdx could not be parsed."
-            }
-        }
-
         // Calculate last move for the viewing index
         val lastMoveCoords = if (viewingMoveIndex > 0) {
             val prevIdx = viewingMoveIndex - 1
@@ -280,7 +266,7 @@ class ChessViewModel @Inject constructor(
             previousMoveSan = if (viewingMoveIndex > 0) moves[viewingMoveIndex - 1].san else null,
             currentPgnComment = currentPgnMove?.comment,
             currentVariations = currentPgnMove?.variations ?: emptyList(),
-            warningMessage = warning
+            warningMessage = null
         ) }
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
@@ -192,6 +193,8 @@ fun ChessScreen(
                 val snapshot = uiState.gameSnapshot
                 val turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white"
                 val isViewingHistory = !uiState.isGuessMode && uiState.viewingMoveIndex < uiState.currentMoveIndex
+                val isGameFinished = snapshot?.status == "finished"
+                val isAtEnd = uiState.viewingMoveIndex == uiState.currentMoveIndex
 
                 // Game Status Info
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -212,6 +215,8 @@ fun ChessScreen(
                                     shape = MaterialTheme.shapes.small,
                                     color = if (isViewingHistory)
                                         MaterialTheme.colorScheme.secondaryContainer
+                                    else if (isGameFinished)
+                                        MaterialTheme.colorScheme.tertiaryContainer
                                     else
                                         MaterialTheme.colorScheme.primaryContainer,
                                     tonalElevation = 2.dp
@@ -221,11 +226,13 @@ fun ChessScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
-                                            imageVector = if (isViewingHistory) Icons.Default.History else Icons.Default.LiveTv,
+                                            imageVector = if (isViewingHistory) Icons.Default.History else if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
                                             contentDescription = null,
                                             modifier = Modifier.size(14.dp),
                                             tint = if (isViewingHistory)
                                                 MaterialTheme.colorScheme.onSecondaryContainer
+                                            else if (isGameFinished)
+                                                MaterialTheme.colorScheme.onTertiaryContainer
                                             else
                                                 MaterialTheme.colorScheme.onPrimaryContainer
                                         )
@@ -233,11 +240,15 @@ fun ChessScreen(
                                         Text(
                                             text = if (isViewingHistory)
                                                 (if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}" else "History ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}")
+                                            else if (isGameFinished)
+                                                (if (uiLanguage == AppLanguage.Spanish) "Finalizada" else "Finished")
                                             else
                                                 (if (uiLanguage == AppLanguage.Spanish) "En vivo" else "Live"),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = if (isViewingHistory)
                                                 MaterialTheme.colorScheme.onSecondaryContainer
+                                            else if (isGameFinished)
+                                                MaterialTheme.colorScheme.onTertiaryContainer
                                             else
                                                 MaterialTheme.colorScheme.onPrimaryContainer
                                         )
@@ -250,11 +261,27 @@ fun ChessScreen(
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage),
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleLarge
-                            )
+                            if (isGameFinished && isAtEnd) {
+                                val winner = snapshot.winner
+                                val winnerText = when (winner) {
+                                    "white" -> UiText.gameFinishedWinner(uiLanguage, UiText.teamWhite(uiLanguage))
+                                    "black" -> UiText.gameFinishedWinner(uiLanguage, UiText.teamBlack(uiLanguage))
+                                    "draw" -> UiText.gameFinishedDraw(uiLanguage)
+                                    else -> UiText.gameFinishedTitle(uiLanguage)
+                                }
+                                Text(
+                                    text = winnerText,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                Text(
+                                    text = if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            }
                             if (uiState.isLocalBotPlay) {
                                 val botTeam = if (uiState.localPlayerColor == "white") "black" else "white"
                                 val botColorName = if (botTeam == "white") UiText.teamWhite(uiLanguage).lowercase() else UiText.teamBlack(uiLanguage).lowercase()
@@ -280,10 +307,12 @@ fun ChessScreen(
                                 Text(UiText.backToGuess(uiLanguage), style = MaterialTheme.typography.labelLarge)
                             }
                         } else if (!uiState.isGuessMode) {
-                            Text(
-                                text = UiText.timeRemaining(uiLanguage, uiState.timeLeftSec.toLong()),
-                                style = MaterialTheme.typography.bodyLarge
-                            )
+                            if (!isGameFinished) {
+                                Text(
+                                    text = UiText.timeRemaining(uiLanguage, uiState.timeLeftSec.toLong()),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                            }
                         } else if (uiState.isGuessMode) {
                             val totalMoves = if (uiState.isLocalBotPlay) null else uiState.totalMoves
                             Text(
@@ -335,8 +364,8 @@ fun ChessScreen(
                         }
                     }
 
-                    // Current round votes (only when at live position)
-                    if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && snapshot.votes.isNotEmpty()) {
+                    // Current round votes (only when at live position and game not finished)
+                    if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && !isGameFinished && snapshot.votes.isNotEmpty()) {
                         val votesText = snapshot.votes.entries.sortedByDescending { it.value }
                             .joinToString(", ") { "${it.key} (${it.value})" }
                         val myVoteText = snapshot.myVote?.let { " [${UiText.voteSubmitted(uiLanguage, it)}]" } ?: ""
@@ -741,11 +770,20 @@ fun ChessScreen(
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous move")
                         }
 
-                        if (isViewingHistory) {
+                        if (isViewingHistory || (isGameFinished && isAtEnd)) {
                             TextButton(onClick = { viewModel.updateBoardForViewingIndex() }) {
-                                Icon(Icons.Default.LiveTv, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(
+                                    imageVector = if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(if (uiLanguage == AppLanguage.Spanish) "Ir al final" else "Go to live")
+                                val label = if (isGameFinished) {
+                                    if (uiLanguage == AppLanguage.Spanish) "Resultado" else "Result"
+                                } else {
+                                    if (uiLanguage == AppLanguage.Spanish) "Ir al final" else "Go to live"
+                                }
+                                Text(label)
                             }
                         }
 
