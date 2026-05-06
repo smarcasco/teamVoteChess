@@ -347,6 +347,16 @@ object UiText {
         "billing_error_canceled" to "The user canceled the purchase operation",
         "billing_error_generic" to "Purchase error: %s",
         "max_moves_per_player" to "Moves per player",
+        "elo_title" to "ELO Ranking",
+        "elo_col_elo" to "ELO",
+        "elo_col_name" to "Name",
+        "elo_add" to "Add player",
+        "elo_edit" to "Edit player",
+        "elo_delete" to "Delete",
+        "elo_delete_confirm" to "Remove \"%s\" from the ranking?",
+        "elo_name_label" to "Player name",
+        "elo_elo_label" to "ELO",
+        "elo_empty" to "No players yet. Tap + to add one.",
     )
 
     @Suppress("unused")
@@ -1247,4 +1257,15 @@ object UiText {
     fun voteResignVoted(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign_voted")
     fun voteResignError(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign_error")
     fun voteResignCancel(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign_cancel")
+
+    fun eloTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_title")
+    fun eloColElo(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_col_elo")
+    fun eloColName(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_col_name")
+    fun eloAdd(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_add")
+    fun eloEdit(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_edit")
+    fun eloDelete(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_delete")
+    fun eloDeleteConfirm(uiLanguage: AppLanguage, name: String): String = t(uiLanguage, "elo_delete_confirm", name)
+    fun eloNameLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_name_label")
+    fun eloEloLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_elo_label")
+    fun eloEmpty(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_empty")
 }

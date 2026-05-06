@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.StarRate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -255,6 +256,20 @@ fun HomeScreen(
                         }
                     }
                 )
+                if (isCreatorUser) {
+                    NavigationDrawerItem(
+                        icon = { Icon(Icons.Default.StarRate, contentDescription = null) },
+                        label = { Text(UiText.eloTitle(uiLanguage)) },
+                        selected = false,
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            val intent = Intent(context, org.sergiomc.chess.EloActivity::class.java).apply {
+                                putExtra(org.sergiomc.chess.EloActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                            }
+                            context.startActivity(intent)
+                        }
+                    )
+                }
                 NavigationDrawerItem(
                     icon = { Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null) },
                     label = { Text(UiText.messagesTitle(uiLanguage)) },
