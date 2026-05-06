@@ -1,68 +1,79 @@
 package org.sergiomc.chess.data.repository
 
-import android.content.Context
-import dagger.hilt.android.qualifiers.ApplicationContext
-import org.json.JSONArray
-import org.json.JSONObject
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
 import org.sergiomc.chess.domain.model.EloEntry
+import org.sergiomc.chess.domain.model.EloGroup
 import org.sergiomc.chess.domain.repository.EloRepository
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class EloRepositoryImpl @Inject constructor(
-    @ApplicationContext private val context: Context
+    private val firestore: FirebaseFirestore
 ) : EloRepository {
 
-    private val PREFS_NAME = "votechess_elo_prefs"
-    private val KEY_ELO_ENTRIES = "elo_entries"
+    // Paths: elo/player/players/{id}  and  elo/group/groups/{id}
+    private val playersRef = firestore.collection("elo").document("player").collection("players")
+    private val groupsRef  = firestore.collection("elo").document("group").collection("groups")
 
-    override fun getEntries(): List<EloEntry> {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val json = prefs.getString(KEY_ELO_ENTRIES, null) ?: return emptyList()
-        return try {
-            val array = JSONArray(json)
-            (0 until array.length()).map { i ->
-                val obj = array.getJSONObject(i)
+    override fun getPlayersFlow(): Flow<List<EloEntry>> = callbackFlow {
+        val listener = playersRef.addSnapshotListener { snapshot, error ->
+            if (error != null) { close(error); return@addSnapshotListener }
+            val list = snapshot?.documents?.mapNotNull { doc ->
                 EloEntry(
-                    id = obj.getString("id"),
-                    name = obj.getString("name"),
-                    elo = obj.getInt("elo")
+                    id      = doc.id,
+                    name    = doc.getString("name")  ?: return@mapNotNull null,
+                    elo     = (doc.getLong("elo") ?: 0L).toInt(),
+                    groupId = doc.getString("group") ?: ""
                 )
-            }
-        } catch (e: Exception) {
-            emptyList()
+            } ?: emptyList()
+            trySend(list)
         }
+        awaitClose { listener.remove() }
     }
 
-    override fun saveEntries(entries: List<EloEntry>) {
-        val array = JSONArray()
-        entries.forEach { entry ->
-            val obj = JSONObject()
-            obj.put("id", entry.id)
-            obj.put("name", entry.name)
-            obj.put("elo", entry.elo)
-            array.put(obj)
+    override fun getGroupsFlow(): Flow<List<EloGroup>> = callbackFlow {
+        val listener = groupsRef.addSnapshotListener { snapshot, error ->
+            if (error != null) { close(error); return@addSnapshotListener }
+            val list = snapshot?.documents?.mapNotNull { doc ->
+                EloGroup(
+                    id        = doc.id,
+                    groupName = doc.getString("groupName") ?: return@mapNotNull null
+                )
+            } ?: emptyList()
+            trySend(list)
         }
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString(KEY_ELO_ENTRIES, array.toString()).apply()
+        awaitClose { listener.remove() }
     }
 
-    override fun addEntry(entry: EloEntry) {
-        val entries = getEntries().toMutableList()
-        entries.add(entry)
-        saveEntries(entries)
+    override suspend fun addPlayer(name: String, elo: Int, groupId: String): Result<Unit> = runCatching {
+        playersRef.add(mapOf("name" to name, "elo" to elo, "group" to groupId)).await()
+        Unit
     }
 
-    override fun updateEntry(entry: EloEntry) {
-        val entries = getEntries().map { if (it.id == entry.id) entry else it }
-        saveEntries(entries)
+    override suspend fun updatePlayer(entry: EloEntry): Result<Unit> = runCatching {
+        playersRef.document(entry.id)
+            .set(mapOf("name" to entry.name, "elo" to entry.elo, "group" to entry.groupId))
+            .await()
+        Unit
     }
 
-    override fun deleteEntry(id: String) {
-        val entries = getEntries().filter { it.id != id }
-        saveEntries(entries)
+    override suspend fun deletePlayer(id: String): Result<Unit> = runCatching {
+        playersRef.document(id).delete().await()
+        Unit
+    }
+
+    override suspend fun addGroup(groupName: String): Result<EloGroup> = runCatching {
+        val ref = groupsRef.add(mapOf("groupName" to groupName)).await()
+        EloGroup(id = ref.id, groupName = groupName)
+    }
+
+    override suspend fun deleteGroup(id: String): Result<Unit> = runCatching {
+        groupsRef.document(id).delete().await()
+        Unit
     }
 }
-

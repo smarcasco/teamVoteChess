@@ -5,6 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import dagger.hilt.android.AndroidEntryPoint
@@ -30,16 +33,28 @@ class EloActivity : ComponentActivity() {
         setContent {
             TeamVoteChessTheme {
                 val uiState by viewModel.uiState.collectAsState()
+
                 EloScreen(
                     uiLanguage = uiLanguage,
-                    entries = uiState.entries,
+                    uiState = uiState,
                     onBack = { finish() },
-                    onAdd = { name, elo -> viewModel.addEntry(name, elo) },
-                    onUpdate = { id, name, elo -> viewModel.updateEntry(id, name, elo) },
-                    onDelete = { id -> viewModel.deleteEntry(id) }
+                    onAddPlayer = { name, elo, groupId -> viewModel.addPlayer(name, elo, groupId) },
+                    onUpdatePlayer = { id, name, elo, groupId -> viewModel.updatePlayer(id, name, elo, groupId) },
+                    onDeletePlayer = { id -> viewModel.deletePlayer(id) },
+                    onAddGroup = { groupName -> viewModel.addGroup(groupName) },
+                    onDeleteGroup = { id -> viewModel.deleteGroup(id) }
                 )
+
+                uiState.error?.let { msg ->
+                    AlertDialog(
+                        onDismissRequest = { viewModel.clearError() },
+                        text = { Text(msg) },
+                        confirmButton = {
+                            TextButton(onClick = { viewModel.clearError() }) { Text("OK") }
+                        }
+                    )
+                }
             }
         }
     }
 }
-

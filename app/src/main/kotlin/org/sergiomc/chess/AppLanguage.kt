@@ -350,6 +350,7 @@ object UiText {
         "elo_title" to "ELO Ranking",
         "elo_col_elo" to "ELO",
         "elo_col_name" to "Name",
+        "elo_col_group" to "Group",
         "elo_add" to "Add player",
         "elo_edit" to "Edit player",
         "elo_delete" to "Delete",
@@ -357,6 +358,13 @@ object UiText {
         "elo_name_label" to "Player name",
         "elo_elo_label" to "ELO",
         "elo_empty" to "No players yet. Tap + to add one.",
+        "elo_manage_groups" to "Manage groups",
+        "elo_add_group" to "Add group",
+        "elo_group_name_label" to "Group name",
+        "elo_no_group" to "No group",
+        "elo_delete_group" to "Delete group",
+        "elo_delete_group_confirm" to "Delete group \"%s\"?",
+        "elo_all" to "All",
     )
 
     @Suppress("unused")
@@ -1261,6 +1269,7 @@ object UiText {
     fun eloTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_title")
     fun eloColElo(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_col_elo")
     fun eloColName(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_col_name")
+    fun eloColGroup(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_col_group")
     fun eloAdd(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_add")
     fun eloEdit(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_edit")
     fun eloDelete(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_delete")
@@ -1268,4 +1277,11 @@ object UiText {
     fun eloNameLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_name_label")
     fun eloEloLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_elo_label")
     fun eloEmpty(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_empty")
+    fun eloManageGroups(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_manage_groups")
+    fun eloAddGroup(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_add_group")
+    fun eloGroupNameLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_group_name_label")
+    fun eloNoGroup(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_no_group")
+    fun eloDeleteGroup(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_delete_group")
+    fun eloDeleteGroupConfirm(uiLanguage: AppLanguage, name: String): String = t(uiLanguage, "elo_delete_group_confirm", name)
+    fun eloAll(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_all")
 }

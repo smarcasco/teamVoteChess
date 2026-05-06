@@ -1,18 +1,23 @@
 package org.sergiomc.chess.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.sergiomc.chess.domain.model.EloEntry
+import org.sergiomc.chess.domain.model.EloGroup
 import org.sergiomc.chess.domain.repository.EloRepository
-import java.util.UUID
 import javax.inject.Inject
 
 data class EloUiState(
-    val entries: List<EloEntry> = emptyList()
+    val players: List<EloEntry> = emptyList(),
+    val groups: List<EloGroup> = emptyList(),
+    val isLoading: Boolean = true,
+    val error: String? = null
 )
 
 @HiltViewModel
@@ -24,29 +29,55 @@ class EloViewModel @Inject constructor(
     val uiState: StateFlow<EloUiState> = _uiState.asStateFlow()
 
     init {
-        loadEntries()
+        viewModelScope.launch {
+            eloRepository.getPlayersFlow().collect { players ->
+                _uiState.update { it.copy(players = players.sortedByDescending { p -> p.elo }, isLoading = false) }
+            }
+        }
+        viewModelScope.launch {
+            eloRepository.getGroupsFlow().collect { groups ->
+                _uiState.update { it.copy(groups = groups.sortedBy { g -> g.groupName }) }
+            }
+        }
     }
 
-    private fun loadEntries() {
-        val sorted = eloRepository.getEntries().sortedByDescending { it.elo }
-        _uiState.update { it.copy(entries = sorted) }
+    fun addPlayer(name: String, elo: Int, groupId: String) {
+        viewModelScope.launch {
+            eloRepository.addPlayer(name.trim().uppercase(), elo, groupId)
+                .onFailure { e -> _uiState.update { it.copy(error = e.message) } }
+        }
     }
 
-    fun addEntry(name: String, elo: Int) {
-        val entry = EloEntry(id = UUID.randomUUID().toString(), name = name.trim().uppercase(), elo = elo)
-        eloRepository.addEntry(entry)
-        loadEntries()
+    fun updatePlayer(id: String, name: String, elo: Int, groupId: String) {
+        viewModelScope.launch {
+            val entry = EloEntry(id = id, name = name.trim().uppercase(), elo = elo, groupId = groupId)
+            eloRepository.updatePlayer(entry)
+                .onFailure { e -> _uiState.update { it.copy(error = e.message) } }
+        }
     }
 
-    fun updateEntry(id: String, name: String, elo: Int) {
-        val entry = EloEntry(id = id, name = name.trim().uppercase(), elo = elo)
-        eloRepository.updateEntry(entry)
-        loadEntries()
+    fun deletePlayer(id: String) {
+        viewModelScope.launch {
+            eloRepository.deletePlayer(id)
+                .onFailure { e -> _uiState.update { it.copy(error = e.message) } }
+        }
     }
 
-    fun deleteEntry(id: String) {
-        eloRepository.deleteEntry(id)
-        loadEntries()
+    fun addGroup(groupName: String) {
+        viewModelScope.launch {
+            eloRepository.addGroup(groupName.trim())
+                .onFailure { e -> _uiState.update { it.copy(error = e.message) } }
+        }
+    }
+
+    fun deleteGroup(id: String) {
+        viewModelScope.launch {
+            eloRepository.deleteGroup(id)
+                .onFailure { e -> _uiState.update { it.copy(error = e.message) } }
+        }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
     }
 }
-
