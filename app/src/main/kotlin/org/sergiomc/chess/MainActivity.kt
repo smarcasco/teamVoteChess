@@ -189,5 +189,23 @@ fun MainContent(
                 }
             )
         }
+
+        uiState.passwordResetEmail?.let { email ->
+            AlertDialog(
+                onDismissRequest = { viewModel.dismissPasswordResetDialog() },
+                title = { Text(UiText.authBadCredentials(appLanguage)) },
+                text = { Text(email) },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.sendPasswordResetEmail(email) }) {
+                        Text(UiText.resetPassword(appLanguage))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.dismissPasswordResetDialog() }) {
+                        Text(UiText.cancel(appLanguage))
+                    }
+                }
+            )
+        }
     }
 }

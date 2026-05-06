@@ -99,6 +99,7 @@ object UiText {
         "login_need_fields" to "Enter email and password to sign in.",
         "auth_invalid_email" to "Email format is invalid.",
         "auth_user_not_found" to "No account exists with this email.",
+        "auth_bad_credentials" to "Invalid credentials",
         "auth_wrong_password" to "Email or password is incorrect.",
         "auth_user_disabled" to "This account is disabled.",
         "auth_email_in_use" to "There is already an account with this email.",
@@ -110,6 +111,7 @@ object UiText {
         "auth_login_default" to "Could not sign in. Please try again.",
         "auth_register_default" to "Could not create account. Please try again.",
         "auth_anonymous_default" to "Could not sign in anonymously. Please try again.",
+        "reset_password" to "Reset Password",
         "turn_white" to "Turn: White",
         "turn_black" to "Turn: Black",
         "check" to "Check!",
@@ -549,6 +551,12 @@ object UiText {
 
     fun authInvalidCredentials(uiLanguage: AppLanguage): String =
         t(uiLanguage, "auth_wrong_password")
+
+    fun authBadCredentials(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "auth_bad_credentials")
+
+    fun resetPassword(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "reset_password")
 
     fun authWeakPassword(uiLanguage: AppLanguage): String =
         t(uiLanguage, "auth_weak_password")

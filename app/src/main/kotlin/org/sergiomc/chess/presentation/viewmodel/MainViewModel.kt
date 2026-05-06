@@ -212,7 +212,28 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             userRepository.login(email, password)
                 .onFailure { error ->
-                    _uiState.update { it.copy(isLoading = false, error = error.message) }
+                    if (error.message == "INVALID_CREDENTIALS") {
+                        _uiState.update { it.copy(isLoading = false, passwordResetEmail = email) }
+                    } else {
+                        _uiState.update { it.copy(isLoading = false, error = error.message) }
+                    }
+                }
+        }
+    }
+
+    fun dismissPasswordResetDialog() {
+        _uiState.update { it.copy(passwordResetEmail = null) }
+    }
+
+    fun sendPasswordResetEmail(email: String) {
+        val lang = _uiState.value.language
+        viewModelScope.launch {
+            userRepository.sendPasswordResetEmail(email)
+                .onSuccess {
+                    _uiState.update { it.copy(passwordResetEmail = null, error = org.sergiomc.chess.UiText.recoverPasswordSent(lang)) }
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(passwordResetEmail = null, error = error.message) }
                 }
         }
     }
@@ -354,7 +375,8 @@ data class MainUiState(
     val isDeletingGame: Boolean = false,
     val isTempPremiumActive: Boolean = false,
     val tempPremiumExpiryMs: Long = 0L,
-    val error: String? = null
+    val error: String? = null,
+    val passwordResetEmail: String? = null
 )
 
 sealed class MainEvent {

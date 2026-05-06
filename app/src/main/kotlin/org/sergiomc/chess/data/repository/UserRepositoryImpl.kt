@@ -2,6 +2,7 @@ package org.sergiomc.chess.data.repository
 
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -60,9 +61,13 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun login(email: String, password: String): Result<UserProfile> = runCatching {
-        val result = auth.signInWithEmailAndPassword(email, password).await()
-        val user = result.user ?: throw Exception("Login failed")
-        loadProfile(user.uid).getOrThrow()
+        try {
+            val result = auth.signInWithEmailAndPassword(email, password).await()
+            val user = result.user ?: throw Exception("Login failed")
+            loadProfile(user.uid).getOrThrow()
+        } catch (e: FirebaseAuthInvalidCredentialsException) {
+            throw Exception("INVALID_CREDENTIALS")
+        }
     }
 
     override suspend fun register(email: String, password: String, name: String, lastName: String): Result<UserProfile> = runCatching {
@@ -162,5 +167,9 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun updatePremiumStatus(uid: String, isPremium: Boolean): Result<Unit> = runCatching {
         firestore.collection("users").document(uid).update("isPremium", isPremium).await()
+    }
+
+    override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = runCatching {
+        auth.sendPasswordResetEmail(email).await()
     }
 }
