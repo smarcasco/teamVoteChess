@@ -52,7 +52,7 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Simple Chess with Voting",
+            text = UiText.appSubtitle(currentLanguage),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.secondary
         )

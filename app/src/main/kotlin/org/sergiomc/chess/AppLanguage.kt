@@ -371,6 +371,7 @@ object UiText {
         "elo_no_parent" to "Top-level group (no parent)",
         "elo_subgroup_of" to "Subgroup of",
         "elo_search_label" to "Search player...",
+        "app_subtitle" to "Simple Chess with Voting"
     )
 
     @Suppress("unused")
@@ -1300,4 +1301,5 @@ object UiText {
     fun eloNoParent(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_no_parent")
     fun eloSubGroupOf(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_subgroup_of")
     fun eloSearchLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_search_label")
+    fun appSubtitle(uiLanguage: AppLanguage): String = t(uiLanguage, "app_subtitle")
 }
