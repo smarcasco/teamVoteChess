@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.4 — 2026-05-08 (Closed Testing)
+
+### Android App
+- **Mejoras en Gestión de Usuarios:** 
+  - Añadido filtro de búsqueda por nombre o email en el listado de usuarios.
+  - Ordenación alfabética automática de la lista de usuarios.
+  - Gestión de la propiedad `knowQuestions` (booleano) desde el diálogo de detalles de usuario.
+  - Mejora en el reporte de errores al actualizar propiedades de usuario desde el panel de administración.
+- **Seguridad Firestore:** Actualizadas las reglas de seguridad para permitir que los usuarios con rol `isCreator` puedan modificar las propiedades `knowQuestions` e `isPremium` de otros usuarios de forma segura.
+
+---
+
 ## v0.1.3 — 2026-05-07 (Closed Testing)
 
 ### Android App

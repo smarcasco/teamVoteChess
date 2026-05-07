@@ -238,12 +238,18 @@ class MainViewModel @Inject constructor(
     fun updateKnowQuestions(uid: String, knowQuestions: Boolean) {
         viewModelScope.launch {
             userRepository.updateKnowQuestions(uid, knowQuestions)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
         }
     }
 
     fun updatePremiumStatus(uid: String, isPremium: Boolean) {
         viewModelScope.launch {
             userRepository.updatePremiumStatus(uid, isPremium)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
         }
     }
 

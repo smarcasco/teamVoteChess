@@ -358,6 +358,14 @@ fun ManageUsersDialog(
     onDismiss: () -> Unit
 ) {
     var selectedUser by remember { mutableStateOf<UserProfile?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    val filteredUsers = remember(users, searchQuery) {
+        users.filter { user ->
+            user.displayName.contains(searchQuery, ignoreCase = true) ||
+                    user.email.contains(searchQuery, ignoreCase = true)
+        }.sortedBy { it.displayName.lowercase() }
+    }
 
     if (selectedUser != null) {
         val user = selectedUser!!
@@ -438,33 +446,44 @@ fun ManageUsersDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.manageUsers(uiLanguage)) },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
-                items(users) { user ->
-                    ListItem(
-                        headlineContent = { Text(user.displayName) },
-                        supportingContent = { Text(user.email) },
-                        trailingContent = {
-                            Column(horizontalAlignment = Alignment.End) {
-                                if (user.isPremium) {
-                                    Text(
-                                        "PREMIUM",
-                                        color = Color(0xFFD4AF37),
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
+            Column {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    label = { Text(UiText.eloSearchLabel(uiLanguage)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    singleLine = true
+                )
+                LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+                    items(filteredUsers) { user ->
+                        ListItem(
+                            headlineContent = { Text(user.displayName) },
+                            supportingContent = { Text(user.email) },
+                            trailingContent = {
+                                Column(horizontalAlignment = Alignment.End) {
+                                    if (user.isPremium) {
+                                        Text(
+                                            "PREMIUM",
+                                            color = Color(0xFFD4AF37),
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                    user.lastLogin?.let { timestamp ->
+                                        val date = Date(timestamp)
+                                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                                        Text(
+                                            formatter.format(date),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
-                                user.lastLogin?.let { timestamp ->
-                                    val date = Date(timestamp)
-                                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                                    Text(
-                                        formatter.format(date),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        },
-                        modifier = Modifier.clickable { selectedUser = user }
-                    )
+                            },
+                            modifier = Modifier.clickable { selectedUser = user }
+                        )
+                    }
                 }
             }
         },
