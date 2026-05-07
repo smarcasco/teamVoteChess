@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.3 — 2026-05-07 (Closed Testing)
+
+### Android App
+- **Corrección Stockfish:** Eliminado binario `libstockfish_bin.so` con alineación TLS incorrecta que causaba crash en ARM64 Bionic. El motor usa ahora `libstockfish.so` estable.
+- **Reglas Firebase:** Añadido `answerQuestions` a los campos que un creador puede modificar en otros usuarios.
+- **Último login automático:** `lastLogin` se actualiza en Firebase al arrancar la app cuando el usuario se autentica, sin necesidad de interacción manual.
+- **Tests corregidos:** `ChessViewModelTest` y `MainViewModelTest` con mocks faltantes de `getBoardSettings()`, `getAllUsers()` y `getTempPremiumExpiry()`.
+
+---
+
+
+
 ## v0.1.5 — 2026-05-09 (Closed Testing)
 
 ### Android App
