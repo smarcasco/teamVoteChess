@@ -88,13 +88,7 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.ChessActivity
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.data.PgnParser
-import org.sergiomc.chess.domain.model.MoveSelectionMode
-import org.sergiomc.chess.domain.model.OpenGameItem
-import org.sergiomc.chess.domain.model.ParticipatedGameItem
-import org.sergiomc.chess.domain.model.PgnGame
-import org.sergiomc.chess.domain.model.PgnMove
-import org.sergiomc.chess.domain.model.Team
-import org.sergiomc.chess.domain.model.TeamMember
+import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.presentation.ui.components.GuessOptionsDialog
 import org.sergiomc.chess.presentation.ui.components.SettingsDialog
 
@@ -144,6 +138,9 @@ fun HomeScreen(
     onAcceptInvitation: (Team) -> Unit = {},
     onRejectInvitation: (Team) -> Unit = {},
     getTeamMembers: (String) -> Flow<List<TeamMember>> = { emptyFlow() },
+    getTeamRequests: (String) -> Flow<List<TeamRequest>> = { emptyFlow() },
+    onApproveRequest: (String, TeamRequest) -> Unit = { _, _ -> },
+    onRejectRequest: (String, String) -> Unit = { _, _ -> },
     getSavedGuessGame: () -> org.sergiomc.chess.domain.repository.SavedGuessGame? = { null },
     onClearSavedGuessGame: () -> Unit = {}
 ) {
@@ -857,6 +854,9 @@ fun HomeScreen(
             onRejectInvitation = onRejectInvitation,
             currentUserId = userEmail,
             getTeamMembers = getTeamMembers,
+            getTeamRequests = getTeamRequests,
+            onApproveRequest = onApproveRequest,
+            onRejectRequest = onRejectRequest,
             onOpenChat = { team ->
                 val intent = Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {
                     putExtra(org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID, team.id)

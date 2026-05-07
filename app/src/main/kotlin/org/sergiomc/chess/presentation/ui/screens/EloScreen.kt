@@ -349,7 +349,10 @@ private fun EloPlayerDialog(
     var name by remember { mutableStateOf(initialName) }
     var eloText by remember { mutableStateOf(initialElo) }
     var selectedGroupId by remember { mutableStateOf(initialGroupId) }
-    var comment by remember { mutableStateOf(initialComment) }
+    var commentList by remember(initialComment) {
+        mutableStateOf(if (initialComment.isBlank()) emptyList<String>() else initialComment.split("#").filter { it.isNotBlank() })
+    }
+    var newComment by remember { mutableStateOf("") }
     var groupDropdownExpanded by remember { mutableStateOf(false) }
 
     val eloValid = eloText.toIntOrNull() != null
@@ -366,7 +369,10 @@ private fun EloPlayerDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -412,26 +418,77 @@ private fun EloPlayerDialog(
                         }
                     }
                 }
-                // Campo de comentario solo en edición
+                
+                // Comments Section
                 if (title == UiText.eloEdit(uiLanguage)) {
-                    OutlinedTextField(
-                        value = comment,
-                        onValueChange = { comment = it },
-                        label = { Text(if (uiLanguage == AppLanguage.Spanish) "Opinión / comentario" else "Comment / opinion") },
-                        singleLine = false,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 120.dp)
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Text(
+                        text = if (uiLanguage == AppLanguage.Spanish) "Comentarios" else "Comments",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
+
+                    commentList.forEachIndexed { index, item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "• $item",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            IconButton(onClick = {
+                                commentList = commentList.toMutableList().apply { removeAt(index) }
+                            }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = newComment,
+                            onValueChange = { newComment = it },
+                            label = { Text(if (uiLanguage == AppLanguage.Spanish) "Añadir comentario" else "Add comment") },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                        IconButton(onClick = {
+                            if (newComment.isNotBlank()) {
+                                commentList = commentList + newComment.trim()
+                                newComment = ""
+                            }
+                        }) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                        }
+                    }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(name, eloText.toInt(), selectedGroupId, comment) }, enabled = nameValid && eloValid) {
+            Button(
+                onClick = {
+                    val finalComment = commentList.joinToString("#")
+                    onConfirm(name, eloText.toInt(), selectedGroupId, finalComment)
+                },
+                enabled = nameValid && eloValid
+            ) {
                 Text(UiText.saveChanges(uiLanguage))
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(UiText.cancel(uiLanguage)) } }
     )
 }
+
 
 // ── Manage groups dialog ───────────────────────────────────────────────────────
 

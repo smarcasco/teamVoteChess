@@ -19,12 +19,14 @@ service cloud.firestore {
     // Global rule for members to support collection group queries.
     match /{path=**}/members/{memberId} {
       allow read: if isSignedIn();
-      allow write: if isSelf(memberId);
+      // Write is handled specifically in games/teams to ensure security.
+      allow write: if false;
     }
 
     // Global rule for requests to support collection group queries for invitations.
     match /{path=**}/requests/{uid} {
       allow read: if isSignedIn() && isSelf(uid);
+      allow write: if false;
     }
 
     // --- USER PROFILE ---
@@ -168,8 +170,7 @@ service cloud.firestore {
 
       match /requests/{uid} {
         allow read: if isSignedIn() && (isSelf(uid) || isTeamMember(teamId));
-        allow create: if isSignedIn() && isSelf(uid);
-        allow update: if false;
+        allow create, update: if isSignedIn() && (isSelf(uid) || isTeamMember(teamId));
         allow delete: if isSignedIn() && (isSelf(uid) || isTeamMember(teamId));
       }
 

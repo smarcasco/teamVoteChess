@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import org.sergiomc.chess.domain.model.Team
 import org.sergiomc.chess.domain.model.TeamChatMessage
 import org.sergiomc.chess.domain.model.TeamMember
+import org.sergiomc.chess.domain.model.TeamRequest
 
 interface TeamRepository {
     fun getMyTeams(userId: String): Flow<List<Team>>
@@ -13,6 +14,9 @@ interface TeamRepository {
     suspend fun leaveTeam(teamId: String, userId: String): Result<Unit>
     suspend fun deleteTeam(teamId: String): Result<Unit>
     fun getTeamMembers(teamId: String): Flow<List<TeamMember>>
+    fun getTeamRequests(teamId: String): Flow<List<TeamRequest>>
+    suspend fun approveRequest(teamId: String, request: TeamRequest): Result<Unit>
+    suspend fun rejectRequest(teamId: String, userId: String): Result<Unit>
     suspend fun addMemberToPrivateTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit>
     suspend fun inviteUserToTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit>
     fun getTeamInvitations(userId: String): Flow<List<Team>>

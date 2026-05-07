@@ -206,6 +206,28 @@ class MainViewModel @Inject constructor(
         return teamRepository.getTeamMembers(teamId)
     }
 
+    fun getTeamRequests(teamId: String): Flow<List<TeamRequest>> {
+        return teamRepository.getTeamRequests(teamId)
+    }
+
+    fun approveTeamRequest(teamId: String, request: TeamRequest) {
+        viewModelScope.launch {
+            teamRepository.approveRequest(teamId, request)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
+    fun rejectTeamRequest(teamId: String, userId: String) {
+        viewModelScope.launch {
+            teamRepository.rejectRequest(teamId, userId)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun loadGames(userId: String) {
         viewModelScope.launch {

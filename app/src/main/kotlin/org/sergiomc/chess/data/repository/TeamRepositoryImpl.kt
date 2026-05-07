@@ -14,6 +14,7 @@ import kotlinx.coroutines.tasks.await
 import org.sergiomc.chess.domain.model.Team
 import org.sergiomc.chess.domain.model.TeamChatMessage
 import org.sergiomc.chess.domain.model.TeamMember
+import org.sergiomc.chess.domain.model.TeamRequest
 import org.sergiomc.chess.domain.repository.TeamRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -189,6 +190,49 @@ class TeamRepositoryImpl @Inject constructor(
                 trySend(members)
             }
         awaitClose { registration.remove() }
+    }
+
+    override fun getTeamRequests(teamId: String): Flow<List<TeamRequest>> = callbackFlow {
+        val registration = firestore.collection("teams").document(teamId)
+            .collection("requests")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val requests = snapshot?.documents?.map { doc ->
+                    TeamRequest(
+                        userId = doc.getString("userId") ?: doc.id,
+                        name = doc.getString("name") ?: "",
+                        lastName = doc.getString("lastName") ?: "",
+                        email = doc.getString("email") ?: "",
+                        timestampMs = (doc.getTimestamp("invitedAt")?.seconds ?: doc.getTimestamp("timestamp")?.seconds ?: 0L) * 1000
+                    )
+                } ?: emptyList()
+                trySend(requests)
+            }
+        awaitClose { registration.remove() }
+    }
+
+    override suspend fun approveRequest(teamId: String, request: TeamRequest): Result<Unit> = runCatching {
+        firestore.runTransaction { transaction ->
+            val teamRef = firestore.collection("teams").document(teamId)
+            val memberRef = teamRef.collection("members").document(request.userId)
+            val requestRef = teamRef.collection("requests").document(request.userId)
+
+            val memberData = mapOf(
+                "userId" to request.userId,
+                "name" to request.name,
+                "lastName" to request.lastName,
+                "email" to request.email,
+                "joinedAt" to FieldValue.serverTimestamp()
+            )
+
+            transaction.set(memberRef, memberData)
+            transaction.delete(requestRef)
+        }.await()
+    }
+
+    override suspend fun rejectRequest(teamId: String, userId: String): Result<Unit> = runCatching {
+        firestore.collection("teams").document(teamId)
+            .collection("requests").document(userId).delete().await()
     }
 
     override suspend fun addMemberToPrivateTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit> = joinTeam(teamId, userId, name, lastName, email)

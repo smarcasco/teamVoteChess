@@ -24,6 +24,7 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.Team
 import org.sergiomc.chess.domain.model.TeamMember
+import org.sergiomc.chess.domain.model.TeamRequest
 
 @Composable
 fun ModifyUserDialog(
@@ -182,12 +183,16 @@ fun TeamDetailsDialog(
     team: Team,
     currentUserId: String,
     membersFlow: Flow<List<TeamMember>>,
+    requestsFlow: Flow<List<TeamRequest>>,
     onInviteMember: () -> Unit,
     onDeleteTeam: () -> Unit,
     onLeaveTeam: () -> Unit,
+    onApproveRequest: (TeamRequest) -> Unit,
+    onRejectRequest: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val members by membersFlow.collectAsState(initial = emptyList())
+    val requests by requestsFlow.collectAsState(initial = emptyList())
     val isCreator = team.creatorId == currentUserId
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var showLeaveConfirmation by remember { mutableStateOf(false) }
@@ -227,6 +232,36 @@ fun TeamDetailsDialog(
                             },
                             leadingContent = { Icon(Icons.Default.Person, contentDescription = null) }
                         )
+                    }
+                }
+
+                if (isCreator && requests.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(text = UiText.teamRequests(uiLanguage), style = MaterialTheme.typography.titleMedium)
+                    LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
+                        items(requests) { request ->
+                            val displayName = "${request.name} ${request.lastName}".trim()
+                            ListItem(
+                                headlineContent = {
+                                    Text(displayName.ifBlank { UiText.anonymousAccess(uiLanguage) })
+                                },
+                                supportingContent = {
+                                    if (request.email.isNotBlank()) {
+                                        Text(request.email)
+                                    }
+                                },
+                                trailingContent = {
+                                    Row {
+                                        IconButton(onClick = { onApproveRequest(request) }) {
+                                            Icon(Icons.Default.Check, contentDescription = UiText.confirm(uiLanguage), tint = Color.Green)
+                                        }
+                                        IconButton(onClick = { onRejectRequest(request.userId) }) {
+                                            Icon(Icons.Default.Close, contentDescription = UiText.cancel(uiLanguage), tint = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
                 
@@ -325,7 +360,10 @@ fun TeamsDialog(
     onRejectInvitation: (Team) -> Unit,
     currentUserId: String,
     onOpenChat: (Team) -> Unit,
-    getTeamMembers: (String) -> Flow<List<TeamMember>>
+    getTeamMembers: (String) -> Flow<List<TeamMember>>,
+    getTeamRequests: (String) -> Flow<List<TeamRequest>>,
+    onApproveRequest: (String, TeamRequest) -> Unit,
+    onRejectRequest: (String, String) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var showInviteDialog by remember { mutableStateOf<String?>(null) }
@@ -433,9 +471,12 @@ fun TeamsDialog(
             team = team,
             currentUserId = currentUserId,
             membersFlow = getTeamMembers(team.id),
+            requestsFlow = getTeamRequests(team.id),
             onInviteMember = { showInviteDialog = team.id },
             onDeleteTeam = { onDeleteTeam(team.id) },
             onLeaveTeam = { onLeaveTeam(team.id) },
+            onApproveRequest = { onApproveRequest(team.id, it) },
+            onRejectRequest = { onRejectRequest(team.id, it) },
             onDismiss = { showTeamDetails = null }
         )
     }
