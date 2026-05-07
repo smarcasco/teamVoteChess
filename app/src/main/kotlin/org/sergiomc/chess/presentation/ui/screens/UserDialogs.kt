@@ -22,6 +22,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.SupervisedUserCircle
+import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.model.Team
 import org.sergiomc.chess.domain.model.TeamMember
 import org.sergiomc.chess.domain.model.TeamRequest
@@ -341,6 +345,116 @@ fun TeamDetailsDialog(
             }
         )
     }
+}
+
+@Composable
+fun ManageUsersDialog(
+    uiLanguage: AppLanguage,
+    users: List<UserProfile>,
+    onUpdateKnowQuestions: (String, Boolean) -> Unit,
+    onUpdatePremiumStatus: (String, Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedUser by remember { mutableStateOf<UserProfile?>(null) }
+
+    if (selectedUser != null) {
+        val user = selectedUser!!
+        AlertDialog(
+            onDismissRequest = { selectedUser = null },
+            title = { Text(UiText.userDetailsTitle(uiLanguage)) },
+            text = {
+                Column {
+                    Text("${UiText.userDetailsEmail(uiLanguage)}: ${user.email}")
+                    Text("${UiText.userDetailsName(uiLanguage)}: ${user.name}")
+                    Text("${UiText.userDetailsLastName(uiLanguage)}: ${user.lastName}")
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            onUpdateKnowQuestions(user.uid, !user.knowQuestions)
+                            selectedUser = user.copy(knowQuestions = !user.knowQuestions)
+                        }
+                    ) {
+                        Checkbox(
+                            checked = user.knowQuestions,
+                            onCheckedChange = { checked ->
+                                onUpdateKnowQuestions(user.uid, checked)
+                                selectedUser = user.copy(knowQuestions = checked)
+                            }
+                        )
+                        Text(
+                            text = UiText.userDetailsKnowQuestions(uiLanguage),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable(enabled = !user.isPremium) {
+                            if (!user.isPremium) {
+                                onUpdatePremiumStatus(user.uid, true)
+                                selectedUser = user.copy(isPremium = true)
+                            }
+                        }
+                    ) {
+                        Checkbox(
+                            checked = user.isPremium,
+                            onCheckedChange = { checked ->
+                                if (checked && !user.isPremium) {
+                                    onUpdatePremiumStatus(user.uid, true)
+                                    selectedUser = user.copy(isPremium = true)
+                                }
+                            },
+                            enabled = !user.isPremium
+                        )
+                        Text(
+                            text = UiText.userDetailsPremium(uiLanguage),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedUser = null }) {
+                    Text(UiText.confirm(uiLanguage))
+                }
+            }
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(UiText.manageUsers(uiLanguage)) },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+                items(users) { user ->
+                    ListItem(
+                        headlineContent = { Text(user.displayName) },
+                        supportingContent = { Text(user.email) },
+                        trailingContent = {
+                            if (user.isPremium) {
+                                Text(
+                                    "PREMIUM",
+                                    color = Color(0xFFD4AF37),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        },
+                        modifier = Modifier.clickable { selectedUser = user }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(UiText.confirm(uiLanguage))
+            }
+        }
+    )
 }
 
 @Composable

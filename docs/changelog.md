@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.3 — 2026-05-07 (Closed Testing)
+
+### Android App
+- **Gestión de solicitudes para equipos privados:** el creador de un equipo privado ahora puede ver una lista de solicitudes de unión pendientes dentro del diálogo de detalles del equipo. Se han añadido botones para "Aprobar" y "Rechazar" cada solicitud.
+- **Pantalla de Gestión de Usuarios:** nueva sección accesible desde el menú lateral (solo para usuarios con `isCreator=true`) que muestra un listado de todos los usuarios registrados.
+  - El listado incluye nombre, apellidos, correo y estado Premium.
+  - Al pulsar sobre un usuario se abre un diálogo con sus detalles completos.
+- **Traducciones:** añadidas nuevas cadenas para la gestión de usuarios y solicitudes de equipo en español e inglés.
+
+### Backend / Cloud Functions
+- **Transacciones en solicitudes de equipo:** implementada lógica de transacciones en Firestore para garantizar la integridad de los datos al aprobar solicitudes de unión, moviendo al usuario de `requests` a `members` de forma atómica.
+
+---
+
 ## v0.1.2 — 2026-05-06 (Closed Testing)
 
 ### Android App

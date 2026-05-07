@@ -177,7 +177,10 @@ fun MainContent(
                 onApproveRequest = { teamId, request -> viewModel.approveTeamRequest(teamId, request) },
                 onRejectRequest = { teamId, userId -> viewModel.rejectTeamRequest(teamId, userId) },
                 getSavedGuessGame = { viewModel.getSavedGuessGame() },
-                onClearSavedGuessGame = { viewModel.clearSavedGuessGame() }
+                onClearSavedGuessGame = { viewModel.clearSavedGuessGame() },
+                allUsers = uiState.allUsers,
+                onUpdateKnowQuestions = { uid, checked -> viewModel.updateKnowQuestions(uid, checked) },
+                onUpdatePremiumStatus = { uid, isPremium -> viewModel.updatePremiumStatus(uid, isPremium) }
             )
         }
 

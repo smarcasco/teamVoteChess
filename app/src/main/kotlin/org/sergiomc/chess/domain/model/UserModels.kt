@@ -7,7 +7,8 @@ data class UserProfile(
     val lastName: String,
     val isPremium: Boolean = false,
     val isCreator: Boolean = false,
-    val isEloVisible: Boolean = false
+    val isEloVisible: Boolean = false,
+    val knowQuestions: Boolean = false
 ) {
 
     val displayName: String

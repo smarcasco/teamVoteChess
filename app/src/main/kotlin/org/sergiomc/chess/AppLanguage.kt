@@ -320,6 +320,15 @@ object UiText {
         "num_moves" to "%d moves",
         "join_game_already_in" to "You are already a member of this game.",
         "join_game_team_full" to "This team is already full.",
+        "manage_users" to "Manage Users",
+        "user_details_title" to "User Details",
+        "user_details_email" to "Email",
+        "user_details_name" to "Name",
+        "user_details_last_name" to "Last Name",
+        "user_details_premium" to "Premium",
+        "user_details_know_questions" to "Does the user know to make questions?",
+        "yes" to "YES",
+        "no" to "NO",
         "manage_teams" to "Manage Teams",
         "teams_title" to "Teams",
         "my_teams" to "My Teams",
@@ -1237,6 +1246,15 @@ object UiText {
     fun white(uiLanguage: AppLanguage): String = t(uiLanguage, "team_white")
     fun black(uiLanguage: AppLanguage): String = t(uiLanguage, "team_black")
 
+    fun manageUsers(uiLanguage: AppLanguage): String = t(uiLanguage, "manage_users")
+    fun userDetailsTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_title")
+    fun userDetailsEmail(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_email")
+    fun userDetailsName(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_name")
+    fun userDetailsLastName(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_last_name")
+    fun userDetailsPremium(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_premium")
+    fun userDetailsKnowQuestions(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_know_questions")
+    fun yes(uiLanguage: AppLanguage): String = t(uiLanguage, "yes")
+    fun no(uiLanguage: AppLanguage): String = t(uiLanguage, "no")
     fun manageTeams(uiLanguage: AppLanguage): String = t(uiLanguage, "manage_teams")
     fun teamsTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "teams_title")
     fun myTeams(uiLanguage: AppLanguage): String = t(uiLanguage, "my_teams")

@@ -38,6 +38,12 @@ class MainViewModel @Inject constructor(
         _uiState.update { it.copy(language = currentLanguage, isTempPremiumActive = isTempActive, tempPremiumExpiryMs = tempExpiry) }
 
         viewModelScope.launch {
+            userRepository.getAllUsers().collect { users ->
+                _uiState.update { it.copy(allUsers = users) }
+            }
+        }
+
+        viewModelScope.launch {
             userRepository.getCurrentUser().collect { user ->
                 _uiState.update { it.copy(currentUser = user, isLoading = false) }
                 if (user != null) {
@@ -225,6 +231,18 @@ class MainViewModel @Inject constructor(
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
+        }
+    }
+
+    fun updateKnowQuestions(uid: String, knowQuestions: Boolean) {
+        viewModelScope.launch {
+            userRepository.updateKnowQuestions(uid, knowQuestions)
+        }
+    }
+
+    fun updatePremiumStatus(uid: String, isPremium: Boolean) {
+        viewModelScope.launch {
+            userRepository.updatePremiumStatus(uid, isPremium)
         }
     }
 
@@ -421,7 +439,8 @@ data class MainUiState(
     val isTempPremiumActive: Boolean = false,
     val tempPremiumExpiryMs: Long = 0L,
     val error: String? = null,
-    val passwordResetEmail: String? = null
+    val passwordResetEmail: String? = null,
+    val allUsers: List<UserProfile> = emptyList()
 )
 
 sealed class MainEvent {

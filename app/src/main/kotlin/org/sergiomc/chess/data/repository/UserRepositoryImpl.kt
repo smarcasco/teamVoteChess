@@ -44,7 +44,8 @@ class UserRepositoryImpl @Inject constructor(
                                     lastName = snap.getString("lastName").orEmpty(),
                                     isPremium = snap.getBoolean("isPremium") ?: false,
                                     isCreator = snap.getBoolean("isCreator") ?: false,
-                                    isEloVisible = snap.getBoolean("isEloVisible") ?: false
+                                    isEloVisible = snap.getBoolean("isEloVisible") ?: false,
+                                    knowQuestions = snap.getBoolean("knowQuestions") ?: false
                                 )
                             )
                         } else {
@@ -141,7 +142,8 @@ class UserRepositoryImpl @Inject constructor(
             name = snap.getString("name").orEmpty(),
             lastName = snap.getString("lastName").orEmpty(),
             isPremium = snap.getBoolean("isPremium") ?: false,
-            isCreator = snap.getBoolean("isCreator") ?: false
+            isCreator = snap.getBoolean("isCreator") ?: false,
+            knowQuestions = snap.getBoolean("knowQuestions") ?: false
         )
     }
 
@@ -161,7 +163,8 @@ class UserRepositoryImpl @Inject constructor(
             name = doc.getString("name").orEmpty(),
             lastName = doc.getString("lastName").orEmpty(),
             isPremium = doc.getBoolean("isPremium") ?: false,
-            isCreator = doc.getBoolean("isCreator") ?: false
+            isCreator = doc.getBoolean("isCreator") ?: false,
+            knowQuestions = doc.getBoolean("knowQuestions") ?: false
         )
     }
 
@@ -169,7 +172,37 @@ class UserRepositoryImpl @Inject constructor(
         firestore.collection("users").document(uid).update("isPremium", isPremium).await()
     }
 
+    override suspend fun updateKnowQuestions(uid: String, knowQuestions: Boolean): Result<Unit> = runCatching {
+        firestore.collection("users").document(uid).update("knowQuestions", knowQuestions).await()
+    }
+
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = runCatching {
         auth.sendPasswordResetEmail(email).await()
+    }
+
+    override fun getAllUsers(): Flow<List<UserProfile>> = callbackFlow {
+        val subscription = firestore.collection("users")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val users = snapshot.documents.map { doc ->
+                        UserProfile(
+                            uid = doc.id,
+                            email = doc.getString("email").orEmpty(),
+                            name = doc.getString("name").orEmpty(),
+                            lastName = doc.getString("lastName").orEmpty(),
+                            isPremium = doc.getBoolean("isPremium") ?: false,
+                            isCreator = doc.getBoolean("isCreator") ?: false,
+                            isEloVisible = doc.getBoolean("isEloVisible") ?: false,
+                            knowQuestions = doc.getBoolean("knowQuestions") ?: false
+                        )
+                    }
+                    trySend(users)
+                }
+            }
+        awaitClose { subscription.remove() }
     }
 }

@@ -58,6 +58,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material.icons.filled.SupervisorAccount
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Tab
@@ -142,7 +143,10 @@ fun HomeScreen(
     onApproveRequest: (String, TeamRequest) -> Unit = { _, _ -> },
     onRejectRequest: (String, String) -> Unit = { _, _ -> },
     getSavedGuessGame: () -> org.sergiomc.chess.domain.repository.SavedGuessGame? = { null },
-    onClearSavedGuessGame: () -> Unit = {}
+    onClearSavedGuessGame: () -> Unit = {},
+    allUsers: List<UserProfile> = emptyList(),
+    onUpdateKnowQuestions: (String, Boolean) -> Unit = { _, _ -> },
+    onUpdatePremiumStatus: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -154,6 +158,7 @@ fun HomeScreen(
     var showModifyUserDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
     var showTeamsDialog by remember { mutableStateOf(false) }
+    var showManageUsersDialog by remember { mutableStateOf(false) }
     var showGuessModeDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
@@ -244,6 +249,19 @@ fun HomeScreen(
                         }
                     }
                 )
+                if (isCreatorUser) {
+                    NavigationDrawerItem(
+                        icon = { Icon(Icons.Default.SupervisorAccount, contentDescription = null) },
+                        label = { Text(UiText.manageUsers(uiLanguage)) },
+                        selected = false,
+                        onClick = {
+                            scope.launch {
+                                drawerState.close()
+                                showManageUsersDialog = true
+                            }
+                        }
+                    )
+                }
                 NavigationDrawerItem(
                     icon = { Icon(Icons.Default.People, contentDescription = null) },
                     label = { Text(UiText.manageTeams(uiLanguage)) },
@@ -866,6 +884,16 @@ fun HomeScreen(
                 }
                 context.startActivity(intent)
             }
+        )
+    }
+
+    if (showManageUsersDialog) {
+        ManageUsersDialog(
+            uiLanguage = uiLanguage,
+            users = allUsers,
+            onUpdateKnowQuestions = onUpdateKnowQuestions,
+            onUpdatePremiumStatus = onUpdatePremiumStatus,
+            onDismiss = { showManageUsersDialog = false }
         )
     }
 
