@@ -32,7 +32,14 @@ class EloRepositoryImpl @Inject constructor(
         val ref = playersRef() ?: return emptyFlow()
         return callbackFlow {
             val listener = ref.addSnapshotListener { snapshot, error ->
-                if (error != null) { close(error); return@addSnapshotListener }
+                if (error != null) {
+                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        trySend(emptyList())
+                    } else {
+                        close(error)
+                    }
+                    return@addSnapshotListener
+                }
                 val list = snapshot?.documents?.mapNotNull { doc ->
                     EloEntry(
                         id      = doc.id,
@@ -52,7 +59,14 @@ class EloRepositoryImpl @Inject constructor(
         val ref = groupsRef() ?: return emptyFlow()
         return callbackFlow {
             val listener = ref.addSnapshotListener { snapshot, error ->
-                if (error != null) { close(error); return@addSnapshotListener }
+                if (error != null) {
+                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        trySend(emptyList())
+                    } else {
+                        close(error)
+                    }
+                    return@addSnapshotListener
+                }
                 val list = snapshot?.documents?.mapNotNull { doc ->
                     EloGroup(
                         id        = doc.id,

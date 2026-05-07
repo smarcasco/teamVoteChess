@@ -177,7 +177,12 @@ class TeamRepositoryImpl @Inject constructor(
             .collection("members")
             .orderBy("joinedAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
+                if (error != null) {
+                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        trySend(emptyList())
+                    }
+                    return@addSnapshotListener
+                }
                 val members = snapshot?.documents?.map { doc ->
                     TeamMember(
                         userId = doc.getString("userId") ?: "",
@@ -196,7 +201,12 @@ class TeamRepositoryImpl @Inject constructor(
         val registration = firestore.collection("teams").document(teamId)
             .collection("requests")
             .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
+                if (error != null) {
+                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        trySend(emptyList())
+                    }
+                    return@addSnapshotListener
+                }
                 val requests = snapshot?.documents?.map { doc ->
                     TeamRequest(
                         userId = doc.getString("userId") ?: doc.id,
@@ -317,6 +327,9 @@ class TeamRepositoryImpl @Inject constructor(
             .orderBy("sentAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
+                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        trySend(emptyList())
+                    }
                     return@addSnapshotListener
                 }
                 val messages = snapshot?.documents?.map { doc ->
