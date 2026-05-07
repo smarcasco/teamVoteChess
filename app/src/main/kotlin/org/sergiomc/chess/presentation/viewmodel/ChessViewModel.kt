@@ -116,7 +116,7 @@ class ChessViewModel @Inject constructor(
         val saved = settingsRepository.getSavedGuessGame()
         val shouldContinue = saved != null && saved.gameId == gameId && saved.moveIndex < moves.size
 
-        if (shouldContinue && saved != null) {
+        if (shouldContinue) {
             viewingMoveIndex = saved.moveIndex
             val sanMoves = moves.map { it.san }
             val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)

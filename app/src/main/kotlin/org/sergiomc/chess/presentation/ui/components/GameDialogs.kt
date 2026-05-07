@@ -444,7 +444,7 @@ fun CreateGameDialog(
                                     label = { Text(visibilityLabel) },
                                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = visibilityMenuExpanded) },
                                     modifier = Modifier
-                                        .menuAnchor()
+                                        .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
                                         .fillMaxWidth()
                                 )
                                 ExposedDropdownMenu(
