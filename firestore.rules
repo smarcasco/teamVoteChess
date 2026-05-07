@@ -42,7 +42,8 @@ service cloud.firestore {
       allow create: if isSelf(uid)
         && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
         && request.resource.data.keys().hasOnly([
-          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'boardSettings'
+          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'boardSettings',
+          'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions'
         ])
         && request.resource.data.email is string
         && request.resource.data.name is string
@@ -51,7 +52,8 @@ service cloud.firestore {
       allow update: if (isSelf(uid)
         && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
         && request.resource.data.keys().hasOnly([
-          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'boardSettings'
+          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'boardSettings',
+          'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions'
         ])
         && request.resource.data.email is string
         && request.resource.data.name is string
