@@ -16,6 +16,7 @@ import org.junit.rules.Timeout
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.sergiomc.chess.AppLanguage
+import org.sergiomc.chess.domain.model.BoardUiSettings
 import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
@@ -43,6 +44,16 @@ class ChessViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         whenever(settingsRepository.getLanguage()).thenReturn(AppLanguage.English)
+        whenever(settingsRepository.getBoardSettings()).thenReturn(
+            BoardUiSettings(
+                pieceSize = 1.0f,
+                whitePieceKey = "classic_white",
+                blackPieceKey = "classic_black",
+                lightSquareKey = "classic_light",
+                darkSquareKey = "classic_dark",
+                showCoordinates = false
+            )
+        )
         whenever(userRepository.getCurrentUser()).thenReturn(kotlinx.coroutines.flow.flowOf(null))
     }
 

@@ -35,7 +35,9 @@ class MainViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         whenever(settingsRepository.getLanguage()).thenReturn(AppLanguage.English)
+        whenever(settingsRepository.getTempPremiumExpiry()).thenReturn(0L)
         whenever(userRepository.getCurrentUser()).thenReturn(flowOf(null))
+        whenever(userRepository.getAllUsers()).thenReturn(flowOf(emptyList()))
         whenever(billingManager.purchaseEvents).thenReturn(kotlinx.coroutines.flow.MutableSharedFlow())
         viewModel = MainViewModel(chessRepository, settingsRepository, userRepository,  teamRepository, billingManager)
     }
