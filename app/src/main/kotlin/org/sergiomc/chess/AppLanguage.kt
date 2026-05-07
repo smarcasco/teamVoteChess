@@ -1257,6 +1257,7 @@ object UiText {
 
     fun white(uiLanguage: AppLanguage): String = t(uiLanguage, "team_white")
     fun black(uiLanguage: AppLanguage): String = t(uiLanguage, "team_black")
+    fun unknown(uiLanguage: AppLanguage): String = t(uiLanguage, "unknown")
 
     fun manageUsers(uiLanguage: AppLanguage): String = t(uiLanguage, "manage_users")
     fun userDetailsTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_title")

@@ -209,6 +209,8 @@ fun PlayAgainstBotDialog(
 
 @Composable
 fun GuessOptionsDialog(
+    whiteName: String?,
+    blackName: String?,
     uiLanguage: AppLanguage,
     onGuessWhite: () -> Unit,
     onGuessBlack: () -> Unit,
@@ -220,6 +222,8 @@ fun GuessOptionsDialog(
         title = { Text(UiText.guessMoves(uiLanguage)) },
         text = {
             Column {
+                Text(UiText.white(uiLanguage)+": "+(whiteName?:UiText.unknown(uiLanguage)))
+                Text(UiText.black(uiLanguage)+(blackName?:UiText.unknown(uiLanguage)))
                 Button(
                     onClick = onGuessWhite,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)

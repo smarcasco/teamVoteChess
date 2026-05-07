@@ -66,4 +66,4 @@ data class PgnMove(
     val variations: List<List<PgnMove>> = emptyList()
 ) : Parcelable
 
-data class PgnGame(val title: String, val moves: List<PgnMove>)
+data class PgnGame(val title: String, val whitePlayer: String, val blackPlayer: String, val moves: List<PgnMove>)

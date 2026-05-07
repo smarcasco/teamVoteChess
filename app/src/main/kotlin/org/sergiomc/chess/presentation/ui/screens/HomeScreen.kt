@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.StarRate
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -189,6 +188,8 @@ fun HomeScreen(
                     if (games.size == 1) {
                         selectedGameMoves = games[0].moves
                         selectedGameTitle = games[0].title
+                        selectedWhitePlayer = games[0].whitePlayer
+                        selectedBlackPlayer = games[0].blackPlayer
                         showGuessOptionsDialog = true
                     } else if (games.isNotEmpty()) {
                         parsedGames = games
@@ -460,7 +461,16 @@ fun HomeScreen(
                                 ) {
                                     val playerList = buildList {
                                         add("")
-                                        addAll(listOf("Capablanca", "Carlsen", "Caruana", "Fischer", "Morphy", "Nakamura", "Nimzowithsc", "PolgarJ"))
+                                        addAll(listOf("Alekhine",
+                                                "Anand",
+                                                "Capablanca",
+                                                "Carlsen",
+                                                "Caruana",
+                                                "Fischer",
+                                                "Morphy",
+                                                "Nakamura",
+                                                "Nimzowithsc",
+                                                "PolgarJ"))
                                         if (isCreatorUser) {
                                             add("sergioChess")
                                             add("sergioLichess")
@@ -657,6 +667,8 @@ fun HomeScreen(
 
     if (showGuessOptionsDialog) {
         GuessOptionsDialog(
+            whiteName = selectedWhitePlayer,
+            blackName = selectedBlackPlayer,
             uiLanguage = uiLanguage,
             onGuessWhite = {
                 guessModeOption = "white"

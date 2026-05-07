@@ -53,14 +53,14 @@ class PgnParser {
         }
 
         if (skipMoves) {
-            return PgnGame(title, emptyList())
+            return PgnGame(title, white, black,emptyList())
         }
 
         val tokens = tokenize(movesText)
         val moves = parseMoves(tokens)
         
         return if (moves.isNotEmpty()) {
-            PgnGame(title, moves)
+            PgnGame(title, white, black, moves)
         } else {
             null
         }
