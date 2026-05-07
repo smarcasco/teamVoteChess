@@ -327,7 +327,7 @@ object UiText {
         "user_details_last_name" to "Last Name",
         "user_details_premium" to "Premium",
         "user_details_last_login" to "Last Login",
-        "user_details_know_questions" to "Does the user know to make questions?",
+        "user_details_know_questions" to "Questions",
         "yes" to "YES",
         "no" to "NO",
         "manage_teams" to "Manage Teams",

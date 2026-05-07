@@ -444,6 +444,33 @@ fun ManageUsersDialog(
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "${UiText.userDetailsKnowQuestions(uiLanguage)}: ",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (user.knowQuestions) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = "OK",
+                                tint = Color.Green,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        } else {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "No",
+                                tint = Color.Red,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
