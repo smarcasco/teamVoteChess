@@ -531,7 +531,7 @@ fun ManageUsersDialog(
             },
             confirmButton = {
                 TextButton(onClick = { selectedUser = null }) {
-                    Text(UiText.confirm(uiLanguage))
+                    Text(UiText.close(uiLanguage))
                 }
             }
         )
@@ -659,7 +659,7 @@ fun ManageUsersDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(UiText.confirm(uiLanguage))
+                Text(UiText.close(uiLanguage))
             }
         }
     )
