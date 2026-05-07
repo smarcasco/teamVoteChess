@@ -519,25 +519,49 @@ fun ManageUsersDialog(
                     items(filteredUsers) { user ->
                         ListItem(
                             headlineContent = { Text(user.displayName) },
-                            supportingContent = { Text(user.email) },
-                            trailingContent = {
-                                Column(horizontalAlignment = Alignment.End) {
-                                    if (user.isPremium) {
-                                        Text(
-                                            "PREMIUM",
-                                            color = Color(0xFFD4AF37),
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
-                                    }
+                            supportingContent = {
+                                Column {
+                                    Text(user.email)
                                     user.lastLogin?.let { timestamp ->
                                         val date = Date(timestamp)
-                                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                                        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
                                         Text(
                                             "${UiText.userDetailsLastLogin(uiLanguage)}: ${formatter.format(date)}",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "${UiText.userDetailsKnowQuestions(uiLanguage)}: ",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        if (user.knowQuestions) {
+                                            Icon(
+                                                Icons.Default.Check,
+                                                contentDescription = "OK",
+                                                tint = Color.Green,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        } else {
+                                            Icon(
+                                                Icons.Default.Close,
+                                                contentDescription = "No",
+                                                tint = Color.Red,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            trailingContent = {
+                                if (user.isPremium) {
+                                    Text(
+                                        "PREMIUM",
+                                        color = Color(0xFFD4AF37),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
                                 }
                             },
                             modifier = Modifier.clickable { selectedUser = user }
