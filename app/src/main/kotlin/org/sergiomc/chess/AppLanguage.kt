@@ -412,7 +412,14 @@ object UiText {
             AppLanguage.Spanish -> esTexts[key] ?: fallbackTexts[key] ?: key
             AppLanguage.English -> enTexts[key] ?: fallbackTexts[key] ?: key
         }
-        return if (args.isNotEmpty()) String.format(value, *args) else value
+        return if (args.isNotEmpty()) {
+            try {
+                String.format(java.util.Locale.ROOT, value, *args)
+            } catch (e: java.util.IllegalFormatException) {
+                android.util.Log.e("UiText", "Format error key='$key' value='$value': ${e.message}")
+                value
+            }
+        } else value
     }
 
     fun back(uiLanguage: AppLanguage): String = t(uiLanguage, "back")
