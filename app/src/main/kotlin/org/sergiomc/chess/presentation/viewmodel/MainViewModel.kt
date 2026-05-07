@@ -32,6 +32,8 @@ class MainViewModel @Inject constructor(
     private val _events = MutableSharedFlow<MainEvent>()
     val events: SharedFlow<MainEvent> = _events.asSharedFlow()
 
+    private var lastLoginUpdated = false
+
     init {
         val currentLanguage = settingsRepository.getLanguage()
         val tempExpiry = settingsRepository.getTempPremiumExpiry()
@@ -50,6 +52,13 @@ class MainViewModel @Inject constructor(
                 if (user != null) {
                     loadGames(user.uid)
                     loadTeams(user.uid)
+                    if (!lastLoginUpdated) {
+                        lastLoginUpdated = true
+                        val now = Date()
+                        if (shouldUpdateLastLogin(user.lastLogin, now)) {
+                            userRepository.updateLastLogin(user.uid, now)
+                        }
+                    }
                 }
             }
         }

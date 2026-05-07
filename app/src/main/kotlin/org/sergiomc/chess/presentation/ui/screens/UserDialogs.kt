@@ -392,13 +392,13 @@ fun ManageUsersDialog(
                     Text("${UiText.userDetailsLastName(uiLanguage)}: ${user.lastName}")
                     
                 val lastLoginText = user.lastLogin?.let { date ->
-                        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                         formatter.format(date)
                     } ?: UiText.never(uiLanguage)
                     Text("${UiText.userDetailsLastLogin(uiLanguage)}: $lastLoginText")
 
                     val creationDateText = user.creationDate?.let { date ->
-                        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                         formatter.format(date)
                     } ?: UiText.never(uiLanguage)
                     Text("${UiText.userDetailsCreationDate(uiLanguage)}: $creationDateText")
