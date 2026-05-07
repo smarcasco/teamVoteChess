@@ -17,6 +17,7 @@ interface UserRepository {
     suspend fun getUserByEmail(email: String): Result<UserProfile?>
     suspend fun updatePremiumStatus(uid: String, isPremium: Boolean): Result<Unit>
     suspend fun updateKnowQuestions(uid: String, knowQuestions: Boolean): Result<Unit>
+    suspend fun updateAnswerQuestions(uid: String, answerQuestions: Boolean): Result<Unit>
     suspend fun updateLastLogin(uid: String, lastLogin: Date): Result<Unit>
     suspend fun sendPasswordResetEmail(email: String): Result<Unit>
     fun getAllUsers(): Flow<List<UserProfile>>

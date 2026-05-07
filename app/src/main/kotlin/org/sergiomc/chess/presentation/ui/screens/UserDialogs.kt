@@ -359,6 +359,7 @@ fun ManageUsersDialog(
     uiLanguage: AppLanguage,
     users: List<UserProfile>,
     onUpdateKnowQuestions: (String, Boolean) -> Unit,
+    onUpdateAnswerQuestions: (String, Boolean) -> Unit,
     onUpdatePremiumStatus: (String, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -370,11 +371,11 @@ fun ManageUsersDialog(
         users.filter { user ->
             user.displayName.contains(searchQuery, ignoreCase = true) ||
                     user.email.contains(searchQuery, ignoreCase = true)
-        }.let { list ->
+        }.let { list: List<UserProfile> ->
             when (sortMode) {
                 UserSortMode.NAME_ASC -> list.sortedBy { it.displayName.lowercase() }
                 UserSortMode.EMAIL_ASC -> list.sortedBy { it.email.lowercase() }
-                UserSortMode.LAST_LOGIN_DESC -> list.sortedByDescending { it.lastLogin ?: 0L }
+                UserSortMode.LAST_LOGIN_DESC -> list.sortedByDescending { it.lastLogin?.time ?: 0L }
             }
         }
     }
@@ -428,6 +429,28 @@ fun ManageUsersDialog(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            onUpdateAnswerQuestions(user.uid, !user.answerQuestions)
+                            selectedUser = user.copy(answerQuestions = !user.answerQuestions)
+                        }
+                    ) {
+                        Checkbox(
+                            checked = user.answerQuestions,
+                            onCheckedChange = { checked ->
+                                onUpdateAnswerQuestions(user.uid, checked)
+                                selectedUser = user.copy(answerQuestions = checked)
+                            }
+                        )
+                        Text(
+                            text = UiText.userDetailsAnswerQuestions(uiLanguage),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().clickable(enabled = !user.isPremium) {
                             if (!user.isPremium) {
                                 onUpdatePremiumStatus(user.uid, true)
@@ -462,6 +485,33 @@ fun ManageUsersDialog(
                             style = MaterialTheme.typography.bodyMedium
                         )
                         if (user.knowQuestions) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = "OK",
+                                tint = Color.Green,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        } else {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "No",
+                                tint = Color.Red,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "${UiText.userDetailsAnswerQuestions(uiLanguage)}: ",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (user.answerQuestions) {
                             Icon(
                                 Icons.Default.Check,
                                 contentDescription = "OK",
@@ -553,6 +603,28 @@ fun ManageUsersDialog(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         if (user.knowQuestions) {
+                                            Icon(
+                                                Icons.Default.Check,
+                                                contentDescription = "OK",
+                                                tint = Color.Green,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        } else {
+                                            Icon(
+                                                Icons.Default.Close,
+                                                contentDescription = "No",
+                                                tint = Color.Red,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "${UiText.userDetailsAnswerQuestions(uiLanguage)}: ",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        if (user.answerQuestions) {
                                             Icon(
                                                 Icons.Default.Check,
                                                 contentDescription = "OK",

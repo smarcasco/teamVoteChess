@@ -188,6 +188,7 @@ fun MainContent(
                 onClearSavedGuessGame = { viewModel.clearSavedGuessGame() },
                 allUsers = uiState.allUsers,
                 onUpdateKnowQuestions = { uid, checked -> viewModel.updateKnowQuestions(uid, checked) },
+                onUpdateAnswerQuestions = { uid, checked -> viewModel.updateAnswerQuestions(uid, checked) },
                 onUpdatePremiumStatus = { uid, isPremium -> viewModel.updatePremiumStatus(uid, isPremium) }
             )
         }

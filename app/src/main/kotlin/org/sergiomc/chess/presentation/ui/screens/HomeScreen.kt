@@ -147,6 +147,7 @@ fun HomeScreen(
     onClearSavedGuessGame: () -> Unit = {},
     allUsers: List<UserProfile> = emptyList(),
     onUpdateKnowQuestions: (String, Boolean) -> Unit = { _, _ -> },
+    onUpdateAnswerQuestions: (String, Boolean) -> Unit = { _, _ -> },
     onUpdatePremiumStatus: (String, Boolean) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
@@ -896,6 +897,7 @@ fun HomeScreen(
             uiLanguage = uiLanguage,
             users = allUsers,
             onUpdateKnowQuestions = onUpdateKnowQuestions,
+            onUpdateAnswerQuestions = onUpdateAnswerQuestions,
             onUpdatePremiumStatus = onUpdatePremiumStatus,
             onDismiss = { showManageUsersDialog = false }
         )

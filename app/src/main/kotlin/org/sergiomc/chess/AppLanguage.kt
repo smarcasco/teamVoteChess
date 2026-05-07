@@ -330,6 +330,7 @@ object UiText {
         "user_details_last_login" to "Last Login",
         "user_details_creation_date" to "Creation Date",
         "user_details_know_questions" to "Questions",
+        "user_details_answer_questions" to "Answers",
         "yes" to "YES",
         "no" to "NO",
         "manage_teams" to "Manage Teams",
@@ -1259,6 +1260,7 @@ object UiText {
     fun userDetailsLastLogin(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_last_login")
     fun userDetailsCreationDate(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_creation_date")
     fun userDetailsKnowQuestions(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_know_questions")
+    fun userDetailsAnswerQuestions(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_answer_questions")
     fun yes(uiLanguage: AppLanguage): String = t(uiLanguage, "yes")
     fun no(uiLanguage: AppLanguage): String = t(uiLanguage, "no")
     fun manageTeams(uiLanguage: AppLanguage): String = t(uiLanguage, "manage_teams")

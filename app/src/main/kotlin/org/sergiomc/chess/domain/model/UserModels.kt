@@ -11,6 +11,7 @@ data class UserProfile(
     val isCreator: Boolean = false,
     val isEloVisible: Boolean = false,
     val knowQuestions: Boolean = false,
+    val answerQuestions: Boolean = false,
     val lastLogin: Date? = null,
     val creationDate: Date? = null
 ) {

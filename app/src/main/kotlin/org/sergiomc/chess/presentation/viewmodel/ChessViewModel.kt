@@ -84,8 +84,8 @@ class ChessViewModel @Inject constructor(
                     lastLoginUpdated = true
                     val lastLogin = user.lastLogin
                     val now = System.currentTimeMillis()
-                    if (shouldUpdateLastLogin(lastLogin, now)) {
-                        userRepository.updateLastLogin(user.uid, now)
+                    if (shouldUpdateLastLogin(lastLogin?.time, now)) {
+                        userRepository.updateLastLogin(user.uid, Date(now))
                     }
                 }
 

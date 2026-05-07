@@ -46,6 +46,7 @@ class UserRepositoryImpl @Inject constructor(
                                     isCreator = snap.getBoolean("isCreator") ?: false,
                                     isEloVisible = snap.getBoolean("isEloVisible") ?: false,
                                     knowQuestions = snap.getBoolean("knowQuestions") ?: false,
+                                    answerQuestions = snap.getBoolean("answerQuestions") ?: false,
                                     lastLogin = snap.getDate("lastLogin"),
                                     creationDate = snap.getDate("creationDate")
                                 )
@@ -157,6 +158,7 @@ class UserRepositoryImpl @Inject constructor(
             isPremium = snap.getBoolean("isPremium") ?: false,
             isCreator = snap.getBoolean("isCreator") ?: false,
             knowQuestions = snap.getBoolean("knowQuestions") ?: false,
+            answerQuestions = snap.getBoolean("answerQuestions") ?: false,
             lastLogin = snap.getDate("lastLogin"),
             creationDate = snap.getDate("creationDate")
         )
@@ -180,6 +182,7 @@ class UserRepositoryImpl @Inject constructor(
             isPremium = doc.getBoolean("isPremium") ?: false,
             isCreator = doc.getBoolean("isCreator") ?: false,
             knowQuestions = doc.getBoolean("knowQuestions") ?: false,
+            answerQuestions = doc.getBoolean("answerQuestions") ?: false,
             lastLogin = doc.getDate("lastLogin"),
             creationDate = doc.getDate("creationDate")
         )
@@ -191,6 +194,10 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun updateKnowQuestions(uid: String, knowQuestions: Boolean): Result<Unit> = runCatching {
         firestore.collection("users").document(uid).update("knowQuestions", knowQuestions).await()
+    }
+
+    override suspend fun updateAnswerQuestions(uid: String, answerQuestions: Boolean): Result<Unit> = runCatching {
+        firestore.collection("users").document(uid).update("answerQuestions", answerQuestions).await()
     }
 
     override suspend fun updateLastLogin(uid: String, lastLogin: java.util.Date): Result<Unit> = runCatching {
@@ -219,6 +226,7 @@ class UserRepositoryImpl @Inject constructor(
                             isCreator = doc.getBoolean("isCreator") ?: false,
                             isEloVisible = doc.getBoolean("isEloVisible") ?: false,
                             knowQuestions = doc.getBoolean("knowQuestions") ?: false,
+                            answerQuestions = doc.getBoolean("answerQuestions") ?: false,
                             lastLogin = doc.getDate("lastLogin"),
                             creationDate = doc.getDate("creationDate")
                         )

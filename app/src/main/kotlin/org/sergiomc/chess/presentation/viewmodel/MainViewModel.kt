@@ -244,6 +244,15 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun updateAnswerQuestions(uid: String, answerQuestions: Boolean) {
+        viewModelScope.launch {
+            userRepository.updateAnswerQuestions(uid, answerQuestions)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
     fun updatePremiumStatus(uid: String, isPremium: Boolean) {
         viewModelScope.launch {
             userRepository.updatePremiumStatus(uid, isPremium)
