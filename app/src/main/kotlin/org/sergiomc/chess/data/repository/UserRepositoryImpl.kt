@@ -45,7 +45,8 @@ class UserRepositoryImpl @Inject constructor(
                                     isPremium = snap.getBoolean("isPremium") ?: false,
                                     isCreator = snap.getBoolean("isCreator") ?: false,
                                     isEloVisible = snap.getBoolean("isEloVisible") ?: false,
-                                    knowQuestions = snap.getBoolean("knowQuestions") ?: false
+                                    knowQuestions = snap.getBoolean("knowQuestions") ?: false,
+                                    lastLogin = snap.getLong("lastLogin")
                                 )
                             )
                         } else {
@@ -143,7 +144,8 @@ class UserRepositoryImpl @Inject constructor(
             lastName = snap.getString("lastName").orEmpty(),
             isPremium = snap.getBoolean("isPremium") ?: false,
             isCreator = snap.getBoolean("isCreator") ?: false,
-            knowQuestions = snap.getBoolean("knowQuestions") ?: false
+            knowQuestions = snap.getBoolean("knowQuestions") ?: false,
+            lastLogin = snap.getLong("lastLogin")
         )
     }
 
@@ -164,7 +166,8 @@ class UserRepositoryImpl @Inject constructor(
             lastName = doc.getString("lastName").orEmpty(),
             isPremium = doc.getBoolean("isPremium") ?: false,
             isCreator = doc.getBoolean("isCreator") ?: false,
-            knowQuestions = doc.getBoolean("knowQuestions") ?: false
+            knowQuestions = doc.getBoolean("knowQuestions") ?: false,
+            lastLogin = doc.getLong("lastLogin")
         )
     }
 
@@ -174,6 +177,10 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun updateKnowQuestions(uid: String, knowQuestions: Boolean): Result<Unit> = runCatching {
         firestore.collection("users").document(uid).update("knowQuestions", knowQuestions).await()
+    }
+
+    override suspend fun updateLastLogin(uid: String, lastLogin: Long): Result<Unit> = runCatching {
+        firestore.collection("users").document(uid).update("lastLogin", lastLogin).await()
     }
 
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = runCatching {
@@ -197,7 +204,8 @@ class UserRepositoryImpl @Inject constructor(
                             isPremium = doc.getBoolean("isPremium") ?: false,
                             isCreator = doc.getBoolean("isCreator") ?: false,
                             isEloVisible = doc.getBoolean("isEloVisible") ?: false,
-                            knowQuestions = doc.getBoolean("knowQuestions") ?: false
+                            knowQuestions = doc.getBoolean("knowQuestions") ?: false,
+                            lastLogin = doc.getLong("lastLogin")
                         )
                     }
                     trySend(users)

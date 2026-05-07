@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.*
 import org.sergiomc.chess.*
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.usecase.ChessLogic
@@ -51,6 +52,7 @@ class ChessViewModel @Inject constructor(
     private var botMoveJob: Job? = null
     private var lastBotTriggeredRound: Int = -1
     private var evalJob: Job? = null
+    private var lastLoginUpdated = false
 
     private val _uiState = MutableStateFlow(
         ChessUiState(
@@ -77,6 +79,16 @@ class ChessViewModel @Inject constructor(
             userRepository.getCurrentUser().collect { user ->
                 _currentUserUid = user?.uid
                 updateCreatorStatus()
+
+                if (user?.uid != null && !lastLoginUpdated) {
+                    lastLoginUpdated = true
+                    val lastLogin = user.lastLogin
+                    val now = System.currentTimeMillis()
+                    if (shouldUpdateLastLogin(lastLogin, now)) {
+                        userRepository.updateLastLogin(user.uid, now)
+                    }
+                }
+
                 // Cargar ajustes del tablero desde Firestore SOLO la primera vez que el usuario esté disponible
                 if (user?.uid != null && !boardSettingsLoaded) {
                     boardSettingsLoaded = true
@@ -1073,6 +1085,14 @@ class ChessViewModel @Inject constructor(
                     _uiState.update { it.copy(isSubmittingResignVote = false, error = error.message) }
                 }
         }
+    }
+
+    private fun shouldUpdateLastLogin(lastLogin: Long?, now: Long): Boolean {
+        if (lastLogin == null) return true
+        val cal1 = Calendar.getInstance().apply { timeInMillis = lastLogin }
+        val cal2 = Calendar.getInstance().apply { timeInMillis = now }
+        return cal1.get(Calendar.YEAR) != cal2.get(Calendar.YEAR) ||
+                cal1.get(Calendar.DAY_OF_YEAR) != cal2.get(Calendar.DAY_OF_YEAR)
     }
 }
 

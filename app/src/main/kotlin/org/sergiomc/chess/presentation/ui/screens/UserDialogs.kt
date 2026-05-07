@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
+import java.text.SimpleDateFormat
+import java.util.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SupervisedUserCircle
@@ -368,6 +370,12 @@ fun ManageUsersDialog(
                     Text("${UiText.userDetailsName(uiLanguage)}: ${user.name}")
                     Text("${UiText.userDetailsLastName(uiLanguage)}: ${user.lastName}")
                     
+                    user.lastLogin?.let { timestamp ->
+                        val date = Date(timestamp)
+                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                        Text("${UiText.userDetailsLastLogin(uiLanguage)}: ${formatter.format(date)}")
+                    }
+
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     Row(
@@ -436,12 +444,23 @@ fun ManageUsersDialog(
                         headlineContent = { Text(user.displayName) },
                         supportingContent = { Text(user.email) },
                         trailingContent = {
-                            if (user.isPremium) {
-                                Text(
-                                    "PREMIUM",
-                                    color = Color(0xFFD4AF37),
-                                    style = MaterialTheme.typography.labelSmall
-                                )
+                            Column(horizontalAlignment = Alignment.End) {
+                                if (user.isPremium) {
+                                    Text(
+                                        "PREMIUM",
+                                        color = Color(0xFFD4AF37),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                                user.lastLogin?.let { timestamp ->
+                                    val date = Date(timestamp)
+                                    val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                                    Text(
+                                        formatter.format(date),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         },
                         modifier = Modifier.clickable { selectedUser = user }

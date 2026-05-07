@@ -161,6 +161,14 @@ fun MainContent(
                 onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },
                 onChangePasswordClick = { old, new, _ -> viewModel.changePassword(old, new) },
                 onLogoutClick = { viewModel.logout() },
+                onUpdateLastLogin = {
+                    uiState.currentUser?.let { user ->
+                        val now = System.currentTimeMillis()
+                        if (viewModel.shouldUpdateLastLogin(user.lastLogin, now)) {
+                            viewModel.updateLastLogin(user.uid)
+                        }
+                    }
+                },
                 myTeams = uiState.myTeams,
                 publicTeams = uiState.publicTeams,
                 onCreateTeam = { name, isPublic -> viewModel.createTeam(name, isPublic) },

@@ -5,9 +5,10 @@
 ### Android App
 - **Gestión de solicitudes para equipos privados:** el creador de un equipo privado ahora puede ver una lista de solicitudes de unión pendientes dentro del diálogo de detalles del equipo. Se han añadido botones para "Aprobar" y "Rechazar" cada solicitud.
 - **Pantalla de Gestión de Usuarios:** nueva sección accesible desde el menú lateral (solo para usuarios con `isCreator=true`) que muestra un listado de todos los usuarios registrados.
-  - El listado incluye nombre, apellidos, correo y estado Premium.
-  - Al pulsar sobre un usuario se abre un diálogo con sus detalles completos.
-- **Traducciones:** añadidas nuevas cadenas para la gestión de usuarios y solicitudes de equipo en español e inglés.
+  - El listado incluye nombre, apellidos, correo, estado Premium y **fecha de última conexión**.
+  - Al pulsar sobre un usuario se abre un diálogo con sus detalles completos, incluyendo la fecha formateada (día/mes/año).
+  - Se ha añadido lógica para actualizar automáticamente la fecha de última conexión (`lastLogin`) al entrar en cualquier partida, si no se ha actualizado ya ese mismo día.
+- **Traducciones:** añadidas nuevas cadenas para la gestión de usuarios, solicitudes de equipo y fecha de conexión en español e inglés.
 
 ### Backend / Cloud Functions
 - **Transacciones en solicitudes de equipo:** implementada lógica de transacciones en Firestore para garantizar la integridad de los datos al aprobar solicitudes de unión, moviendo al usuario de `requests` a `members` de forma atómica.

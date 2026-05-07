@@ -7,6 +7,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.util.*
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.billing.BillingManager
 import org.sergiomc.chess.billing.PurchaseEvent
@@ -244,6 +245,21 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             userRepository.updatePremiumStatus(uid, isPremium)
         }
+    }
+
+    fun updateLastLogin(uid: String) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            userRepository.updateLastLogin(uid, now)
+        }
+    }
+
+    fun shouldUpdateLastLogin(lastLogin: Long?, now: Long): Boolean {
+        if (lastLogin == null) return true
+        val cal1 = Calendar.getInstance().apply { timeInMillis = lastLogin }
+        val cal2 = Calendar.getInstance().apply { timeInMillis = now }
+        return cal1.get(Calendar.YEAR) != cal2.get(Calendar.YEAR) ||
+                cal1.get(Calendar.DAY_OF_YEAR) != cal2.get(Calendar.DAY_OF_YEAR)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

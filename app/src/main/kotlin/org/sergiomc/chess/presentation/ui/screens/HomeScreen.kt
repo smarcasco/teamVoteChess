@@ -125,6 +125,7 @@ fun HomeScreen(
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
     onLogoutClick: () -> Unit,
+    onUpdateLastLogin: () -> Unit = {},
     onLanguageChange: () -> Unit = {},
     onDeleteGame: (String) -> Unit = {},
     // Team management
@@ -359,6 +360,7 @@ fun HomeScreen(
                     isLoadingOpenGames = isLoadingOpenGames,
                     myGamesError = myGamesError,
                     onGameClick = { gameId, title, team ->
+                        onUpdateLastLogin()
                         val intent = Intent(context, ChessActivity::class.java).apply {
                             putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
                             putExtra(ChessActivity.EXTRA_GAME_TITLE, title)
@@ -369,11 +371,13 @@ fun HomeScreen(
                     },
                     onDeleteGame = onDeleteGame,
                     onJoinGameClick = { gameCode, _, side ->
+                        onUpdateLastLogin()
                         onFindGameClick(gameCode, side)
                     },
                     onFindGameByCodeClick = {
                         showJoinGameDialog = true
-                    }
+                    },
+                    onUpdateLastLogin = onUpdateLastLogin
                 )
             }
         }
@@ -930,7 +934,8 @@ fun TabbedContent(
     onGameClick: (String, String, String) -> Unit,
     onDeleteGame: (String) -> Unit,
     onJoinGameClick: (String, String, String) -> Unit,
-    onFindGameByCodeClick: () -> Unit
+    onFindGameByCodeClick: () -> Unit,
+    onUpdateLastLogin: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(UiText.openGamesTitle(uiLanguage), UiText.myGames(uiLanguage))
@@ -947,8 +952,14 @@ fun TabbedContent(
         }
 
         when (selectedTab) {
-            0 -> OpenGamesTab(uiLanguage, openGames, isLoadingOpenGames, onJoinGameClick, onFindGameByCodeClick)
-            1 -> MyGamesTab(uiLanguage, myParticipatedGames, isLoadingMyGames, myGamesError, onGameClick, onDeleteGame)
+            0 -> OpenGamesTab(uiLanguage, openGames, isLoadingOpenGames, { id, code, team ->
+                onUpdateLastLogin()
+                onJoinGameClick(id, code, team)
+            }, onFindGameByCodeClick)
+            1 -> MyGamesTab(uiLanguage, myParticipatedGames, isLoadingMyGames, myGamesError, { id, team, title ->
+                onUpdateLastLogin()
+                onGameClick(id, team, title)
+            }, onDeleteGame)
         }
     }
 }
