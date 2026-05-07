@@ -46,7 +46,8 @@ class UserRepositoryImpl @Inject constructor(
                                     isCreator = snap.getBoolean("isCreator") ?: false,
                                     isEloVisible = snap.getBoolean("isEloVisible") ?: false,
                                     knowQuestions = snap.getBoolean("knowQuestions") ?: false,
-                                    lastLogin = snap.getLong("lastLogin")
+                                    lastLogin = snap.getDate("lastLogin"),
+                                    creationDate = snap.getDate("creationDate")
                                 )
                             )
                         } else {
@@ -76,7 +77,16 @@ class UserRepositoryImpl @Inject constructor(
         val result = auth.createUserWithEmailAndPassword(email, password).await()
         val user = result.user ?: throw Exception("Registration failed")
         
-        val profile = UserProfile(user.uid, email, name, lastName, false)
+        val now = java.util.Date()
+        val profile = UserProfile(
+            uid = user.uid,
+            email = email,
+            name = name,
+            lastName = lastName,
+            isPremium = false,
+            lastLogin = now,
+            creationDate = now
+        )
         
         firestore.collection("users").document(user.uid)
             .set(mapOf(
@@ -84,6 +94,8 @@ class UserRepositoryImpl @Inject constructor(
                 "name" to name.trim(),
                 "lastName" to lastName.trim(),
                 "isPremium" to false,
+                "lastLogin" to now,
+                "creationDate" to now,
                 "updatedAt" to FieldValue.serverTimestamp()
             )).await()
             
@@ -145,7 +157,8 @@ class UserRepositoryImpl @Inject constructor(
             isPremium = snap.getBoolean("isPremium") ?: false,
             isCreator = snap.getBoolean("isCreator") ?: false,
             knowQuestions = snap.getBoolean("knowQuestions") ?: false,
-            lastLogin = snap.getLong("lastLogin")
+            lastLogin = snap.getDate("lastLogin"),
+            creationDate = snap.getDate("creationDate")
         )
     }
 
@@ -167,7 +180,8 @@ class UserRepositoryImpl @Inject constructor(
             isPremium = doc.getBoolean("isPremium") ?: false,
             isCreator = doc.getBoolean("isCreator") ?: false,
             knowQuestions = doc.getBoolean("knowQuestions") ?: false,
-            lastLogin = doc.getLong("lastLogin")
+            lastLogin = doc.getDate("lastLogin"),
+            creationDate = doc.getDate("creationDate")
         )
     }
 
@@ -179,7 +193,7 @@ class UserRepositoryImpl @Inject constructor(
         firestore.collection("users").document(uid).update("knowQuestions", knowQuestions).await()
     }
 
-    override suspend fun updateLastLogin(uid: String, lastLogin: Long): Result<Unit> = runCatching {
+    override suspend fun updateLastLogin(uid: String, lastLogin: java.util.Date): Result<Unit> = runCatching {
         firestore.collection("users").document(uid).update("lastLogin", lastLogin).await()
     }
 
@@ -205,7 +219,8 @@ class UserRepositoryImpl @Inject constructor(
                             isCreator = doc.getBoolean("isCreator") ?: false,
                             isEloVisible = doc.getBoolean("isEloVisible") ?: false,
                             knowQuestions = doc.getBoolean("knowQuestions") ?: false,
-                            lastLogin = doc.getLong("lastLogin")
+                            lastLogin = doc.getDate("lastLogin"),
+                            creationDate = doc.getDate("creationDate")
                         )
                     }
                     trySend(users)

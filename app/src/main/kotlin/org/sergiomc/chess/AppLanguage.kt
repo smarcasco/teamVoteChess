@@ -58,6 +58,7 @@ object UiText {
         "piece_rook" to "Rook",
         "piece_queen" to "Queen",
         "piece_king" to "King",
+        "never" to "Never",
         "guess_hint" to "Hint: %s at %s",
         "email" to "Email",
         "password" to "Password",
@@ -327,6 +328,7 @@ object UiText {
         "user_details_last_name" to "Last Name",
         "user_details_premium" to "Premium",
         "user_details_last_login" to "Last Login",
+        "user_details_creation_date" to "Creation Date",
         "user_details_know_questions" to "Questions",
         "yes" to "YES",
         "no" to "NO",
@@ -416,6 +418,7 @@ object UiText {
     fun home(uiLanguage: AppLanguage): String = t(uiLanguage, "home")
     fun premium(uiLanguage: AppLanguage): String = t(uiLanguage, "premium")
     fun none(uiLanguage: AppLanguage): String = t(uiLanguage, "none")
+    fun never(uiLanguage: AppLanguage): String = t(uiLanguage, "never")
     fun bot(uiLanguage: AppLanguage): String = t(uiLanguage, "bot")
     fun chessGame(uiLanguage: AppLanguage): String = t(uiLanguage, "chess_game")
     fun gameCodeShort(uiLanguage: AppLanguage, code: String): String = t(uiLanguage, "game_code_short", code)
@@ -1254,6 +1257,7 @@ object UiText {
     fun userDetailsLastName(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_last_name")
     fun userDetailsPremium(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_premium")
     fun userDetailsLastLogin(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_last_login")
+    fun userDetailsCreationDate(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_creation_date")
     fun userDetailsKnowQuestions(uiLanguage: AppLanguage): String = t(uiLanguage, "user_details_know_questions")
     fun yes(uiLanguage: AppLanguage): String = t(uiLanguage, "yes")
     fun no(uiLanguage: AppLanguage): String = t(uiLanguage, "no")

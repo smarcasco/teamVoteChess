@@ -163,7 +163,7 @@ fun MainContent(
                 onLogoutClick = { viewModel.logout() },
                 onUpdateLastLogin = {
                     uiState.currentUser?.let { user ->
-                        val now = System.currentTimeMillis()
+                        val now = java.util.Date()
                         if (viewModel.shouldUpdateLastLogin(user.lastLogin, now)) {
                             viewModel.updateLastLogin(user.uid)
                         }

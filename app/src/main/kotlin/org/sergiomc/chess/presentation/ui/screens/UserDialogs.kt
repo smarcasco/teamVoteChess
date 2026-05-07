@@ -390,11 +390,17 @@ fun ManageUsersDialog(
                     Text("${UiText.userDetailsName(uiLanguage)}: ${user.name}")
                     Text("${UiText.userDetailsLastName(uiLanguage)}: ${user.lastName}")
                     
-                    user.lastLogin?.let { timestamp ->
-                        val date = Date(timestamp)
-                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                        Text("${UiText.userDetailsLastLogin(uiLanguage)}: ${formatter.format(date)}")
-                    }
+                val lastLoginText = user.lastLogin?.let { date ->
+                        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                        formatter.format(date)
+                    } ?: UiText.never(uiLanguage)
+                    Text("${UiText.userDetailsLastLogin(uiLanguage)}: $lastLoginText")
+
+                    val creationDateText = user.creationDate?.let { date ->
+                        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                        formatter.format(date)
+                    } ?: UiText.never(uiLanguage)
+                    Text("${UiText.userDetailsCreationDate(uiLanguage)}: $creationDateText")
 
                     Spacer(modifier = Modifier.height(16.dp))
                     
@@ -522,15 +528,24 @@ fun ManageUsersDialog(
                             supportingContent = {
                                 Column {
                                     Text(user.email)
-                                    user.lastLogin?.let { timestamp ->
-                                        val date = Date(timestamp)
+                                    val lastLoginTextList = user.lastLogin?.let { date ->
                                         val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-                                        Text(
-                                            "${UiText.userDetailsLastLogin(uiLanguage)}: ${formatter.format(date)}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
+                                        formatter.format(date)
+                                    } ?: UiText.never(uiLanguage)
+                                    Text(
+                                        "${UiText.userDetailsLastLogin(uiLanguage)}: $lastLoginTextList",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    val creationDateTextList = user.creationDate?.let { date ->
+                                        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                                        formatter.format(date)
+                                    } ?: UiText.never(uiLanguage)
+                                    Text(
+                                        "${UiText.userDetailsCreationDate(uiLanguage)}: $creationDateTextList",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             text = "${UiText.userDetailsKnowQuestions(uiLanguage)}: ",

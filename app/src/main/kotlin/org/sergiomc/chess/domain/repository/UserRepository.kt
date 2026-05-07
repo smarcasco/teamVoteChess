@@ -3,6 +3,8 @@ package org.sergiomc.chess.domain.repository
 import kotlinx.coroutines.flow.Flow
 import org.sergiomc.chess.domain.model.UserProfile
 
+import java.util.Date
+
 interface UserRepository {
     fun getCurrentUser(): Flow<UserProfile?>
     suspend fun login(email: String, password: String): Result<UserProfile>
@@ -15,7 +17,7 @@ interface UserRepository {
     suspend fun getUserByEmail(email: String): Result<UserProfile?>
     suspend fun updatePremiumStatus(uid: String, isPremium: Boolean): Result<Unit>
     suspend fun updateKnowQuestions(uid: String, knowQuestions: Boolean): Result<Unit>
-    suspend fun updateLastLogin(uid: String, lastLogin: Long): Result<Unit>
+    suspend fun updateLastLogin(uid: String, lastLogin: Date): Result<Unit>
     suspend fun sendPasswordResetEmail(email: String): Result<Unit>
     fun getAllUsers(): Flow<List<UserProfile>>
 }

@@ -255,15 +255,15 @@ class MainViewModel @Inject constructor(
 
     fun updateLastLogin(uid: String) {
         viewModelScope.launch {
-            val now = System.currentTimeMillis()
+            val now = java.util.Date()
             userRepository.updateLastLogin(uid, now)
         }
     }
 
-    fun shouldUpdateLastLogin(lastLogin: Long?, now: Long): Boolean {
+    fun shouldUpdateLastLogin(lastLogin: Date?, now: Date): Boolean {
         if (lastLogin == null) return true
-        val cal1 = Calendar.getInstance().apply { timeInMillis = lastLogin }
-        val cal2 = Calendar.getInstance().apply { timeInMillis = now }
+        val cal1 = Calendar.getInstance().apply { time = lastLogin }
+        val cal2 = Calendar.getInstance().apply { time = now }
         return cal1.get(Calendar.YEAR) != cal2.get(Calendar.YEAR) ||
                 cal1.get(Calendar.DAY_OF_YEAR) != cal2.get(Calendar.DAY_OF_YEAR)
     }

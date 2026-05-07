@@ -62,40 +62,24 @@ cd "${SF_DIR}/src"
 # Clean previous builds
 make clean 2>/dev/null || true
 
-# Check what LDFLAGS support the Makefile has
-echo "Inspecting Makefile..."
-if grep -q "EXTRALDFLAGS" Makefile; then
-    echo "Makefile supports EXTRALDFLAGS"
-    EXTRA_LD_VAR="EXTRALDFLAGS"
-else
-    echo "Makefile does not have EXTRALDFLAGS, will patch LDFLAGS directly"
-    # Patch the Makefile to append our flags to the link line
-    sed -i 's|-static\b|-static -z max-page-size=16384|' Makefile || true
-    EXTRA_LD_VAR=""
-fi
+# Patch Makefile for Android static build:
+# 1. Remove -lpthread (it's in libc on Android)
+# 2. Remove -latomic (usually not needed on arm64, and might not be available as static lib)
+sed -i 's/-lpthread//g' Makefile
+sed -i 's/-latomic//g' Makefile
 
 # Build for Android ARM64
 # ARCH=armv8 targets aarch64 with neon support (Android ARM64)
 # -static produces a self-contained executable
 # -z max-page-size=16384 ensures 16KB page alignment
-if [ -n "$EXTRA_LD_VAR" ]; then
-    make -j$(nproc) \
-        ARCH=armv8 \
-        COMP=clang \
-        CXX="$CXX" \
-        CC="$CC" \
-        EXTRALDFLAGS="-static -z max-page-size=16384" \
-        build
-else
-    # Provide LDFLAGS via environment variable (appended by make)
-    LDFLAGS="-static -z max-page-size=16384" \
-    make -j$(nproc) \
-        ARCH=armv8 \
-        COMP=clang \
-        CXX="$CXX" \
-        CC="$CC" \
-        build
-fi
+# We use EXTRALDFLAGS to pass our specific requirements
+make -j$(nproc) \
+    ARCH=armv8 \
+    COMP=clang \
+    CXX="$CXX" \
+    CC="$CC" \
+    EXTRALDFLAGS="-static -z max-page-size=16384" \
+    build
 
 echo ""
 echo "Build completed. Checking output binary..."

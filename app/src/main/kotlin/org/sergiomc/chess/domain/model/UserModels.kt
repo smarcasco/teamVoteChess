@@ -1,5 +1,7 @@
 package org.sergiomc.chess.domain.model
 
+import java.util.Date
+
 data class UserProfile(
     val uid: String,
     val email: String,
@@ -9,7 +11,8 @@ data class UserProfile(
     val isCreator: Boolean = false,
     val isEloVisible: Boolean = false,
     val knowQuestions: Boolean = false,
-    val lastLogin: Long? = null
+    val lastLogin: Date? = null,
+    val creationDate: Date? = null
 ) {
 
     val displayName: String
