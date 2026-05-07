@@ -460,14 +460,16 @@ fun ChessScreen(
                                     // Agrupar votos por jugada
                                     val votesByMove = historyItem.votesByUid.entries
                                         .groupBy({ it.value }, { it.key })
+                                        .toList()
+                                        .sortedByDescending { it.second.size }
                                     
-                                    votesByMove.entries.forEach { (move, uids) ->
+                                    votesByMove.forEach { (move, uids) ->
                                         val playerNames = uids.map { key ->
                                             val actualUid = key.split("_")[0]
                                             snapshot?.players?.get(actualUid) ?: key.take(8)
                                         }.distinct().joinToString(", ")
                                         Text(
-                                            text = "  $move: $playerNames",
+                                            text = "  $move: ${uids.size} ${if (uids.size == 1) (if (uiLanguage == AppLanguage.Spanish) "voto" else "vote") else (if (uiLanguage == AppLanguage.Spanish) "votos" else "votes")} ($playerNames)",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )

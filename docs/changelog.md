@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.5 — 2026-05-09 (Closed Testing)
+
+### Android App
+- **Correcciones en Navegación de Historial:**
+  - Corregido error en el índice de visualización al recibir actualizaciones de la partida mientras se navega por el historial.
+  - Asegurada la consistencia del índice `viewingMoveIndex` al actualizarse el estado desde el servidor.
+  - Activado el cálculo de evaluación de Stockfish al llegar al final de la partida durante la navegación.
+- **Mejoras en Historial de Votos:**
+  - El panel de historial de votos ahora ordena las jugadas por número de votos de forma descendente.
+  - Se muestra el recuento de votos para cada jugada y los nombres de los votantes en un formato más claro.
+  - Soporte de pluralización para el recuento de votos ("1 voto" vs "X votos").
+
+---
+
 ## v0.1.4 — 2026-05-08 (Closed Testing)
 
 ### Android App

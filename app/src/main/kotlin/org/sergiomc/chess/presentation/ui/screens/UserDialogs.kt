@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -349,6 +350,10 @@ fun TeamDetailsDialog(
     }
 }
 
+private enum class UserSortMode {
+    NAME_ASC, EMAIL_ASC, LAST_LOGIN_DESC
+}
+
 @Composable
 fun ManageUsersDialog(
     uiLanguage: AppLanguage,
@@ -359,12 +364,19 @@ fun ManageUsersDialog(
 ) {
     var selectedUser by remember { mutableStateOf<UserProfile?>(null) }
     var searchQuery by remember { mutableStateOf("") }
+    var sortMode by remember { mutableStateOf(UserSortMode.NAME_ASC) }
 
-    val filteredUsers = remember(users, searchQuery) {
+    val filteredUsers = remember(users, searchQuery, sortMode) {
         users.filter { user ->
             user.displayName.contains(searchQuery, ignoreCase = true) ||
                     user.email.contains(searchQuery, ignoreCase = true)
-        }.sortedBy { it.displayName.lowercase() }
+        }.let { list ->
+            when (sortMode) {
+                UserSortMode.NAME_ASC -> list.sortedBy { it.displayName.lowercase() }
+                UserSortMode.EMAIL_ASC -> list.sortedBy { it.email.lowercase() }
+                UserSortMode.LAST_LOGIN_DESC -> list.sortedByDescending { it.lastLogin ?: 0L }
+            }
+        }
     }
 
     if (selectedUser != null) {
@@ -453,9 +465,29 @@ fun ManageUsersDialog(
                     label = { Text(UiText.eloSearchLabel(uiLanguage)) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 8.dp),
+                        .padding(bottom = 4.dp),
                     singleLine = true
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { sortMode = UserSortMode.EMAIL_ASC }) {
+                        Icon(
+                            Icons.Default.Email,
+                            contentDescription = "Sort by Email",
+                            tint = if (sortMode == UserSortMode.EMAIL_ASC) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = { sortMode = UserSortMode.LAST_LOGIN_DESC }) {
+                        Icon(
+                            Icons.Default.History,
+                            contentDescription = "Sort by Last Login",
+                            tint = if (sortMode == UserSortMode.LAST_LOGIN_DESC) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
                     items(filteredUsers) { user ->
                         ListItem(
@@ -474,7 +506,7 @@ fun ManageUsersDialog(
                                         val date = Date(timestamp)
                                         val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                                         Text(
-                                            formatter.format(date),
+                                            "${UiText.userDetailsLastLogin(uiLanguage)}: ${formatter.format(date)}",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

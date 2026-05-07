@@ -347,7 +347,7 @@ class ChessViewModel @Inject constructor(
                     val roundChanged = oldSnapshot != null && oldSnapshot.voteRound != snapshot.voteRound
 
                     val isAtEndBeforeUpdate = oldSnapshot == null || viewingMoveIndex == oldSnapshot.pgnMoves.size
-                    val newViewingIndex = if (isAtEndBeforeUpdate) snapshot.pgnMoves.size else viewingMoveIndex
+                    val newViewingIndex = if (isAtEndBeforeUpdate) snapshot.pgnMoves.size else viewingMoveIndex.coerceAtMost(snapshot.pgnMoves.size)
                     val moves = snapshot.pgnMoves
 
                     // Cálculo del último movimiento para el resaltado
@@ -385,6 +385,10 @@ class ChessViewModel @Inject constructor(
                     ) }
                     
                     viewingMoveIndex = newViewingIndex
+
+                    if (isAtEndBeforeUpdate) {
+                        requestEvaluation(snapshot.fen)
+                    }
 
                     // Bot Move logic
                     if (snapshot.status == "active" && 
