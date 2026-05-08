@@ -31,12 +31,14 @@ service cloud.firestore {
 
     // --- USER PROFILE ---
     match /users/{uid} {
-      // Permite mostrar nombre/apellidos de miembros de partida a cualquier usuario autenticado.
-      allow read: if isSignedIn();
-
       function isCreator() {
         return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isCreator == true;
       }
+
+      // Permite mostrar nombre/apellidos de miembros de partida a cualquier usuario autenticado (get).
+      // Solo los administradores pueden listar todos los usuarios (list).
+      allow get: if isSignedIn();
+      allow list: if isCreator();
 
       // Perfil editable del usuario autenticado o un creador (admin)
       allow create: if isSelf(uid)
