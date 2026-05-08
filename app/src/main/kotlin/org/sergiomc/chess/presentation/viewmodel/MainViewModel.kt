@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import android.util.Log
 import java.util.*
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.billing.BillingManager
@@ -35,6 +37,18 @@ class MainViewModel @Inject constructor(
     private var lastLoginUpdated = false
     private val currentAppVersion = org.sergiomc.chess.BuildConfig.VERSION_NAME
 
+    private var allUsersJob: Job? = null
+
+    private fun loadAllUsers() {
+        allUsersJob?.cancel()
+        allUsersJob = viewModelScope.launch {
+            userRepository.getAllUsers().collect { users ->
+                Log.d("MainViewModel", "Loaded ${users.size} users for creator")
+                _uiState.update { it.copy(allUsers = users) }
+            }
+        }
+    }
+
     init {
         val currentLanguage = settingsRepository.getLanguage()
         val tempExpiry = settingsRepository.getTempPremiumExpiry()
@@ -42,17 +56,17 @@ class MainViewModel @Inject constructor(
         _uiState.update { it.copy(language = currentLanguage, isTempPremiumActive = isTempActive, tempPremiumExpiryMs = tempExpiry) }
 
         viewModelScope.launch {
-            userRepository.getAllUsers().collect { users ->
-                _uiState.update { it.copy(allUsers = users) }
-            }
-        }
-
-        viewModelScope.launch {
             userRepository.getCurrentUser().collect { user ->
                 _uiState.update { it.copy(currentUser = user, isLoading = false) }
                 if (user != null) {
                     loadGames(user.uid)
                     loadTeams(user.uid)
+                    
+                    // Cargar usuarios solo si es creador
+                    if (user.isCreator) {
+                        loadAllUsers()
+                    }
+
                     if (!lastLoginUpdated) {
                         lastLoginUpdated = true
                         val now = Date()
