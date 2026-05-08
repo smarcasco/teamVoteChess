@@ -62,7 +62,7 @@ fun SettingsDialog(
                 Slider(
                     value = localPieceSize,
                     onValueChange = { localPieceSize = it },
-                    valueRange = 0.5f..1.5f
+                    valueRange = 0.25f..1.0f
                 )
 
                 ColorSelector(UiText.whitePiecesColor(uiLanguage), whitePieceOptions, localWhitePieceColor) { localWhitePieceColor = it }

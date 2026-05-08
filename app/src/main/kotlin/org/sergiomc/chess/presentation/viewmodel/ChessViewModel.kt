@@ -1181,7 +1181,7 @@ data class ChessUiState(
     val isCreator: Boolean = false,
     val timeLeftSec: Int = 0,
     val boardSettings: BoardUiSettings = BoardUiSettings(
-        pieceSize = 1.0f,
+        pieceSize = 0.7f,
         whitePieceKey = "classic_white",
         blackPieceKey = "classic_black",
         lightSquareKey = "classic_light",

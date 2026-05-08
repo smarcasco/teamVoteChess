@@ -927,7 +927,7 @@ fun HomeScreen(
 
     if (showSettingsDialog) {
         SettingsDialog(
-            pieceSize = 100f,
+            pieceSize = 0.7f,
             whitePieceColor = Color.White,
             blackPieceColor = Color.Black,
             lightSquareColor = Color.LightGray,

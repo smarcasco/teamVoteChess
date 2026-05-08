@@ -54,7 +54,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override fun getBoardSettings(): BoardUiSettings {
         val prefs = context.getSharedPreferences(CHESS_PREFS, Context.MODE_PRIVATE)
         return BoardUiSettings(
-            pieceSize = prefs.getFloat(KEY_PIECE_SIZE, 1.0f).let { if (it > 1.5f) 1.0f else it },
+            pieceSize = prefs.getFloat(KEY_PIECE_SIZE, 0.7f).let { if (it > 1.0f) 0.7f else it },
             whitePieceKey = prefs.getString(KEY_WHITE_PIECE, "blue") ?: "blue",
             blackPieceKey = prefs.getString(KEY_BLACK_PIECE, "red") ?: "red",
             lightSquareKey = prefs.getString(KEY_LIGHT_SQUARE, "light_gray") ?: "light_gray",
