@@ -579,7 +579,7 @@ fun ManageUsersDialog(
                                 Column {
                                     Text(user.email)
                                     val lastLoginTextList = user.lastLogin?.let { date ->
-                                        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                                         formatter.format(date)
                                     } ?: UiText.never(uiLanguage)
                                     Text(
@@ -588,7 +588,7 @@ fun ManageUsersDialog(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     val creationDateTextList = user.creationDate?.let { date ->
-                                        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                                         formatter.format(date)
                                     } ?: UiText.never(uiLanguage)
                                     Text(
