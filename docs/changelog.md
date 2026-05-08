@@ -1,34 +1,13 @@
 # Changelog
 
-## v0.1.3 — 2026-05-07 (Closed Testing)
-
-### Android App
-- **Corrección Stockfish:** Eliminado binario `libstockfish_bin.so` con alineación TLS incorrecta que causaba crash en ARM64 Bionic. El motor usa ahora `libstockfish.so` estable.
-- **Reglas Firebase:** Añadido `answerQuestions` a los campos que un creador puede modificar en otros usuarios.
-- **Último login automático:** `lastLogin` se actualiza en Firebase al arrancar la app cuando el usuario se autentica, sin necesidad de interacción manual.
-- **Tests corregidos:** `ChessViewModelTest` y `MainViewModelTest` con mocks faltantes de `getBoardSettings()`, `getAllUsers()` y `getTempPremiumExpiry()`.
-
----
-
-
-
-## v0.1.5 — 2026-05-09 (Closed Testing)
-
-### Android App
-- **Correcciones en Navegación de Historial:**
-  - Corregido error en el índice de visualización al recibir actualizaciones de la partida mientras se navega por el historial.
-  - Asegurada la consistencia del índice `viewingMoveIndex` al actualizarse el estado desde el servidor.
-  - Activado el cálculo de evaluación de Stockfish al llegar al final de la partida durante la navegación.
-- **Mejoras en Historial de Votos:**
-  - El panel de historial de votos ahora ordena las jugadas por número de votos de forma descendente.
-  - Se muestra el recuento de votos para cada jugada y los nombres de los votantes en un formato más claro.
-  - Soporte de pluralización para el recuento de votos ("1 voto" vs "X votos").
-
----
-
 ## v0.1.4 — 2026-05-08 (Closed Testing)
 
 ### Android App
+- **Mejoras en Modo Adivinar (Guess Mode):**
+  - Implementada caché de evaluaciones de Stockfish para navegación fluida por el historial de movimientos.
+  - La evaluación de Stockfish ahora se muestra directamente en el mensaje de "Movimiento incorrecto" para proporcionar feedback inmediato sobre la calidad del error.
+  - Se simula el movimiento incorrecto en memoria para evaluar la posición resultante exacta.
+  - Optimización de la actualización de la interfaz al navegar por movimientos ya evaluados.
 - **Mejoras en Gestión de Usuarios:** 
   - Añadido filtro de búsqueda por nombre o email en el listado de usuarios.
   - Ordenación alfabética automática de la lista de usuarios.
@@ -37,6 +16,8 @@
 - **Seguridad Firestore:** Actualizadas las reglas de seguridad para permitir que los usuarios con rol `isCreator` puedan modificar las propiedades `knowQuestions` e `isPremium` de otros usuarios de forma segura.
 
 ---
+
+## v0.1.3 — 2026-05-07 (Closed Testing)
 
 ## v0.1.3 — 2026-05-07 (Closed Testing)
 
