@@ -53,6 +53,7 @@ class ChessViewModel @Inject constructor(
     private var lastBotTriggeredRound: Int = -1
     private var evalJob: Job? = null
     private var lastLoginUpdated = false
+    private val moveEvaluations = mutableMapOf<Int, StockfishEngine.StockfishEval?>()
 
     private val _uiState = MutableStateFlow(
         ChessUiState(
@@ -276,6 +277,9 @@ class ChessViewModel @Inject constructor(
         val currentIdxLimit = if (isGuessMode) _uiState.value.currentMoveIndex else moves.size
         currentPgnMove = if (viewingMoveIndex > 0) moves[viewingMoveIndex - 1] else null
 
+        // Restaurar evaluación guardada o resetearla si no existe
+        val savedEval = moveEvaluations[viewingMoveIndex]
+
         _uiState.update { it.copy(
             board = board,
             turn = turn,
@@ -286,8 +290,17 @@ class ChessViewModel @Inject constructor(
             previousMoveSan = if (viewingMoveIndex > 0) moves[viewingMoveIndex - 1].san else null,
             currentPgnComment = currentPgnMove?.comment,
             currentVariations = currentPgnMove?.variations ?: emptyList(),
-            warningMessage = null
+            warningMessage = null,
+            stockfishEval = savedEval
         ) }
+        
+        // Si no tenemos evaluación y estamos en Guess Mode, pedirla
+        if (isGuessMode && savedEval == null) {
+            val turnColor = if (viewingMoveIndex % 2 == 0) PieceColor.White else PieceColor.Black
+            val history = ChessLogic.replayBoardWithHistory(sanMoves.take(viewingMoveIndex))
+            val fen = ChessLogic.boardToRepetitionState(board, turnColor, history)
+            requestEvaluation(fen, index = viewingMoveIndex)
+        }
     }
 
     private fun updateHint(index: Int, board: Array<Array<Piece?>>) {
@@ -520,7 +533,7 @@ class ChessViewModel @Inject constructor(
         }
     }
 
-    private fun handleGuessMove(move: String) {
+    private    fun handleGuessMove(move: String) {
         val moves = pgnMoves ?: return
         val currentIdx = _uiState.value.currentMoveIndex
         val nextPgnMove = moves.getOrNull(currentIdx) ?: return
@@ -610,12 +623,32 @@ class ChessViewModel @Inject constructor(
                 val nextTurnColor = if (nextIndex % 2 == 0) PieceColor.White else PieceColor.Black
                 val evalMoveHistory = ChessLogic.replayBoardWithHistory(moves.take(nextIndex).map { it.san })
                 val evalFen = ChessLogic.boardToRepetitionState(nextBoard, nextTurnColor, evalMoveHistory)
-                _uiState.update { it.copy(stockfishEval = null) }
-                requestEvaluation(evalFen)
+                // _uiState.update { it.copy(stockfishEval = null) } // Eliminado para no limpiar inmediatamente
+                requestEvaluation(evalFen, index = nextIndex)
             }
         } else {
             val isFirstAttempt = !_uiState.value.hasAttemptedCurrentMove
             val moveSan = ChessLogic.lanToSan(currentBoard, move, moveHistory)
+            
+            // Request Stockfish evaluation for the wrong move position
+            val turnColor = if (currentIdx % 2 == 0) PieceColor.White else PieceColor.Black
+            val historyForEval = ChessLogic.replayBoardWithHistory(sanMoves)
+            
+            // Realizar el movimiento fallido en la memoria para obtener el nuevo FEN
+            val fromSq = move.substring(0, 2)
+            val toSq = move.substring(2, 4)
+            val from = ChessLogic.squareToRowCol(fromSq)
+            val to = ChessLogic.squareToRowCol(toSq)
+            
+            if (from != null && to != null) {
+                val boardAfterWrongMove = ChessLogic.movePiece(currentBoard, from, to)
+                val fen = ChessLogic.boardToRepetitionState(boardAfterWrongMove, if (turnColor == PieceColor.White) PieceColor.Black else PieceColor.White, historyForEval)
+                requestEvaluation(fen)
+            } else {
+                val fen = ChessLogic.boardToRepetitionState(currentBoard, turnColor, historyForEval)
+                requestEvaluation(fen)
+            }
+
             _uiState.update { state ->
                 state.copy(
                     voteErrorMessage = UiText.guessWrong(language, moveSan),
@@ -986,12 +1019,18 @@ class ChessViewModel @Inject constructor(
         checkLocalBotMove()
     }
 
-    fun requestEvaluation(fen: String) {
+    fun requestEvaluation(fen: String, index: Int? = null) {
         evalJob?.cancel()
         evalJob = viewModelScope.launch {
             val eval = try {
                 stockfishEngine.getEvaluation(fen, 600)
             } catch (_: Exception) { null }
+            
+            // Guardar en caché si se proporcionó un índice
+            if (index != null) {
+                moveEvaluations[index] = eval
+            }
+
             _uiState.update { it.copy(stockfishEval = eval) }
         }
     }
