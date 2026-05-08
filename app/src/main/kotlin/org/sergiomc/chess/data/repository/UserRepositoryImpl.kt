@@ -48,7 +48,8 @@ class UserRepositoryImpl @Inject constructor(
                                     knowQuestions = snap.getBoolean("knowQuestions") ?: false,
                                     answerQuestions = snap.getBoolean("answerQuestions") ?: false,
                                     lastLogin = snap.getDate("lastLogin"),
-                                    creationDate = snap.getDate("creationDate")
+                                    creationDate = snap.getDate("creationDate"),
+                                    appVersion = snap.getString("appVersion")
                                 )
                             )
                         } else {
@@ -160,7 +161,8 @@ class UserRepositoryImpl @Inject constructor(
             knowQuestions = snap.getBoolean("knowQuestions") ?: false,
             answerQuestions = snap.getBoolean("answerQuestions") ?: false,
             lastLogin = snap.getDate("lastLogin"),
-            creationDate = snap.getDate("creationDate")
+            creationDate = snap.getDate("creationDate"),
+            appVersion = snap.getString("appVersion")
         )
     }
 
@@ -184,7 +186,8 @@ class UserRepositoryImpl @Inject constructor(
             knowQuestions = doc.getBoolean("knowQuestions") ?: false,
             answerQuestions = doc.getBoolean("answerQuestions") ?: false,
             lastLogin = doc.getDate("lastLogin"),
-            creationDate = doc.getDate("creationDate")
+            creationDate = doc.getDate("creationDate"),
+            appVersion = doc.getString("appVersion")
         )
     }
 
@@ -202,6 +205,10 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun updateLastLogin(uid: String, lastLogin: java.util.Date): Result<Unit> = runCatching {
         firestore.collection("users").document(uid).update("lastLogin", lastLogin).await()
+    }
+
+    override suspend fun updateAppVersion(uid: String, version: String): Result<Unit> = runCatching {
+        firestore.collection("users").document(uid).update("appVersion", version).await()
     }
 
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = runCatching {
@@ -232,7 +239,8 @@ class UserRepositoryImpl @Inject constructor(
                             knowQuestions = doc.getBoolean("knowQuestions") ?: false,
                             answerQuestions = doc.getBoolean("answerQuestions") ?: false,
                             lastLogin = doc.getDate("lastLogin"),
-                            creationDate = doc.getDate("creationDate")
+                            creationDate = doc.getDate("creationDate"),
+                            appVersion = doc.getString("appVersion")
                         )
                     }
                     trySend(users)

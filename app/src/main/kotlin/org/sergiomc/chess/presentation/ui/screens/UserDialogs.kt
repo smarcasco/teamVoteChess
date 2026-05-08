@@ -403,6 +403,10 @@ fun ManageUsersDialog(
                     } ?: UiText.never(uiLanguage)
                     Text("${UiText.userDetailsCreationDate(uiLanguage)}: $creationDateText")
 
+                    user.appVersion?.let { version ->
+                        Text("version: v.$version")
+                    }
+
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     Row(
@@ -596,6 +600,13 @@ fun ManageUsersDialog(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    user.appVersion?.let { version ->
+                                        Text(
+                                            "version: v.$version",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             text = "${UiText.userDetailsKnowQuestions(uiLanguage)}: ",

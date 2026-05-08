@@ -33,6 +33,7 @@ class MainViewModel @Inject constructor(
     val events: SharedFlow<MainEvent> = _events.asSharedFlow()
 
     private var lastLoginUpdated = false
+    private val currentAppVersion = "0.1.4"
 
     init {
         val currentLanguage = settingsRepository.getLanguage()
@@ -57,6 +58,9 @@ class MainViewModel @Inject constructor(
                         val now = Date()
                         if (shouldUpdateLastLogin(user.lastLogin, now)) {
                             userRepository.updateLastLogin(user.uid, now)
+                        }
+                        if (user.appVersion != currentAppVersion) {
+                            userRepository.updateAppVersion(user.uid, currentAppVersion)
                         }
                     }
                 }

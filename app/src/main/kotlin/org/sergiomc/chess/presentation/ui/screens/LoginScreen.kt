@@ -119,6 +119,13 @@ fun LoginScreen(
                 style = MaterialTheme.typography.bodyMedium
             )
         }
+
+        Spacer(modifier = Modifier.height(32.dp))
+        Text(
+            text = "version: v.0.1.4",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+        )
     }
 
     if (showRegisterDialog) {

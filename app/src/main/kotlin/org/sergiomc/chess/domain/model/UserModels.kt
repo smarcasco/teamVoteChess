@@ -13,7 +13,8 @@ data class UserProfile(
     val knowQuestions: Boolean = false,
     val answerQuestions: Boolean = false,
     val lastLogin: Date? = null,
-    val creationDate: Date? = null
+    val creationDate: Date? = null,
+    val appVersion: String? = null
 ) {
 
     val displayName: String
