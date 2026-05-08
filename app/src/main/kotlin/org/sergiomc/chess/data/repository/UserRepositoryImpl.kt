@@ -219,6 +219,7 @@ class UserRepositoryImpl @Inject constructor(
         val subscription = firestore.collection("users")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
+                    android.util.Log.e("UserRepository", "Error fetching users: ${error.code}", error)
                     if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                         trySend(emptyList())
                     } else {

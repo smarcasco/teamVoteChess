@@ -33,7 +33,7 @@ class MainViewModel @Inject constructor(
     val events: SharedFlow<MainEvent> = _events.asSharedFlow()
 
     private var lastLoginUpdated = false
-    private val currentAppVersion = "0.1.4"
+    private val currentAppVersion = org.sergiomc.chess.BuildConfig.VERSION_NAME
 
     init {
         val currentLanguage = settingsRepository.getLanguage()
