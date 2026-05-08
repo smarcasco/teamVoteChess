@@ -43,7 +43,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
         && request.resource.data.keys().hasOnly([
           'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'boardSettings',
-          'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions'
+          'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions', 'appVersion'
         ])
         && request.resource.data.email is string
         && request.resource.data.name is string
@@ -53,7 +53,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
         && request.resource.data.keys().hasOnly([
           'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'boardSettings',
-          'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions'
+          'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions', 'appVersion'
         ])
         && request.resource.data.email is string
         && request.resource.data.name is string
