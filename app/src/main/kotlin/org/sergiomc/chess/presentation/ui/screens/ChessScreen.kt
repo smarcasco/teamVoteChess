@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
@@ -88,10 +87,30 @@ fun ChessScreen(
 
     // Preferences state
     var pieceSize by remember { mutableFloatStateOf(uiState.boardSettings.pieceSize) }
-    var whitePieceColor by remember { mutableStateOf(ColorOptions.WhitePiece.find { it.key == uiState.boardSettings.whitePieceKey }?.color ?: Color.White) }
-    var blackPieceColor by remember { mutableStateOf(ColorOptions.BlackPiece.find { it.key == uiState.boardSettings.blackPieceKey }?.color ?: Color(0xFF444444)) }
-    var lightSquareColor by remember { mutableStateOf(ColorOptions.LightSquare.find { it.key == uiState.boardSettings.lightSquareKey }?.color ?: Color(0xFFEBECD0)) }
-    var darkSquareColor by remember { mutableStateOf(ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareKey }?.color ?: Color(0xFF779556)) }
+    var whitePieceColor by remember {
+        mutableStateOf(
+            ColorOptions.WhitePiece.find { it.key == uiState.boardSettings.whitePieceKey }?.color
+                ?: Color.White
+        )
+    }
+    var blackPieceColor by remember {
+        mutableStateOf(
+            ColorOptions.BlackPiece.find { it.key == uiState.boardSettings.blackPieceKey }?.color
+                ?: Color(0xFF444444)
+        )
+    }
+    var lightSquareColor by remember {
+        mutableStateOf(
+            ColorOptions.LightSquare.find { it.key == uiState.boardSettings.lightSquareKey }?.color
+                ?: Color(0xFFEBECD0)
+        )
+    }
+    var darkSquareColor by remember {
+        mutableStateOf(
+            ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareKey }?.color
+                ?: Color(0xFF779556)
+        )
+    }
     var showCoordinates by remember { mutableStateOf(uiState.boardSettings.showCoordinates) }
 
     // UI Local state (Dialogs)
@@ -103,10 +122,18 @@ fun ChessScreen(
 
     LaunchedEffect(uiState.boardSettings) {
         pieceSize = uiState.boardSettings.pieceSize
-        whitePieceColor = ColorOptions.WhitePiece.find { it.key == uiState.boardSettings.whitePieceKey }?.color ?: Color.White
-        blackPieceColor = ColorOptions.BlackPiece.find { it.key == uiState.boardSettings.blackPieceKey }?.color ?: Color(0xFF444444)
-        lightSquareColor = ColorOptions.LightSquare.find { it.key == uiState.boardSettings.lightSquareKey }?.color ?: Color(0xFFEBECD0)
-        darkSquareColor = ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareKey }?.color ?: Color(0xFF779556)
+        whitePieceColor =
+            ColorOptions.WhitePiece.find { it.key == uiState.boardSettings.whitePieceKey }?.color
+                ?: Color.White
+        blackPieceColor =
+            ColorOptions.BlackPiece.find { it.key == uiState.boardSettings.blackPieceKey }?.color
+                ?: Color(0xFF444444)
+        lightSquareColor =
+            ColorOptions.LightSquare.find { it.key == uiState.boardSettings.lightSquareKey }?.color
+                ?: Color(0xFFEBECD0)
+        darkSquareColor =
+            ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareKey }?.color
+                ?: Color(0xFF779556)
         showCoordinates = uiState.boardSettings.showCoordinates
     }
 
@@ -137,9 +164,10 @@ fun ChessScreen(
             try {
                 val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 60)
                 toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 60)
-                kotlinx.coroutines.delay(120)
+                delay(120)
                 toneGen.release()
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -149,7 +177,10 @@ fun ChessScreen(
                 title = { },
                 navigationIcon = {
                     IconButton(onClick = onExit) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = UiText.back(uiLanguage))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = UiText.back(uiLanguage)
+                        )
                     }
                 },
                 actions = {
@@ -161,38 +192,76 @@ fun ChessScreen(
                     }
                     if (!uiState.isGuessMode) {
                         val context = androidx.compose.ui.platform.LocalContext.current
-                        IconButton(onClick = { 
-                            val intent = android.content.Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {
-                                putExtra(org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID, uiState.gameSnapshot?.gameId)
-                                putExtra(org.sergiomc.chess.ChatActivity.EXTRA_TEAM, uiState.gameSnapshot?.playerTeams?.get(viewModel.currentUserUid) ?: "white")
-                                putExtra(org.sergiomc.chess.ChatActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                                putExtra(org.sergiomc.chess.ChatActivity.EXTRA_CURRENT_USER_NAME, uiState.gameSnapshot?.players?.get(viewModel.currentUserUid) ?: "")
+                        IconButton(onClick = {
+                            val intent = android.content.Intent(
+                                context,
+                                org.sergiomc.chess.ChatActivity::class.java
+                            ).apply {
+                                putExtra(
+                                    org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID,
+                                    uiState.gameSnapshot?.gameId
+                                )
+                                putExtra(
+                                    org.sergiomc.chess.ChatActivity.EXTRA_TEAM,
+                                    uiState.gameSnapshot?.playerTeams?.get(viewModel.currentUserUid)
+                                        ?: "white"
+                                )
+                                putExtra(
+                                    org.sergiomc.chess.ChatActivity.EXTRA_LANGUAGE_CODE,
+                                    uiLanguage.code
+                                )
+                                putExtra(
+                                    org.sergiomc.chess.ChatActivity.EXTRA_CURRENT_USER_NAME,
+                                    uiState.gameSnapshot?.players?.get(viewModel.currentUserUid)
+                                        ?: ""
+                                )
                             }
                             context.startActivity(intent)
                         }) {
-                            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = UiText.teamChat(uiLanguage))
+                            Icon(
+                                Icons.AutoMirrored.Filled.Chat,
+                                contentDescription = UiText.teamChat(uiLanguage)
+                            )
                         }
                         IconButton(onClick = { showMembersDialog = true }) {
-                            Icon(Icons.Default.Group, contentDescription = UiText.members(uiLanguage))
+                            Icon(
+                                Icons.Default.Group,
+                                contentDescription = UiText.members(uiLanguage)
+                            )
                         }
                         IconButton(onClick = { showVotesDialog = true }) {
-                            Icon(Icons.Default.HowToVote, contentDescription = UiText.teamVotes(uiLanguage))
+                            Icon(
+                                Icons.Default.HowToVote,
+                                contentDescription = UiText.teamVotes(uiLanguage)
+                            )
                         }
                     } else {
                         IconButton(onClick = { viewModel.saveGuessGameProgress() }) {
-                            Icon(Icons.Default.Save, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Guardar progreso" else "Save progress")
+                            Icon(
+                                Icons.Default.Save,
+                                contentDescription = if (uiLanguage == AppLanguage.Spanish) "Guardar progreso" else "Save progress"
+                            )
                         }
                         if (uiState.viewingMoveIndex == uiState.totalMoves - 1 && uiState.totalMoves > 0) {
                             IconButton(onClick = { viewModel.showGuessFinishedDialog() }) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver resumen" else "Show summary")
+                                Icon(
+                                    Icons.Default.CheckCircle,
+                                    contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver resumen" else "Show summary"
+                                )
                             }
                         }
                         IconButton(onClick = { showPlayAgainstBotDialog = true }) {
-                            Icon(Icons.Default.LiveTv, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Jugar contra máquina" else "Play against bot")
+                            Icon(
+                                Icons.Default.LiveTv,
+                                contentDescription = if (uiLanguage == AppLanguage.Spanish) "Jugar contra máquina" else "Play against bot"
+                            )
                         }
                     }
                     IconButton(onClick = { showSettingsDialog = true }) {
-                        Icon(Icons.Filled.Settings, contentDescription = UiText.settings(uiLanguage))
+                        Icon(
+                            Icons.Filled.Settings,
+                            contentDescription = UiText.settings(uiLanguage)
+                        )
                     }
                 }
             )
@@ -200,908 +269,1049 @@ fun ChessScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { padding ->
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            if (uiState.isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else {
-                val snapshot = uiState.gameSnapshot
-                val turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white"
-                val isViewingHistory = !uiState.isGuessMode && uiState.viewingMoveIndex < uiState.currentMoveIndex
-                val isGameFinished = snapshot?.status == "finished"
-                val isAtEnd = uiState.viewingMoveIndex == uiState.currentMoveIndex
-
-                // Game Status Info
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    if (!uiState.isGuessMode && snapshot != null) {
-                        AnimatedVisibility(visible = isActionPanelExpanded) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = UiText.gameCode(uiLanguage, snapshot.gameCode),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                // History / Live indicator
-                                if (uiState.currentMoveIndex > 0) {
-                                    Surface(
-                                        shape = MaterialTheme.shapes.small,
-                                        color = if (isViewingHistory)
-                                            MaterialTheme.colorScheme.secondaryContainer
-                                        else if (isGameFinished)
-                                            MaterialTheme.colorScheme.tertiaryContainer
-                                        else
-                                            MaterialTheme.colorScheme.primaryContainer,
-                                        tonalElevation = 2.dp
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                imageVector = if (isViewingHistory) Icons.Default.History else if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(14.dp),
-                                                tint = if (isViewingHistory)
-                                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                                else if (isGameFinished)
-                                                    MaterialTheme.colorScheme.onTertiaryContainer
-                                                else
-                                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                text = if (isViewingHistory)
-                                                    (if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}" else "History ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}")
-                                                else if (isGameFinished)
-                                                    (if (uiLanguage == AppLanguage.Spanish) "Finalizada" else "Finished")
-                                                else
-                                                    (if (uiLanguage == AppLanguage.Spanish) "En vivo" else "Live"),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (isViewingHistory)
-                                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                                else if (isGameFinished)
-                                                    MaterialTheme.colorScheme.onTertiaryContainer
-                                                else
-                                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (uiState.isLoading) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
                     }
+                } else {
+                    val snapshot = uiState.gameSnapshot
+                    val turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white"
+                    val isViewingHistory =
+                        !uiState.isGuessMode && uiState.viewingMoveIndex < uiState.currentMoveIndex
+                    val isGameFinished = snapshot?.status == "finished"
+                    val isAtEnd = uiState.viewingMoveIndex == uiState.currentMoveIndex
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            if (isGameFinished && isAtEnd) {
-                                val winner = snapshot.winner
-                                val winnerText = when (winner) {
-                                    "white" -> UiText.gameFinishedWinner(uiLanguage, UiText.teamWhite(uiLanguage))
-                                    "black" -> UiText.gameFinishedWinner(uiLanguage, UiText.teamBlack(uiLanguage))
-                                    "draw" -> UiText.gameFinishedDraw(uiLanguage)
-                                    else -> UiText.gameFinishedTitle(uiLanguage)
-                                }
-                                Text(
-                                    text = winnerText,
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            } else {
-                                Text(
-                                    text = if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(uiLanguage),
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleLarge
-                                )
-                            }
+                    // Game Status Info
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        if (!uiState.isGuessMode && snapshot != null) {
                             AnimatedVisibility(visible = isActionPanelExpanded) {
-                                if (uiState.isLocalBotPlay) {
-                                    val botTeam = if (uiState.localPlayerColor == "white") "black" else "white"
-                                    val botColorName = if (botTeam == "white") UiText.teamWhite(uiLanguage).lowercase() else UiText.teamBlack(uiLanguage).lowercase()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Text(
-                                        text = UiText.botGameLabel(uiLanguage, botColorName),
+                                        text = UiText.gameCode(uiLanguage, snapshot.gameCode),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.padding(top = 2.dp)
+                                        color = MaterialTheme.colorScheme.primary
                                     )
-                                }
-                            }
-                        }
-
-                        if (uiState.isLocalBotPlay) {
-                            Button(
-                                onClick = { viewModel.stopLocalBotPlay() },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondary
-                                ),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                modifier = Modifier.height(36.dp)
-                            ) {
-                                Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(UiText.backToGuess(uiLanguage), style = MaterialTheme.typography.labelLarge)
-                            }
-                        } else if (!uiState.isGuessMode) {
-                            if (!isGameFinished) {
-                                Text(
-                                    text = UiText.timeRemaining(uiLanguage, uiState.timeLeftSec.toLong()),
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                            }
-                        } else if (uiState.isGuessMode) {
-                            val totalMoves = if (uiState.isLocalBotPlay) null else uiState.totalMoves
-                            Text(
-                                text = UiText.guessModeProgress(uiLanguage, uiState.viewingMoveIndex + 1, totalMoves),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-
-                    AnimatedVisibility(visible = isActionPanelExpanded) {
-                        Column {
-                            if (uiState.isLocalBotPlay) {
-                                uiState.previousMoveSan?.let { prevMove ->
-                                    Text(
-                                        text = UiText.lastMove(uiLanguage, prevMove),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.outline,
-                                        modifier = Modifier.padding(top = 4.dp)
-                                    )
-                                }
-                            }
-
-                            // Stockfish evaluation (guess mode & local bot play)
-                            if (uiState.isGuessMode || uiState.isLocalBotPlay) {
-                                val eval = uiState.stockfishEval
-                                val evalText = when {
-                                    eval == null -> if (uiState.isWaitingBot) "" else "…"
-                                    eval.mateIn != null -> if (eval.mateIn >= 0) "M${eval.mateIn}" else "M${eval.mateIn}"
-                                    eval.centipawns != null -> {
-                                        val pawn = eval.centipawns / 100.0
-                                        if (pawn >= 0) "+%.2f".format(pawn) else "%.2f".format(pawn)
-                                    }
-                                    else -> ""
-                                }
-                                if (evalText.isNotEmpty()) {
-                                    val evalColor = when {
-                                        eval?.mateIn != null && (eval.mateIn ?: 0) > 0 -> MaterialTheme.colorScheme.primary
-                                        eval?.mateIn != null && (eval.mateIn ?: 0) < 0 -> MaterialTheme.colorScheme.error
-                                        (eval?.centipawns ?: 0) > 30 -> MaterialTheme.colorScheme.primary
-                                        (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
-                                        else -> MaterialTheme.colorScheme.outline
-                                    }
-                                    Text(
-                                        text = "⚖ $evalText",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = evalColor,
-                                        modifier = Modifier.padding(top = 4.dp)
-                                    )
-                                }
-                            }
-
-                            // Current round votes (only when at live position and game not finished)
-                            if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && !isGameFinished && snapshot.votes.isNotEmpty()) {
-                                val votesText = snapshot.votes.entries.sortedByDescending { it.value }
-                                    .joinToString(", ") { "${it.key} (${it.value})" }
-                                val myVoteText = snapshot.myVote?.let { " [${UiText.voteSubmitted(uiLanguage, it)}]" } ?: ""
-                                Text(
-                                    text = UiText.teamVotes(uiLanguage) + ": " + votesText + myVoteText,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.padding(top = 4.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    if (!uiState.isGuessMode && snapshot?.status == "selection" && !isViewingHistory) {
-                        val myTeam = snapshot.playerTeams[viewModel.currentUserUid]?.lowercase()
-                        val isMyTurnToSelect = myTeam == snapshot.turn
-                        
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                val title = if (uiLanguage == AppLanguage.Spanish) "¡EMPATE! El rival elige" else "TIE! Opponent selects"
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                                val instruction = if (isMyTurnToSelect) {
-                                    if (uiLanguage == AppLanguage.Spanish) "Vota por la jugada que hará el rival:" else "Vote for the move the opponent will make:"
-                                } else {
-                                    if (uiLanguage == AppLanguage.Spanish) "Esperando a que el rival elija vuestra jugada..." else "Waiting for opponent to select your move..."
-                                }
-                                Text(
-                                    text = instruction,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                                
-                                if (isMyTurnToSelect) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    snapshot.selectionCandidates.forEach { moveSan ->
-                                        val hasVotedThis = snapshot.myVote == moveSan
-                                        Button(
-                                            onClick = { viewModel.submitVote(moveSan) },
-                                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                                            enabled = !uiState.isSubmittingVote,
-                                            colors = if (hasVotedThis) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary) 
-                                                     else ButtonDefaults.filledTonalButtonColors()
+                                    // History / Live indicator
+                                    if (uiState.currentMoveIndex > 0) {
+                                        Surface(
+                                            shape = MaterialTheme.shapes.small,
+                                            color = if (isViewingHistory)
+                                                MaterialTheme.colorScheme.secondaryContainer
+                                            else if (isGameFinished)
+                                                MaterialTheme.colorScheme.tertiaryContainer
+                                            else
+                                                MaterialTheme.colorScheme.primaryContainer,
+                                            tonalElevation = 2.dp
                                         ) {
-                                            Text(moveSan)
-                                            if (hasVotedThis) {
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Historical votes panel (when browsing past moves)
-                    AnimatedVisibility(visible = isActionPanelExpanded) {
-                        Column {
-                            if (isViewingHistory && uiState.viewingMoveIndex > 0) {
-                                val historyItem = snapshot?.roundVotesHistory?.find { it.round == uiState.viewingMoveIndex }
-                                if (historyItem != null) {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Card(
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                                        ),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Column(modifier = Modifier.padding(8.dp)) {
-                                            Text(
-                                                text = if (uiLanguage == AppLanguage.Spanish)
-                                                    "Votos ronda ${historyItem.round} (${historyItem.team}): ganó ${historyItem.selectedMove}"
-                                                else
-                                                    "Round ${historyItem.round} votes (${historyItem.team}): won ${historyItem.selectedMove}",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                                            )
-                                            // Agrupar votos por jugada
-                                            val votesByMove = historyItem.votesByUid.entries
-                                                .groupBy({ it.value }, { it.key })
-                                                .toList()
-                                                .sortedByDescending { it.second.size }
-
-                                            votesByMove.forEach { (move, uids) ->
-                                                val playerNames = uids.map { key ->
-                                                    val actualUid = key.split("_")[0]
-                                                    snapshot?.players?.get(actualUid) ?: key.take(8)
-                                                }.distinct().joinToString(", ")
+                                            Row(
+                                                modifier = Modifier.padding(
+                                                    horizontal = 8.dp,
+                                                    vertical = 4.dp
+                                                ),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (isViewingHistory) Icons.Default.History else if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(14.dp),
+                                                    tint = if (isViewingHistory)
+                                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                                    else if (isGameFinished)
+                                                        MaterialTheme.colorScheme.onTertiaryContainer
+                                                    else
+                                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
-                                                    text = "  $move: ${uids.size} ${if (uids.size == 1) (if (uiLanguage == AppLanguage.Spanish) "voto" else "vote") else (if (uiLanguage == AppLanguage.Spanish) "votos" else "votes")} ($playerNames)",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                    text = if (isViewingHistory)
+                                                        (if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}" else "History ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}")
+                                                    else if (isGameFinished)
+                                                        (if (uiLanguage == AppLanguage.Spanish) "Finalizada" else "Finished")
+                                                    else
+                                                        (if (uiLanguage == AppLanguage.Spanish) "En vivo" else "Live"),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (isViewingHistory)
+                                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                                    else if (isGameFinished)
+                                                        MaterialTheme.colorScheme.onTertiaryContainer
+                                                    else
+                                                        MaterialTheme.colorScheme.onPrimaryContainer
                                                 )
                                             }
                                         }
                                     }
                                 }
                             }
+                        }
 
-                            if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && snapshot.voteRound > 0) {
-                                snapshot.pgnMoves.lastOrNull()?.let { lastMove ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                if (isGameFinished && isAtEnd) {
+                                    val winner = snapshot.winner
+                                    val winnerText = when (winner) {
+                                        "white" -> UiText.gameFinishedWinner(
+                                            uiLanguage,
+                                            UiText.teamWhite(uiLanguage)
+                                        )
+
+                                        "black" -> UiText.gameFinishedWinner(
+                                            uiLanguage,
+                                            UiText.teamBlack(uiLanguage)
+                                        )
+
+                                        "draw" -> UiText.gameFinishedDraw(uiLanguage)
+                                        else -> UiText.gameFinishedTitle(uiLanguage)
+                                    }
                                     Text(
-                                        text = UiText.lastMove(uiLanguage, lastMove),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.outline,
-                                        modifier = Modifier.padding(top = 8.dp)
+                                        text = winnerText,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                } else {
+                                    Text(
+                                        text = if (turn == "white") UiText.turnWhite(uiLanguage) else UiText.turnBlack(
+                                            uiLanguage
+                                        ),
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleLarge
                                     )
                                 }
-                            }
-                        }
-                    }
-
-                    if (!uiState.isGuessMode && snapshot != null && snapshot.voteRound == 0 && uiState.isCreator) {
-
-                    if (!uiState.isGuessMode && snapshot != null && snapshot.voteRound == 0 && uiState.isCreator) {
-                        Button(
-                            onClick = { viewModel.closeVoteRound() },
-                            modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
-                            enabled = !uiState.isClosingRound
-                        ) {
-                            if (uiState.isClosingRound) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    strokeWidth = 2.dp
-                                )
-                            } else {
-                                Text(UiText.startGame(uiLanguage))
-                            }
-                        }
-                    }
-
-                    // Resign vote button (only in active online games, round >= 1)
-                    if (!uiState.isGuessMode && !uiState.isLocalBotPlay && snapshot != null
-                        && snapshot.status == "active" && snapshot.voteRound >= 1
-                    ) {
-                        val myUid = viewModel.currentUserUid
-                        val myTeam = snapshot.playerTeams[myUid]?.lowercase()
-                        if (myTeam == "white" || myTeam == "black") {
-                            val resignVotesMyTeam = if (myTeam == "white") snapshot.resignVotesWhite else snapshot.resignVotesBlack
-                            val teamSize = snapshot.playerTeams.values.count { it.lowercase() == myTeam }
-                            val myResignVote = myUid != null && resignVotesMyTeam.contains(myUid)
-
-                            var showResignConfirmDialog by remember { mutableStateOf(false) }
-
-                            AnimatedVisibility(visible = isActionPanelExpanded) {
-                                Column {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    OutlinedButton(
-                                        onClick = {
-                                            if (myResignVote) {
-                                                viewModel.voteResign() // toggle off
-                                            } else {
-                                                showResignConfirmDialog = true
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        enabled = !uiState.isSubmittingResignVote,
-                                        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                                            contentColor = if (myResignVote) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                                        ),
-                                        border = androidx.compose.foundation.BorderStroke(
-                                            1.dp,
-                                            if (myResignVote) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+                                AnimatedVisibility(visible = isActionPanelExpanded) {
+                                    if (uiState.isLocalBotPlay) {
+                                        val botTeam =
+                                            if (uiState.localPlayerColor == "white") "black" else "white"
+                                        val botColorName =
+                                            if (botTeam == "white") UiText.teamWhite(uiLanguage)
+                                                .lowercase() else UiText.teamBlack(uiLanguage)
+                                                .lowercase()
+                                        Text(
+                                            text = UiText.botGameLabel(uiLanguage, botColorName),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.padding(top = 2.dp)
                                         )
-                                    ) {
-                                        if (uiState.isSubmittingResignVote) {
-                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                        } else {
-                                            val label = if (myResignVote) {
-                                                UiText.voteResignVoted(uiLanguage) + "  ✗"
-                                            } else {
-                                                UiText.voteResign(uiLanguage)
-                                            }
-                                            Text(
-                                                text = if (resignVotesMyTeam.isEmpty()) label
-                                                else "$label  (${UiText.voteResignCount(uiLanguage, resignVotesMyTeam.size, teamSize)})",
-                                                style = MaterialTheme.typography.labelLarge
-                                            )
-                                        }
                                     }
                                 }
                             }
 
-                            if (showResignConfirmDialog) {
-                                AlertDialog(
-                                    onDismissRequest = { showResignConfirmDialog = false },
-                                    title = { Text(UiText.voteResignConfirmTitle(uiLanguage)) },
-                                    text = { Text(UiText.voteResignConfirmMessage(uiLanguage)) },
-                                    confirmButton = {
-                                        Button(
-                                            onClick = {
-                                                viewModel.voteResign()
-                                                showResignConfirmDialog = false
-                                            },
-                                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                                containerColor = MaterialTheme.colorScheme.error
-                                            )
-                                        ) {
-                                            Text(UiText.voteResign(uiLanguage))
-                                        }
-                                    },
-                                    dismissButton = {
-                                        TextButton(onClick = { showResignConfirmDialog = false }) {
-                                            Text(UiText.cancel(uiLanguage))
-                                        }
-                                    }
+                            if (uiState.isLocalBotPlay) {
+                                Button(
+                                    onClick = { viewModel.stopLocalBotPlay() },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.secondary
+                                    ),
+                                    contentPadding = PaddingValues(
+                                        horizontal = 12.dp,
+                                        vertical = 4.dp
+                                    ),
+                                    modifier = Modifier.height(36.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.History,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        UiText.backToGuess(uiLanguage),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            } else if (!uiState.isGuessMode) {
+                                if (!isGameFinished) {
+                                    Text(
+                                        text = UiText.timeRemaining(
+                                            uiLanguage,
+                                            uiState.timeLeftSec.toLong()
+                                        ),
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = UiText.guessModeProgress(
+                                        uiLanguage,
+                                        uiState.viewingMoveIndex + 1,
+                                        uiState.totalMoves
+                                    ),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
-                    }
 
-                    if (uiState.isGuessMode && !uiState.isLocalBotPlay) {
                         AnimatedVisibility(visible = isActionPanelExpanded) {
                             Column {
-                                uiState.hint?.let { hint ->
-                                    Text(
-                                        text = hint,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(top = 4.dp)
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                                if (uiState.isLocalBotPlay) {
                                     uiState.previousMoveSan?.let { prevMove ->
                                         Text(
                                             text = UiText.lastMove(uiLanguage, prevMove),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.outline,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                // Stockfish evaluation (guess mode & local bot play)
+                                if (uiState.isGuessMode || uiState.isLocalBotPlay) {
+                                    val eval = uiState.stockfishEval
+                                    val evalText = when {
+                                        eval == null -> if (uiState.isWaitingBot) "" else "…"
+                                        eval.mateIn != null -> if (eval.mateIn >= 0) "M${eval.mateIn}" else "M${eval.mateIn}"
+                                        eval.centipawns != null -> {
+                                            val pawn = eval.centipawns / 100.0
+                                            if (pawn >= 0) "+%.2f".format(pawn) else "%.2f".format(
+                                                pawn
+                                            )
+                                        }
+
+                                        else -> ""
+                                    }
+                                    if (evalText.isNotEmpty()) {
+                                        val evalColor = when {
+                                            eval?.mateIn != null -> if (eval.mateIn >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                                            (eval?.centipawns ?: 0) > 30 -> MaterialTheme.colorScheme.primary
+                                            (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
+                                            else -> MaterialTheme.colorScheme.outline
+                                        }
+                                        Text(
+                                            text = "⚖ $evalText",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = evalColor,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                // Current round votes (only when at live position and game not finished)
+                                if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && !isGameFinished && snapshot.votes.isNotEmpty()) {
+                                    val votesText =
+                                        snapshot.votes.entries.sortedByDescending { it.value }
+                                            .joinToString(", ") { "${it.key} (${it.value})" }
+                                    val myVoteText = snapshot.myVote?.let {
+                                        " [${
+                                            UiText.voteSubmitted(
+                                                uiLanguage,
+                                                it
+                                            )
+                                        }]"
+                                    } ?: ""
+                                    Text(
+                                        text = UiText.teamVotes(uiLanguage) + ": " + votesText + myVoteText,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (!uiState.isGuessMode && snapshot?.status == "selection" && !isViewingHistory) {
+                            val myTeam = snapshot.playerTeams[viewModel.currentUserUid]?.lowercase()
+                            val isMyTurnToSelect = myTeam == snapshot.turn
+
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Card(
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    val title =
+                                        if (uiLanguage == AppLanguage.Spanish) "¡EMPATE! El rival elige" else "TIE! Opponent selects"
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                    val instruction = if (isMyTurnToSelect) {
+                                        if (uiLanguage == AppLanguage.Spanish) "Vota por la jugada que hará el rival:" else "Vote for the move the opponent will make:"
+                                    } else {
+                                        if (uiLanguage == AppLanguage.Spanish) "Esperando a que el rival elija vuestra jugada..." else "Waiting for opponent to select your move..."
+                                    }
+                                    Text(
+                                        text = instruction,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+
+                                    if (isMyTurnToSelect) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        snapshot.selectionCandidates.forEach { moveSan ->
+                                            val hasVotedThis = snapshot.myVote == moveSan
+                                            Button(
+                                                onClick = { viewModel.submitVote(moveSan) },
+                                                modifier = Modifier.fillMaxWidth()
+                                                    .padding(vertical = 2.dp),
+                                                enabled = !uiState.isSubmittingVote,
+                                                colors = if (hasVotedThis) ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.primary
+                                                )
+                                                else ButtonDefaults.filledTonalButtonColors()
+                                            ) {
+                                                Text(moveSan)
+                                                if (hasVotedThis) {
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Icon(
+                                                        Icons.Default.CheckCircle,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Historical votes panel (when browsing past moves)
+                        AnimatedVisibility(visible = isActionPanelExpanded) {
+                            Column {
+                                if (isViewingHistory && uiState.viewingMoveIndex > 0) {
+                                    val historyItem =
+                                        snapshot?.roundVotesHistory?.find { it.round == uiState.viewingMoveIndex }
+                                    if (historyItem != null) {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Card(
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(
+                                                    alpha = 0.5f
+                                                )
+                                            ),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(modifier = Modifier.padding(8.dp)) {
+                                                Text(
+                                                    text = if (uiLanguage == AppLanguage.Spanish)
+                                                        "Votos ronda ${historyItem.round} (${historyItem.team}): ganó ${historyItem.selectedMove}"
+                                                    else
+                                                        "Round ${historyItem.round} votes (${historyItem.team}): won ${historyItem.selectedMove}",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                )
+                                                // Agrupar votos por jugada
+                                                val votesByMove = historyItem.votesByUid.entries
+                                                    .groupBy({ it.value }, { it.key })
+                                                    .toList()
+                                                    .sortedByDescending { it.second.size }
+
+                                                votesByMove.forEach { (move, uids) ->
+                                                    val playerNames = uids.map { key ->
+                                                        val actualUid = key.split("_")[0]
+                                                        snapshot.players[actualUid]
+                                                            ?: key.take(8)
+                                                    }.distinct().joinToString(", ")
+                                                    Text(
+                                                        text = "  $move: ${uids.size} ${if (uids.size == 1) (if (uiLanguage == AppLanguage.Spanish) "voto" else "vote") else (if (uiLanguage == AppLanguage.Spanish) "votos" else "votes")} ($playerNames)",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && snapshot.voteRound > 0) {
+                                    snapshot.pgnMoves.lastOrNull()?.let { lastMove ->
+                                        Text(
+                                            text = UiText.lastMove(uiLanguage, lastMove),
                                             style = MaterialTheme.typography.titleMedium,
                                             color = MaterialTheme.colorScheme.outline,
+                                            modifier = Modifier.padding(top = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (!uiState.isGuessMode && snapshot != null && snapshot.voteRound == 0 && uiState.isCreator) {
+                            Button(
+                                onClick = { viewModel.closeVoteRound() },
+                                modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
+                                enabled = !uiState.isClosingRound
+                            ) {
+                                if (uiState.isClosingRound) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Text(UiText.startGame(uiLanguage))
+                                }
+                            }
+                        }
+
+                        // Resign vote button (only in active online games, round >= 1)
+                        if (!uiState.isGuessMode && !uiState.isLocalBotPlay && snapshot != null
+                            && snapshot.status == "active" && snapshot.voteRound >= 1
+                        ) {
+                            val myUid = viewModel.currentUserUid
+                            val myTeam = snapshot.playerTeams[myUid]?.lowercase()
+                            if (myTeam == "white" || myTeam == "black") {
+                                val resignVotesMyTeam =
+                                    if (myTeam == "white") snapshot.resignVotesWhite else snapshot.resignVotesBlack
+                                val teamSize =
+                                    snapshot.playerTeams.values.count { it.lowercase() == myTeam }
+                                val myResignVote =
+                                    myUid != null && resignVotesMyTeam.contains(myUid)
+
+                                var showResignConfirmDialog by remember { mutableStateOf(false) }
+
+                                AnimatedVisibility(visible = isActionPanelExpanded) {
+                                    Column {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (myResignVote) {
+                                                    viewModel.voteResign() // toggle off
+                                                } else {
+                                                    showResignConfirmDialog = true
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            enabled = !uiState.isSubmittingResignVote,
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = if (myResignVote) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                                            ),
+                                            border = androidx.compose.foundation.BorderStroke(
+                                                1.dp,
+                                                if (myResignVote) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+                                            )
+                                        ) {
+                                            if (uiState.isSubmittingResignVote) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(
+                                                        16.dp
+                                                    ), strokeWidth = 2.dp
+                                                )
+                                            } else {
+                                                val label = if (myResignVote) {
+                                                    UiText.voteResignVoted(uiLanguage) + "  ✗"
+                                                } else {
+                                                    UiText.voteResign(uiLanguage)
+                                                }
+                                                Text(
+                                                    text = if (resignVotesMyTeam.isEmpty()) label
+                                                    else "$label  (${
+                                                        UiText.voteResignCount(
+                                                            uiLanguage,
+                                                            resignVotesMyTeam.size,
+                                                            teamSize
+                                                        )
+                                                    })",
+                                                    style = MaterialTheme.typography.labelLarge
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (showResignConfirmDialog) {
+                                    AlertDialog(
+                                        onDismissRequest = { showResignConfirmDialog = false },
+                                        title = { Text(UiText.voteResignConfirmTitle(uiLanguage)) },
+                                        text = { Text(UiText.voteResignConfirmMessage(uiLanguage)) },
+                                        confirmButton = {
+                                            Button(
+                                                onClick = {
+                                                    viewModel.voteResign()
+                                                    showResignConfirmDialog = false
+                                                },
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.error
+                                                )
+                                            ) {
+                                                Text(UiText.voteResign(uiLanguage))
+                                            }
+                                        },
+                                        dismissButton = {
+                                            TextButton(onClick = {
+                                                showResignConfirmDialog = false
+                                            }) {
+                                                Text(UiText.cancel(uiLanguage))
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        if (uiState.isGuessMode && !uiState.isLocalBotPlay) {
+                            AnimatedVisibility(visible = isActionPanelExpanded) {
+                                Column {
+                                    uiState.hint?.let { hint ->
+                                        Text(
+                                            text = hint,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(top = 4.dp)
                                         )
                                     }
 
-                                    Spacer(modifier = Modifier.weight(1f))
-
-                                    val currentComment = uiState.currentPgnComment
-                                    if (currentComment != null) {
-                                        var showCommentDialog by remember { mutableStateOf(false) }
-                                        IconButton(onClick = { showCommentDialog = true }) {
-                                            Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "Comment", tint = MaterialTheme.colorScheme.primary)
-                                        }
-                                        if (showCommentDialog) {
-                                            AlertDialog(
-                                                onDismissRequest = { showCommentDialog = false },
-                                                title = { Text("Comment") },
-                                                text = { Text(currentComment) },
-                                                confirmButton = {
-                                                    TextButton(onClick = { showCommentDialog = false }) {
-                                                        Text("OK")
-                                                    }
-                                                }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        uiState.previousMoveSan?.let { prevMove ->
+                                            Text(
+                                                text = UiText.lastMove(uiLanguage, prevMove),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.outline,
                                             )
                                         }
-                                    }
 
-                                    if (uiState.currentVariations.isNotEmpty()) {
-                                        var showVariationsDialog by remember { mutableStateOf(false) }
-                                        IconButton(onClick = { showVariationsDialog = true }) {
-                                            Icon(Icons.AutoMirrored.Filled.AltRoute, contentDescription = "Variations", tint = MaterialTheme.colorScheme.secondary)
-                                        }
-                                        if (showVariationsDialog) {
-                                            AlertDialog(
-                                                onDismissRequest = { showVariationsDialog = false },
-                                                title = { Text("Variations") },
-                                                text = {
-                                                    Column {
-                                                        uiState.currentVariations.forEach { variation ->
-                                                            TextButton(onClick = {
-                                                                viewModel.playVariation(variation)
-                                                                showVariationsDialog = false
-                                                            }) {
-                                                                Text(variation.firstOrNull()?.san ?: "???")
-                                                            }
+                                        Spacer(modifier = Modifier.weight(1f))
+
+                                        val currentComment = uiState.currentPgnComment
+                                        if (currentComment != null) {
+                                            var showCommentDialog by remember {
+                                                mutableStateOf(
+                                                    false
+                                                )
+                                            }
+                                            IconButton(onClick = { showCommentDialog = true }) {
+                                                Icon(
+                                                    Icons.AutoMirrored.Filled.Comment,
+                                                    contentDescription = "Comment",
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                            if (showCommentDialog) {
+                                                AlertDialog(
+                                                    onDismissRequest = {
+                                                        showCommentDialog = false
+                                                    },
+                                                    title = { Text("Comment") },
+                                                    text = { Text(currentComment) },
+                                                    confirmButton = {
+                                                        TextButton(onClick = {
+                                                            showCommentDialog = false
+                                                        }) {
+                                                            Text("OK")
                                                         }
                                                     }
-                                                },
-                                                confirmButton = {
-                                                    TextButton(onClick = { showVariationsDialog = false }) {
-                                                        Text("Close")
+                                                )
+                                            }
+                                        }
+
+                                        if (uiState.currentVariations.isNotEmpty()) {
+                                            var showVariationsDialog by remember {
+                                                mutableStateOf(
+                                                    false
+                                                )
+                                            }
+                                            IconButton(onClick = {
+                                                showVariationsDialog = true
+                                            }) {
+                                                Icon(
+                                                    Icons.AutoMirrored.Filled.AltRoute,
+                                                    contentDescription = "Variations",
+                                                    tint = MaterialTheme.colorScheme.secondary
+                                                )
+                                            }
+                                            if (showVariationsDialog) {
+                                                AlertDialog(
+                                                    onDismissRequest = {
+                                                        showVariationsDialog = false
+                                                    },
+                                                    title = { Text("Variations") },
+                                                    text = {
+                                                        Column {
+                                                            uiState.currentVariations.forEach { variation ->
+                                                                TextButton(onClick = {
+                                                                    viewModel.playVariation(
+                                                                        variation
+                                                                    )
+                                                                    showVariationsDialog = false
+                                                                }) {
+                                                                    Text(
+                                                                        variation.firstOrNull()?.san
+                                                                            ?: "???"
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    confirmButton = {
+                                                        TextButton(onClick = {
+                                                            showVariationsDialog = false
+                                                        }) {
+                                                            Text("Close")
+                                                        }
                                                     }
-                                                }
-                                            )
+                                                )
+                                            }
                                         }
                                     }
-                                }
 
-                                // Score Display (Aciertos: X, Fallos: Y)
-                                Text(
-                                    text = UiText.guessModeScore(uiLanguage, uiState.guessCorrectCount, uiState.guessWrongCount),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.padding(top = 4.dp)
-                                )
+                                    // Score Display (Aciertos: X, Fallos: Y)
+                                    Text(
+                                        text = UiText.guessModeScore(
+                                            uiLanguage,
+                                            uiState.guessCorrectCount,
+                                            uiState.guessWrongCount
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
 
-                                // Warning message for parsing errors
-                                uiState.warningMessage?.let { warning ->
-                                    Card(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp),
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                        )
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(8.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(Icons.Default.Warning, contentDescription = null)
-                                            Spacer(Modifier.width(8.dp))
-                                            Text(
-                                                text = warning,
-                                                style = MaterialTheme.typography.bodySmall
+                                    // Warning message for parsing errors
+                                    uiState.warningMessage?.let { warning ->
+                                        Card(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                                contentColor = MaterialTheme.colorScheme.onErrorContainer
                                             )
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(8.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Warning,
+                                                    contentDescription = null
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(
+                                                    text = warning,
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                }
 
-                // Board
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val myTeam = snapshot?.playerTeams?.get(viewModel.currentUserUid) ?: "white"
-                    val isFlipped = when {
-                        uiState.isGuessMode -> when (uiState.guessModeOption) {
-                            "black" -> true                          // always flipped when guessing black
-                            "both"  -> uiState.turn == "black"      // flipped when it's black's turn
-                            else    -> false                         // guessing white: never flipped
-                        }
-                        else -> myTeam == "black"
-                    }
-
-                    ChessBoard(
-                        board = uiState.board,
-                        selectedSquare = viewModel.selectedSquare,
-                        validMoves = viewModel.validMoves,
-                        lastMove = uiState.lastMove,
-                        pieceSize = pieceSize,
-                        whitePieceColor = whitePieceColor,
-                        blackPieceColor = blackPieceColor,
-                        lightSquareColor = lightSquareColor,
-                        darkSquareColor = darkSquareColor,
-                        isFlipped = isFlipped,
-                        showCoordinates = showCoordinates,
-                        onSquareClick = { r, c -> viewModel.onSquareClick(r, c) }
-                    )
-
-                    if (uiState.isWaitingBot) {
+                        // Board
                         Box(
                             modifier = Modifier
-                                .matchParentSize()
-                                .padding(16.dp),
+                                .fillMaxWidth()
+                                .weight(1f),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator()
-                        }
-                    }
-                }
-
-                // Controls
-                if (uiState.isGuessMode && !uiState.isLocalBotPlay) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = { viewModel.previousMove() },
-                            enabled = uiState.viewingMoveIndex > 0
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous")
-                        }
-
-
-                        FilledTonalIconButton(
-                            onClick = { viewModel.nextMove() },
-                            enabled = uiState.viewingMoveIndex < uiState.currentMoveIndex
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next")
-                        }
-                    }
-                } else if (!uiState.isGuessMode && uiState.currentMoveIndex > 0) {
-                    // Online game history navigation
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = { viewModel.navigateBack() },
-                            enabled = uiState.canGoBack
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous move")
-                        }
-
-                        if (isViewingHistory || (isGameFinished && isAtEnd)) {
-                            TextButton(onClick = { viewModel.updateBoardForViewingIndex() }) {
-                                Icon(
-                                    imageVector = if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                val label = if (isGameFinished) {
-                                    if (uiLanguage == AppLanguage.Spanish) "Resultado" else "Result"
-                                } else {
-                                    if (uiLanguage == AppLanguage.Spanish) "Ir al final" else "Go to live"
+                            val myTeam =
+                                snapshot?.playerTeams?.get(viewModel.currentUserUid) ?: "white"
+                            val isFlipped = when {
+                                uiState.isGuessMode -> when (uiState.guessModeOption) {
+                                    "black" -> true                          // always flipped when guessing black
+                                    "both" -> uiState.turn == "black"      // flipped when it's black's turn
+                                    else -> false                         // guessing white: never flipped
                                 }
-                                Text(label)
+
+                                else -> myTeam == "black"
+                            }
+
+                            ChessBoard(
+                                board = uiState.board,
+                                selectedSquare = viewModel.selectedSquare,
+                                validMoves = viewModel.validMoves,
+                                lastMove = uiState.lastMove,
+                                pieceSize = pieceSize,
+                                whitePieceColor = whitePieceColor,
+                                blackPieceColor = blackPieceColor,
+                                lightSquareColor = lightSquareColor,
+                                darkSquareColor = darkSquareColor,
+                                isFlipped = isFlipped,
+                                showCoordinates = showCoordinates,
+                                onSquareClick = { r, c -> viewModel.onSquareClick(r, c) }
+                            )
+
+                            if (uiState.isWaitingBot) {
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
                             }
                         }
 
-                        FilledTonalIconButton(
-                            onClick = { viewModel.navigateForward() },
-                            enabled = uiState.canGoForward
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next move")
+                        // Controls
+                        if (uiState.isGuessMode && !uiState.isLocalBotPlay) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FilledTonalIconButton(
+                                    onClick = { viewModel.previousMove() },
+                                    enabled = uiState.viewingMoveIndex > 0
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                        contentDescription = "Previous"
+                                    )
+                                }
+
+
+                                FilledTonalIconButton(
+                                    onClick = { viewModel.nextMove() },
+                                    enabled = uiState.viewingMoveIndex < uiState.currentMoveIndex
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = "Next"
+                                    )
+                                }
+                            }
+                        } else if (!uiState.isGuessMode && uiState.currentMoveIndex > 0) {
+                            // Online game history navigation
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FilledTonalIconButton(
+                                    onClick = { viewModel.navigateBack() },
+                                    enabled = uiState.canGoBack
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                        contentDescription = "Previous move"
+                                    )
+                                }
+
+                                if (isViewingHistory || (isGameFinished && isAtEnd)) {
+                                    TextButton(onClick = { viewModel.updateBoardForViewingIndex() }) {
+                                        Icon(
+                                            imageVector = if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        val label = if (isGameFinished) {
+                                            if (uiLanguage == AppLanguage.Spanish) "Resultado" else "Result"
+                                        } else {
+                                            if (uiLanguage == AppLanguage.Spanish) "Ir al final" else "Go to live"
+                                        }
+                                        Text(label)
+                                    }
+                                }
+
+                                FilledTonalIconButton(
+                                    onClick = { viewModel.navigateForward() },
+                                    enabled = uiState.canGoForward
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = "Next move"
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-            }
-        }
+            } // end outer Column
 
-        // ── Vote success green overlay ──────────────────────────────────────────
-        var showVoteSuccess by remember { mutableStateOf(false) }
-        LaunchedEffect(uiState.voteSuccessMessage) {
-            if (uiState.voteSuccessMessage != null) {
-                showVoteSuccess = true
-                delay(2500)
-                showVoteSuccess = false
-            }
-        }
+            // ── Overlays (Success, Error, Warning) ──────────────────────────────────
+            // These are now direct children of the Box, so align works correctly.
 
-        var showVoteError by remember { mutableStateOf(false) }
-        LaunchedEffect(uiState.voteErrorMessage) {
-            if (uiState.voteErrorMessage != null) {
-                showVoteError = true
-                delay(2500)
-                showVoteError = false
-            }
-        }
-        AnimatedVisibility(
-            visible = showVoteSuccess,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 24.dp)
-        ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF2E7D32)),
-                shape = MaterialTheme.shapes.medium,
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = uiState.voteSuccessMessage ?: "",
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+            // ── Vote success green overlay ──────────────────────────────────────────
+            var showVoteSuccess by remember { mutableStateOf(false) }
+            LaunchedEffect(uiState.voteSuccessMessage) {
+                if (uiState.voteSuccessMessage != null) {
+                    showVoteSuccess = true
+                    delay(2500)
+                    showVoteSuccess = false
                 }
             }
-        }
 
-        AnimatedVisibility(
-            visible = showVoteError,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 24.dp)
-        ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.error),
-                shape = MaterialTheme.shapes.medium,
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = uiState.voteErrorMessage ?: "",
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+            var showVoteError by remember { mutableStateOf(false) }
+            LaunchedEffect(uiState.voteErrorMessage) {
+                if (uiState.voteErrorMessage != null) {
+                    showVoteError = true
+                    delay(2500)
+                    showVoteError = false
                 }
             }
-        }
-        // ── Warning orange overlay (not your turn) ─────────────────────────────
-        var showWarning by remember { mutableStateOf(false) }
-        LaunchedEffect(uiState.warningMessage) {
-            if (uiState.warningMessage != null) {
-                showWarning = true
-                delay(2000)
-                showWarning = false
-            }
-        }
-        AnimatedVisibility(
-            visible = showWarning,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 24.dp)
-        ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFE65100)),
-                shape = MaterialTheme.shapes.medium,
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+            AnimatedVisibility(
+                visible = showVoteSuccess,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 24.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF2E7D32)),
+                    shape = MaterialTheme.shapes.medium,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = uiState.warningMessage ?: "",
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
-        } // end outer Box
-    }
-
-    // Dialogs
-    if (showSettingsDialog) {
-        SettingsDialog(
-            pieceSize = pieceSize,
-            whitePieceColor = whitePieceColor,
-            blackPieceColor = blackPieceColor,
-            lightSquareColor = lightSquareColor,
-            darkSquareColor = darkSquareColor,
-            showCoordinates = showCoordinates,
-            uiLanguage = uiLanguage,
-            isPremium = isPremium,
-            whitePieceOptions = ColorOptions.WhitePiece,
-            blackPieceOptions = ColorOptions.BlackPiece,
-            lightSquareOptions = ColorOptions.LightSquare,
-            darkSquareOptions = ColorOptions.DarkSquare,
-            onUpgrade = { /* TODO */ },
-            onSave = { newPieceSize, newWhite, newBlack, newLight, newDark, newCoords ->
-                pieceSize = newPieceSize
-                whitePieceColor = newWhite
-                blackPieceColor = newBlack
-                lightSquareColor = newLight
-                darkSquareColor = newDark
-                showCoordinates = newCoords
-                saveCurrentBoardSettings(newPieceSize, newWhite, newBlack, newLight, newDark, newCoords)
-            },
-            onDismiss = { showSettingsDialog = false }
-        )
-    }
-
-    if (showMembersDialog) {
-        val snapshot = uiState.gameSnapshot
-        MembersDialog(
-            uiLanguage = uiLanguage,
-            players = snapshot?.players ?: emptyMap(),
-            playerTeams = snapshot?.playerTeams ?: emptyMap(),
-            playerEmails = snapshot?.playerEmails ?: emptyMap(),
-            onDismiss = { showMembersDialog = false }
-        )
-    }
-
-    if (showVotesDialog) {
-        val snapshot = uiState.gameSnapshot
-        VotesDialog(
-            uiLanguage = uiLanguage,
-            players = snapshot?.players ?: emptyMap(),
-            playerTeams = snapshot?.playerTeams ?: emptyMap(),
-            currentVotes = snapshot?.currentRoundVotes ?: emptyMap(),
-            myUid = viewModel.currentUserUid ?: "",
-            turn = snapshot?.turn ?: "white",
-            maxMoves = snapshot?.maxMovesPerPlayer ?: 1,
-            isGameFinished = snapshot?.status == "finished",
-            onDismiss = { showVotesDialog = false }
-        )
-    }
-
-
-    if (uiState.showGuessFinishedDialog) {
-        GuessFinishedDialog(
-            uiLanguage = uiLanguage,
-            correctCount = uiState.guessCorrectCount,
-            wrongCount = uiState.guessWrongCount,
-            gameResult = uiState.guessGameResult,
-            onDismiss = { viewModel.dismissGuessFinishedDialog() }
-        )
-    }
-
-    var showFinishedDialog by remember { mutableStateOf(true) }
-    uiState.gameSnapshot?.let { snapshot ->
-        if (snapshot.status == "finished" && showFinishedDialog) {
-            GameFinishedDialog(
-                uiLanguage = uiLanguage,
-                winner = snapshot.winner,
-                onDismiss = { showFinishedDialog = false }
-            )
-        }
-    }
-
-    if (showPlayAgainstBotDialog) {
-        org.sergiomc.chess.presentation.ui.components.PlayAgainstBotDialog(
-            uiLanguage = uiLanguage,
-            onConfirm = { level, color ->
-                viewModel.startLocalBotPlay(level, color)
-                showPlayAgainstBotDialog = false
-            },
-            onDismiss = { showPlayAgainstBotDialog = false }
-        )
-    }
-
-    uiState.variationToShow?.let { variation ->
-        AlertDialog(
-            onDismissRequest = { viewModel.closeVariationPopup() },
-            title = { Text("Variation") },
-            text = {
-                Column {
-                    Text("You played a move that is part of a variation:")
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = variation.joinToString(" ") { it.san },
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    variation.firstOrNull()?.comment?.let { comment ->
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "Comment: $comment", style = MaterialTheme.typography.bodyMedium)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = uiState.voteSuccessMessage ?: "",
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.closeVariationPopup() }) {
-                    Text("Continue")
+            }
+
+            AnimatedVisibility(
+                visible = showVoteError,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 24.dp)
+            ) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.error),
+                    shape = MaterialTheme.shapes.medium,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = uiState.voteErrorMessage ?: "",
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
-        )
-    }
+            // ── Warning orange overlay (not your turn) ─────────────────────────────
+            var showWarning by remember { mutableStateOf(false) }
+            LaunchedEffect(uiState.warningMessage) {
+                if (uiState.warningMessage != null) {
+                    showWarning = true
+                    delay(2000)
+                    showWarning = false
+                }
+            }
+            AnimatedVisibility(
+                visible = showWarning,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 24.dp)
+            ) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFE65100)),
+                    shape = MaterialTheme.shapes.medium,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = uiState.warningMessage ?: "",
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        } // end outer Box
 
-    if (uiState.showPromotionDialog) {
-        val isWhite = uiState.turn == "white"
-        val promotionColor = if (isWhite) PieceColor.White else PieceColor.Black
-        
-        // Use the colors from our local state that are already calculated/updated
-        val displayColor = if (isWhite) whitePieceColor else blackPieceColor
+        // Dialogs
+        if (showSettingsDialog) {
+            SettingsDialog(
+                pieceSize = pieceSize,
+                whitePieceColor = whitePieceColor,
+                blackPieceColor = blackPieceColor,
+                lightSquareColor = lightSquareColor,
+                darkSquareColor = darkSquareColor,
+                showCoordinates = showCoordinates,
+                uiLanguage = uiLanguage,
+                isPremium = isPremium,
+                whitePieceOptions = ColorOptions.WhitePiece,
+                blackPieceOptions = ColorOptions.BlackPiece,
+                lightSquareOptions = ColorOptions.LightSquare,
+                darkSquareOptions = ColorOptions.DarkSquare,
+                onUpgrade = { /* TODO */ },
+                onSave = { newPieceSize, newWhite, newBlack, newLight, newDark, newCoords ->
+                    pieceSize = newPieceSize
+                    whitePieceColor = newWhite
+                    blackPieceColor = newBlack
+                    lightSquareColor = newLight
+                    darkSquareColor = newDark
+                    showCoordinates = newCoords
+                    saveCurrentBoardSettings(
+                        newPieceSize,
+                        newWhite,
+                        newBlack,
+                        newLight,
+                        newDark,
+                        newCoords
+                    )
+                },
+                onDismiss = { showSettingsDialog = false }
+            )
+        }
 
-        PromotionDialog(
-            color = promotionColor,
-            displayColor = displayColor,
-            onPieceSelected = { viewModel.onPromotionPieceSelected(it) },
-            onDismiss = { viewModel.onPromotionDismissed() }
-        )
+        if (showMembersDialog) {
+            val snapshot = uiState.gameSnapshot
+            MembersDialog(
+                uiLanguage = uiLanguage,
+                players = snapshot?.players ?: emptyMap(),
+                playerTeams = snapshot?.playerTeams ?: emptyMap(),
+                playerEmails = snapshot?.playerEmails ?: emptyMap(),
+                onDismiss = { showMembersDialog = false }
+            )
+        }
+
+        if (showVotesDialog) {
+            val snapshot = uiState.gameSnapshot
+            VotesDialog(
+                uiLanguage = uiLanguage,
+                players = snapshot?.players ?: emptyMap(),
+                playerTeams = snapshot?.playerTeams ?: emptyMap(),
+                currentVotes = snapshot?.currentRoundVotes ?: emptyMap(),
+                myUid = viewModel.currentUserUid ?: "",
+                turn = snapshot?.turn ?: "white",
+                maxMoves = snapshot?.maxMovesPerPlayer ?: 1,
+                isGameFinished = snapshot?.status == "finished",
+                onDismiss = { showVotesDialog = false }
+            )
+        }
+
+
+        if (uiState.showGuessFinishedDialog) {
+            GuessFinishedDialog(
+                uiLanguage = uiLanguage,
+                correctCount = uiState.guessCorrectCount,
+                wrongCount = uiState.guessWrongCount,
+                gameResult = uiState.guessGameResult,
+                onDismiss = { viewModel.dismissGuessFinishedDialog() }
+            )
+        }
+
+        var showFinishedDialog by remember { mutableStateOf(true) }
+        uiState.gameSnapshot?.let { snapshot ->
+            if (snapshot.status == "finished" && showFinishedDialog) {
+                GameFinishedDialog(
+                    uiLanguage = uiLanguage,
+                    winner = snapshot.winner,
+                    onDismiss = { showFinishedDialog = false }
+                )
+            }
+        }
+
+        if (showPlayAgainstBotDialog) {
+            org.sergiomc.chess.presentation.ui.components.PlayAgainstBotDialog(
+                uiLanguage = uiLanguage,
+                onConfirm = { level, color ->
+                    viewModel.startLocalBotPlay(level, color)
+                    showPlayAgainstBotDialog = false
+                },
+                onDismiss = { showPlayAgainstBotDialog = false }
+            )
+        }
+
+        uiState.variationToShow?.let { variation ->
+            AlertDialog(
+                onDismissRequest = { viewModel.closeVariationPopup() },
+                title = { Text("Variation") },
+                text = {
+                    Column {
+                        Text("You played a move that is part of a variation:")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = variation.joinToString(" ") { it.san },
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        variation.firstOrNull()?.comment?.let { comment ->
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Comment: $comment",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.closeVariationPopup() }) {
+                        Text("Continue")
+                    }
+                }
+            )
+        }
+
+        if (uiState.showPromotionDialog) {
+            val isWhite = uiState.turn == "white"
+            val promotionColor = if (isWhite) PieceColor.White else PieceColor.Black
+
+            // Use the colors from our local state that are already calculated/updated
+            val displayColor = if (isWhite) whitePieceColor else blackPieceColor
+
+            PromotionDialog(
+                color = promotionColor,
+                displayColor = displayColor,
+                onPieceSelected = { pieceType -> viewModel.onPromotionPieceSelected(pieceType) },
+                onDismiss = { viewModel.onPromotionDismissed() }
+            )
+        }
     }
 }
 
 @Composable
-fun PromotionDialog(
+private fun PromotionDialog(
     color: PieceColor,
     displayColor: Color,
     onPieceSelected: (PieceType) -> Unit,
@@ -1115,11 +1325,14 @@ fun PromotionDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                val pieces = listOf(PieceType.Queen, PieceType.Rook, PieceType.Bishop, PieceType.Knight)
+                val pieces =
+                    listOf(PieceType.Queen, PieceType.Rook, PieceType.Bishop, PieceType.Knight)
                 pieces.forEach { type ->
-                    androidx.compose.material3.IconButton(onClick = { onPieceSelected(type) }) {
+                    IconButton(onClick = { onPieceSelected(type) }) {
                         Text(
-                            text = org.sergiomc.chess.presentation.ui.components.pieceSymbol(Piece(color, type)),
+                            text = org.sergiomc.chess.presentation.ui.components.pieceSymbol(
+                                Piece(color, type)
+                            ),
                             color = displayColor,
                             fontSize = 40.sp
                         )
