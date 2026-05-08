@@ -1,5 +1,6 @@
 package org.sergiomc.chess.presentation.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -82,6 +85,7 @@ fun EloScreen(
     var filterDropdownExpanded by remember { mutableStateOf(false) }
     var subFilterDropdownExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var isFilterPanelExpanded by remember { mutableStateOf(true) }
 
     val topLevelGroups = uiState.groups.filter { !it.isSubGroup }
     val subGroupsOfSelected = if (selectedGroupId != null)
@@ -111,6 +115,12 @@ fun EloScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { isFilterPanelExpanded = !isFilterPanelExpanded }) {
+                        Icon(
+                            imageVector = if (isFilterPanelExpanded) Icons.Default.ExpandLess else Icons.Default.MoreVert,
+                            contentDescription = if (uiLanguage == AppLanguage.Spanish) "Mostrar/ocultar filtros" else "Show/hide filters"
+                        )
+                    }
                     IconButton(onClick = { showManageGroupsDialog = true }) {
                         Icon(Icons.Default.Category, contentDescription = UiText.eloManageGroups(uiLanguage))
                     }
@@ -125,89 +135,93 @@ fun EloScreen(
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
 
-            // ── Group filter combo (top-level groups only) ──
-            val groupFilterLabel = topLevelGroups.find { it.id == selectedGroupId }?.groupName
-                ?: UiText.eloAll(uiLanguage)
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)) {
-                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { filterDropdownExpanded = true }) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(groupFilterLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-                    }
-                }
-                DropdownMenu(
-                    expanded = filterDropdownExpanded,
-                    onDismissRequest = { filterDropdownExpanded = false },
-                    modifier = Modifier.fillMaxWidth(0.9f)
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(UiText.eloAll(uiLanguage)) },
-                        onClick = { selectedGroupId = null; selectedSubGroupId = null; filterDropdownExpanded = false }
-                    )
-                    topLevelGroups.forEach { group ->
-                        DropdownMenuItem(
-                            text = { Text(group.groupName) },
-                            onClick = { selectedGroupId = group.id; selectedSubGroupId = null; filterDropdownExpanded = false }
-                        )
-                    }
-                }
-            }
-
-            // ── Subgroup filter combo (only when selected group has subgroups) ──
-            if (subGroupsOfSelected.isNotEmpty()) {
-                val subFilterLabel = subGroupsOfSelected.find { it.id == selectedSubGroupId }?.groupName
-                    ?: UiText.eloAll(uiLanguage)
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-                    OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { subFilterDropdownExpanded = true }) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+            AnimatedVisibility(visible = isFilterPanelExpanded) {
+                Column {
+                    // ── Group filter combo (top-level groups only) ──
+                    val groupFilterLabel = topLevelGroups.find { it.id == selectedGroupId }?.groupName
+                        ?: UiText.eloAll(uiLanguage)
+                    Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)) {
+                        OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { filterDropdownExpanded = true }) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(groupFilterLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                            }
+                        }
+                        DropdownMenu(
+                            expanded = filterDropdownExpanded,
+                            onDismissRequest = { filterDropdownExpanded = false },
+                            modifier = Modifier.fillMaxWidth(0.9f)
                         ) {
-                            Text(
-                                text = "${UiText.eloSubGroup(uiLanguage)}: $subFilterLabel",
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = subFilterDropdownExpanded,
-                        onDismissRequest = { subFilterDropdownExpanded = false },
-                        modifier = Modifier.fillMaxWidth(0.9f)
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(UiText.eloAll(uiLanguage)) },
-                            onClick = { selectedSubGroupId = null; subFilterDropdownExpanded = false }
-                        )
-                        subGroupsOfSelected.forEach { subGroup ->
                             DropdownMenuItem(
-                                text = { Text(subGroup.groupName) },
-                                onClick = { selectedSubGroupId = subGroup.id; subFilterDropdownExpanded = false }
+                                text = { Text(UiText.eloAll(uiLanguage)) },
+                                onClick = { selectedGroupId = null; selectedSubGroupId = null; filterDropdownExpanded = false }
                             )
+                            topLevelGroups.forEach { group ->
+                                DropdownMenuItem(
+                                    text = { Text(group.groupName) },
+                                    onClick = { selectedGroupId = group.id; selectedSubGroupId = null; filterDropdownExpanded = false }
+                                )
+                            }
                         }
                     }
+
+                    // ── Subgroup filter combo (only when selected group has subgroups) ──
+                    if (subGroupsOfSelected.isNotEmpty()) {
+                        val subFilterLabel = subGroupsOfSelected.find { it.id == selectedSubGroupId }?.groupName
+                            ?: UiText.eloAll(uiLanguage)
+                        Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+                            OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { subFilterDropdownExpanded = true }) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${UiText.eloSubGroup(uiLanguage)}: $subFilterLabel",
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = subFilterDropdownExpanded,
+                                onDismissRequest = { subFilterDropdownExpanded = false },
+                                modifier = Modifier.fillMaxWidth(0.9f)
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(UiText.eloAll(uiLanguage)) },
+                                    onClick = { selectedSubGroupId = null; subFilterDropdownExpanded = false }
+                                )
+                                subGroupsOfSelected.forEach { subGroup ->
+                                    DropdownMenuItem(
+                                        text = { Text(subGroup.groupName) },
+                                        onClick = { selectedSubGroupId = subGroup.id; subFilterDropdownExpanded = false }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it.uppercase() },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        placeholder = { Text(UiText.eloSearchLabel(uiLanguage)) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        singleLine = true,
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Default.Close, contentDescription = UiText.clear(uiLanguage))
+                                }
+                            }
+                        }
+                    )
                 }
             }
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it.uppercase() },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text(UiText.eloSearchLabel(uiLanguage)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                singleLine = true,
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = UiText.clear(uiLanguage))
-                        }
-                    }
-                }
-            )
 
             HorizontalDivider()
 

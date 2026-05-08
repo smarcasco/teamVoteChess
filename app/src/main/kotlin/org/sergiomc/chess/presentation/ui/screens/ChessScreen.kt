@@ -27,10 +27,13 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -96,6 +99,7 @@ fun ChessScreen(
     var showMembersDialog by remember { mutableStateOf(false) }
     var showVotesDialog by remember { mutableStateOf(false) }
     var showPlayAgainstBotDialog by remember { mutableStateOf(false) }
+    var isActionPanelExpanded by remember { mutableStateOf(true) }
 
     LaunchedEffect(uiState.boardSettings) {
         pieceSize = uiState.boardSettings.pieceSize
@@ -149,6 +153,12 @@ fun ChessScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { isActionPanelExpanded = !isActionPanelExpanded }) {
+                        Icon(
+                            imageVector = if (isActionPanelExpanded) Icons.Default.ExpandLess else Icons.Default.MoreVert,
+                            contentDescription = if (uiLanguage == AppLanguage.Spanish) "Mostrar/ocultar info" else "Show/hide info"
+                        )
+                    }
                     if (!uiState.isGuessMode) {
                         val context = androidx.compose.ui.platform.LocalContext.current
                         IconButton(onClick = { 
@@ -205,64 +215,65 @@ fun ChessScreen(
                 // Game Status Info
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     if (!uiState.isGuessMode && snapshot != null) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = UiText.gameCode(uiLanguage, snapshot.gameCode),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            // History / Live indicator
-                            if (uiState.currentMoveIndex > 0) {
-                                Surface(
-                                    shape = MaterialTheme.shapes.small,
-                                    color = if (isViewingHistory)
-                                        MaterialTheme.colorScheme.secondaryContainer
-                                    else if (isGameFinished)
-                                        MaterialTheme.colorScheme.tertiaryContainer
-                                    else
-                                        MaterialTheme.colorScheme.primaryContainer,
-                                    tonalElevation = 2.dp
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                        AnimatedVisibility(visible = isActionPanelExpanded) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = UiText.gameCode(uiLanguage, snapshot.gameCode),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                // History / Live indicator
+                                if (uiState.currentMoveIndex > 0) {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.small,
+                                        color = if (isViewingHistory)
+                                            MaterialTheme.colorScheme.secondaryContainer
+                                        else if (isGameFinished)
+                                            MaterialTheme.colorScheme.tertiaryContainer
+                                        else
+                                            MaterialTheme.colorScheme.primaryContainer,
+                                        tonalElevation = 2.dp
                                     ) {
-                                        Icon(
-                                            imageVector = if (isViewingHistory) Icons.Default.History else if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(14.dp),
-                                            tint = if (isViewingHistory)
-                                                MaterialTheme.colorScheme.onSecondaryContainer
-                                            else if (isGameFinished)
-                                                MaterialTheme.colorScheme.onTertiaryContainer
-                                            else
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = if (isViewingHistory)
-                                                (if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}" else "History ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}")
-                                            else if (isGameFinished)
-                                                (if (uiLanguage == AppLanguage.Spanish) "Finalizada" else "Finished")
-                                            else
-                                                (if (uiLanguage == AppLanguage.Spanish) "En vivo" else "Live"),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (isViewingHistory)
-                                                MaterialTheme.colorScheme.onSecondaryContainer
-                                            else if (isGameFinished)
-                                                MaterialTheme.colorScheme.onTertiaryContainer
-                                            else
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isViewingHistory) Icons.Default.History else if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp),
+                                                tint = if (isViewingHistory)
+                                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                                else if (isGameFinished)
+                                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                                else
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = if (isViewingHistory)
+                                                    (if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}" else "History ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}")
+                                                else if (isGameFinished)
+                                                    (if (uiLanguage == AppLanguage.Spanish) "Finalizada" else "Finished")
+                                                else
+                                                    (if (uiLanguage == AppLanguage.Spanish) "En vivo" else "Live"),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (isViewingHistory)
+                                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                                else if (isGameFinished)
+                                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                                else
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -288,14 +299,17 @@ fun ChessScreen(
                                     style = MaterialTheme.typography.titleLarge
                                 )
                             }
-                            if (uiState.isLocalBotPlay) {
-                                val botTeam = if (uiState.localPlayerColor == "white") "black" else "white"
-                                val botColorName = if (botTeam == "white") UiText.teamWhite(uiLanguage).lowercase() else UiText.teamBlack(uiLanguage).lowercase()
-                                Text(
-                                    text = UiText.botGameLabel(uiLanguage, botColorName),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.secondary
-                                )
+                            AnimatedVisibility(visible = isActionPanelExpanded) {
+                                if (uiState.isLocalBotPlay) {
+                                    val botTeam = if (uiState.localPlayerColor == "white") "black" else "white"
+                                    val botColorName = if (botTeam == "white") UiText.teamWhite(uiLanguage).lowercase() else UiText.teamBlack(uiLanguage).lowercase()
+                                    Text(
+                                        text = UiText.botGameLabel(uiLanguage, botColorName),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
                             }
                         }
 
@@ -329,58 +343,62 @@ fun ChessScreen(
                         }
                     }
 
-                    if (uiState.isLocalBotPlay) {
-                        uiState.previousMoveSan?.let { prevMove ->
-                            Text(
-                                text = UiText.lastMove(uiLanguage, prevMove),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.outline,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
-                    }
-
-                    // Stockfish evaluation (guess mode & local bot play)
-                    if (uiState.isGuessMode || uiState.isLocalBotPlay) {
-                        val eval = uiState.stockfishEval
-                        val evalText = when {
-                            eval == null -> if (uiState.isWaitingBot) "" else "…"
-                            eval.mateIn != null -> if (eval.mateIn >= 0) "M${eval.mateIn}" else "M${eval.mateIn}"
-                            eval.centipawns != null -> {
-                                val pawn = eval.centipawns / 100.0
-                                if (pawn >= 0) "+%.2f".format(pawn) else "%.2f".format(pawn)
+                    AnimatedVisibility(visible = isActionPanelExpanded) {
+                        Column {
+                            if (uiState.isLocalBotPlay) {
+                                uiState.previousMoveSan?.let { prevMove ->
+                                    Text(
+                                        text = UiText.lastMove(uiLanguage, prevMove),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.outline,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
                             }
-                            else -> ""
-                        }
-                        if (evalText.isNotEmpty()) {
-                            val evalColor = when {
-                                eval?.mateIn != null && (eval.mateIn ?: 0) > 0 -> MaterialTheme.colorScheme.primary
-                                eval?.mateIn != null && (eval.mateIn ?: 0) < 0 -> MaterialTheme.colorScheme.error
-                                (eval?.centipawns ?: 0) > 30 -> MaterialTheme.colorScheme.primary
-                                (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
-                                else -> MaterialTheme.colorScheme.outline
-                            }
-                            Text(
-                                text = "⚖ $evalText",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = evalColor,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
-                    }
 
-                    // Current round votes (only when at live position and game not finished)
-                    if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && !isGameFinished && snapshot.votes.isNotEmpty()) {
-                        val votesText = snapshot.votes.entries.sortedByDescending { it.value }
-                            .joinToString(", ") { "${it.key} (${it.value})" }
-                        val myVoteText = snapshot.myVote?.let { " [${UiText.voteSubmitted(uiLanguage, it)}]" } ?: ""
-                        Text(
-                            text = UiText.teamVotes(uiLanguage) + ": " + votesText + myVoteText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
+                            // Stockfish evaluation (guess mode & local bot play)
+                            if (uiState.isGuessMode || uiState.isLocalBotPlay) {
+                                val eval = uiState.stockfishEval
+                                val evalText = when {
+                                    eval == null -> if (uiState.isWaitingBot) "" else "…"
+                                    eval.mateIn != null -> if (eval.mateIn >= 0) "M${eval.mateIn}" else "M${eval.mateIn}"
+                                    eval.centipawns != null -> {
+                                        val pawn = eval.centipawns / 100.0
+                                        if (pawn >= 0) "+%.2f".format(pawn) else "%.2f".format(pawn)
+                                    }
+                                    else -> ""
+                                }
+                                if (evalText.isNotEmpty()) {
+                                    val evalColor = when {
+                                        eval?.mateIn != null && (eval.mateIn ?: 0) > 0 -> MaterialTheme.colorScheme.primary
+                                        eval?.mateIn != null && (eval.mateIn ?: 0) < 0 -> MaterialTheme.colorScheme.error
+                                        (eval?.centipawns ?: 0) > 30 -> MaterialTheme.colorScheme.primary
+                                        (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
+                                        else -> MaterialTheme.colorScheme.outline
+                                    }
+                                    Text(
+                                        text = "⚖ $evalText",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = evalColor,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
+                            }
+
+                            // Current round votes (only when at live position and game not finished)
+                            if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && !isGameFinished && snapshot.votes.isNotEmpty()) {
+                                val votesText = snapshot.votes.entries.sortedByDescending { it.value }
+                                    .joinToString(", ") { "${it.key} (${it.value})" }
+                                val myVoteText = snapshot.myVote?.let { " [${UiText.voteSubmitted(uiLanguage, it)}]" } ?: ""
+                                Text(
+                                    text = UiText.teamVotes(uiLanguage) + ": " + votesText + myVoteText,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+                        }
                     }
 
                     if (!uiState.isGuessMode && snapshot?.status == "selection" && !isViewingHistory) {
@@ -437,58 +455,64 @@ fun ChessScreen(
                     }
 
                     // Historical votes panel (when browsing past moves)
-                    if (isViewingHistory && uiState.viewingMoveIndex > 0) {
-                        val historyItem = snapshot?.roundVotesHistory?.find { it.round == uiState.viewingMoveIndex }
-                        if (historyItem != null) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(8.dp)) {
-                                    Text(
-                                        text = if (uiLanguage == AppLanguage.Spanish)
-                                            "Votos ronda ${historyItem.round} (${historyItem.team}): ganó ${historyItem.selectedMove}"
-                                        else
-                                            "Round ${historyItem.round} votes (${historyItem.team}): won ${historyItem.selectedMove}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    // Agrupar votos por jugada
-                                    val votesByMove = historyItem.votesByUid.entries
-                                        .groupBy({ it.value }, { it.key })
-                                        .toList()
-                                        .sortedByDescending { it.second.size }
-                                    
-                                    votesByMove.forEach { (move, uids) ->
-                                        val playerNames = uids.map { key ->
-                                            val actualUid = key.split("_")[0]
-                                            snapshot?.players?.get(actualUid) ?: key.take(8)
-                                        }.distinct().joinToString(", ")
-                                        Text(
-                                            text = "  $move: ${uids.size} ${if (uids.size == 1) (if (uiLanguage == AppLanguage.Spanish) "voto" else "vote") else (if (uiLanguage == AppLanguage.Spanish) "votos" else "votes")} ($playerNames)",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
+                    AnimatedVisibility(visible = isActionPanelExpanded) {
+                        Column {
+                            if (isViewingHistory && uiState.viewingMoveIndex > 0) {
+                                val historyItem = snapshot?.roundVotesHistory?.find { it.round == uiState.viewingMoveIndex }
+                                if (historyItem != null) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Card(
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(8.dp)) {
+                                            Text(
+                                                text = if (uiLanguage == AppLanguage.Spanish)
+                                                    "Votos ronda ${historyItem.round} (${historyItem.team}): ganó ${historyItem.selectedMove}"
+                                                else
+                                                    "Round ${historyItem.round} votes (${historyItem.team}): won ${historyItem.selectedMove}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                            )
+                                            // Agrupar votos por jugada
+                                            val votesByMove = historyItem.votesByUid.entries
+                                                .groupBy({ it.value }, { it.key })
+                                                .toList()
+                                                .sortedByDescending { it.second.size }
+
+                                            votesByMove.forEach { (move, uids) ->
+                                                val playerNames = uids.map { key ->
+                                                    val actualUid = key.split("_")[0]
+                                                    snapshot?.players?.get(actualUid) ?: key.take(8)
+                                                }.distinct().joinToString(", ")
+                                                Text(
+                                                    text = "  $move: ${uids.size} ${if (uids.size == 1) (if (uiLanguage == AppLanguage.Spanish) "voto" else "vote") else (if (uiLanguage == AppLanguage.Spanish) "votos" else "votes")} ($playerNames)",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                )
+                                            }
+                                        }
                                     }
+                                }
+                            }
+
+                            if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && snapshot.voteRound > 0) {
+                                snapshot.pgnMoves.lastOrNull()?.let { lastMove ->
+                                    Text(
+                                        text = UiText.lastMove(uiLanguage, lastMove),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.outline,
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
                                 }
                             }
                         }
                     }
 
-                    if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && snapshot.voteRound > 0) {
-                        snapshot.pgnMoves.lastOrNull()?.let { lastMove ->
-                            Text(
-                                text = UiText.lastMove(uiLanguage, lastMove),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.outline,
-                                modifier = Modifier.padding(top = 8.dp)
-                            )
-                        }
-                    }
+                    if (!uiState.isGuessMode && snapshot != null && snapshot.voteRound == 0 && uiState.isCreator) {
 
                     if (!uiState.isGuessMode && snapshot != null && snapshot.voteRound == 0 && uiState.isCreator) {
                         Button(
@@ -521,38 +545,42 @@ fun ChessScreen(
 
                             var showResignConfirmDialog by remember { mutableStateOf(false) }
 
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedButton(
-                                onClick = {
-                                    if (myResignVote) {
-                                        viewModel.voteResign() // toggle off
-                                    } else {
-                                        showResignConfirmDialog = true
+                            AnimatedVisibility(visible = isActionPanelExpanded) {
+                                Column {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (myResignVote) {
+                                                viewModel.voteResign() // toggle off
+                                            } else {
+                                                showResignConfirmDialog = true
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        enabled = !uiState.isSubmittingResignVote,
+                                        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                            contentColor = if (myResignVote) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                                        ),
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            1.dp,
+                                            if (myResignVote) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+                                        )
+                                    ) {
+                                        if (uiState.isSubmittingResignVote) {
+                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                        } else {
+                                            val label = if (myResignVote) {
+                                                UiText.voteResignVoted(uiLanguage) + "  ✗"
+                                            } else {
+                                                UiText.voteResign(uiLanguage)
+                                            }
+                                            Text(
+                                                text = if (resignVotesMyTeam.isEmpty()) label
+                                                else "$label  (${UiText.voteResignCount(uiLanguage, resignVotesMyTeam.size, teamSize)})",
+                                                style = MaterialTheme.typography.labelLarge
+                                            )
+                                        }
                                     }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                enabled = !uiState.isSubmittingResignVote,
-                                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                                    contentColor = if (myResignVote) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                                ),
-                                border = androidx.compose.foundation.BorderStroke(
-                                    1.dp,
-                                    if (myResignVote) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
-                                )
-                            ) {
-                                if (uiState.isSubmittingResignVote) {
-                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                } else {
-                                    val label = if (myResignVote) {
-                                        UiText.voteResignVoted(uiLanguage) + "  ✗"
-                                    } else {
-                                        UiText.voteResign(uiLanguage)
-                                    }
-                                    Text(
-                                        text = if (resignVotesMyTeam.isEmpty()) label
-                                               else "$label  (${UiText.voteResignCount(uiLanguage, resignVotesMyTeam.size, teamSize)})",
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
                                 }
                             }
 
@@ -585,110 +613,114 @@ fun ChessScreen(
                     }
 
                     if (uiState.isGuessMode && !uiState.isLocalBotPlay) {
-                        uiState.hint?.let { hint ->
-                            Text(
-                                text = hint,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            uiState.previousMoveSan?.let { prevMove ->
-                                Text(
-                                    text = UiText.lastMove(uiLanguage, prevMove),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.outline,
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.weight(1f))
-
-                            val currentComment = uiState.currentPgnComment
-                            if (currentComment != null) {
-                                var showCommentDialog by remember { mutableStateOf(false) }
-                                IconButton(onClick = { showCommentDialog = true }) {
-                                    Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "Comment", tint = MaterialTheme.colorScheme.primary)
-                                }
-                                if (showCommentDialog) {
-                                    AlertDialog(
-                                        onDismissRequest = { showCommentDialog = false },
-                                        title = { Text("Comment") },
-                                        text = { Text(currentComment) },
-                                        confirmButton = {
-                                            TextButton(onClick = { showCommentDialog = false }) {
-                                                Text("OK")
-                                            }
-                                        }
+                        AnimatedVisibility(visible = isActionPanelExpanded) {
+                            Column {
+                                uiState.hint?.let { hint ->
+                                    Text(
+                                        text = hint,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(top = 4.dp)
                                     )
                                 }
-                            }
 
-                            if (uiState.currentVariations.isNotEmpty()) {
-                                var showVariationsDialog by remember { mutableStateOf(false) }
-                                IconButton(onClick = { showVariationsDialog = true }) {
-                                    Icon(Icons.AutoMirrored.Filled.AltRoute, contentDescription = "Variations", tint = MaterialTheme.colorScheme.secondary)
-                                }
-                                if (showVariationsDialog) {
-                                    AlertDialog(
-                                        onDismissRequest = { showVariationsDialog = false },
-                                        title = { Text("Variations") },
-                                        text = {
-                                            Column {
-                                                uiState.currentVariations.forEach { variation ->
-                                                    TextButton(onClick = {
-                                                        viewModel.playVariation(variation)
-                                                        showVariationsDialog = false
-                                                    }) {
-                                                        Text(variation.firstOrNull()?.san ?: "???")
-                                                    }
-                                                }
-                                            }
-                                        },
-                                        confirmButton = {
-                                            TextButton(onClick = { showVariationsDialog = false }) {
-                                                Text("Close")
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        // Score Display (Aciertos: X, Fallos: Y)
-                        Text(
-                            text = UiText.guessModeScore(uiLanguage, uiState.guessCorrectCount, uiState.guessWrongCount),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-
-                        // Warning message for parsing errors
-                        uiState.warningMessage?.let { warning ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            ) {
                                 Row(
-                                    modifier = Modifier.padding(8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.Warning, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = warning,
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
+                                    uiState.previousMoveSan?.let { prevMove ->
+                                        Text(
+                                            text = UiText.lastMove(uiLanguage, prevMove),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.outline,
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.weight(1f))
+
+                                    val currentComment = uiState.currentPgnComment
+                                    if (currentComment != null) {
+                                        var showCommentDialog by remember { mutableStateOf(false) }
+                                        IconButton(onClick = { showCommentDialog = true }) {
+                                            Icon(Icons.AutoMirrored.Filled.Comment, contentDescription = "Comment", tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                        if (showCommentDialog) {
+                                            AlertDialog(
+                                                onDismissRequest = { showCommentDialog = false },
+                                                title = { Text("Comment") },
+                                                text = { Text(currentComment) },
+                                                confirmButton = {
+                                                    TextButton(onClick = { showCommentDialog = false }) {
+                                                        Text("OK")
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
+
+                                    if (uiState.currentVariations.isNotEmpty()) {
+                                        var showVariationsDialog by remember { mutableStateOf(false) }
+                                        IconButton(onClick = { showVariationsDialog = true }) {
+                                            Icon(Icons.AutoMirrored.Filled.AltRoute, contentDescription = "Variations", tint = MaterialTheme.colorScheme.secondary)
+                                        }
+                                        if (showVariationsDialog) {
+                                            AlertDialog(
+                                                onDismissRequest = { showVariationsDialog = false },
+                                                title = { Text("Variations") },
+                                                text = {
+                                                    Column {
+                                                        uiState.currentVariations.forEach { variation ->
+                                                            TextButton(onClick = {
+                                                                viewModel.playVariation(variation)
+                                                                showVariationsDialog = false
+                                                            }) {
+                                                                Text(variation.firstOrNull()?.san ?: "???")
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                confirmButton = {
+                                                    TextButton(onClick = { showVariationsDialog = false }) {
+                                                        Text("Close")
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Score Display (Aciertos: X, Fallos: Y)
+                                Text(
+                                    text = UiText.guessModeScore(uiLanguage, uiState.guessCorrectCount, uiState.guessWrongCount),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+
+                                // Warning message for parsing errors
+                                uiState.warningMessage?.let { warning ->
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                        )
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Default.Warning, contentDescription = null)
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                text = warning,
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
