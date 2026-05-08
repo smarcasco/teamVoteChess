@@ -223,7 +223,7 @@ fun GuessOptionsDialog(
         text = {
             Column {
                 Text(UiText.white(uiLanguage)+": "+(whiteName?:UiText.unknown(uiLanguage)))
-                Text(UiText.black(uiLanguage)+(blackName?:UiText.unknown(uiLanguage)))
+                Text(UiText.black(uiLanguage)+": "+(blackName?:UiText.unknown(uiLanguage)))
                 Button(
                     onClick = onGuessWhite,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)

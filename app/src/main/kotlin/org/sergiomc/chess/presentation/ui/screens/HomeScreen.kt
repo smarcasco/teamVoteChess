@@ -466,6 +466,7 @@ fun HomeScreen(
                                                 "Capablanca",
                                                 "Carlsen",
                                                 "Caruana",
+                                                "Firouza",
                                                 "Fischer",
                                                 "Morphy",
                                                 "Nakamura",
@@ -552,6 +553,8 @@ fun HomeScreen(
                                             if (fullGame != null) {
                                                 selectedGameMoves = fullGame.moves
                                                 selectedGameTitle = fullGame.title
+                                                selectedWhitePlayer = fullGame.whitePlayer
+                                                selectedBlackPlayer = fullGame.blackPlayer
                                                 showOfflineGamesDialog = false
                                                 
                                                 val saved = getSavedGuessGame()
@@ -616,6 +619,8 @@ fun HomeScreen(
                                             selectedPgnGame?.let { game ->
                                                 selectedGameMoves = game.moves
                                                 selectedGameTitle = game.title
+                                                selectedWhitePlayer = game.whitePlayer
+                                                selectedBlackPlayer = game.blackPlayer
                                                 showOfflineGamesDialog = false
                                                 
                                                 val saved = getSavedGuessGame()
