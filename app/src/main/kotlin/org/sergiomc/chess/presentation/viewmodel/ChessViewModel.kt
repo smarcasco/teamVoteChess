@@ -657,6 +657,21 @@ class ChessViewModel @Inject constructor(
                     hasAttemptedCurrentMove = true
                 )
             }
+            
+            // Actualizar el mensaje de error una vez recibida la evaluación (asíncrono)
+            viewModelScope.launch {
+                // Pequeña espera para asegurar que la evaluación se actualizó en el estado
+                delay(600)
+                val currentEval = _uiState.value.stockfishEval
+                if (currentEval != null) {
+                    val value = when {
+                        currentEval.mateIn != null -> "M${currentEval.mateIn}"
+                        currentEval.centipawns != null -> "%.2f".format(currentEval.centipawns / 100.0)
+                        else -> ""
+                    }
+                    _uiState.update { it.copy(voteErrorMessage = UiText.guessWrong(language, moveSan) + " (Evaluación: $value)") }
+                }
+            }
         }
     }
 
