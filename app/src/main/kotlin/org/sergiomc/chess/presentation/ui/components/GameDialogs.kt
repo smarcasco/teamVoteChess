@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -57,7 +59,11 @@ fun SettingsDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.settings(uiLanguage)) },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(UiText.pieceSize(uiLanguage, (localPieceSize * 100).toInt()))
                 Slider(
                     value = localPieceSize,
@@ -164,7 +170,11 @@ fun PlayAgainstBotDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.botOpponent(uiLanguage)) },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(
                     text = "${UiText.botLevelLabel(uiLanguage)}: ${UiText.botLevelName(uiLanguage, selectedLevel)}",
                     style = MaterialTheme.typography.bodyMedium
@@ -221,7 +231,11 @@ fun GuessOptionsDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.guessMoves(uiLanguage)) },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(UiText.white(uiLanguage)+": "+(whiteName?:UiText.unknown(uiLanguage)))
                 Text(UiText.black(uiLanguage)+": "+(blackName?:UiText.unknown(uiLanguage)))
                 Button(

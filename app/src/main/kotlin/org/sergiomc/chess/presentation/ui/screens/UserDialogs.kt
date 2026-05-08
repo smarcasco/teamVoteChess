@@ -2,6 +2,8 @@ package org.sergiomc.chess.presentation.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -58,7 +60,11 @@ fun ModifyUserDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.modifyUserTitle(initialLanguage)) },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(text = "Email: $userEmail", style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
@@ -145,7 +151,11 @@ fun ChangePasswordDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.changePasswordTitle(uiLanguage)) },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 OutlinedTextField(
                     value = oldPassword,
                     onValueChange = { oldPassword = it },
@@ -208,7 +218,11 @@ fun TeamDetailsDialog(
         onDismissRequest = onDismiss,
         title = { Text(team.name) },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Spacer(modifier = Modifier.height(8.dp))
                 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -386,7 +400,11 @@ fun ManageUsersDialog(
             onDismissRequest = { selectedUser = null },
             title = { Text(UiText.userDetailsTitle(uiLanguage)) },
             text = {
-                Column {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) {
                     Text("${UiText.userDetailsEmail(uiLanguage)}: ${user.email}")
                     Text("${UiText.userDetailsName(uiLanguage)}: ${user.name}")
                     Text("${UiText.userDetailsLastName(uiLanguage)}: ${user.lastName}")
@@ -545,7 +563,11 @@ fun ManageUsersDialog(
         onDismissRequest = onDismiss,
         title = { Text(UiText.manageUsers(uiLanguage)) },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
@@ -822,7 +844,11 @@ fun TeamsDialog(
             onDismissRequest = { showCreateDialog = false },
             title = { Text(UiText.createTeam(uiLanguage)) },
             text = {
-                Column {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) {
                     OutlinedTextField(
                         value = teamName,
                         onValueChange = { teamName = it },
