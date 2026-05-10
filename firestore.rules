@@ -44,7 +44,7 @@ service cloud.firestore {
       allow create: if isSelf(uid)
         && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
         && request.resource.data.keys().hasOnly([
-          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'boardSettings',
+          'email', 'name', 'lastName', 'language', 'coins', 'updatedAt', 'boardSettings',
           'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions', 'appVersion'
         ])
         && request.resource.data.email is string
@@ -54,13 +54,13 @@ service cloud.firestore {
       allow update: if (isSelf(uid)
         && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
         && request.resource.data.keys().hasOnly([
-          'email', 'name', 'lastName', 'language', 'isPremium', 'updatedAt', 'boardSettings',
+          'email', 'name', 'lastName', 'language', 'coins', 'updatedAt', 'boardSettings',
           'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions', 'appVersion'
         ])
         && request.resource.data.email is string
         && request.resource.data.name is string
         && request.resource.data.lastName is string)
-        || (isCreator() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['knowQuestions', 'answerQuestions', 'isPremium']));
+        || (isCreator() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['knowQuestions', 'answerQuestions', 'coins']));
 
       allow delete: if false;
 

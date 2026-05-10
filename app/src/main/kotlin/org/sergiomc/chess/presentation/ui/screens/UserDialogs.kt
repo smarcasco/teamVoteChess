@@ -44,12 +44,11 @@ fun ModifyUserDialog(
     initialLanguage: AppLanguage,
     isUpdatingUser: Boolean,
     isChangingPassword: Boolean,
-    isPremiumUser: Boolean,
-    tempPremiumExpiryMs: Long,
-    onActivateTempPremium: () -> Unit,
+    userCoins: Int,
+    onWatchAdClick: () -> Unit,
+    onBuyCoinsClick: (String) -> Unit,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: () -> Unit,
-    onUpgradeClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
@@ -109,14 +108,41 @@ fun ModifyUserDialog(
                 ) {
                     Text(UiText.changePassword(initialLanguage))
                 }
-                if (!isPremiumUser) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = onUpgradeClick,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(UiText.premiumBuyButton(initialLanguage))
-                    }
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = UiText.coinsLabel(initialLanguage, userCoins),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onWatchAdClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
+                ) {
+                    Text(UiText.watchAdCoins(initialLanguage))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = UiText.buyCoins(initialLanguage), style = MaterialTheme.typography.titleSmall)
+                Button(
+                    onClick = { onBuyCoinsClick("coins_1000") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(UiText.coinPack1(initialLanguage))
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Button(
+                    onClick = { onBuyCoinsClick("coins_15000") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(UiText.coinPack2(initialLanguage))
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Button(
+                    onClick = { onBuyCoinsClick("coins_100000") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(UiText.coinPack3(initialLanguage))
                 }
             }
         },
@@ -473,27 +499,13 @@ fun ManageUsersDialog(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clickable(enabled = !user.isPremium) {
-                            if (!user.isPremium) {
-                                onUpdatePremiumStatus(user.uid, true)
-                                selectedUser = user.copy(isPremium = true)
-                            }
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            onUpdatePremiumStatus(user.uid, true)
                         }
                     ) {
-                        Checkbox(
-                            checked = user.isPremium,
-                            onCheckedChange = { checked ->
-                                if (checked && !user.isPremium) {
-                                    onUpdatePremiumStatus(user.uid, true)
-                                    selectedUser = user.copy(isPremium = true)
-                                }
-                            },
-                            enabled = !user.isPremium
-                        )
-                        Text(
-                            text = UiText.userDetailsPremium(uiLanguage),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        Button(onClick = { onUpdatePremiumStatus(user.uid, true) }) {
+                             Text("Grant Coins (Admin)")
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -673,15 +685,6 @@ fun ManageUsersDialog(
                                             )
                                         }
                                     }
-                                }
-                            },
-                            trailingContent = {
-                                if (user.isPremium) {
-                                    Text(
-                                        "PREMIUM",
-                                        color = Color(0xFFD4AF37),
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
                                 }
                             },
                             modifier = Modifier.clickable { selectedUser = user }

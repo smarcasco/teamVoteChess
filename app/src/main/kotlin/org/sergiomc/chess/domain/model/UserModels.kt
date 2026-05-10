@@ -7,7 +7,7 @@ data class UserProfile(
     val email: String,
     val name: String,
     val lastName: String,
-    val isPremium: Boolean = false,
+    val coins: Int = 0,
     val isCreator: Boolean = false,
     val isEloVisible: Boolean = false,
     val knowQuestions: Boolean = false,

@@ -32,7 +32,7 @@ class UserRepositoryImpl @Inject constructor(
                 snapshotListener = firestore.collection("users").document(user.uid)
                     .addSnapshotListener { snap, error ->
                         if (error != null) {
-                            trySend(UserProfile(user.uid, user.email ?: "", "", "", false))
+                            trySend(UserProfile(user.uid, user.email ?: "", "", "", 0))
                             return@addSnapshotListener
                         }
                         if (snap != null && snap.exists()) {
@@ -42,7 +42,7 @@ class UserRepositoryImpl @Inject constructor(
                                     email = user.email ?: snap.getString("email").orEmpty(),
                                     name = snap.getString("name").orEmpty(),
                                     lastName = snap.getString("lastName").orEmpty(),
-                                    isPremium = snap.getBoolean("isPremium") ?: false,
+                                    coins = snap.getLong("coins")?.toInt() ?: 0,
                                     isCreator = snap.getBoolean("isCreator") ?: false,
                                     isEloVisible = snap.getBoolean("isEloVisible") ?: false,
                                     knowQuestions = snap.getBoolean("knowQuestions") ?: false,
@@ -53,7 +53,7 @@ class UserRepositoryImpl @Inject constructor(
                                 )
                             )
                         } else {
-                            trySend(UserProfile(user.uid, user.email ?: "", "", "", false))
+                            trySend(UserProfile(user.uid, user.email ?: "", "", "", 0))
                         }
                     }
             }
@@ -85,7 +85,7 @@ class UserRepositoryImpl @Inject constructor(
             email = email,
             name = name,
             lastName = lastName,
-            isPremium = false,
+            coins = 0,
             lastLogin = now,
             creationDate = now
         )
@@ -95,7 +95,7 @@ class UserRepositoryImpl @Inject constructor(
                 "email" to email,
                 "name" to name.trim(),
                 "lastName" to lastName.trim(),
-                "isPremium" to false,
+                "coins" to 0,
                 "lastLogin" to now,
                 "creationDate" to now,
                 "updatedAt" to FieldValue.serverTimestamp()
@@ -111,7 +111,7 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun loginAnonymously(): Result<UserProfile> = runCatching {
         val result = auth.signInAnonymously().await()
         val user = result.user ?: throw Exception("Anonymous login failed")
-        UserProfile(user.uid, "anonymous@votechess.com", "Anonymous", "", false)
+        UserProfile(user.uid, "anonymous@votechess.com", "Anonymous", "", 0)
     }
 
     override suspend fun logout() {
@@ -156,7 +156,7 @@ class UserRepositoryImpl @Inject constructor(
             email = user?.email ?: snap.getString("email").orEmpty(),
             name = snap.getString("name").orEmpty(),
             lastName = snap.getString("lastName").orEmpty(),
-            isPremium = snap.getBoolean("isPremium") ?: false,
+            coins = snap.getLong("coins")?.toInt() ?: 0,
             isCreator = snap.getBoolean("isCreator") ?: false,
             knowQuestions = snap.getBoolean("knowQuestions") ?: false,
             answerQuestions = snap.getBoolean("answerQuestions") ?: false,
@@ -181,7 +181,7 @@ class UserRepositoryImpl @Inject constructor(
             email = doc.getString("email").orEmpty(),
             name = doc.getString("name").orEmpty(),
             lastName = doc.getString("lastName").orEmpty(),
-            isPremium = doc.getBoolean("isPremium") ?: false,
+            coins = doc.getLong("coins")?.toInt() ?: 0,
             isCreator = doc.getBoolean("isCreator") ?: false,
             knowQuestions = doc.getBoolean("knowQuestions") ?: false,
             answerQuestions = doc.getBoolean("answerQuestions") ?: false,
@@ -191,8 +191,12 @@ class UserRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun updatePremiumStatus(uid: String, isPremium: Boolean): Result<Unit> = runCatching {
-        firestore.collection("users").document(uid).update("isPremium", isPremium).await()
+    override suspend fun updateCoins(uid: String, coins: Int): Result<Unit> = runCatching {
+        firestore.collection("users").document(uid).update("coins", coins).await()
+    }
+
+    override suspend fun addCoins(uid: String, amount: Int): Result<Unit> = runCatching {
+        firestore.collection("users").document(uid).update("coins", FieldValue.increment(amount.toLong())).await()
     }
 
     override suspend fun updateKnowQuestions(uid: String, knowQuestions: Boolean): Result<Unit> = runCatching {
@@ -234,7 +238,7 @@ class UserRepositoryImpl @Inject constructor(
                             email = doc.getString("email").orEmpty(),
                             name = doc.getString("name").orEmpty(),
                             lastName = doc.getString("lastName").orEmpty(),
-                            isPremium = doc.getBoolean("isPremium") ?: false,
+                            coins = doc.getLong("coins")?.toInt() ?: 0,
                             isCreator = doc.getBoolean("isCreator") ?: false,
                             isEloVisible = doc.getBoolean("isEloVisible") ?: false,
                             knowQuestions = doc.getBoolean("knowQuestions") ?: false,

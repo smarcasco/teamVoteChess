@@ -106,7 +106,9 @@ fun HomeScreen(
     isJoiningGame: Boolean,
     isUpdatingUser: Boolean,
     isChangingPassword: Boolean,
-    isPremiumUser: Boolean,
+    userCoins: Int,
+    isTempPremiumActive: Boolean = false,
+    tempPremiumExpiryMs: Long = 0L,
     isCreatorUser: Boolean = false,
     isEloVisible: Boolean = false,
     isLoadingMyGames: Boolean,
@@ -114,10 +116,6 @@ fun HomeScreen(
     myParticipatedGames: List<ParticipatedGameItem>,
     openGames: List<OpenGameItem>,
     isLoadingOpenGames: Boolean,
-    isTempPremiumActive: Boolean = false,
-    tempPremiumExpiryMs: Long = 0L,
-    onActivateTempPremium: () -> Unit = {},
-    onUpgradeClick: () -> Unit = {},
     onLoadGames: () -> Unit,
     onCreateGameClick: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int) -> Unit,
     onFindGameClick: (String, String) -> Unit,
@@ -127,6 +125,10 @@ fun HomeScreen(
     onUpdateLastLogin: () -> Unit = {},
     onLanguageChange: () -> Unit = {},
     onDeleteGame: (String) -> Unit = {},
+    onWatchAdClick: () -> Unit = {},
+    onBuyCoinsClick: (String) -> Unit = {},
+    onUpgradeClick: () -> Unit = {},
+    onActivateTempPremium: () -> Unit = {},
     // Team management
     myTeams: List<Team> = emptyList(),
     publicTeams: List<Team> = emptyList(),
@@ -219,14 +221,12 @@ fun HomeScreen(
                             text = UiText.loggedUser(uiLanguage, username),
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        if (isPremiumUser) {
-                            Text(
-                                text = "PREMIUM",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFFD4AF37),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        Text(
+                            text = UiText.coinsLabel(uiLanguage, userCoins),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text(
                             text = "version: v.${org.sergiomc.chess.BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.labelSmall,
@@ -689,7 +689,7 @@ fun HomeScreen(
                     putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
                     putExtra(ChessActivity.EXTRA_GAME_TITLE, selectedGameTitle)
                     putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
                 }
                 context.startActivity(intent)
             },
@@ -702,7 +702,7 @@ fun HomeScreen(
                     putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
                     putExtra(ChessActivity.EXTRA_GAME_TITLE, selectedGameTitle)
                     putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
                 }
                 context.startActivity(intent)
             },
@@ -715,7 +715,7 @@ fun HomeScreen(
                     putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
                     putExtra(ChessActivity.EXTRA_GAME_TITLE, selectedGameTitle)
                     putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
                 }
                 context.startActivity(intent)
             },
@@ -745,7 +745,7 @@ fun HomeScreen(
                         putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, savedGuessGameData?.guessModeOption ?: "both")
                         putExtra(ChessActivity.EXTRA_GAME_TITLE, selectedGameTitle)
                         putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                        putExtra(ChessActivity.EXTRA_IS_PREMIUM, isPremiumUser)
+                        putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
                     }
                     context.startActivity(intent)
                 }) {
@@ -768,7 +768,7 @@ fun HomeScreen(
     if (showCreateGameDialog) {
         org.sergiomc.chess.presentation.ui.components.CreateGameDialog(
             uiLanguage = uiLanguage,
-            isPremium = isPremiumUser,
+            isPremium = isTempPremiumActive,
             myTeams = myTeams,
             onDismiss = { showCreateGameDialog = false },
             onConfirm = { name, dur, botTeam, side, level, teamId, mode, maxMoves ->
@@ -854,19 +854,18 @@ fun HomeScreen(
             initialLanguage = initialLanguage,
             isUpdatingUser = isUpdatingUser,
             isChangingPassword = isChangingPassword,
-            isPremiumUser = isPremiumUser,
-            tempPremiumExpiryMs = tempPremiumExpiryMs,
+            userCoins = userCoins,
             onDismiss = { showModifyUserDialog = false },
             onUpdateUserClick = { name, last, lang ->
                 onUpdateUserClick(name, last, lang)
                 showModifyUserDialog = false
             },
-            onActivateTempPremium = onActivateTempPremium,
+            onWatchAdClick = onWatchAdClick,
+            onBuyCoinsClick = onBuyCoinsClick,
             onChangePasswordClick = {
                 showModifyUserDialog = false
                 showChangePasswordDialog = true
-            },
-            onUpgradeClick = onUpgradeClick
+            }
         )
     }
 
@@ -887,7 +886,7 @@ fun HomeScreen(
             uiLanguage = uiLanguage,
             myTeams = myTeams,
             publicTeams = publicTeams,
-            isPremium = isPremiumUser,
+            isPremium = isTempPremiumActive,
             onDismiss = { showTeamsDialog = false },
             onCreateTeam = onCreateTeam,
             onJoinTeam = onJoinTeam,
@@ -933,7 +932,7 @@ fun HomeScreen(
             lightSquareColor = Color.LightGray,
             darkSquareColor = Color.DarkGray,
             uiLanguage = uiLanguage,
-            isPremium = isPremiumUser,
+            isPremium = isTempPremiumActive || isCreatorUser,
             isTempPremiumActive = isTempPremiumActive,
             tempPremiumExpiryMs = tempPremiumExpiryMs,
             whitePieceOptions = emptyList(),

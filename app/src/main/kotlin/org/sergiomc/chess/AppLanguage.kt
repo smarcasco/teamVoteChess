@@ -295,6 +295,17 @@ object UiText {
         "premium_message" to "This feature requires a Premium subscription.",
         "premium_features" to "Upgrade to Premium to see solutions for more than 10 moves and unlock all visual themes.",
         "premium_buy_button" to "Buy Premium",
+        "coins_label" to "Coins: %d",
+        "buy_coins" to "Buy Coins",
+        "watch_ad_coins" to "Watch Ad for 50 Coins",
+        "coin_pack_1" to "1,000 Coins (1€)",
+        "coin_pack_2" to "15,000 Coins (10€)",
+        "coin_pack_3" to "100,000 Coins (50€)",
+        "cost_create_game" to "Create Game (20 coins)",
+        "cost_join_game" to "Join Game (5 coins)",
+        "cost_guess_mode" to "Guess Mode (5 coins)",
+        "insufficient_coins" to "Insufficient coins. You need %d coins.",
+        "confirm_action_cost" to "This action will cost %d coins. Do you want to continue?",
         "temp_premium_unlock" to "Try Premium for 1 hour",
         "temp_premium_active" to "Trial active – expires in %s",
         "temp_premium_expired" to "Trial has expired",
@@ -1224,6 +1235,19 @@ object UiText {
     fun premiumMessage(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_message")
     fun premiumFeatures(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_features")
     fun premiumBuyButton(uiLanguage: AppLanguage): String = t(uiLanguage, "premium_buy_button")
+
+    fun coinsLabel(uiLanguage: AppLanguage, coins: Int): String = t(uiLanguage, "coins_label", coins)
+    fun buyCoins(uiLanguage: AppLanguage): String = t(uiLanguage, "buy_coins")
+    fun watchAdCoins(uiLanguage: AppLanguage): String = t(uiLanguage, "watch_ad_coins")
+    fun coinPack1(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_pack_1")
+    fun coinPack2(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_pack_2")
+    fun coinPack3(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_pack_3")
+    fun costCreateGame(uiLanguage: AppLanguage): String = t(uiLanguage, "cost_create_game")
+    fun costJoinGame(uiLanguage: AppLanguage): String = t(uiLanguage, "cost_join_game")
+    fun costGuessMode(uiLanguage: AppLanguage): String = t(uiLanguage, "cost_guess_mode")
+    fun insufficientCoins(uiLanguage: AppLanguage, cost: Int): String = t(uiLanguage, "insufficient_coins", cost)
+    fun confirmActionCost(uiLanguage: AppLanguage, cost: Int): String = t(uiLanguage, "confirm_action_cost", cost)
+
     fun tempPremiumUnlock(uiLanguage: AppLanguage): String = t(uiLanguage, "temp_premium_unlock")
     fun tempPremiumActive(uiLanguage: AppLanguage, remaining: String): String = t(uiLanguage, "temp_premium_active", remaining)
     fun tempPremiumExpired(uiLanguage: AppLanguage): String = t(uiLanguage, "temp_premium_expired")

@@ -87,7 +87,7 @@ fun MainContent(
                         event.gameId,
                         event.gameCode ?: "",
                         event.team,
-                        uiState.currentUser?.isPremium ?: false,
+                        uiState.isTempPremiumActive,
                         uiState.language.code
                     )
                 }
@@ -125,7 +125,9 @@ fun MainContent(
                 isJoiningGame = uiState.isJoiningGame,
                 isUpdatingUser = uiState.isUpdatingUser,
                 isChangingPassword = uiState.isChangingPassword,
-                isPremiumUser = (uiState.currentUser?.isPremium ?: false) || uiState.isTempPremiumActive,
+                userCoins = uiState.currentUser?.coins ?: 0,
+                isTempPremiumActive = uiState.isTempPremiumActive,
+                tempPremiumExpiryMs = uiState.tempPremiumExpiryMs,
                 isCreatorUser = uiState.currentUser?.isCreator ?: false,
                 isEloVisible = uiState.currentUser?.isEloVisible ?: false,
                 isLoadingMyGames = uiState.isLoading,
@@ -133,24 +135,16 @@ fun MainContent(
                 myParticipatedGames = uiState.participatedGames,
                 openGames = uiState.openGames,
                 isLoadingOpenGames = uiState.isLoading,
-                isTempPremiumActive = uiState.isTempPremiumActive,
-                tempPremiumExpiryMs = uiState.tempPremiumExpiryMs,
-                onActivateTempPremium = {
+                onWatchAdClick = {
                     val activity = context as? android.app.Activity
                     if (activity != null) {
-                        AdManager.showRewardedAd(
-                            activity = activity,
-                            onRewarded = { viewModel.activateTempPremium() },
-                            onNotAvailable = { viewModel.activateTempPremium() }
-                        )
-                    } else {
-                        viewModel.activateTempPremium()
+                        viewModel.watchAdForCoins(activity)
                     }
                 },
-                onUpgradeClick = {
+                onBuyCoinsClick = { packId ->
                     val activity = context as? android.app.Activity
                     if (activity != null) {
-                        viewModel.purchasePremium(activity)
+                        viewModel.purchaseCoins(activity, packId)
                     }
                 },
                 onLoadGames = { /* ViewModel loads automatically */ },
@@ -169,6 +163,8 @@ fun MainContent(
                         }
                     }
                 },
+                onActivateTempPremium = { viewModel.activateTempPremium() },
+                onUpgradeClick = { /* Handled via buy coins */ },
                 myTeams = uiState.myTeams,
                 publicTeams = uiState.publicTeams,
                 onCreateTeam = { name, isPublic -> viewModel.createTeam(name, isPublic) },

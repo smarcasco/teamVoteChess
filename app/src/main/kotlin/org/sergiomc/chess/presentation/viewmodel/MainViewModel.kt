@@ -86,13 +86,20 @@ class MainViewModel @Inject constructor(
                 val uiLanguage = _uiState.value.language
                 when (event) {
                     is PurchaseEvent.Success -> {
-                        // In a real app, verify on server. Here we update Firestore.
                         val user = _uiState.value.currentUser
                         if (user != null) {
-                            userRepository.updatePremiumStatus(user.uid, true)
-                                .onSuccess {
-                                    _uiState.update { it.copy(error = org.sergiomc.chess.UiText.userUpdateSuccess(uiLanguage)) }
-                                }
+                            val coinsToAdd = when (event.purchase.products.firstOrNull()) {
+                                "coins_1000" -> 1000
+                                "coins_15000" -> 15000
+                                "coins_100000" -> 100000
+                                else -> 0
+                            }
+                            if (coinsToAdd > 0) {
+                                userRepository.addCoins(user.uid, coinsToAdd)
+                                    .onSuccess {
+                                        _uiState.update { it.copy(error = "Added $coinsToAdd coins!") }
+                                    }
+                            }
                         }
                     }
                     is PurchaseEvent.Error -> {
@@ -128,16 +135,21 @@ class MainViewModel @Inject constructor(
 
     fun createTeam(name: String, isPublic: Boolean) {
         val user = _uiState.value.currentUser ?: return
-        val isPremium = user.isPremium || _uiState.value.isTempPremiumActive
         
-        // Premium check: only one team if not premium
-        if (!isPremium && _uiState.value.myTeams.isNotEmpty()) {
-            _uiState.update { it.copy(error = "Only premium users can create more than one team") }
+        // Temporarily allowing one team for everyone or we could add a cost here too.
+        // For now, removing the isPremium check as requested implicitly by the pivot to coins.
+        if (_uiState.value.myTeams.isNotEmpty() && user.coins < 50) {
+            _uiState.update { it.copy(error = "Creating more than one team costs 50 coins") }
             return
         }
 
         viewModelScope.launch {
             teamRepository.createTeam(name, isPublic, user.uid, user.name, user.lastName, user.email)
+                .onSuccess {
+                    if (_uiState.value.myTeams.size > 1) {
+                        userRepository.addCoins(user.uid, -50)
+                    }
+                }
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
@@ -146,16 +158,19 @@ class MainViewModel @Inject constructor(
 
     fun joinTeam(team: Team) {
         val user = _uiState.value.currentUser ?: return
-        val isPremium = user.isPremium || _uiState.value.isTempPremiumActive
         
-        // Premium check: only one team if not premium
-        if (!isPremium && _uiState.value.myTeams.isNotEmpty()) {
-            _uiState.update { it.copy(error = "Only premium users can join more than one team") }
+        if (_uiState.value.myTeams.isNotEmpty() && user.coins < 10) {
+            _uiState.update { it.copy(error = "Joining more than one team costs 10 coins") }
             return
         }
 
         viewModelScope.launch {
             teamRepository.joinTeam(team.id, user.uid, user.name, user.lastName, user.email)
+                .onSuccess {
+                    if (_uiState.value.myTeams.size > 1) {
+                        userRepository.addCoins(user.uid, -10)
+                    }
+                }
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
@@ -280,12 +295,31 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun updatePremiumStatus(uid: String, isPremium: Boolean) {
+    fun updateCoins(uid: String, coins: Int) {
         viewModelScope.launch {
-            userRepository.updatePremiumStatus(uid, isPremium)
+            userRepository.updateCoins(uid, coins)
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
+        }
+    }
+
+    fun addCoins(amount: Int) {
+        val user = _uiState.value.currentUser ?: return
+        viewModelScope.launch {
+            userRepository.addCoins(user.uid, amount)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
+    fun updatePremiumStatus(uid: String, isPremium: Boolean) {
+        // Since isPremium is removed from UserProfile, we can implement this 
+        // as an administrative action to grant coins or extend trial if needed.
+        // For now, let's keep it as a placeholder or grant a large amount of coins.
+        if (isPremium) {
+            updateCoins(uid, 999999)
         }
     }
 
@@ -421,10 +455,17 @@ class MainViewModel @Inject constructor(
     }
 
     fun createGame(name: String, team: String, voteDurationSec: Int, botTeam: String?, botLevel: Int? = null, restrictedTeamId: String? = null, selectionMode: MoveSelectionMode = MoveSelectionMode.RANDOM, maxMovesPerPlayer: Int = 1) {
+        val user = _uiState.value.currentUser ?: return
+        if (user.coins < 20) {
+            _uiState.update { it.copy(error = "Not enough coins to create a game (20 needed)") }
+            return
+        }
+
         _uiState.update { it.copy(isCreatingGame = true, error = null) }
         viewModelScope.launch {
             chessRepository.createGame(name, team, voteDurationSec, botTeam, botLevel, restrictedTeamId, selectionMode, maxMovesPerPlayer)
                 .onSuccess { response ->
+                    userRepository.addCoins(user.uid, -20)
                     _uiState.update { it.copy(isCreatingGame = false) }
                     _events.emit(MainEvent.NavigateToGame(response.gameId, response.gameCode, team))
                 }
@@ -435,10 +476,17 @@ class MainViewModel @Inject constructor(
     }
 
     fun joinGame(gameCode: String, team: String) {
+        val user = _uiState.value.currentUser ?: return
+        if (user.coins < 5) {
+            _uiState.update { it.copy(error = "Not enough coins to join a game (5 needed)") }
+            return
+        }
+
         _uiState.update { it.copy(isJoiningGame = true, error = null) }
         viewModelScope.launch {
             chessRepository.joinGame(gameCode, team)
                 .onSuccess { response ->
+                    userRepository.addCoins(user.uid, -5)
                     _uiState.update { it.copy(isJoiningGame = false) }
                     _events.emit(MainEvent.NavigateToGame(response.gameId, gameCode, response.playerTeam))
                 }
@@ -475,8 +523,26 @@ class MainViewModel @Inject constructor(
 
     fun clearSavedGuessGame() = settingsRepository.clearSavedGuessGame()
 
-    fun purchasePremium(activity: android.app.Activity) {
-        billingManager.launchPurchaseFlow(activity, "premium_unlock")
+    fun purchaseCoins(activity: android.app.Activity, pack: String) {
+        val productId = when(pack) {
+            "1000" -> "coins_1000"
+            "15000" -> "coins_15000"
+            "100000" -> "coins_100000"
+            else -> return
+        }
+        billingManager.launchPurchaseFlow(activity, productId)
+    }
+
+    fun watchAdForCoins(activity: android.app.Activity) {
+        org.sergiomc.chess.ads.AdManager.showRewardedAd(
+            activity,
+            onRewarded = {
+                addCoins(50)
+            },
+            onNotAvailable = {
+                _uiState.update { it.copy(error = "Ad not ready yet, try again later") }
+            }
+        )
     }
 }
 
