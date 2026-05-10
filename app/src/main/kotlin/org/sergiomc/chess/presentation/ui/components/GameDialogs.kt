@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -311,6 +312,9 @@ fun CollapsibleSection(
 @Composable
 fun CreateGameDialog(
     uiLanguage: AppLanguage,
+    userCoins: Int = 0,
+    onWatchAd: () -> Unit = {},
+    onBuyCoins: () -> Unit = {},
     isPremium: Boolean = false,
     myTeams: List<Team> = emptyList(),
     onDismiss: () -> Unit,
@@ -333,252 +337,300 @@ fun CreateGameDialog(
     var gameMode by remember { mutableStateOf("humans_random") }
     var botLevel by remember { mutableIntStateOf(1) }
     
+    var showConfirmation by remember { mutableStateOf(false) }
+
     val isBotGame = gameMode == "bot"
     val selectionMode = when (gameMode) {
         "humans_opponent" -> MoveSelectionMode.OPPONENT_SELECT
         else -> MoveSelectionMode.RANDOM
     }
 
+    val gameCost = if (isBotGame) 50 else 20
+    val hasEnoughCoins = userCoins >= gameCost
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(UiText.createGame(uiLanguage)) },
-        text = {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                item {
-                    CollapsibleSection(
-                        title = UiText.gameNameLabel(uiLanguage),
-                        isExpanded = nameExpanded,
-                        onToggle = { nameExpanded = !nameExpanded }
-                    ) {
-                        OutlinedTextField(
-                            value = gameName,
-                            onValueChange = { gameName = it },
-                            placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
-                        )
-                    }
+        title = { 
+            Text(
+                if (showConfirmation) {
+                    if (hasEnoughCoins) UiText.confirm(uiLanguage) else UiText.attention(uiLanguage)
+                } else {
+                    UiText.createGame(uiLanguage)
                 }
-
-                item {
-                    CollapsibleSection(
-                        title = if (uiLanguage == AppLanguage.Spanish) "Modo de juego" else "Game Mode",
-                        isExpanded = modeExpanded,
-                        onToggle = { modeExpanded = !modeExpanded }
-                    ) {
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { gameMode = "humans_random" }
-                            ) {
-                                RadioButton(
-                                    selected = gameMode == "humans_random",
-                                    onClick = { gameMode = "humans_random" })
-                                Text(UiText.modeVsHumansRandom(uiLanguage))
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { gameMode = "humans_opponent" }
-                            ) {
-                                RadioButton(
-                                    selected = gameMode == "humans_opponent",
-                                    onClick = { gameMode = "humans_opponent" })
-                                Text(UiText.modeVsHumansOpponent(uiLanguage))
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { if (isPremium) gameMode = "bot" }
-                            ) {
-                                RadioButton(
-                                    selected = gameMode == "bot",
-                                    onClick = { if (isPremium) gameMode = "bot" },
-                                    enabled = isPremium
-                                )
-                                Text(
-                                    text = UiText.modeVsBot(uiLanguage),
-                                    color = if (isPremium) MaterialTheme.colorScheme.onSurface
-                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                )
-                                if (!isPremium) {
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(text = "🔒", style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-
-                            if (isBotGame) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    "${UiText.botLevelLabel(uiLanguage)}: ${
-                                        UiText.botLevelName(
-                                            uiLanguage,
-                                            botLevel
-                                        )
-                                    }",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Slider(
-                                    value = botLevel.toFloat(),
-                                    onValueChange = { botLevel = it.toInt() },
-                                    valueRange = 1f..5f,
-                                    steps = 3
-                                )
-                            }
+            )
+        },
+        text = {
+            if (showConfirmation) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (hasEnoughCoins) {
+                        Text(UiText.confirmActionCost(uiLanguage, gameCost))
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "${if (uiLanguage == AppLanguage.Spanish) "Saldo actual" else "Current balance"}: $userCoins",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = "${if (uiLanguage == AppLanguage.Spanish) "Saldo tras la acción" else "Balance after action"}: ${userCoins - gameCost}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        Text(
+                            text = UiText.insufficientCoins(uiLanguage, gameCost),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Button(
+                            onClick = onWatchAd,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                        ) {
+                            Icon(Icons.Default.MonetizationOn, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(UiText.watchAdCoins(uiLanguage))
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = onBuyCoins,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(UiText.buyCoins(uiLanguage))
                         }
                     }
                 }
-
-                if (!isBotGame) {
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     item {
-                        var visibilityMenuExpanded by remember { mutableStateOf(false) }
-                        val visibilityLabel = if (uiLanguage == AppLanguage.Spanish) "Visibilidad" else "Visibility"
-                        val publicLabel = if (uiLanguage == AppLanguage.Spanish) "Pública (cualquiera puede unirse)" else "Public (anyone can join)"
-                        val selectedVisibilityName = if (restrictedTeamId == null) publicLabel else (myTeams.find { it.id == restrictedTeamId }?.name ?: "")
-
                         CollapsibleSection(
-                            title = visibilityLabel,
-                            isExpanded = visibilityExpanded,
-                            onToggle = { visibilityExpanded = !visibilityExpanded }
+                            title = UiText.gameNameLabel(uiLanguage),
+                            isExpanded = nameExpanded,
+                            onToggle = { nameExpanded = !nameExpanded }
                         ) {
-                            ExposedDropdownMenuBox(
-                                expanded = visibilityMenuExpanded,
-                                onExpandedChange = { visibilityMenuExpanded = it },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                OutlinedTextField(
-                                    value = selectedVisibilityName,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    label = { Text(visibilityLabel) },
-                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = visibilityMenuExpanded) },
+                            OutlinedTextField(
+                                value = gameName,
+                                onValueChange = { gameName = it },
+                                placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                        }
+                    }
+
+                    item {
+                        CollapsibleSection(
+                            title = if (uiLanguage == AppLanguage.Spanish) "Modo de juego" else "Game Mode",
+                            isExpanded = modeExpanded,
+                            onToggle = { modeExpanded = !modeExpanded }
+                        ) {
+                            Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
-                                        .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
                                         .fillMaxWidth()
-                                )
-                                ExposedDropdownMenu(
-                                    expanded = visibilityMenuExpanded,
-                                    onDismissRequest = { visibilityMenuExpanded = false }
+                                        .clickable { gameMode = "humans_random" }
                                 ) {
-                                    DropdownMenuItem(
-                                        text = { Text(publicLabel) },
-                                        onClick = {
-                                            restrictedTeamId = null
-                                            visibilityMenuExpanded = false
-                                        }
+                                    RadioButton(
+                                        selected = gameMode == "humans_random",
+                                        onClick = { gameMode = "humans_random" })
+                                    Text(UiText.modeVsHumansRandom(uiLanguage))
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { gameMode = "humans_opponent" }
+                                ) {
+                                    RadioButton(
+                                        selected = gameMode == "humans_opponent",
+                                        onClick = { gameMode = "humans_opponent" })
+                                    Text(UiText.modeVsHumansOpponent(uiLanguage))
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { gameMode = "bot" }
+                                ) {
+                                    RadioButton(
+                                        selected = gameMode == "bot",
+                                        onClick = { gameMode = "bot" }
                                     )
-                                    myTeams.forEach { team ->
+                                    Text(
+                                        text = UiText.modeVsBot(uiLanguage),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+
+                                if (isBotGame) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        "${UiText.botLevelLabel(uiLanguage)}: ${
+                                            UiText.botLevelName(
+                                                uiLanguage,
+                                                botLevel
+                                            )
+                                        }",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Slider(
+                                        value = botLevel.toFloat(),
+                                        onValueChange = { botLevel = it.toInt() },
+                                        valueRange = 1f..5f,
+                                        steps = 3
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (!isBotGame) {
+                        item {
+                            var visibilityMenuExpanded by remember { mutableStateOf(false) }
+                            val visibilityLabel = if (uiLanguage == AppLanguage.Spanish) "Visibilidad" else "Visibility"
+                            val publicLabel = if (uiLanguage == AppLanguage.Spanish) "Pública (cualquiera puede unirse)" else "Public (anyone can join)"
+                            val selectedVisibilityName = if (restrictedTeamId == null) publicLabel else (myTeams.find { it.id == restrictedTeamId }?.name ?: "")
+
+                            CollapsibleSection(
+                                title = visibilityLabel,
+                                isExpanded = visibilityExpanded,
+                                onToggle = { visibilityExpanded = !visibilityExpanded }
+                            ) {
+                                ExposedDropdownMenuBox(
+                                    expanded = visibilityMenuExpanded,
+                                    onExpandedChange = { visibilityMenuExpanded = it },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    OutlinedTextField(
+                                        value = selectedVisibilityName,
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        label = { Text(visibilityLabel) },
+                                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = visibilityMenuExpanded) },
+                                        modifier = Modifier
+                                            .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
+                                            .fillMaxWidth()
+                                    )
+                                    ExposedDropdownMenu(
+                                        expanded = visibilityMenuExpanded,
+                                        onDismissRequest = { visibilityMenuExpanded = false }
+                                    ) {
                                         DropdownMenuItem(
-                                            text = { Text(team.name) },
+                                            text = { Text(publicLabel) },
                                             onClick = {
-                                                restrictedTeamId = team.id
+                                                restrictedTeamId = null
                                                 visibilityMenuExpanded = false
                                             }
                                         )
+                                        myTeams.forEach { team ->
+                                            DropdownMenuItem(
+                                                text = { Text(team.name) },
+                                                onClick = {
+                                                    restrictedTeamId = team.id
+                                                    visibilityMenuExpanded = false
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                item {
-                    CollapsibleSection(
-                        title = UiText.voteDuration(uiLanguage),
-                        isExpanded = durationExpanded,
-                        onToggle = { durationExpanded = !durationExpanded }
-                    ) {
-                        Column {
-                            Text(
-                                text = "$duration s",
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            )
+                    item {
+                        CollapsibleSection(
+                            title = UiText.voteDuration(uiLanguage),
+                            isExpanded = durationExpanded,
+                            onToggle = { durationExpanded = !durationExpanded }
+                        ) {
+                            Column {
+                                Text(
+                                    text = "$duration s",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(bottom = 4.dp)
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(10, 30, 60, 200).forEach { time ->
+                                        val isSelected = duration == time.toString()
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = { duration = time.toString() },
+                                            label = { Text("${time}s") }
+                                        )
+                                    }
+                                }
+
+                                Slider(
+                                    value = duration.toFloat(),
+                                    onValueChange = { duration = it.toInt().toString() },
+                                    valueRange = 10f..300f,
+                                    steps = 29
+                                )
+                            }
+                        }
+                    }
+
+                    item {
+                        CollapsibleSection(
+                            title = UiText.selectTeam(uiLanguage),
+                            isExpanded = teamExpanded,
+                            onToggle = { teamExpanded = !teamExpanded }
+                        ) {
+                            Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { selectedSide = "white" }
+                                ) {
+                                    RadioButton(
+                                        selected = selectedSide == "white",
+                                        onClick = { selectedSide = "white" }
+                                    )
+                                    Text(UiText.teamWhite(uiLanguage))
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { selectedSide = "black" }
+                                ) {
+                                    RadioButton(
+                                        selected = selectedSide == "black",
+                                        onClick = { selectedSide = "black" }
+                                    )
+                                    Text(UiText.teamBlack(uiLanguage))
+                                }
+                            }
+                        }
+                    }
+
+                    item {
+                        CollapsibleSection(
+                            title = UiText.maxMovesPerPlayer(uiLanguage),
+                            isExpanded = movesExpanded,
+                            onToggle = { movesExpanded = !movesExpanded }
+                        ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                listOf(10, 30, 60, 200).forEach { time ->
-                                    val isSelected = duration == time.toString()
+                                listOf(1, 2, 3).forEach { count ->
+                                    val isSelected = maxMovesPerPlayer == count
                                     FilterChip(
                                         selected = isSelected,
-                                        onClick = { duration = time.toString() },
-                                        label = { Text("${time}s") }
+                                        onClick = { maxMovesPerPlayer = count },
+                                        label = { Text(count.toString()) }
                                     )
                                 }
-                            }
-
-                            Slider(
-                                value = duration.toFloat(),
-                                onValueChange = { duration = it.toInt().toString() },
-                                valueRange = 10f..300f,
-                                steps = 29
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    CollapsibleSection(
-                        title = UiText.selectTeam(uiLanguage),
-                        isExpanded = teamExpanded,
-                        onToggle = { teamExpanded = !teamExpanded }
-                    ) {
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { selectedSide = "white" }
-                            ) {
-                                RadioButton(
-                                    selected = selectedSide == "white",
-                                    onClick = { selectedSide = "white" }
-                                )
-                                Text(UiText.teamWhite(uiLanguage))
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { selectedSide = "black" }
-                            ) {
-                                RadioButton(
-                                    selected = selectedSide == "black",
-                                    onClick = { selectedSide = "black" }
-                                )
-                                Text(UiText.teamBlack(uiLanguage))
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    CollapsibleSection(
-                        title = UiText.maxMovesPerPlayer(uiLanguage),
-                        isExpanded = movesExpanded,
-                        onToggle = { movesExpanded = !movesExpanded }
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(1, 2, 3).forEach { count ->
-                                val isSelected = maxMovesPerPlayer == count
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = { maxMovesPerPlayer = count },
-                                    label = { Text(count.toString()) }
-                                )
                             }
                         }
                     }
@@ -586,17 +638,28 @@ fun CreateGameDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { 
-                val botTeam = if (isBotGame) {
-                    if (selectedSide == "white") "black" else "white"
-                } else null
-                onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer)
-            }) {
-                Text(UiText.confirm(uiLanguage))
+            if (showConfirmation) {
+                if (hasEnoughCoins) {
+                    Button(onClick = { 
+                        val botTeam = if (isBotGame) {
+                            if (selectedSide == "white") "black" else "white"
+                        } else null
+                        onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer)
+                    }) {
+                        Text(UiText.confirm(uiLanguage))
+                    }
+                }
+            } else {
+                Button(onClick = { showConfirmation = true }) {
+                    Text(UiText.confirm(uiLanguage))
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = {
+                if (showConfirmation) showConfirmation = false
+                else onDismiss()
+            }) {
                 Text(UiText.cancel(uiLanguage))
             }
         }

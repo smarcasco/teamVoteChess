@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
@@ -221,12 +222,21 @@ fun HomeScreen(
                             text = UiText.loggedUser(uiLanguage, username),
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Text(
-                            text = UiText.coinsLabel(uiLanguage, userCoins),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.secondary,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.MonetizationOn,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = UiText.coinsLabel(uiLanguage, userCoins),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                         Text(
                             text = "version: v.${org.sergiomc.chess.BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.labelSmall,
@@ -768,6 +778,9 @@ fun HomeScreen(
     if (showCreateGameDialog) {
         org.sergiomc.chess.presentation.ui.components.CreateGameDialog(
             uiLanguage = uiLanguage,
+            userCoins = userCoins,
+            onWatchAd = onWatchAdClick,
+            onBuyCoins = { onBuyCoinsClick("coins_pack_small") }, // Example pack ID
             isPremium = isTempPremiumActive,
             myTeams = myTeams,
             onDismiss = { showCreateGameDialog = false },
