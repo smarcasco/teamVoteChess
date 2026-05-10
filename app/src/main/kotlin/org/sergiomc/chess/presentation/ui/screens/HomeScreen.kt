@@ -150,7 +150,8 @@ fun HomeScreen(
     allUsers: List<UserProfile> = emptyList(),
     onUpdateKnowQuestions: (String, Boolean) -> Unit = { _, _ -> },
     onUpdateAnswerQuestions: (String, Boolean) -> Unit = { _, _ -> },
-    onUpdatePremiumStatus: (String, Boolean) -> Unit = { _, _ -> }
+    onUpdatePremiumStatus: (String, Boolean) -> Unit = { _, _ -> },
+    onSubtractCoins: (Int, () -> Unit) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -690,6 +691,10 @@ fun HomeScreen(
             whiteName = selectedWhitePlayer,
             blackName = selectedBlackPlayer,
             uiLanguage = uiLanguage,
+            userCoins = userCoins,
+            onWatchAd = onWatchAdClick,
+            onBuyCoins = { onBuyCoinsClick("coins_pack_small") },
+            onConfirmAction = onSubtractCoins,
             onGuessWhite = {
                 guessModeOption = "white"
                 showGuessOptionsDialog = false

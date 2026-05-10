@@ -454,6 +454,16 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun subtractCoins(amount: Int, onAccounted: () -> Unit = {}) {
+        val user = _uiState.value.currentUser ?: return
+        if (user.coins >= amount) {
+            viewModelScope.launch {
+                userRepository.addCoins(user.uid, -amount)
+                onAccounted()
+            }
+        }
+    }
+
     fun createGame(name: String, team: String, voteDurationSec: Int, botTeam: String?, botLevel: Int? = null, restrictedTeamId: String? = null, selectionMode: MoveSelectionMode = MoveSelectionMode.RANDOM, maxMovesPerPlayer: Int = 1) {
         val user = _uiState.value.currentUser ?: return
         val isBotGame = botTeam != null

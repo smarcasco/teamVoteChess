@@ -26,6 +26,7 @@ import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.ColorOption
 import org.sergiomc.chess.domain.model.MoveSelectionMode
 import org.sergiomc.chess.domain.model.Team
+import org.sergiomc.chess.presentation.ui.components.BuyCoinsContent
 
 @Composable
 fun SettingsDialog(
@@ -223,45 +224,120 @@ fun GuessOptionsDialog(
     whiteName: String?,
     blackName: String?,
     uiLanguage: AppLanguage,
+    userCoins: Int = 0,
+    onWatchAd: () -> Unit = {},
+    onBuyCoins: () -> Unit = {},
+    onConfirmAction: (Int, () -> Unit) -> Unit = { _, action -> action() },
     onGuessWhite: () -> Unit,
     onGuessBlack: () -> Unit,
     onGuessBoth: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    var showConfirmation by remember { mutableStateOf(false) }
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    
+    val guessCost = 10
+    val hasEnoughCoins = userCoins >= guessCost
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(UiText.guessMoves(uiLanguage)) },
+        title = { 
+            Text(
+                if (showConfirmation) {
+                    if (hasEnoughCoins) UiText.confirm(uiLanguage) else UiText.attention(uiLanguage)
+                } else {
+                    UiText.guessMoves(uiLanguage)
+                }
+            )
+        },
         text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Text(UiText.white(uiLanguage)+": "+(whiteName?:UiText.unknown(uiLanguage)))
-                Text(UiText.black(uiLanguage)+": "+(blackName?:UiText.unknown(uiLanguage)))
-                Button(
-                    onClick = onGuessWhite,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                ) {
-                    Text(UiText.guessModeGuessWhite(uiLanguage))
+            if (showConfirmation) {
+                if (hasEnoughCoins) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(UiText.confirmActionCost(uiLanguage, guessCost))
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "${if (uiLanguage == AppLanguage.Spanish) "Saldo actual" else "Current balance"}: $userCoins",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = "${if (uiLanguage == AppLanguage.Spanish) "Saldo tras la acción" else "Balance after action"}: ${userCoins - guessCost}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                } else {
+                    BuyCoinsContent(
+                        uiLanguage = uiLanguage,
+                        onWatchAd = onWatchAd,
+                        onBuyCoins = { /* Handled by parent */ }
+                    )
                 }
-                Button(
-                    onClick = onGuessBlack,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                 ) {
-                    Text(UiText.guessModeGuessBlack(uiLanguage))
-                }
-                Button(
-                    onClick = onGuessBoth,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                ) {
-                    Text(UiText.guessModeGuessBoth(uiLanguage))
+                    Text(
+                        text = UiText.white(uiLanguage) + ": " + (whiteName ?: UiText.unknown(uiLanguage)),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = UiText.black(uiLanguage) + ": " + (blackName ?: UiText.unknown(uiLanguage)),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    Button(
+                        onClick = { 
+                            pendingAction = onGuessWhite
+                            showConfirmation = true 
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    ) {
+                        Text(UiText.guessModeGuessWhite(uiLanguage))
+                    }
+                    Button(
+                        onClick = { 
+                            pendingAction = onGuessBlack
+                            showConfirmation = true 
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    ) {
+                        Text(UiText.guessModeGuessBlack(uiLanguage))
+                    }
+                    Button(
+                        onClick = { 
+                            pendingAction = onGuessBoth
+                            showConfirmation = true 
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    ) {
+                        Text(UiText.guessModeGuessBoth(uiLanguage))
+                    }
                 }
             }
         },
-        confirmButton = {},
+        confirmButton = {
+            if (showConfirmation && hasEnoughCoins) {
+                Button(onClick = { 
+                    onConfirmAction(guessCost) {
+                        pendingAction?.invoke()
+                    }
+                }) {
+                    Text(UiText.confirm(uiLanguage))
+                }
+            }
+        },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(UiText.cancel(uiLanguage)) }
+            TextButton(onClick = {
+                if (showConfirmation) showConfirmation = false
+                else onDismiss()
+            }) {
+                Text(UiText.cancel(uiLanguage))
+            }
         }
     )
 }
