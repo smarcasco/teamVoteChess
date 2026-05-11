@@ -1,3 +1,5 @@
+@file:Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE", "UNUSED_CHANGED_VALUE", "UNUSED_VALUE", "UNUSED_ASSIGNMENT")
+
 package org.sergiomc.chess.presentation.ui.screens
 
 import android.content.Intent
@@ -103,7 +105,6 @@ fun HomeScreen(
     initialLanguage: AppLanguage,
     modifier: Modifier = Modifier,
     uiLanguage: AppLanguage,
-    isCreatingGame: Boolean,
     isJoiningGame: Boolean,
     isUpdatingUser: Boolean,
     isChangingPassword: Boolean,
@@ -125,7 +126,6 @@ fun HomeScreen(
     onChangePasswordClick: (String, String, String) -> Unit,
     onLogoutClick: () -> Unit,
     onUpdateLastLogin: () -> Unit = {},
-    onLanguageChange: () -> Unit = {},
     onDeleteGame: (String) -> Unit = {},
     onWatchAdClick: () -> Unit = {},
     onBuyCoinsClick: (String) -> Unit = {},
@@ -166,7 +166,6 @@ fun HomeScreen(
     var showChangePasswordDialog by remember { mutableStateOf(false) }
     var showTeamsDialog by remember { mutableStateOf(false) }
     var showManageUsersDialog by remember { mutableStateOf(false) }
-    var showGuessModeDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
 
@@ -706,7 +705,6 @@ fun HomeScreen(
             uiLanguage = uiLanguage,
             userCoins = userCoins,
             onWatchAd = onWatchAdClick,
-            onBuyCoins = { onBuyCoinsClick("coins_pack_small") },
             onConfirmAction = onSubtractCoins,
             onGuessWhite = {
                 guessModeOption = "white"
@@ -799,7 +797,6 @@ fun HomeScreen(
             userCoins = userCoins,
             onWatchAd = onWatchAdClick,
             onBuyCoins = { onBuyCoinsClick("coins_pack_small") }, // Example pack ID
-            isPremium = isTempPremiumActive,
             myTeams = myTeams,
             onDismiss = { showCreateGameDialog = false },
             onConfirm = { name, dur, botTeam, side, level, teamId, mode, maxMoves ->
@@ -877,14 +874,12 @@ fun HomeScreen(
     }
 
     if (showModifyUserDialog) {
-        org.sergiomc.chess.presentation.ui.screens.ModifyUserDialog(
-            username = username,
+        ModifyUserDialog(
             userEmail = userEmail,
             initialName = initialName,
             initialLastName = initialLastName,
             initialLanguage = initialLanguage,
             isUpdatingUser = isUpdatingUser,
-            isChangingPassword = isChangingPassword,
             userCoins = userCoins,
             coinMovements = coinMovements,
             onDismiss = { showModifyUserDialog = false },
@@ -900,8 +895,9 @@ fun HomeScreen(
     }
 
     if (showBuyCoinsDialog) {
-        org.sergiomc.chess.presentation.ui.screens.BuyCoinsDialog(
+        BuyCoinsDialog(
             uiLanguage = uiLanguage,
+            coinMovements = coinMovements,
             onWatchAdClick = onWatchAdClick,
             onBuyCoinsClick = onBuyCoinsClick,
             onDismiss = { showBuyCoinsDialog = false }
@@ -909,7 +905,7 @@ fun HomeScreen(
     }
 
     if (showChangePasswordDialog) {
-        org.sergiomc.chess.presentation.ui.screens.ChangePasswordDialog(
+        ChangePasswordDialog(
             uiLanguage = uiLanguage,
             isChangingPassword = isChangingPassword,
             onDismiss = { showChangePasswordDialog = false },
@@ -921,11 +917,10 @@ fun HomeScreen(
     }
 
     if (showTeamsDialog) {
-        org.sergiomc.chess.presentation.ui.screens.TeamsDialog(
+        TeamsDialog(
             uiLanguage = uiLanguage,
             myTeams = myTeams,
             publicTeams = publicTeams,
-            isPremium = isTempPremiumActive,
             onDismiss = { showTeamsDialog = false },
             onCreateTeam = onCreateTeam,
             onJoinTeam = onJoinTeam,
@@ -1177,7 +1172,7 @@ fun OpenGamesTab(
             },
             confirmButton = {
                 Button(onClick = {
-                    onJoinGameClick(showJoinOptionsDialog!!.gameCode, showJoinOptionsDialog!!.gameName ?: "", selectedSide)
+                    onJoinGameClick(showJoinOptionsDialog!!.gameCode, showJoinOptionsDialog!!.gameName, selectedSide)
                     showJoinOptionsDialog = null
                 }) {
                     Text(UiText.join(uiLanguage))
@@ -1231,7 +1226,7 @@ fun OpenGamesTab(
                         }
                     } else ""
                     ListItem(
-                        headlineContent = { Text(game.gameName ?: UiText.gameNameNoName(uiLanguage)) },
+                        headlineContent = { Text(game.gameName) },
                         supportingContent = {
                             Column {
                                 Text(UiText.gameCodeShort(uiLanguage, game.gameCode))
@@ -1248,6 +1243,7 @@ fun OpenGamesTab(
     }
 }
 
+@Suppress("UNUSED")
 @Composable
 fun OfflineModeTab(
     uiLanguage: AppLanguage,

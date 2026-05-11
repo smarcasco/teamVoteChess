@@ -25,20 +25,10 @@ import org.sergiomc.chess.presentation.ui.screens.LoginScreen
 import org.sergiomc.chess.presentation.ui.theme.TeamVoteChessTheme
 import org.sergiomc.chess.presentation.viewmodel.MainEvent
 import org.sergiomc.chess.presentation.viewmodel.MainViewModel
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 enum class AppScreen {
     Login, Home
-}
-
-fun formatGameDate(uiLanguage: AppLanguage, timestampMs: Long): String {
-    if (timestampMs <= 0L) return "-"
-    val pattern = if (uiLanguage == AppLanguage.Spanish) "dd/MM/yyyy HH:mm" else "yyyy-MM-dd HH:mm"
-    val locale =
-        if (uiLanguage == AppLanguage.Spanish) Locale.forLanguageTag("es-ES") else Locale.US
-    return SimpleDateFormat(pattern, locale).format(Date(timestampMs))
 }
 
 @AndroidEntryPoint
@@ -131,7 +121,6 @@ fun MainContent(
                 initialName = uiState.currentUser?.name ?: "",
                 initialLastName = uiState.currentUser?.lastName ?: "",
                 initialLanguage = appLanguage,
-                isCreatingGame = uiState.isCreatingGame,
                 isJoiningGame = uiState.isJoiningGame,
                 isUpdatingUser = uiState.isUpdatingUser,
                 isChangingPassword = uiState.isChangingPassword,
@@ -168,7 +157,7 @@ fun MainContent(
                 onLogoutClick = { viewModel.logout() },
                 onUpdateLastLogin = {
                     uiState.currentUser?.let { user ->
-                        val now = java.util.Date()
+                        val now = Date()
                         if (viewModel.shouldUpdateLastLogin(user.lastLogin, now)) {
                             viewModel.updateLastLogin(user.uid)
                         }

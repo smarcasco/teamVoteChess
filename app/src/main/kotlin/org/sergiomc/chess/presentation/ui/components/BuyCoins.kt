@@ -2,6 +2,7 @@ package org.sergiomc.chess.presentation.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -14,7 +15,8 @@ import org.sergiomc.chess.UiText
 fun BuyCoinsContent(
     uiLanguage: AppLanguage,
     onWatchAd: () -> Unit,
-    onBuyCoins: (String) -> Unit
+    onBuyCoins: (String) -> Unit,
+    onShowHistory: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -29,6 +31,18 @@ fun BuyCoinsContent(
             Icon(Icons.Default.MonetizationOn, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
             Text(UiText.watchAdCoins(uiLanguage))
+        }
+
+        if (onShowHistory != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onShowHistory,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.History, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(UiText.coinHistoryTitle(uiLanguage))
+            }
         }
         
         Spacer(modifier = Modifier.height(16.dp))
@@ -67,7 +81,8 @@ fun BuyCoinsDialog(
     uiLanguage: AppLanguage,
     onDismiss: () -> Unit,
     onWatchAd: () -> Unit,
-    onBuyCoins: (String) -> Unit
+    onBuyCoins: (String) -> Unit,
+    onShowHistory: (() -> Unit)? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -76,7 +91,8 @@ fun BuyCoinsDialog(
             BuyCoinsContent(
                 uiLanguage = uiLanguage,
                 onWatchAd = onWatchAd,
-                onBuyCoins = onBuyCoins
+                onBuyCoins = onBuyCoins,
+                onShowHistory = onShowHistory
             )
         },
         confirmButton = {},

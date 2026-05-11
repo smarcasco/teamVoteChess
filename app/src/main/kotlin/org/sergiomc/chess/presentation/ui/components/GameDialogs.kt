@@ -1,3 +1,5 @@
+@file:Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE", "UNUSED_CHANGED_VALUE", "UNUSED_VALUE", "UNUSED_ASSIGNMENT")
+
 package org.sergiomc.chess.presentation.ui.components
 
 import androidx.compose.foundation.background
@@ -268,7 +270,6 @@ fun GuessOptionsDialog(
     uiLanguage: AppLanguage,
     userCoins: Int = 0,
     onWatchAd: () -> Unit = {},
-    onBuyCoins: () -> Unit = {},
     onConfirmAction: (Int, String, () -> Unit) -> Unit = { _, _, action -> action() },
     onGuessWhite: () -> Unit,
     onGuessBlack: () -> Unit,
@@ -313,7 +314,7 @@ fun GuessOptionsDialog(
                     BuyCoinsContent(
                         uiLanguage = uiLanguage,
                         onWatchAd = onWatchAd,
-                        onBuyCoins = { /* Handled by parent */ }
+                        onBuyCoins = { }
                     )
                 }
             } else {
@@ -433,7 +434,6 @@ fun CreateGameDialog(
     userCoins: Int = 0,
     onWatchAd: () -> Unit = {},
     onBuyCoins: () -> Unit = {},
-    isPremium: Boolean = false,
     myTeams: List<Team> = emptyList(),
     onDismiss: () -> Unit,
     onConfirm: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int) -> Unit

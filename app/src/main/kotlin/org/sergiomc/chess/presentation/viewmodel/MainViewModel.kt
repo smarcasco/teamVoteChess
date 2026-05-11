@@ -345,7 +345,7 @@ class MainViewModel @Inject constructor(
 
     fun updateLastLogin(uid: String) {
         viewModelScope.launch {
-            val now = java.util.Date()
+            val now = Date()
             userRepository.updateLastLogin(uid, now)
             checkAppVersion(trigger = "manual_last_login_update")
         }
@@ -465,16 +465,6 @@ class MainViewModel @Inject constructor(
                     settingsRepository.saveLanguage(language)
                     _uiState.update { it.copy(language = language) }
                 }
-                .onFailure { error ->
-                    _uiState.update { it.copy(isLoading = false, error = error.message) }
-                }
-        }
-    }
-
-    fun loginAnonymously() {
-        _uiState.update { it.copy(isLoading = true, error = null) }
-        viewModelScope.launch {
-            userRepository.loginAnonymously()
                 .onFailure { error ->
                     _uiState.update { it.copy(isLoading = false, error = error.message) }
                 }

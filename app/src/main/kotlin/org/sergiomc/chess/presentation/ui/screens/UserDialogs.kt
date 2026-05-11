@@ -1,3 +1,5 @@
+@file:Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE", "UNUSED_CHANGED_VALUE", "UNUSED_VALUE", "UNUSED_ASSIGNMENT")
+
 package org.sergiomc.chess.presentation.ui.screens
 
 import androidx.compose.foundation.clickable
@@ -27,10 +29,6 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import java.text.SimpleDateFormat
 import java.util.*
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.SupervisedUserCircle
-import org.sergiomc.chess.presentation.ui.components.BuyCoinsContent
 import org.sergiomc.chess.domain.model.CoinMovement
 import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.model.Team
@@ -39,13 +37,11 @@ import org.sergiomc.chess.domain.model.TeamRequest
 
 @Composable
 fun ModifyUserDialog(
-    username: String,
     userEmail: String,
     initialName: String,
     initialLastName: String,
     initialLanguage: AppLanguage,
     isUpdatingUser: Boolean,
-    isChangingPassword: Boolean,
     userCoins: Int,
     coinMovements: List<CoinMovement>,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
@@ -239,14 +235,26 @@ fun CoinHistoryDialog(
 @Composable
 fun BuyCoinsDialog(
     uiLanguage: AppLanguage,
+    coinMovements: List<CoinMovement>,
     onWatchAdClick: () -> Unit,
     onBuyCoinsClick: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var showHistory by remember { mutableStateOf(false) }
+
+    if (showHistory) {
+        CoinHistoryDialog(
+            uiLanguage = uiLanguage,
+            movements = coinMovements,
+            onDismiss = { showHistory = false }
+        )
+    }
+
     org.sergiomc.chess.presentation.ui.components.BuyCoinsDialog(
         uiLanguage = uiLanguage,
         onWatchAd = onWatchAdClick,
         onBuyCoins = onBuyCoinsClick,
+        onShowHistory = { showHistory = true },
         onDismiss = onDismiss
     )
 }
@@ -362,8 +370,6 @@ fun TeamDetailsDialog(
                             supportingContent = { 
                                 if (member.email.isNotBlank()) {
                                     Text(member.email)
-                                } else if (displayName.isBlank()) {
-                                    // If both name and email are blank, maybe show UID or nothing
                                 }
                             },
                             leadingContent = { Icon(Icons.Default.Person, contentDescription = null) }
@@ -524,7 +530,7 @@ fun ManageUsersDialog(
                     Text("${UiText.userDetailsName(uiLanguage)}: ${user.name}")
                     Text("${UiText.userDetailsLastName(uiLanguage)}: ${user.lastName}")
                     
-                val lastLoginText = user.lastLogin?.let { date ->
+                    val lastLoginText = user.lastLogin?.let { date ->
                         val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                         formatter.format(date)
                     } ?: UiText.never(uiLanguage)
@@ -795,7 +801,6 @@ fun TeamsDialog(
     uiLanguage: AppLanguage,
     myTeams: List<Team>,
     publicTeams: List<Team>,
-    isPremium: Boolean,
     onDismiss: () -> Unit,
     onCreateTeam: (String, Boolean) -> Unit,
     onJoinTeam: (Team) -> Unit,

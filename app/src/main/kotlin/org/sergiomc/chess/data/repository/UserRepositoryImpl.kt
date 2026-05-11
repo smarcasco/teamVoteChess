@@ -11,6 +11,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import org.sergiomc.chess.domain.model.CoinMovement
 import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.repository.UserRepository
 import javax.inject.Inject
@@ -21,6 +22,20 @@ class UserRepositoryImpl @Inject constructor(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore
 ) : UserRepository {
+
+    private fun parseCoinMovements(raw: Any?): List<CoinMovement> {
+        val items = raw as? List<*> ?: return emptyList()
+        return items.mapNotNull { entry ->
+            val m = entry as? Map<*, *> ?: return@mapNotNull null
+            CoinMovement(
+                id = m["id"] as? String ?: "",
+                amount = (m["amount"] as? Long)?.toInt() ?: 0,
+                balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0,
+                concept = m["concept"] as? String ?: "",
+                timestamp = m["timestamp"] as? Long ?: 0L
+            )
+        }
+    }
 
     override fun getCurrentUser(): Flow<UserProfile?> = callbackFlow {
         var snapshotListener: com.google.firebase.firestore.ListenerRegistration? = null
@@ -51,15 +66,7 @@ class UserRepositoryImpl @Inject constructor(
                                     lastLogin = snap.getDate("lastLogin"),
                                     creationDate = snap.getDate("creationDate"),
                                     appVersion = snap.getString("appVersion"),
-                                    coinMovements = (snap.get("coinMovements") as? List<Map<String, Any>>)?.map { m ->
-                                        org.sergiomc.chess.domain.model.CoinMovement(
-                                            id = m["id"] as? String ?: "",
-                                            amount = (m["amount"] as? Long)?.toInt() ?: 0,
-                                            balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0,
-                                            concept = m["concept"] as? String ?: "",
-                                            timestamp = m["timestamp"] as? Long ?: 0L
-                                        )
-                                    } ?: emptyList()
+                                    coinMovements = parseCoinMovements(snap.get("coinMovements"))
                                 )
                             )
                         } else {
@@ -86,7 +93,7 @@ class UserRepositoryImpl @Inject constructor(
                 throw Exception("EMAIL_NOT_VERIFIED")
             }
             ensureUserProfileExists(user)
-        } catch (e: FirebaseAuthInvalidCredentialsException) {
+        } catch (_: FirebaseAuthInvalidCredentialsException) {
             throw Exception("INVALID_CREDENTIALS")
         }
     }
@@ -198,15 +205,7 @@ class UserRepositoryImpl @Inject constructor(
             lastLogin = snap.getDate("lastLogin"),
             creationDate = snap.getDate("creationDate"),
             appVersion = snap.getString("appVersion"),
-            coinMovements = (snap.get("coinMovements") as? List<Map<String, Any>>)?.map { m ->
-                org.sergiomc.chess.domain.model.CoinMovement(
-                    id = m["id"] as? String ?: "",
-                    amount = (m["amount"] as? Long)?.toInt() ?: 0,
-                    balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0,
-                    concept = m["concept"] as? String ?: "",
-                    timestamp = m["timestamp"] as? Long ?: 0L
-                )
-            } ?: emptyList()
+            coinMovements = parseCoinMovements(snap.get("coinMovements"))
         )
     }
 
@@ -232,15 +231,7 @@ class UserRepositoryImpl @Inject constructor(
             lastLogin = doc.getDate("lastLogin"),
             creationDate = doc.getDate("creationDate"),
             appVersion = doc.getString("appVersion"),
-            coinMovements = (doc.get("coinMovements") as? List<Map<String, Any>>)?.map { m ->
-                org.sergiomc.chess.domain.model.CoinMovement(
-                    id = m["id"] as? String ?: "",
-                    amount = (m["amount"] as? Long)?.toInt() ?: 0,
-                    balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0,
-                    concept = m["concept"] as? String ?: "",
-                    timestamp = m["timestamp"] as? Long ?: 0L
-                )
-            } ?: emptyList()
+            coinMovements = parseCoinMovements(doc.get("coinMovements"))
         )
     }
 
@@ -327,15 +318,7 @@ class UserRepositoryImpl @Inject constructor(
                             lastLogin = doc.getDate("lastLogin"),
                             creationDate = doc.getDate("creationDate"),
                             appVersion = doc.getString("appVersion"),
-                            coinMovements = (doc.get("coinMovements") as? List<Map<String, Any>>)?.map { m ->
-                                org.sergiomc.chess.domain.model.CoinMovement(
-                                    id = m["id"] as? String ?: "",
-                                    amount = (m["amount"] as? Long)?.toInt() ?: 0,
-                                    balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0,
-                                    concept = m["concept"] as? String ?: "",
-                                    timestamp = m["timestamp"] as? Long ?: 0L
-                                )
-                            } ?: emptyList()
+                            coinMovements = parseCoinMovements(doc.get("coinMovements"))
                         )
                     }
                     trySend(users)
