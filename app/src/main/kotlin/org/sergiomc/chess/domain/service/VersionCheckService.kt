@@ -9,6 +9,42 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import org.sergiomc.chess.BuildConfig
 import androidx.core.net.toUri
 
+internal fun isAppVersionOutdated(currentVersion: String, minimumVersion: String): Boolean {
+    return try {
+        val current = parseSemanticVersion(currentVersion)
+        val minimum = parseSemanticVersion(minimumVersion)
+
+        when {
+            current.major < minimum.major -> true
+            current.major > minimum.major -> false
+            current.minor < minimum.minor -> true
+            current.minor > minimum.minor -> false
+            else -> current.patch < minimum.patch
+        }
+    } catch (_: Exception) {
+        false
+    }
+}
+
+private fun parseSemanticVersion(version: String): VersionParts {
+    val normalized = version.trim().removePrefix("v")
+    val parts = normalized.split('.')
+
+    fun parsePart(index: Int): Int {
+        val raw = parts.getOrNull(index).orEmpty()
+        val numericPrefix = raw.takeWhile { it.isDigit() }
+        return numericPrefix.toIntOrNull() ?: 0
+    }
+
+    return VersionParts(
+        major = parsePart(0),
+        minor = parsePart(1),
+        patch = parsePart(2)
+    )
+}
+
+private data class VersionParts(val major: Int, val minor: Int, val patch: Int)
+
 /**
  * Service to check if the current app version is up to date.
  * Fetches the minimum required version from Firebase and compares it with the current version.
@@ -55,33 +91,9 @@ class VersionCheckService @Inject constructor(
      * Returns true if current version is less than minimum version
      */
     private fun isVersionOutdated(minimumVersion: String): Boolean {
-        return try {
-            val current = parseVersion(BuildConfig.VERSION_NAME)
-            val minimum = parseVersion(minimumVersion)
-
-            // Compare major.minor.patch
-            when {
-                current.major < minimum.major -> true
-                current.major > minimum.major -> false
-                current.minor < minimum.minor -> true
-                current.minor > minimum.minor -> false
-                else -> current.patch < minimum.patch
-            }
-        } catch (_: Exception) {
-            // If parsing fails, assume update is needed to be safe
-            false
-        }
-    }
-
-    /**
-     * Parses a version string "major.minor.patch" into three integers
-     */
-    private fun parseVersion(version: String): Version {
-        val parts = version.trim().split(".")
-        return Version(
-            major = parts.getOrNull(0)?.toIntOrNull() ?: 0,
-            minor = parts.getOrNull(1)?.toIntOrNull() ?: 0,
-            patch = parts.getOrNull(2)?.toIntOrNull() ?: 0
+        return isAppVersionOutdated(
+            currentVersion = BuildConfig.VERSION_NAME,
+            minimumVersion = minimumVersion
         )
     }
 
@@ -108,7 +120,6 @@ class VersionCheckService @Inject constructor(
         }
     }
 
-    private data class Version(val major: Int, val minor: Int, val patch: Int)
 }
 
 
