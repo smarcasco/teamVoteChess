@@ -2,11 +2,11 @@ package org.sergiomc.chess.domain.service
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import org.sergiomc.chess.BuildConfig
+import androidx.core.net.toUri
 
 /**
  * Service to check if the current app version is up to date.
@@ -31,15 +31,14 @@ class VersionCheckService @Inject constructor(
      */
     suspend fun checkVersion(): VersionCheckResult {
         return try {
-            val currentVersion = BuildConfig.VERSION_NAME
             val minimumResponse = functions.getHttpsCallable("getMinimumAppVersion").call().await()
 
             @Suppress("UNCHECKED_CAST")
-            val data = minimumResponse.data as? Map<String, Any>
+            val data = minimumResponse.getData() as? Map<String, Any>
             val minimumVersion = data?.get("minimumVersion") as? String
                 ?: return VersionCheckResult.Error("Could not parse minimum version")
 
-            return if (isVersionOutdated(currentVersion, minimumVersion)) {
+            return if (isVersionOutdated(minimumVersion)) {
                 VersionCheckResult.UpdateRequired(minimumVersion)
             } else {
                 VersionCheckResult.UpToDate
@@ -53,9 +52,9 @@ class VersionCheckService @Inject constructor(
      * Compares two version strings in format "major.minor.patch"
      * Returns true if current version is less than minimum version
      */
-    private fun isVersionOutdated(currentVersion: String, minimumVersion: String): Boolean {
+    private fun isVersionOutdated(minimumVersion: String): Boolean {
         return try {
-            val current = parseVersion(currentVersion)
+            val current = parseVersion(BuildConfig.VERSION_NAME)
             val minimum = parseVersion(minimumVersion)
 
             // Compare major.minor.patch
@@ -66,7 +65,7 @@ class VersionCheckService @Inject constructor(
                 current.minor > minimum.minor -> false
                 else -> current.patch < minimum.patch
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // If parsing fails, assume update is needed to be safe
             false
         }
@@ -91,17 +90,17 @@ class VersionCheckService @Inject constructor(
         try {
             val packageName = context.packageName
             val intent = Intent(Intent.ACTION_VIEW).apply {
-                data = Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
+                data = "https://play.google.com/store/apps/details?id=$packageName".toUri()
             }
             context.startActivity(intent)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // If Play Store link fails, try opening with market:// scheme
             try {
                 val intent = Intent(Intent.ACTION_VIEW).apply {
-                    data = Uri.parse("market://details?id=${context.packageName}")
+                    data = "market://details?id=${context.packageName}".toUri()
                 }
                 context.startActivity(intent)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 // Silently fail - user will have to manually update
             }
         }
