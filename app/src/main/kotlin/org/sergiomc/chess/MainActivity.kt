@@ -2,6 +2,7 @@ package org.sergiomc.chess
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -75,6 +76,7 @@ fun MainContent(
     viewModel: MainViewModel,
     onNavigateToGame: (String, String, String, Boolean, String) -> Unit
 ) {
+    val tag = "MainActivity"
     val uiState by viewModel.uiState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -91,6 +93,15 @@ fun MainContent(
                     )
                 }
             }
+        }
+    }
+
+    LaunchedEffect(uiState.isUpdateRequired) {
+        if (uiState.isUpdateRequired) {
+            Log.w(
+                tag,
+                "Forced update dialog visible: user=${uiState.currentUser?.uid ?: "unknown"}, installedVersion=${BuildConfig.VERSION_NAME}, minimumVersion=${uiState.minimumRequiredVersion ?: "unknown"}"
+            )
         }
     }
 

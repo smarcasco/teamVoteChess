@@ -18,7 +18,7 @@ service cloud.firestore {
 
     // Global rule for members to support collection group queries.
     match /{path=**}/members/{memberId} {
-      allow read: if isSignedIn();
+      allow read, list: if isSignedIn();
       // Write is handled specifically in games/teams to ensure security.
       allow write: if false;
     }

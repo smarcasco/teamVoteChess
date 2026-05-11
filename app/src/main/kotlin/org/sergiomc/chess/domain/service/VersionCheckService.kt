@@ -2,6 +2,7 @@ package org.sergiomc.chess.domain.service
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -55,6 +56,10 @@ class VersionCheckService @Inject constructor(
     private val context: Context
 ) {
 
+    private companion object {
+        const val TAG = "VersionCheckService"
+    }
+
     /**
      * Represents the result of a version check
      */
@@ -69,6 +74,7 @@ class VersionCheckService @Inject constructor(
      */
     suspend fun checkVersion(): VersionCheckResult {
         return try {
+            Log.d(TAG, "checkVersion(): start, currentVersion=${BuildConfig.VERSION_NAME}")
             val minimumResponse = functions.getHttpsCallable("getMinimumAppVersion").call().await()
 
             @Suppress("UNCHECKED_CAST")
@@ -76,15 +82,28 @@ class VersionCheckService @Inject constructor(
             val minimumVersion = data?.get("minimumVersion") as? String
                 ?: return VersionCheckResult.Error("Could not parse minimum version")
 
+            Log.d(TAG, "checkVersion(): minimumVersion from backend=$minimumVersion")
+
             return if (isVersionOutdated(minimumVersion)) {
+                Log.w(
+                    TAG,
+                    "checkVersion(): update required, current=${BuildConfig.VERSION_NAME}, minimum=$minimumVersion"
+                )
                 VersionCheckResult.UpdateRequired(minimumVersion)
             } else {
+                Log.d(
+                    TAG,
+                    "checkVersion(): up to date, current=${BuildConfig.VERSION_NAME}, minimum=$minimumVersion"
+                )
                 VersionCheckResult.UpToDate
             }
         } catch (e: Exception) {
+            Log.e(TAG, "checkVersion(): error", e)
             VersionCheckResult.Error(e.message ?: "Unknown error checking version")
         }
     }
+
+    fun getCurrentVersion(): String = BuildConfig.VERSION_NAME
 
     /**
      * Compares two version strings in format "major.minor.patch"

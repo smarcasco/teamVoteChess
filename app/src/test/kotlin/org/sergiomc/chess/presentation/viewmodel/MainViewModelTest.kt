@@ -3,6 +3,7 @@ package org.sergiomc.chess.presentation.viewmodel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -48,7 +49,9 @@ class MainViewModelTest {
         whenever(teamRepository.getPublicTeams()).thenReturn(flowOf(emptyList()))
         whenever(teamRepository.getTeamInvitations(any())).thenReturn(flowOf(emptyList()))
         whenever(billingManager.purchaseEvents).thenReturn(kotlinx.coroutines.flow.MutableSharedFlow())
-        whenever(versionCheckService.checkVersion()).thenReturn(VersionCheckService.VersionCheckResult.UpToDate)
+        runBlocking {
+            whenever(versionCheckService.checkVersion()).thenReturn(VersionCheckService.VersionCheckResult.UpToDate)
+        }
         viewModel = MainViewModel(chessRepository, settingsRepository, userRepository, teamRepository, billingManager, versionCheckService)
     }
 

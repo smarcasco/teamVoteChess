@@ -30,6 +30,10 @@ class MainViewModel @Inject constructor(
     private val versionCheckService: VersionCheckService
 ) : ViewModel() {
 
+    private companion object {
+        const val TAG = "MainViewModel"
+    }
+
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
@@ -59,6 +63,7 @@ class MainViewModel @Inject constructor(
 
         viewModelScope.launch {
             userRepository.getCurrentUser().collect { user ->
+                Log.d(TAG, "getCurrentUser(): user=${user?.uid ?: "null"}")
                 _uiState.update { it.copy(currentUser = user, isLoading = false) }
                 if (user != null) {
                     loadGames(user.uid)
@@ -71,6 +76,11 @@ class MainViewModel @Inject constructor(
 
                     if (!lastLoginUpdated) {
                         lastLoginUpdated = true
+                        Log.d(TAG, "Session initialized for ${user.uid}; checking lastLogin/appVersion and minimum app version")
+                        Log.d(
+                            TAG,
+                            "User stored appVersion=${user.appVersion}, installedVersion=$currentAppVersion"
+                        )
                         val now = Date()
                         if (shouldUpdateLastLogin(user.lastLogin, now)) {
                             userRepository.updateLastLogin(user.uid, now)
@@ -78,8 +88,15 @@ class MainViewModel @Inject constructor(
                         if (user.appVersion != currentAppVersion) {
                             userRepository.updateAppVersion(user.uid, currentAppVersion)
                         }
-                        checkAppVersion()
+                        checkAppVersion(trigger = "session_init")
+                    } else {
+                        Log.d(TAG, "Session already initialized; skipping one-time init checks for ${user.uid}")
                     }
+                } else {
+                    if (lastLoginUpdated) {
+                        Log.d(TAG, "No active user; resetting session flags")
+                    }
+                    lastLoginUpdated = false
                 }
             }
         }
@@ -330,17 +347,40 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             val now = java.util.Date()
             userRepository.updateLastLogin(uid, now)
-            checkAppVersion()
+            checkAppVersion(trigger = "manual_last_login_update")
         }
     }
 
-    private fun checkAppVersion() {
+    private fun checkAppVersion(trigger: String) {
         viewModelScope.launch {
+            val currentVersion = versionCheckService.getCurrentVersion()
+            Log.d(TAG, "checkAppVersion(trigger=$trigger): checking currentVersion=$currentVersion")
             val result = versionCheckService.checkVersion()
-            if (result is VersionCheckService.VersionCheckResult.UpdateRequired) {
-                _uiState.update { it.copy(isUpdateRequired = true) }
-            } else if (result is VersionCheckService.VersionCheckResult.Error) {
-                Log.e("MainViewModel", "Error checking version: ${result.message}")
+            when (result) {
+                is VersionCheckService.VersionCheckResult.UpdateRequired -> {
+                    Log.w(
+                        TAG,
+                        "Forced update required: trigger=$trigger, user=${_uiState.value.currentUser?.uid ?: "unknown"}, installedVersion=$currentVersion, minimumVersion=${result.minimumVersion}"
+                    )
+                    _uiState.update {
+                        it.copy(
+                            isUpdateRequired = true,
+                            minimumRequiredVersion = result.minimumVersion
+                        )
+                    }
+                }
+                is VersionCheckService.VersionCheckResult.UpToDate -> {
+                    Log.d(TAG, "checkAppVersion(trigger=$trigger): up to date for currentVersion=$currentVersion")
+                    _uiState.update {
+                        it.copy(
+                            isUpdateRequired = false,
+                            minimumRequiredVersion = null
+                        )
+                    }
+                }
+                is VersionCheckService.VersionCheckResult.Error -> {
+                    Log.e(TAG, "checkAppVersion(trigger=$trigger): error=${result.message}")
+                }
             }
         }
     }
@@ -385,6 +425,10 @@ class MainViewModel @Inject constructor(
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             userRepository.login(email, password)
+                .onSuccess {
+                    Log.d(TAG, "login(): success for email=$email; forcing version check")
+                    checkAppVersion(trigger = "login_success")
+                }
                 .onFailure { error ->
                     if (error.message == "INVALID_CREDENTIALS") {
                         _uiState.update { it.copy(isLoading = false, passwordResetEmail = email) }
@@ -587,6 +631,7 @@ data class MainUiState(
     val teamInvitations: List<Team> = emptyList(),
     val isLoading: Boolean = false,
     val isUpdateRequired: Boolean = false,
+    val minimumRequiredVersion: String? = null,
     val isCreatingGame: Boolean = false,
     val isJoiningGame: Boolean = false,
     val isUpdatingUser: Boolean = false,
