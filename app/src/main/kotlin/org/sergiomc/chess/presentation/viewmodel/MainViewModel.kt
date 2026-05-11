@@ -18,6 +18,7 @@ import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
+import org.sergiomc.chess.domain.service.VersionCheckService
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -25,7 +26,8 @@ class MainViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val userRepository: UserRepository,
     private val teamRepository: TeamRepository,
-    private val billingManager: BillingManager
+    private val billingManager: BillingManager,
+    private val versionCheckService: VersionCheckService
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MainUiState())
@@ -76,6 +78,7 @@ class MainViewModel @Inject constructor(
                         if (user.appVersion != currentAppVersion) {
                             userRepository.updateAppVersion(user.uid, currentAppVersion)
                         }
+                        checkAppVersion()
                     }
                 }
             }
@@ -327,7 +330,23 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             val now = java.util.Date()
             userRepository.updateLastLogin(uid, now)
+            checkAppVersion()
         }
+    }
+
+    private fun checkAppVersion() {
+        viewModelScope.launch {
+            val result = versionCheckService.checkVersion()
+            if (result is VersionCheckService.VersionCheckResult.UpdateRequired) {
+                _uiState.update { it.copy(isUpdateRequired = true) }
+            } else if (result is VersionCheckService.VersionCheckResult.Error) {
+                Log.e("MainViewModel", "Error checking version: ${result.message}")
+            }
+        }
+    }
+
+    fun openPlayStore() {
+        versionCheckService.openPlayStore()
     }
 
     fun shouldUpdateLastLogin(lastLogin: Date?, now: Date): Boolean {
@@ -567,6 +586,7 @@ data class MainUiState(
     val publicTeams: List<Team> = emptyList(),
     val teamInvitations: List<Team> = emptyList(),
     val isLoading: Boolean = false,
+    val isUpdateRequired: Boolean = false,
     val isCreatingGame: Boolean = false,
     val isJoiningGame: Boolean = false,
     val isUpdatingUser: Boolean = false,

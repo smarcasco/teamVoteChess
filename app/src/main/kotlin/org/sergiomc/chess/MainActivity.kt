@@ -16,12 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.google.firebase.FirebaseApp
-import org.sergiomc.chess.ads.AdManager
-import org.sergiomc.chess.domain.service.VersionCheckService
 import dagger.hilt.android.AndroidEntryPoint
 import org.sergiomc.chess.presentation.ui.screens.HomeScreen
 import org.sergiomc.chess.presentation.ui.screens.LoginScreen
@@ -31,7 +27,6 @@ import org.sergiomc.chess.presentation.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import javax.inject.Inject
 
 enum class AppScreen {
     Login, Home
@@ -49,8 +44,6 @@ fun formatGameDate(uiLanguage: AppLanguage, timestampMs: Long): String {
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
-    @Inject
-    lateinit var versionCheckService: VersionCheckService
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,7 +54,6 @@ class MainActivity : ComponentActivity() {
             TeamVoteChessTheme {
                 MainContent(
                     viewModel = viewModel,
-                    versionCheckService = versionCheckService,
                     onNavigateToGame = { gameId, gameCode, team, isPremium, langCode ->
                         val intent = Intent(this@MainActivity, ChessActivity::class.java).apply {
                             putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
@@ -81,30 +73,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainContent(
     viewModel: MainViewModel,
-    versionCheckService: VersionCheckService,
     onNavigateToGame: (String, String, String, Boolean, String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val (showUpdateDialog, setShowUpdateDialog) = remember { mutableStateOf(false) }
-    val (showError, setShowError) = remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        // Check version on app launch
-        val result = versionCheckService.checkVersion()
-        when (result) {
-            is VersionCheckService.VersionCheckResult.UpdateRequired -> {
-                setShowUpdateDialog(true)
-            }
-            is VersionCheckService.VersionCheckResult.Error -> {
-                // Log error but don't block app if version check fails
-                android.util.Log.e("VersionCheck", "Error checking version: ${result.message}")
-            }
-            is VersionCheckService.VersionCheckResult.UpToDate -> {
-                // App is up to date, continue normally
-            }
-        }
-    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -219,14 +191,14 @@ fun MainContent(
         }
 
         // Dialog bloqueador para actualización obligatoria
-        if (showUpdateDialog) {
+        if (uiState.isUpdateRequired) {
             AlertDialog(
                 onDismissRequest = { /* No permitir cerrar */ },
                 title = { Text("Actualización Requerida") },
                 text = { Text("Debes actualizar la aplicación a la versión más reciente para continuar usando VoteChess. Haz clic en 'Actualizar' para ir a la tienda.") },
                 confirmButton = {
                     TextButton(onClick = {
-                        versionCheckService.openPlayStore()
+                        viewModel.openPlayStore()
                         // Finalizar la app después de abrir la tienda
                         (context as? android.app.Activity)?.finish()
                     }) {

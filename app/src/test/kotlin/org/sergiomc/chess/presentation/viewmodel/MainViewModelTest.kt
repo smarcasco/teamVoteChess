@@ -19,6 +19,7 @@ import org.sergiomc.chess.domain.repository.CreateGameResponse
 import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
+import org.sergiomc.chess.domain.service.VersionCheckService
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
@@ -28,8 +29,8 @@ class MainViewModelTest {
     private val userRepository: UserRepository = mock()
     private val settingsRepository: SettingsRepository = mock()
     private val teamRepository: TeamRepository = mock()
-
     private val billingManager: BillingManager = mock()
+    private val versionCheckService: VersionCheckService = mock()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -47,7 +48,8 @@ class MainViewModelTest {
         whenever(teamRepository.getPublicTeams()).thenReturn(flowOf(emptyList()))
         whenever(teamRepository.getTeamInvitations(any())).thenReturn(flowOf(emptyList()))
         whenever(billingManager.purchaseEvents).thenReturn(kotlinx.coroutines.flow.MutableSharedFlow())
-        viewModel = MainViewModel(chessRepository, settingsRepository, userRepository,  teamRepository, billingManager)
+        whenever(versionCheckService.checkVersion()).thenReturn(VersionCheckService.VersionCheckResult.UpToDate)
+        viewModel = MainViewModel(chessRepository, settingsRepository, userRepository, teamRepository, billingManager, versionCheckService)
     }
 
     @After
