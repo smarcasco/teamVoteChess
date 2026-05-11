@@ -5,6 +5,7 @@ import android.content.Intent
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import dagger.hilt.android.qualifiers.ApplicationContext
 import org.sergiomc.chess.BuildConfig
 import androidx.core.net.toUri
 
@@ -14,6 +15,7 @@ import androidx.core.net.toUri
  */
 class VersionCheckService @Inject constructor(
     private val functions: FirebaseFunctions,
+    @ApplicationContext
     private val context: Context
 ) {
 
