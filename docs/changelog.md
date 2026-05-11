@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.1.6 — 2026-05-11 (Closed Testing)
+
+### Android App
+- **Actualización obligatoria por versión mínima:** la app comprueba la versión mínima al iniciar sesión y al restaurar sesión persistente, mostrando un diálogo bloqueante si la versión instalada es inferior a la requerida.
+- **Redirección a Play Store interna:** el botón "Actualizar" abre el enlace de test interno de Google Play para descargar la build correspondiente.
+- **Trazas de depuración mejoradas:** se añadieron logs explícitos para ver la versión instalada, la mínima requerida y el momento exacto en que se muestra el aviso de actualización.
+
+### Backend / Cloud Functions
+- Función `getMinimumAppVersion` publicada y disponible para el chequeo de versión desde la app.
+
+## v0.1.5 — 2026-05-08 (Closed Testing)
+
+### Android App
+- **Versión visible dentro de la app:** se añadió la visualización de la versión instalada de la aplicación dentro de la propia app, para que el usuario pudiera ver claramente qué build estaba ejecutando.
+
+### Backend / Cloud Functions
+- Sin cambios en esta versión.
+
+---
+
 ## v0.1.4 — 2026-05-08 (Closed Testing)
 
 ### Android App
@@ -16,8 +36,6 @@
 - **Seguridad Firestore:** Actualizadas las reglas de seguridad para permitir que los usuarios con rol `isCreator` puedan modificar las propiedades `knowQuestions` e `isPremium` de otros usuarios de forma segura.
 
 ---
-
-## v0.1.3 — 2026-05-07 (Closed Testing)
 
 ## v0.1.3 — 2026-05-07 (Closed Testing)
 
