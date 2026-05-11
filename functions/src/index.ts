@@ -1128,6 +1128,20 @@ export const leaveGame = onCall(async (request) => {
 });
 
 // ---------------------------------------------------------------------------
+// getMinimumAppVersion: returns the minimum required app version.
+// If user's version is less than this, they must update from Play Store.
+// ---------------------------------------------------------------------------
+export const getMinimumAppVersion = onCall(async (request) => {
+  // Returns the minimum required app version
+  // Format: "0.1.5" (major.minor.patch)
+  // Update this value when you need to force users to update
+  return {
+    ok: true,
+    minimumVersion: "0.1.6",
+  };
+});
+
+// ---------------------------------------------------------------------------
 // voteResign: allows a player to toggle their resign vote for their team.
 // If a strict majority (>50%) of team members vote resign, the game ends.
 // ---------------------------------------------------------------------------
