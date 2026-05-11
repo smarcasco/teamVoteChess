@@ -95,7 +95,7 @@ class MainViewModel @Inject constructor(
                                 else -> 0
                             }
                             if (coinsToAdd > 0) {
-                                userRepository.addCoins(user.uid, coinsToAdd)
+                                userRepository.addCoins(user.uid, coinsToAdd, "Purchase: ${event.purchase.products.firstOrNull()}")
                                     .onSuccess {
                                         _uiState.update { it.copy(error = "Added $coinsToAdd coins!") }
                                     }
@@ -297,7 +297,7 @@ class MainViewModel @Inject constructor(
 
     fun updateCoins(uid: String, coins: Int) {
         viewModelScope.launch {
-            userRepository.updateCoins(uid, coins)
+            userRepository.updateCoins(uid, coins, "Admin Adjustment")
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
@@ -307,7 +307,7 @@ class MainViewModel @Inject constructor(
     fun addCoins(amount: Int) {
         val user = _uiState.value.currentUser ?: return
         viewModelScope.launch {
-            userRepository.addCoins(user.uid, amount)
+            userRepository.addCoins(user.uid, amount, "Purchase/Ad Reward")
                 .onFailure { error ->
                     _uiState.update { it.copy(error = error.message) }
                 }
@@ -454,11 +454,11 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun subtractCoins(amount: Int, onAccounted: () -> Unit = {}) {
+    fun subtractCoins(amount: Int, concept: String = "Action Cost", onAccounted: () -> Unit = {}) {
         val user = _uiState.value.currentUser ?: return
         if (user.coins >= amount) {
             viewModelScope.launch {
-                userRepository.addCoins(user.uid, -amount)
+                userRepository.addCoins(user.uid, -amount, concept)
                 onAccounted()
             }
         }
@@ -477,7 +477,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             chessRepository.createGame(name, team, voteDurationSec, botTeam, botLevel, restrictedTeamId, selectionMode, maxMovesPerPlayer)
                 .onSuccess { response ->
-                    userRepository.addCoins(user.uid, -cost)
+                    userRepository.addCoins(user.uid, -cost, "Create Game: $name")
                     _uiState.update { it.copy(isCreatingGame = false) }
                     _events.emit(MainEvent.NavigateToGame(response.gameId, response.gameCode, team))
                 }

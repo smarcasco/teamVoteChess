@@ -108,6 +108,7 @@ fun HomeScreen(
     isUpdatingUser: Boolean,
     isChangingPassword: Boolean,
     userCoins: Int,
+    coinMovements: List<CoinMovement> = emptyList(),
     isTempPremiumActive: Boolean = false,
     tempPremiumExpiryMs: Long = 0L,
     isCreatorUser: Boolean = false,
@@ -885,6 +886,7 @@ fun HomeScreen(
             isUpdatingUser = isUpdatingUser,
             isChangingPassword = isChangingPassword,
             userCoins = userCoins,
+            coinMovements = coinMovements,
             onDismiss = { showModifyUserDialog = false },
             onUpdateUserClick = { name, last, lang ->
                 onUpdateUserClick(name, last, lang)

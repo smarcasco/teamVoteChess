@@ -49,7 +49,16 @@ class UserRepositoryImpl @Inject constructor(
                                     answerQuestions = snap.getBoolean("answerQuestions") ?: false,
                                     lastLogin = snap.getDate("lastLogin"),
                                     creationDate = snap.getDate("creationDate"),
-                                    appVersion = snap.getString("appVersion")
+                                    appVersion = snap.getString("appVersion"),
+                                    coinMovements = (snap.get("coinMovements") as? List<Map<String, Any>>)?.map { m ->
+                                        org.sergiomc.chess.domain.model.CoinMovement(
+                                            id = m["id"] as? String ?: "",
+                                            amount = (m["amount"] as? Long)?.toInt() ?: 0,
+                                            balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0,
+                                            concept = m["concept"] as? String ?: "",
+                                            timestamp = m["timestamp"] as? Long ?: 0L
+                                        )
+                                    } ?: emptyList()
                                 )
                             )
                         } else {
@@ -162,7 +171,16 @@ class UserRepositoryImpl @Inject constructor(
             answerQuestions = snap.getBoolean("answerQuestions") ?: false,
             lastLogin = snap.getDate("lastLogin"),
             creationDate = snap.getDate("creationDate"),
-            appVersion = snap.getString("appVersion")
+            appVersion = snap.getString("appVersion"),
+            coinMovements = (snap.get("coinMovements") as? List<Map<String, Any>>)?.map { m ->
+                org.sergiomc.chess.domain.model.CoinMovement(
+                    id = m["id"] as? String ?: "",
+                    amount = (m["amount"] as? Long)?.toInt() ?: 0,
+                    balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0,
+                    concept = m["concept"] as? String ?: "",
+                    timestamp = m["timestamp"] as? Long ?: 0L
+                )
+            } ?: emptyList()
         )
     }
 
@@ -187,16 +205,53 @@ class UserRepositoryImpl @Inject constructor(
             answerQuestions = doc.getBoolean("answerQuestions") ?: false,
             lastLogin = doc.getDate("lastLogin"),
             creationDate = doc.getDate("creationDate"),
-            appVersion = doc.getString("appVersion")
+            appVersion = doc.getString("appVersion"),
+            coinMovements = (doc.get("coinMovements") as? List<Map<String, Any>>)?.map { m ->
+                org.sergiomc.chess.domain.model.CoinMovement(
+                    id = m["id"] as? String ?: "",
+                    amount = (m["amount"] as? Long)?.toInt() ?: 0,
+                    balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0,
+                    concept = m["concept"] as? String ?: "",
+                    timestamp = m["timestamp"] as? Long ?: 0L
+                )
+            } ?: emptyList()
         )
     }
 
-    override suspend fun updateCoins(uid: String, coins: Int): Result<Unit> = runCatching {
-        firestore.collection("users").document(uid).update("coins", coins).await()
+    override suspend fun updateCoins(uid: String, coins: Int, concept: String): Result<Unit> = runCatching {
+        firestore.runTransaction { transaction ->
+            val ref = firestore.collection("users").document(uid)
+            val snap = transaction.get(ref)
+            val oldCoins = snap.getLong("coins")?.toInt() ?: 0
+            val diff = coins - oldCoins
+            val movement = mapOf(
+                "id" to java.util.UUID.randomUUID().toString(),
+                "amount" to diff,
+                "balanceAfter" to coins,
+                "concept" to concept,
+                "timestamp" to System.currentTimeMillis()
+            )
+            transaction.update(ref, "coins", coins)
+            transaction.update(ref, "coinMovements", FieldValue.arrayUnion(movement))
+        }.await()
     }
 
-    override suspend fun addCoins(uid: String, amount: Int): Result<Unit> = runCatching {
-        firestore.collection("users").document(uid).update("coins", FieldValue.increment(amount.toLong())).await()
+    override suspend fun addCoins(uid: String, amount: Int, concept: String): Result<Unit> = runCatching {
+        firestore.runTransaction { transaction ->
+            val ref = firestore.collection("users").document(uid)
+            val snap = transaction.get(ref)
+            val oldCoins = snap.getLong("coins")?.toInt() ?: 0
+            val newCoins = oldCoins + amount
+            val movement = mapOf(
+                "id" to java.util.UUID.randomUUID().toString(),
+                "amount" to amount,
+                "balanceAfter" to newCoins,
+                "concept" to concept,
+                "timestamp" to System.currentTimeMillis()
+            )
+            transaction.update(ref, "coins", newCoins)
+            transaction.update(ref, "coinMovements", FieldValue.arrayUnion(movement))
+        }.await()
     }
 
     override suspend fun updateKnowQuestions(uid: String, knowQuestions: Boolean): Result<Unit> = runCatching {
@@ -245,7 +300,16 @@ class UserRepositoryImpl @Inject constructor(
                             answerQuestions = doc.getBoolean("answerQuestions") ?: false,
                             lastLogin = doc.getDate("lastLogin"),
                             creationDate = doc.getDate("creationDate"),
-                            appVersion = doc.getString("appVersion")
+                            appVersion = doc.getString("appVersion"),
+                            coinMovements = (doc.get("coinMovements") as? List<Map<String, Any>>)?.map { m ->
+                                org.sergiomc.chess.domain.model.CoinMovement(
+                                    id = m["id"] as? String ?: "",
+                                    amount = (m["amount"] as? Long)?.toInt() ?: 0,
+                                    balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0,
+                                    concept = m["concept"] as? String ?: "",
+                                    timestamp = m["timestamp"] as? Long ?: 0L
+                                )
+                            } ?: emptyList()
                         )
                     }
                     trySend(users)

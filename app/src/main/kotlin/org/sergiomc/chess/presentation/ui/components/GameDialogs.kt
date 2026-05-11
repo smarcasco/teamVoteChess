@@ -269,7 +269,7 @@ fun GuessOptionsDialog(
     userCoins: Int = 0,
     onWatchAd: () -> Unit = {},
     onBuyCoins: () -> Unit = {},
-    onConfirmAction: (Int, () -> Unit) -> Unit = { _, action -> action() },
+    onConfirmAction: (Int, String, () -> Unit) -> Unit = { _, _, action -> action() },
     onGuessWhite: () -> Unit,
     onGuessBlack: () -> Unit,
     onGuessBoth: () -> Unit,
@@ -365,7 +365,7 @@ fun GuessOptionsDialog(
         confirmButton = {
             if (showConfirmation && hasEnoughCoins) {
                 Button(onClick = { 
-                    onConfirmAction(guessCost) {
+                    onConfirmAction(guessCost, UiText.costGuessMode(uiLanguage)) {
                         pendingAction?.invoke()
                     }
                 }) {

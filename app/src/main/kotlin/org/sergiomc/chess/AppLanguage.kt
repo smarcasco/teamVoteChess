@@ -397,7 +397,13 @@ object UiText {
         "elo_no_parent" to "Top-level group (no parent)",
         "elo_subgroup_of" to "Subgroup of",
         "elo_search_label" to "Search player...",
-        "app_subtitle" to "Simple Chess with Voting"
+        "app_subtitle" to "Simple Chess with Voting",
+        "coin_history_title" to "Coin History",
+        "coin_history_empty" to "No coin movements yet.",
+        "coin_history_amount" to "Amount",
+        "coin_history_balance" to "Balance",
+        "coin_history_concept" to "Concept",
+        "coin_history_date" to "Date"
     )
 
     @Suppress("unused")
@@ -1364,4 +1370,11 @@ object UiText {
     fun eloSubGroupOf(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_subgroup_of")
     fun eloSearchLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_search_label")
     fun appSubtitle(uiLanguage: AppLanguage): String = t(uiLanguage, "app_subtitle")
+
+    fun coinHistoryTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_title")
+    fun coinHistoryEmpty(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_empty")
+    fun coinHistoryAmount(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_amount")
+    fun coinHistoryBalance(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_balance")
+    fun coinHistoryConcept(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_concept")
+    fun coinHistoryDate(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_date")
 }

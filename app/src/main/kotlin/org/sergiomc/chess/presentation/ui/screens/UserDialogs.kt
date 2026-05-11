@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SupervisedUserCircle
 import org.sergiomc.chess.presentation.ui.components.BuyCoinsContent
+import org.sergiomc.chess.domain.model.CoinMovement
 import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.model.Team
 import org.sergiomc.chess.domain.model.TeamMember
@@ -46,6 +47,7 @@ fun ModifyUserDialog(
     isUpdatingUser: Boolean,
     isChangingPassword: Boolean,
     userCoins: Int,
+    coinMovements: List<CoinMovement>,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: () -> Unit,
     onDismiss: () -> Unit
@@ -53,6 +55,15 @@ fun ModifyUserDialog(
     var name by remember { mutableStateOf(initialName) }
     var lastName by remember { mutableStateOf(initialLastName) }
     var selectedLanguage by remember { mutableStateOf(initialLanguage) }
+    var showHistory by remember { mutableStateOf(false) }
+
+    if (showHistory) {
+        CoinHistoryDialog(
+            uiLanguage = initialLanguage,
+            movements = coinMovements,
+            onDismiss = { showHistory = false }
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -113,11 +124,20 @@ fun ModifyUserDialog(
                     Text(UiText.changePassword(initialLanguage))
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = UiText.coinsLabel(initialLanguage, userCoins),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = UiText.coinsLabel(initialLanguage, userCoins),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    IconButton(onClick = { showHistory = true }) {
+                        Icon(Icons.Default.History, contentDescription = UiText.coinHistoryTitle(initialLanguage))
+                    }
+                }
             }
         },
         confirmButton = {
@@ -133,6 +153,84 @@ fun ModifyUserDialog(
                 onClick = onDismiss
             ) {
                 Text(UiText.cancel(initialLanguage))
+            }
+        }
+    )
+}
+
+@Composable
+fun CoinHistoryDialog(
+    uiLanguage: AppLanguage,
+    movements: List<CoinMovement>,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(UiText.coinHistoryTitle(uiLanguage)) },
+        text = {
+            Box(modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
+                if (movements.isEmpty()) {
+                    Text(
+                        text = UiText.coinHistoryEmpty(uiLanguage),
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                } else {
+                    val sortedMovements = remember(movements) {
+                        movements.sortedByDescending { it.timestamp }
+                    }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(sortedMovements) { movement ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = movement.concept,
+                                            style = MaterialTheme.typography.titleSmall
+                                        )
+                                        val color = if (movement.amount >= 0) Color(0xFF4CAF50) else Color(0xFFF44336)
+                                        Text(
+                                            text = (if (movement.amount > 0) "+" else "") + movement.amount,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = color
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        val date = Date(movement.timestamp)
+                                        val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                                        Text(
+                                            text = sdf.format(date),
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                        Text(
+                                            text = "${UiText.coinHistoryBalance(uiLanguage)}: ${movement.balanceAfter}",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(UiText.close(uiLanguage))
             }
         }
     )

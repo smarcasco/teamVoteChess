@@ -126,6 +126,7 @@ fun MainContent(
                 isUpdatingUser = uiState.isUpdatingUser,
                 isChangingPassword = uiState.isChangingPassword,
                 userCoins = uiState.currentUser?.coins ?: 0,
+                coinMovements = uiState.currentUser?.coinMovements ?: emptyList(),
                 isTempPremiumActive = uiState.isTempPremiumActive,
                 tempPremiumExpiryMs = uiState.tempPremiumExpiryMs,
                 isCreatorUser = uiState.currentUser?.isCreator ?: false,

@@ -14,7 +14,8 @@ data class UserProfile(
     val answerQuestions: Boolean = false,
     val lastLogin: Date? = null,
     val creationDate: Date? = null,
-    val appVersion: String? = null
+    val appVersion: String? = null,
+    val coinMovements: List<CoinMovement> = emptyList()
 ) {
 
     val displayName: String
@@ -23,3 +24,11 @@ data class UserProfile(
             .joinToString(" ")
             .ifBlank { email }
 }
+
+data class CoinMovement(
+    val id: String = "",
+    val amount: Int,
+    val balanceAfter: Int,
+    val concept: String,
+    val timestamp: Long = System.currentTimeMillis()
+)
