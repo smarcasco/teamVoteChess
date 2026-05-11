@@ -27,10 +27,14 @@ class UserRepositoryImpl @Inject constructor(
         val items = raw as? List<*> ?: return emptyList()
         return items.mapNotNull { entry ->
             val m = entry as? Map<*, *> ?: return@mapNotNull null
+            val balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0
+            val amount = (m["amount"] as? Long)?.toInt() ?: 0
+            val balanceBefore = (m["balanceBefore"] as? Long)?.toInt() ?: (balanceAfter - amount)
             CoinMovement(
                 id = m["id"] as? String ?: "",
-                amount = (m["amount"] as? Long)?.toInt() ?: 0,
-                balanceAfter = (m["balanceAfter"] as? Long)?.toInt() ?: 0,
+                amount = amount,
+                balanceBefore = balanceBefore,
+                balanceAfter = balanceAfter,
                 concept = m["concept"] as? String ?: "",
                 timestamp = m["timestamp"] as? Long ?: 0L
             )
@@ -244,6 +248,7 @@ class UserRepositoryImpl @Inject constructor(
             val movement = mapOf(
                 "id" to java.util.UUID.randomUUID().toString(),
                 "amount" to diff,
+                "balanceBefore" to oldCoins,
                 "balanceAfter" to coins,
                 "concept" to concept,
                 "timestamp" to System.currentTimeMillis()
@@ -262,6 +267,7 @@ class UserRepositoryImpl @Inject constructor(
             val movement = mapOf(
                 "id" to java.util.UUID.randomUUID().toString(),
                 "amount" to amount,
+                "balanceBefore" to oldCoins,
                 "balanceAfter" to newCoins,
                 "concept" to concept,
                 "timestamp" to System.currentTimeMillis()

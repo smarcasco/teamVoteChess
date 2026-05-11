@@ -213,8 +213,18 @@ fun CoinHistoryDialog(
                                             text = sdf.format(date),
                                             style = MaterialTheme.typography.bodySmall
                                         )
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
                                         Text(
-                                            text = "${UiText.coinHistoryBalance(uiLanguage)}: ${movement.balanceAfter}",
+                                            text = "${UiText.coinHistoryBalance(uiLanguage)} " + if (uiLanguage == AppLanguage.Spanish) "Previo" else "Before" + ": ${movement.balanceBefore}",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                        Text(
+                                            text = "${UiText.coinHistoryBalance(uiLanguage)} " + if (uiLanguage == AppLanguage.Spanish) "Final" else "After" + ": ${movement.balanceAfter}",
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                     }

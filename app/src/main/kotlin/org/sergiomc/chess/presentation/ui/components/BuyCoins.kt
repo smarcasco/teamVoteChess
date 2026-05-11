@@ -23,18 +23,13 @@ fun BuyCoinsContent(
             .fillMaxWidth()
             .padding(16.dp)
     ) {
-        Button(
-            onClick = onWatchAd,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
-        ) {
-            Icon(Icons.Default.MonetizationOn, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(UiText.watchAdCoins(uiLanguage))
-        }
-
+        // Historial de monedas
         if (onShowHistory != null) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (uiLanguage == AppLanguage.Spanish) "Historial de monedas" else "Coin History",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
             OutlinedButton(
                 onClick = onShowHistory,
                 modifier = Modifier.fillMaxWidth()
@@ -43,10 +38,10 @@ fun BuyCoinsContent(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(UiText.coinHistoryTitle(uiLanguage))
             }
+            Spacer(modifier = Modifier.height(16.dp))
         }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
+
+        // Paquetes de monedas
         Text(
             text = if (uiLanguage == AppLanguage.Spanish) "Paquetes de monedas" else "Coin Packs",
             style = MaterialTheme.typography.titleMedium,
@@ -72,6 +67,24 @@ fun BuyCoinsContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(UiText.coinPack3(uiLanguage))
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Anuncios
+        Text(
+            text = if (uiLanguage == AppLanguage.Spanish) "Anuncios" else "Ads",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        Button(
+            onClick = onWatchAd,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+        ) {
+            Icon(Icons.Default.MonetizationOn, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(UiText.watchAdCoins(uiLanguage))
         }
     }
 }

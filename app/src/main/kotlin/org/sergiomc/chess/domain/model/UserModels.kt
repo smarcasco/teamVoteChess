@@ -28,6 +28,7 @@ data class UserProfile(
 data class CoinMovement(
     val id: String = "",
     val amount: Int,
+    val balanceBefore: Int,
     val balanceAfter: Int,
     val concept: String,
     val timestamp: Long = System.currentTimeMillis()

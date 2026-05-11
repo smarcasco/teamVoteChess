@@ -305,7 +305,7 @@ object UiText {
         "coin_pack_3" to "100,000 Coins (50€)",
         "cost_create_game" to "Create Game (20 coins)",
         "cost_join_game" to "Join Game (5 coins)",
-        "cost_guess_mode" to "Guess Mode (5 coins)",
+        "cost_guess_mode" to "Guess Mode (10 coins)",
         "insufficient_coins" to "Insufficient coins. You need %d coins.",
         "confirm_action_cost" to "This action will cost %d coins. Do you want to continue?",
         "temp_premium_unlock" to "Try Premium for 1 hour",
