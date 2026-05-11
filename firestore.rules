@@ -60,7 +60,7 @@ service cloud.firestore {
         && request.resource.data.email is string
         && request.resource.data.name is string
         && request.resource.data.lastName is string)
-        || (isCreator() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['knowQuestions', 'answerQuestions', 'coins']));
+        || (isCreator() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['knowQuestions', 'answerQuestions', 'coins', 'coinMovements']));
 
       allow delete: if false;
 

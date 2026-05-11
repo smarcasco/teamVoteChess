@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -495,7 +496,7 @@ fun ManageUsersDialog(
     users: List<UserProfile>,
     onUpdateKnowQuestions: (String, Boolean) -> Unit,
     onUpdateAnswerQuestions: (String, Boolean) -> Unit,
-    onUpdatePremiumStatus: (String, Boolean) -> Unit,
+    onAddCoinsToUser: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var selectedUser by remember { mutableStateOf<UserProfile?>(null) }
@@ -595,11 +596,11 @@ fun ManageUsersDialog(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().clickable {
-                            onUpdatePremiumStatus(user.uid, true)
+                            onAddCoinsToUser(user.uid)
                         }
                     ) {
-                        Button(onClick = { onUpdatePremiumStatus(user.uid, true) }) {
-                             Text("Grant Coins (Admin)")
+                        Button(onClick = { onAddCoinsToUser(user.uid) }) {
+                            Text(if (uiLanguage == AppLanguage.Spanish) "Agregar monedas" else "Add coins")
                         }
                     }
 
@@ -708,6 +709,22 @@ fun ManageUsersDialog(
                     items(filteredUsers) { user ->
                         ListItem(
                             headlineContent = { Text(user.displayName) },
+                            trailingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.MonetizationOn,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = user.coins.toString(),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            },
                             supportingContent = {
                                 Column {
                                     Text(user.email)

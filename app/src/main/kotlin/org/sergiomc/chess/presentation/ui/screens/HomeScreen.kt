@@ -151,7 +151,7 @@ fun HomeScreen(
     allUsers: List<UserProfile> = emptyList(),
     onUpdateKnowQuestions: (String, Boolean) -> Unit = { _, _ -> },
     onUpdateAnswerQuestions: (String, Boolean) -> Unit = { _, _ -> },
-    onUpdatePremiumStatus: (String, Boolean) -> Unit = { _, _ -> },
+    onAddCoinsToUser: (String) -> Unit = {},
     onSubtractCoins: (Int, String, () -> Unit) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
@@ -953,7 +953,7 @@ fun HomeScreen(
             users = allUsers,
             onUpdateKnowQuestions = onUpdateKnowQuestions,
             onUpdateAnswerQuestions = onUpdateAnswerQuestions,
-            onUpdatePremiumStatus = onUpdatePremiumStatus,
+            onAddCoinsToUser = onAddCoinsToUser,
             onDismiss = { showManageUsersDialog = false }
         )
     }

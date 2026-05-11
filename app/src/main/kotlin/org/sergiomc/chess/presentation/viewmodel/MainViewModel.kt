@@ -334,12 +334,12 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun updatePremiumStatus(uid: String, isPremium: Boolean) {
-        // Since isPremium is removed from UserProfile, we can implement this 
-        // as an administrative action to grant coins or extend trial if needed.
-        // For now, let's keep it as a placeholder or grant a large amount of coins.
-        if (isPremium) {
-            updateCoins(uid, 999999)
+    fun addCoinsToUser(uid: String, amount: Int = 100) {
+        viewModelScope.launch {
+            userRepository.addCoins(uid, amount, "Admin Add Coins")
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
         }
     }
 
