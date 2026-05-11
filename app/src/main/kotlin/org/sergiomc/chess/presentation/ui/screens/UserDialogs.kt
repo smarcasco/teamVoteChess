@@ -30,6 +30,7 @@ import java.util.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SupervisedUserCircle
+import org.sergiomc.chess.presentation.ui.components.BuyCoinsContent
 import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.model.Team
 import org.sergiomc.chess.domain.model.TeamMember
@@ -45,8 +46,6 @@ fun ModifyUserDialog(
     isUpdatingUser: Boolean,
     isChangingPassword: Boolean,
     userCoins: Int,
-    onWatchAdClick: () -> Unit,
-    onBuyCoinsClick: (String) -> Unit,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: () -> Unit,
     onDismiss: () -> Unit
@@ -57,7 +56,9 @@ fun ModifyUserDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(UiText.modifyUserTitle(initialLanguage)) },
+        title = {
+            Text(UiText.modifyUserTitle(initialLanguage))
+        },
         text = {
             Column(
                 modifier = Modifier
@@ -80,7 +81,10 @@ fun ModifyUserDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(text = UiText.language(initialLanguage), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = UiText.language(initialLanguage),
+                    style = MaterialTheme.typography.titleSmall
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(
                         selected = selectedLanguage == AppLanguage.Spanish,
@@ -114,36 +118,6 @@ fun ModifyUserDialog(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = onWatchAdClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
-                ) {
-                    Text(UiText.watchAdCoins(initialLanguage))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = UiText.buyCoins(initialLanguage), style = MaterialTheme.typography.titleSmall)
-                Button(
-                    onClick = { onBuyCoinsClick("coins_1000") },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(UiText.coinPack1(initialLanguage))
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Button(
-                    onClick = { onBuyCoinsClick("coins_15000") },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(UiText.coinPack2(initialLanguage))
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Button(
-                    onClick = { onBuyCoinsClick("coins_100000") },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(UiText.coinPack3(initialLanguage))
-                }
             }
         },
         confirmButton = {
@@ -155,10 +129,27 @@ fun ModifyUserDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss
+            ) {
                 Text(UiText.cancel(initialLanguage))
             }
         }
+    )
+}
+
+@Composable
+fun BuyCoinsDialog(
+    uiLanguage: AppLanguage,
+    onWatchAdClick: () -> Unit,
+    onBuyCoinsClick: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    org.sergiomc.chess.presentation.ui.components.BuyCoinsDialog(
+        uiLanguage = uiLanguage,
+        onWatchAd = onWatchAdClick,
+        onBuyCoins = onBuyCoinsClick,
+        onDismiss = onDismiss
     )
 }
 

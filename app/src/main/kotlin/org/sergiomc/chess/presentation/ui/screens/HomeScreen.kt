@@ -161,6 +161,7 @@ fun HomeScreen(
     var showCreateGameDialog by remember { mutableStateOf(false) }
     var showJoinGameDialog by remember { mutableStateOf(false) }
     var showModifyUserDialog by remember { mutableStateOf(false) }
+    var showBuyCoinsDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
     var showTeamsDialog by remember { mutableStateOf(false) }
     var showManageUsersDialog by remember { mutableStateOf(false) }
@@ -254,6 +255,17 @@ fun HomeScreen(
                         scope.launch {
                             drawerState.close()
                             showModifyUserDialog = true
+                        }
+                    }
+                )
+                NavigationDrawerItem(
+                    icon = { Icon(Icons.Default.MonetizationOn, contentDescription = null) },
+                    label = { Text(UiText.buyCoins(uiLanguage)) },
+                    selected = false,
+                    onClick = {
+                        scope.launch {
+                            drawerState.close()
+                            showBuyCoinsDialog = true
                         }
                     }
                 )
@@ -878,12 +890,19 @@ fun HomeScreen(
                 onUpdateUserClick(name, last, lang)
                 showModifyUserDialog = false
             },
-            onWatchAdClick = onWatchAdClick,
-            onBuyCoinsClick = onBuyCoinsClick,
             onChangePasswordClick = {
                 showModifyUserDialog = false
                 showChangePasswordDialog = true
             }
+        )
+    }
+
+    if (showBuyCoinsDialog) {
+        org.sergiomc.chess.presentation.ui.screens.BuyCoinsDialog(
+            uiLanguage = uiLanguage,
+            onWatchAdClick = onWatchAdClick,
+            onBuyCoinsClick = onBuyCoinsClick,
+            onDismiss = { showBuyCoinsDialog = false }
         )
     }
 
