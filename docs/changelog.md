@@ -6,6 +6,8 @@
 - **Actualización obligatoria por versión mínima:** la app comprueba la versión mínima al iniciar sesión y al restaurar sesión persistente, mostrando un diálogo bloqueante si la versión instalada es inferior a la requerida.
 - **Redirección a Play Store interna:** el botón "Actualizar" abre el enlace de test interno de Google Play para descargar la build correspondiente.
 - **Trazas de depuración mejoradas:** se añadieron logs explícitos para ver la versión instalada, la mínima requerida y el momento exacto en que se muestra el aviso de actualización.
+- **Histórico de monedas mejorado:** cada movimiento muestra ahora `Saldo previo` y `Saldo final` en dos líneas separadas para evitar ambigüedades.
+- **Costo de Modo Adivinar corregido en UI:** se ajusta el texto mostrado de `5` a `10` monedas para que coincida con el descuento real del saldo.
 
 ### Backend / Cloud Functions
 - Función `getMinimumAppVersion` publicada y disponible para el chequeo de versión desde la app.
