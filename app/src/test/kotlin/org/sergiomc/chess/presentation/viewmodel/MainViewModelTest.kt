@@ -13,6 +13,7 @@ import org.junit.Test
 import org.mockito.kotlin.*
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.billing.BillingManager
+import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.CreateGameResponse
 import org.sergiomc.chess.domain.repository.SettingsRepository
@@ -36,8 +37,15 @@ class MainViewModelTest {
         Dispatchers.setMain(testDispatcher)
         whenever(settingsRepository.getLanguage()).thenReturn(AppLanguage.English)
         whenever(settingsRepository.getTempPremiumExpiry()).thenReturn(0L)
-        whenever(userRepository.getCurrentUser()).thenReturn(flowOf(null))
+        whenever(userRepository.getCurrentUser()).thenReturn(
+            flowOf(UserProfile(uid = "u1", email = "u1@test.com", name = "Test", lastName = "User", coins = 100))
+        )
         whenever(userRepository.getAllUsers()).thenReturn(flowOf(emptyList()))
+        whenever(chessRepository.getParticipatedGames(any())).thenReturn(flowOf(emptyList()))
+        whenever(chessRepository.getOpenGames(any())).thenReturn(flowOf(emptyList()))
+        whenever(teamRepository.getMyTeams(any())).thenReturn(flowOf(emptyList()))
+        whenever(teamRepository.getPublicTeams()).thenReturn(flowOf(emptyList()))
+        whenever(teamRepository.getTeamInvitations(any())).thenReturn(flowOf(emptyList()))
         whenever(billingManager.purchaseEvents).thenReturn(kotlinx.coroutines.flow.MutableSharedFlow())
         viewModel = MainViewModel(chessRepository, settingsRepository, userRepository,  teamRepository, billingManager)
     }

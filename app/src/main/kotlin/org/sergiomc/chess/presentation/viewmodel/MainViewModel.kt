@@ -147,7 +147,7 @@ class MainViewModel @Inject constructor(
             teamRepository.createTeam(name, isPublic, user.uid, user.name, user.lastName, user.email)
                 .onSuccess {
                     if (_uiState.value.myTeams.size > 1) {
-                        userRepository.addCoins(user.uid, -50)
+                        userRepository.addCoins(user.uid, -50, "Create extra team")
                     }
                 }
                 .onFailure { error ->
@@ -168,7 +168,7 @@ class MainViewModel @Inject constructor(
             teamRepository.joinTeam(team.id, user.uid, user.name, user.lastName, user.email)
                 .onSuccess {
                     if (_uiState.value.myTeams.size > 1) {
-                        userRepository.addCoins(user.uid, -10)
+                        userRepository.addCoins(user.uid, -10, "Join extra team")
                     }
                 }
                 .onFailure { error ->
@@ -498,7 +498,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             chessRepository.joinGame(gameCode, team)
                 .onSuccess { response ->
-                    userRepository.addCoins(user.uid, -5)
+                    userRepository.addCoins(user.uid, -5, "Join Game: $gameCode")
                     _uiState.update { it.copy(isJoiningGame = false) }
                     _events.emit(MainEvent.NavigateToGame(response.gameId, gameCode, response.playerTeam))
                 }

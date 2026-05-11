@@ -152,7 +152,7 @@ fun HomeScreen(
     onUpdateKnowQuestions: (String, Boolean) -> Unit = { _, _ -> },
     onUpdateAnswerQuestions: (String, Boolean) -> Unit = { _, _ -> },
     onUpdatePremiumStatus: (String, Boolean) -> Unit = { _, _ -> },
-    onSubtractCoins: (Int, () -> Unit) -> Unit = { _, _ -> }
+    onSubtractCoins: (Int, String, () -> Unit) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)

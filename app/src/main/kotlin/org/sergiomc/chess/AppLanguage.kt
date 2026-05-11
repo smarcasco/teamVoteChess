@@ -111,6 +111,8 @@ object UiText {
         "auth_operation_not_allowed_anonymous" to "Anonymous access is not enabled in Firebase. Enable it in Authentication > Sign-in method.",
         "auth_login_default" to "Could not sign in. Please try again.",
         "auth_register_default" to "Could not create account. Please try again.",
+        "auth_verify_email_sent" to "We sent a verification email to %s. Verify it before signing in.",
+        "auth_email_not_verified" to "Your email is not verified yet. Check your inbox and try again.",
         "auth_anonymous_default" to "Could not sign in anonymously. Please try again.",
         "reset_password" to "Reset Password",
         "turn_white" to "Turn: White",
@@ -628,6 +630,12 @@ object UiText {
 
     fun authRegisterDefault(uiLanguage: AppLanguage): String =
         t(uiLanguage, "auth_register_default")
+
+    fun authVerifyEmailSent(uiLanguage: AppLanguage, email: String): String =
+        t(uiLanguage, "auth_verify_email_sent", email)
+
+    fun authEmailNotVerified(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "auth_email_not_verified")
 
     fun authRegisterError(uiLanguage: AppLanguage): String =
         t(uiLanguage, "auth_register_default")

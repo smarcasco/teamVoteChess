@@ -3,6 +3,7 @@ package org.sergiomc.chess.data.repository
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -26,7 +27,7 @@ class UserRepositoryImpl @Inject constructor(
         val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             val user = firebaseAuth.currentUser
             snapshotListener?.remove()
-            if (user == null) {
+            if (user == null || (!user.isAnonymous && !user.isEmailVerified)) {
                 trySend(null)
             } else {
                 snapshotListener = firestore.collection("users").document(user.uid)
@@ -78,7 +79,13 @@ class UserRepositoryImpl @Inject constructor(
         try {
             val result = auth.signInWithEmailAndPassword(email, password).await()
             val user = result.user ?: throw Exception("Login failed")
-            loadProfile(user.uid).getOrThrow()
+            user.reload().await()
+            if (!user.isAnonymous && !user.isEmailVerified) {
+                runCatching { user.sendEmailVerification().await() }
+                auth.signOut()
+                throw Exception("EMAIL_NOT_VERIFIED")
+            }
+            ensureUserProfileExists(user)
         } catch (e: FirebaseAuthInvalidCredentialsException) {
             throw Exception("INVALID_CREDENTIALS")
         }
@@ -87,34 +94,53 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun register(email: String, password: String, name: String, lastName: String): Result<UserProfile> = runCatching {
         val result = auth.createUserWithEmailAndPassword(email, password).await()
         val user = result.user ?: throw Exception("Registration failed")
-        
-        val now = java.util.Date()
-        val profile = UserProfile(
+
+        val trimmedName = name.trim()
+        val trimmedLastName = lastName.trim()
+        val displayName = listOf(trimmedName, trimmedLastName)
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+            .ifBlank { email.substringBefore("@") }
+
+        user.updateProfile(
+            UserProfileChangeRequest.Builder()
+                .setDisplayName(displayName)
+                .build()
+        ).await()
+
+        user.sendEmailVerification().await()
+        auth.signOut()
+
+        UserProfile(
             uid = user.uid,
             email = email,
-            name = name,
-            lastName = lastName,
-            coins = 0,
-            lastLogin = now,
-            creationDate = now
+            name = trimmedName,
+            lastName = trimmedLastName
         )
-        
-        firestore.collection("users").document(user.uid)
-            .set(mapOf(
-                "email" to email,
-                "name" to name.trim(),
-                "lastName" to lastName.trim(),
-                "coins" to 0,
-                "lastLogin" to now,
-                "creationDate" to now,
-                "updatedAt" to FieldValue.serverTimestamp()
-            )).await()
-            
-        user.updateProfile(UserProfileChangeRequest.Builder()
-            .setDisplayName(profile.displayName)
-            .build()).await()
-            
-        profile
+    }
+
+    private suspend fun ensureUserProfileExists(user: FirebaseUser): UserProfile {
+        val ref = firestore.collection("users").document(user.uid)
+        val snap = ref.get().await()
+        if (!snap.exists()) {
+            val now = java.util.Date()
+            val displayName = user.displayName.orEmpty().trim()
+            val name = displayName.substringBefore(" ").ifBlank { user.email?.substringBefore("@").orEmpty() }
+            val lastName = displayName.substringAfter(" ", "").trim()
+
+            ref.set(
+                mapOf(
+                    "email" to (user.email ?: ""),
+                    "name" to name,
+                    "lastName" to lastName,
+                    "coins" to 0,
+                    "lastLogin" to now,
+                    "creationDate" to now,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        }
+        return loadProfile(user.uid).getOrThrow()
     }
 
     override suspend fun loginAnonymously(): Result<UserProfile> = runCatching {

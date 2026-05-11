@@ -187,7 +187,7 @@ fun MainContent(
                 onUpdateKnowQuestions = { uid, checked -> viewModel.updateKnowQuestions(uid, checked) },
                 onUpdateAnswerQuestions = { uid, checked -> viewModel.updateAnswerQuestions(uid, checked) },
                 onUpdatePremiumStatus = { uid, isPremium -> viewModel.updatePremiumStatus(uid, isPremium) },
-                onSubtractCoins = { amount, onAccounted -> viewModel.subtractCoins(amount, onAccounted) }
+                onSubtractCoins = { amount, concept, onAccounted -> viewModel.subtractCoins(amount, concept, onAccounted) }
             )
         }
 
