@@ -58,7 +58,6 @@ class VersionCheckService @Inject constructor(
 
     private companion object {
         const val TAG = "VersionCheckService"
-        const val INTERNAL_TEST_PLAY_STORE_URL = "https://play.google.com/apps/internaltest/4701043832845544718"
     }
 
     /**
@@ -123,13 +122,13 @@ class VersionCheckService @Inject constructor(
     fun openPlayStore() {
         try {
             val intent = Intent(Intent.ACTION_VIEW).apply {
-                data = INTERNAL_TEST_PLAY_STORE_URL.toUri()
+                data = BuildConfig.PLAY_STORE_UPDATE_URL.toUri()
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            Log.d(TAG, "openPlayStore(): opening internal test URL=$INTERNAL_TEST_PLAY_STORE_URL")
+            Log.d(TAG, "openPlayStore(): opening update URL=${BuildConfig.PLAY_STORE_UPDATE_URL}")
             context.startActivity(intent)
         } catch (e: Exception) {
-            Log.e(TAG, "openPlayStore(): failed to open internal test URL", e)
+            Log.e(TAG, "openPlayStore(): failed to open update URL=${BuildConfig.PLAY_STORE_UPDATE_URL}", e)
             try {
                 val intent = Intent(Intent.ACTION_VIEW).apply {
                     data = "market://details?id=${context.packageName}".toUri()

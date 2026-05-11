@@ -18,6 +18,11 @@ android {
         targetSdk = 35
         versionCode = 105
         versionName = "0.1.5"
+        buildConfigField(
+            "String",
+            "PLAY_STORE_UPDATE_URL",
+            "\"https://play.google.com/apps/internaltest/4701043832845544718\""
+        )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
