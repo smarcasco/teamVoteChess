@@ -14,7 +14,9 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.billing.BillingManager
 import org.sergiomc.chess.billing.PurchaseEvent
 import org.sergiomc.chess.domain.model.*
-import org.sergiomc.chess.domain.repository.ChessRepositoryimport org.sergiomc.chess.domain.repository.SettingsRepository
+import org.sergiomc.chess.domain.repository.ChessRepository
+import org.sergiomc.chess.domain.repository.PositionRepository
+import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
 import org.sergiomc.chess.domain.service.VersionCheckService
@@ -26,7 +28,8 @@ class MainViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val teamRepository: TeamRepository,
     private val billingManager: BillingManager,
-    private val versionCheckService: VersionCheckService
+    private val versionCheckService: VersionCheckService,
+    private val positionRepository: PositionRepository
 ) : ViewModel() {
 
     private companion object {
@@ -54,11 +57,21 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    private fun loadPositions() {
+        viewModelScope.launch {
+            positionRepository.getPositions().collect { positions ->
+                _uiState.update { it.copy(positions = positions, isLoadingPositions = false) }
+            }
+        }
+    }
+
     init {
         val currentLanguage = settingsRepository.getLanguage()
         val tempExpiry = settingsRepository.getTempPremiumExpiry()
         val isTempActive = System.currentTimeMillis() < tempExpiry
         _uiState.update { it.copy(language = currentLanguage, isTempPremiumActive = isTempActive, tempPremiumExpiryMs = tempExpiry) }
+
+        loadPositions()
 
         viewModelScope.launch {
             userRepository.getCurrentUser().collect { user ->
@@ -644,7 +657,9 @@ data class MainUiState(
     val error: String? = null,
     val passwordResetEmail: String? = null,
     val allUsers: List<UserProfile> = emptyList(),
-    val selectedGuessResult: GuessResult? = null
+    val selectedGuessResult: GuessResult? = null,
+    val positions: List<ChessPosition> = emptyList(),
+    val isLoadingPositions: Boolean = true
 )
 
 sealed class MainEvent {

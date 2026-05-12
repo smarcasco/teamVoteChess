@@ -1,0 +1,40 @@
+package org.sergiomc.chess.data.repository
+
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import org.sergiomc.chess.domain.model.ChessPosition
+import org.sergiomc.chess.domain.repository.PositionRepository
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class PositionRepositoryImpl @Inject constructor(
+    private val firestore: FirebaseFirestore
+) : PositionRepository {
+
+    override fun getPositions(): Flow<List<ChessPosition>> = callbackFlow {
+        val subscription = firestore.collection("positions")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    android.util.Log.e("PositionRepository", "Error fetching positions", error)
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                val positions = snapshot?.documents?.mapNotNull { doc ->
+                    val fen = doc.getString("fen") ?: return@mapNotNull null
+                    ChessPosition(
+                        id = doc.id,
+                        name = doc.getString("name") ?: doc.id,
+                        description = doc.getString("position") ?: "",
+                        fen = fen,
+                        player = doc.getString("player") ?: "white"
+                    )
+                } ?: emptyList()
+                trySend(positions)
+            }
+        awaitClose { subscription.remove() }
+    }
+}
+

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -154,7 +155,9 @@ fun HomeScreen(
     onUpdateKnowQuestions: (String, Boolean) -> Unit = { _, _ -> },
     onUpdateAnswerQuestions: (String, Boolean) -> Unit = { _, _ -> },
     onAddCoinsToUser: (String) -> Unit = {},
-    onSubtractCoins: (Int, String, () -> Unit) -> Unit = { _, _, _ -> }
+    onSubtractCoins: (Int, String, () -> Unit) -> Unit = { _, _, _ -> },
+    positions: List<ChessPosition> = emptyList(),
+    isLoadingPositions: Boolean = false
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -185,6 +188,9 @@ fun HomeScreen(
     var offlineGames by remember { mutableStateOf<List<PgnGame>>(emptyList()) }
     var selectedWhitePlayer by remember { mutableStateOf<String?>(null) }
     var selectedBlackPlayer by remember { mutableStateOf<String?>(null) }
+
+    // Positions mode state
+    var showPositionsDialog by remember { mutableStateOf(false) }
 
     val pgnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
@@ -367,6 +373,13 @@ fun HomeScreen(
             },
             floatingActionButton = {
                 Column(horizontalAlignment = Alignment.End) {
+                    SmallFloatingActionButton(
+                        onClick = { showPositionsDialog = true },
+                        modifier = Modifier.padding(bottom = 8.dp),
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                    ) {
+                        Icon(Icons.Default.Search, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Posiciones" else "Positions")
+                    }
                     SmallFloatingActionButton(
                         onClick = { 
                             showOfflineGamesDialog = true 
@@ -921,6 +934,132 @@ fun HomeScreen(
             onConfirm = { name, dur, botTeam, side, level, teamId, mode, maxMoves ->
                 onCreateGameClick(name, dur, botTeam, side, level, teamId, mode, maxMoves)
                 showCreateGameDialog = false
+            }
+        )
+    }
+
+    if (showPositionsDialog) {
+        var selectedPosition by remember { mutableStateOf<ChessPosition?>(null) }
+        var selectedBotLevel by remember { mutableIntStateOf(3) }
+
+        AlertDialog(
+            onDismissRequest = { showPositionsDialog = false },
+            title = {
+                Text(if (uiLanguage == AppLanguage.Spanish) "Posiciones Predeterminadas" else "Predefined Positions")
+            },
+            text = {
+                Column {
+                    if (isLoadingPositions) {
+                        Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    } else if (positions.isEmpty()) {
+                        Text(
+                            text = if (uiLanguage == AppLanguage.Spanish)
+                                "No hay posiciones disponibles." else "No positions available.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    } else {
+                        Text(
+                            text = if (uiLanguage == AppLanguage.Spanish)
+                                "Selecciona una posición para jugar:" else "Select a position to play:",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        androidx.compose.foundation.lazy.LazyColumn(
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(positions) { position ->
+                                val isSelected = selectedPosition?.id == position.id
+                                OutlinedCard(
+                                    modifier = Modifier.fillMaxWidth().clickable { selectedPosition = position },
+                                    colors = CardDefaults.outlinedCardColors(
+                                        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                                    )
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = position.name,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            val colorTag = if (position.player == "white")
+                                                (if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White")
+                                            else
+                                                (if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black")
+                                            Text(
+                                                text = colorTag,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (position.player == "white") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
+                                        if (position.description.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = position.description,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (selectedPosition != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            HorizontalDivider()
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "${if (uiLanguage == AppLanguage.Spanish) "Nivel del bot" else "Bot level"}: $selectedBotLevel",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            androidx.compose.material3.Slider(
+                                value = selectedBotLevel.toFloat(),
+                                onValueChange = { selectedBotLevel = it.toInt() },
+                                valueRange = 1f..5f,
+                                steps = 3,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        selectedPosition?.let { pos ->
+                            showPositionsDialog = false
+                            val intent = Intent(context, ChessActivity::class.java).apply {
+                                putExtra(ChessActivity.EXTRA_IS_POSITION_MODE, true)
+                                putExtra(ChessActivity.EXTRA_POSITION_FEN, pos.fen)
+                                putExtra(ChessActivity.EXTRA_POSITION_PLAYER, pos.player)
+                                putExtra(ChessActivity.EXTRA_POSITION_NAME, pos.name)
+                                putExtra(ChessActivity.EXTRA_POSITION_BOT_LEVEL, selectedBotLevel)
+                                putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
+                            }
+                            context.startActivity(intent)
+                        }
+                    },
+                    enabled = selectedPosition != null
+                ) {
+                    Text(UiText.play(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPositionsDialog = false }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
             }
         )
     }

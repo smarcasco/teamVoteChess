@@ -188,7 +188,9 @@ fun MainContent(
                 onUpdateKnowQuestions = { uid, checked -> viewModel.updateKnowQuestions(uid, checked) },
                 onUpdateAnswerQuestions = { uid, checked -> viewModel.updateAnswerQuestions(uid, checked) },
                 onAddCoinsToUser = { uid -> viewModel.addCoinsToUser(uid) },
-                onSubtractCoins = { amount, concept, onAccounted -> viewModel.subtractCoins(amount, concept, onAccounted) }
+                onSubtractCoins = { amount, concept, onAccounted -> viewModel.subtractCoins(amount, concept, onAccounted) },
+                positions = uiState.positions,
+                isLoadingPositions = uiState.isLoadingPositions
             )
         }
 

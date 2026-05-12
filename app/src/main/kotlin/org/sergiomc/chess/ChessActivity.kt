@@ -28,6 +28,13 @@ class ChessActivity : ComponentActivity() {
         const val EXTRA_GAME_TITLE = "extra_game_title"
         const val EXTRA_IS_PREMIUM = "extra_is_premium"
         const val EXTRA_GUESS_MODE_OPTION = "extra_guess_mode_option"
+
+        // Position mode
+        const val EXTRA_IS_POSITION_MODE = "extra_is_position_mode"
+        const val EXTRA_POSITION_FEN = "extra_position_fen"
+        const val EXTRA_POSITION_PLAYER = "extra_position_player"
+        const val EXTRA_POSITION_NAME = "extra_position_name"
+        const val EXTRA_POSITION_BOT_LEVEL = "extra_position_bot_level"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

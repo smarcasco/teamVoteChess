@@ -1231,6 +1231,35 @@ fun ChessScreen(
         }
 
 
+        if (uiState.showPositionGameOverDialog) {
+            AlertDialog(
+                onDismissRequest = { viewModel.dismissPositionGameOverDialog() },
+                title = {
+                    Text(
+                        when (uiState.positionGameResult) {
+                            "win" -> if (uiLanguage == AppLanguage.Spanish) "¡Ganaste! 🏆" else "You Win! 🏆"
+                            "loss" -> if (uiLanguage == AppLanguage.Spanish) "Perdiste" else "You Lose"
+                            else -> if (uiLanguage == AppLanguage.Spanish) "Tablas" else "Draw"
+                        }
+                    )
+                },
+                text = {
+                    Text(
+                        when (uiState.positionGameResult) {
+                            "win" -> if (uiLanguage == AppLanguage.Spanish) "¡Jaque mate! Has ganado la partida." else "Checkmate! You won the game."
+                            "loss" -> if (uiLanguage == AppLanguage.Spanish) "Jaque mate. El bot ha ganado." else "Checkmate. The bot won."
+                            else -> if (uiLanguage == AppLanguage.Spanish) "La partida ha terminado en tablas." else "The game ended in a draw."
+                        }
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = { viewModel.dismissPositionGameOverDialog() }) {
+                        Text("OK")
+                    }
+                }
+            )
+        }
+
         if (uiState.showGuessFinishedDialog) {
             GuessFinishedDialog(
                 uiLanguage = uiLanguage,

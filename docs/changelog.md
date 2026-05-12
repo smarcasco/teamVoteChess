@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.8 — 2026-05-12 (In Development)
+
+### Android App
+- **Posiciones Predeterminadas:** nuevo modo de juego en el que el usuario elige una posición de ajedrez predefinida almacenada en Firestore (`positions/{id}`) y juega desde esa posición con el color asignado contra Stockfish.
+- **Botón de Posiciones en la pantalla principal:** nuevo FAB (botón de acción flotante) en la pantalla de inicio para acceder al modo de Posiciones Predeterminadas.
+- **Selección de dificultad del bot:** en el diálogo de posiciones se puede elegir el nivel del bot (1-5) antes de comenzar a jugar.
+- **Detección de fin de partida en modo posiciones:** la app detecta jaque mate, tablas por ahogado y material insuficiente, mostrando el resultado al finalizar.
+- **Reglas de Firestore para posiciones:** la colección `positions` permite lectura a todos los usuarios autenticados.
+
+### Backend / Cloud Functions
+- Sin cambios en esta versión.
+
+---
+
 ## v0.1.7 — 2026-05-12 (Closed Testing)
 
 ### Android App

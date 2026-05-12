@@ -17,7 +17,7 @@ data class RoundVoteHistoryItem(
     val votesByUid: Map<String, String>
 )
 
-data class GuessResult(
+data class MoveGuessResult(
     val index: Int,
     val expectedSan: String,
     val actualSan: String,
@@ -58,6 +58,14 @@ data class OpenGameItem(
 enum class AuthFlow {
     Login, Register, Anonymous
 }
+
+data class ChessPosition(
+    val id: String = "",
+    val name: String = "",
+    val description: String = "",
+    val fen: String = "",
+    val player: String = "white" // "white" or "black" – which color the user plays
+)
 
 @Parcelize
 data class PgnMove(
