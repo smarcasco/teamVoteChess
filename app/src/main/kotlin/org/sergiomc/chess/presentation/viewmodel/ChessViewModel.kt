@@ -1043,8 +1043,15 @@ class ChessViewModel @Inject constructor(
                 null
             }
             
-            if (bestMove != null) {
-                handleLocalMove(bestMove)
+            // Validate that the move looks like a legal UCI move (e.g. "e2e4", "g1f3", "e7e8q")
+            val isValidMove = bestMove != null
+                    && bestMove != "(none)"
+                    && bestMove != "0000"
+                    && bestMove.length >= 4
+            if (isValidMove) {
+                handleLocalMove(bestMove!!)
+            } else if (bestMove != null) {
+                Log.w("ChessViewModel", "Bot returned invalid/no move: $bestMove")
             }
             _uiState.update { it.copy(isWaitingBot = false) }
         }
@@ -1082,8 +1089,10 @@ class ChessViewModel @Inject constructor(
 
         // Detect game-over for position mode
         val nextTurnColor = if (nextTurn == "white") PieceColor.White else PieceColor.Black
-        val isCheckmate = isPositionMode && ChessLogic.isCheckmate(nextBoard, nextTurnColor)
-        val isStalemate = isPositionMode && ChessLogic.isStalemate(nextBoard, nextTurnColor)
+        // Pass full history including this move so en-passant moves are generated correctly
+        val updatedMoveHistory = if (isPositionMode) moveHistory + (from to to) else moveHistory
+        val isCheckmate = isPositionMode && ChessLogic.isCheckmate(nextBoard, nextTurnColor, updatedMoveHistory)
+        val isStalemate = isPositionMode && ChessLogic.isStalemate(nextBoard, nextTurnColor, updatedMoveHistory)
         val isInsufficient = isPositionMode && ChessLogic.isInsufficientMaterial(nextBoard)
         val isPositionGameOver = isCheckmate || isStalemate || isInsufficient
         val positionResult = when {
@@ -1126,14 +1135,18 @@ class ChessViewModel @Inject constructor(
             return   // stop bot/eval on game over
         }
 
-        // Request eval for the new position
-        val evalHistory = when {
-            isPositionMode -> _uiState.value.localPositionMoveHistory // already updated
-            isGuessMode -> ChessLogic.replayBoardWithHistory(pgnMoves?.take(nextIndex)?.map { it.san } ?: emptyList())
-            else -> ChessLogic.replayBoardWithHistory(_uiState.value.gameSnapshot?.pgnMoves ?: emptyList())
+        // In position mode when it is the bot's turn, skip evaluation to avoid
+        // Stockfish engine mutex contention with the imminent bot move.
+        val isBotTurnNext = isPositionMode && nextTurn != _uiState.value.localPlayerColor
+        if (!isBotTurnNext) {
+            val evalHistory = when {
+                isPositionMode -> _uiState.value.localPositionMoveHistory // already updated
+                isGuessMode -> ChessLogic.replayBoardWithHistory(pgnMoves?.take(nextIndex)?.map { it.san } ?: emptyList())
+                else -> ChessLogic.replayBoardWithHistory(_uiState.value.gameSnapshot?.pgnMoves ?: emptyList())
+            }
+            val evalFen = ChessLogic.boardToRepetitionState(nextBoard, nextTurnColor, evalHistory)
+            requestEvaluation(evalFen)
         }
-        val evalFen = ChessLogic.boardToRepetitionState(nextBoard, nextTurnColor, evalHistory)
-        requestEvaluation(evalFen)
 
         checkLocalBotMove()
     }
@@ -1143,6 +1156,8 @@ class ChessViewModel @Inject constructor(
         evalJob = viewModelScope.launch {
             val eval = try {
                 stockfishEngine.getEvaluation(fen, 600)
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                return@launch  // cancelled – don't update state
             } catch (_: Exception) { null }
             
             // Guardar en caché si se proporcionó un índice

@@ -511,6 +511,7 @@ object ChessLogic {
         
         fen.append(if (turn == PieceColor.White) " w " else " b ")
         
+        // History-based checks: whether king/rook have moved FROM their starting squares
         val whiteMoved = moveHistory.any { it.first == Pair(7, 4) }
         val blackMoved = moveHistory.any { it.first == Pair(0, 4) }
         val wRookAMoved = moveHistory.any { it.first == Pair(7, 0) }
@@ -518,14 +519,22 @@ object ChessLogic {
         val bRookAMoved = moveHistory.any { it.first == Pair(0, 0) }
         val bRookHMoved = moveHistory.any { it.first == Pair(0, 7) }
 
+        // Board-based checks: pieces must currently be on their standard starting squares
+        val wKingOnE1  = board[7][4]?.type == PieceType.King  && board[7][4]?.color == PieceColor.White
+        val bKingOnE8  = board[0][4]?.type == PieceType.King  && board[0][4]?.color == PieceColor.Black
+        val wRookOnH1  = board[7][7]?.type == PieceType.Rook  && board[7][7]?.color == PieceColor.White
+        val wRookOnA1  = board[7][0]?.type == PieceType.Rook  && board[7][0]?.color == PieceColor.White
+        val bRookOnH8  = board[0][7]?.type == PieceType.Rook  && board[0][7]?.color == PieceColor.Black
+        val bRookOnA8  = board[0][0]?.type == PieceType.Rook  && board[0][0]?.color == PieceColor.Black
+
         var castling = ""
-        if (!whiteMoved) {
-            if (!wRookHMoved) castling += "K"
-            if (!wRookAMoved) castling += "Q"
+        if (!whiteMoved && wKingOnE1) {
+            if (!wRookHMoved && wRookOnH1) castling += "K"
+            if (!wRookAMoved && wRookOnA1) castling += "Q"
         }
-        if (!blackMoved) {
-            if (!bRookHMoved) castling += "k"
-            if (!bRookAMoved) castling += "q"
+        if (!blackMoved && bKingOnE8) {
+            if (!bRookHMoved && bRookOnH8) castling += "k"
+            if (!bRookAMoved && bRookOnA8) castling += "q"
         }
         if (castling.isEmpty()) castling = "-"
         fen.append(castling)

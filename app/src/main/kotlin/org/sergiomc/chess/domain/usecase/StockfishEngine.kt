@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -202,6 +203,8 @@ class StockfishEngine @Inject constructor(
                     return@withContext null
                 }
             }
+        } catch (e: CancellationException) {
+            throw e  // Must propagate so the mutex is released promptly
         } catch (e: Exception) {
             Log.e(TAG, "Error en lectura: ${e.message}")
         }
@@ -267,11 +270,15 @@ class StockfishEngine @Inject constructor(
                 }
                 stopEngine()
                 lastEval
+            } catch (e: CancellationException) {
+                stopEngine()
+                throw e  // Must propagate so the mutex is released promptly
             } catch (e: Exception) {
                 Log.e(TAG, "ERROR en getEvaluation: ${e.message}")
                 stopEngine()
                 null
             }
+
         }
     }
 
@@ -314,6 +321,9 @@ class StockfishEngine @Inject constructor(
                 stopEngine()
                 
                 bestMove
+            } catch (e: CancellationException) {
+                stopEngine()
+                throw e  // Must propagate so the mutex is released promptly
             } catch (e: Exception) {
                 Log.e(TAG, "ERROR en getBestMove: ${e.message}")
                 stopEngine()

@@ -235,7 +235,8 @@ fun ChessScreen(
                                 contentDescription = UiText.teamVotes(uiLanguage)
                             )
                         }
-                    } else {
+                    } else if (uiState.isGuessMode) {
+                        // Guess mode icons only (not position mode)
                         IconButton(onClick = { viewModel.saveGuessGameProgress() }) {
                             Icon(
                                 Icons.Default.Save,
@@ -409,7 +410,10 @@ fun ChessScreen(
 
                             if (uiState.isLocalBotPlay) {
                                 Button(
-                                    onClick = { viewModel.stopLocalBotPlay() },
+                                    onClick = {
+                                        if (uiState.isPositionMode) onExit()
+                                        else viewModel.stopLocalBotPlay()
+                                    },
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.secondary
                                     ),
