@@ -1172,28 +1172,51 @@ fun HomeScreen(
                             // Best result badge
                             val bestResult = positionResults[selectedPosition!!.id]
                             if (bestResult != null) {
-                                val resultText = when (bestResult.result) {
-                                    "win" -> if (uiLanguage == AppLanguage.Spanish)
-                                        "🏆 Mejor resultado: Victoria en ${bestResult.moves} jug. (Nivel ${bestResult.botLevel})"
-                                    else
-                                        "🏆 Best result: Win in ${bestResult.moves} moves (Level ${bestResult.botLevel})"
-                                    "loss" -> if (uiLanguage == AppLanguage.Spanish)
-                                        "❌ Mejor resultado: Derrota (Nivel ${bestResult.botLevel})"
-                                    else
-                                        "❌ Best result: Loss (Level ${bestResult.botLevel})"
-                                    else -> if (uiLanguage == AppLanguage.Spanish)
-                                        "🤝 Mejor resultado: Tablas (Nivel ${bestResult.botLevel})"
-                                    else
-                                        "🤝 Best result: Draw (Level ${bestResult.botLevel})"
+                                val resultColor = when (bestResult.result) {
+                                    "win"  -> MaterialTheme.colorScheme.primary
+                                    "loss" -> MaterialTheme.colorScheme.error
+                                    else   -> MaterialTheme.colorScheme.onSurfaceVariant
                                 }
-                                Text(
-                                    text = resultText,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = when (bestResult.result) {
-                                        "win"  -> MaterialTheme.colorScheme.primary
-                                        "loss" -> MaterialTheme.colorScheme.error
-                                        else   -> MaterialTheme.colorScheme.onSurfaceVariant
+                                val resultHeader = if (uiLanguage == AppLanguage.Spanish)
+                                    when (bestResult.result) {
+                                        "win"  -> "🏆 Mejor resultado:"
+                                        "loss" -> "❌ Mejor resultado:"
+                                        else   -> "🤝 Mejor resultado:"
                                     }
+                                else when (bestResult.result) {
+                                    "win"  -> "🏆 Best result:"
+                                    "loss" -> "❌ Best result:"
+                                    else   -> "🤝 Best result:"
+                                }
+                                val resultDetail = when (bestResult.result) {
+                                    "win"  -> if (uiLanguage == AppLanguage.Spanish) {
+                                        val jugada = if (bestResult.moves == 1) "jugada" else "jugadas"
+                                        "Victoria en ${bestResult.moves} $jugada"
+                                    } else {
+                                        val move = if (bestResult.moves == 1) "move" else "moves"
+                                        "Win in ${bestResult.moves} $move"
+                                    }
+                                    "loss" -> if (uiLanguage == AppLanguage.Spanish) "Derrota" else "Loss"
+                                    else   -> if (uiLanguage == AppLanguage.Spanish) "Tablas" else "Draw"
+                                }
+                                val levelLine = if (uiLanguage == AppLanguage.Spanish)
+                                    "Stockfish Nivel ${bestResult.botLevel}"
+                                else "Stockfish Level ${bestResult.botLevel}"
+
+                                Text(
+                                    text = resultHeader,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = resultColor
+                                )
+                                Text(
+                                    text = resultDetail,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = resultColor
+                                )
+                                Text(
+                                    text = levelLine,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = resultColor
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                             }
