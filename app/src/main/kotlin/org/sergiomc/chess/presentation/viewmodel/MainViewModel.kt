@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import android.util.Log
+import java.text.SimpleDateFormat
 import java.util.*
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.billing.BillingManager
@@ -42,7 +43,10 @@ class MainViewModel @Inject constructor(
     private val _events = MutableSharedFlow<MainEvent>()
     val events: SharedFlow<MainEvent> = _events.asSharedFlow()
 
-    private var lastLoginUpdated = false
+    /** Day string (yyyy-MM-dd) of the last session-init check; empty = never run.
+     *  Using a day string (instead of a boolean) ensures the checks re-run when the
+     *  calendar day changes even if the ViewModel is kept alive across midnight. */
+    private var lastCheckedDay: String = ""
     private val currentAppVersion = org.sergiomc.chess.BuildConfig.VERSION_NAME
 
     private var allUsersJob: Job? = null
@@ -97,29 +101,30 @@ class MainViewModel @Inject constructor(
                         loadAllUsers()
                     }
 
-                    if (!lastLoginUpdated) {
-                        lastLoginUpdated = true
-                        Log.d(TAG, "Session initialized for ${user.uid}; checking lastLogin/appVersion and minimum app version")
-                        Log.d(
-                            TAG,
-                            "User stored appVersion=${user.appVersion}, installedVersion=$currentAppVersion"
-                        )
-                        val now = Date()
+                    val now = Date()
+                    val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
+                    if (lastCheckedDay != todayStr) {
+                        lastCheckedDay = todayStr
+                        Log.d(TAG, "Daily session check for ${user.uid}; day=$todayStr, appVersion=${user.appVersion}, installedVersion=$currentAppVersion")
                         if (shouldUpdateLastLogin(user.lastLogin, now)) {
+                            Log.d(TAG, "Updating lastLogin for ${user.uid}: stored=${user.lastLogin}, now=$now")
                             userRepository.updateLastLogin(user.uid, now)
+                                .onFailure { e -> Log.e(TAG, "updateLastLogin failed: ${e.message}") }
                         }
                         if (user.appVersion != currentAppVersion) {
+                            Log.d(TAG, "Updating appVersion for ${user.uid}: stored=${user.appVersion} -> $currentAppVersion")
                             userRepository.updateAppVersion(user.uid, currentAppVersion)
+                                .onFailure { e -> Log.e(TAG, "updateAppVersion failed: ${e.message}") }
                         }
-                        checkAppVersion(trigger = "session_init")
+                        checkAppVersion(trigger = "daily_session_check")
                     } else {
-                        Log.d(TAG, "Session already initialized; skipping one-time init checks for ${user.uid}")
+                        Log.d(TAG, "Session already checked today ($todayStr); skipping for ${user.uid}")
                     }
                 } else {
-                    if (lastLoginUpdated) {
+                    if (lastCheckedDay.isNotEmpty()) {
                         Log.d(TAG, "No active user; resetting session flags")
                     }
-                    lastLoginUpdated = false
+                    lastCheckedDay = ""
                 }
             }
         }
