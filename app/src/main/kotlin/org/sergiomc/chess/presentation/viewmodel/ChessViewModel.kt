@@ -26,6 +26,7 @@ import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
 import org.sergiomc.chess.domain.repository.GameSnapshot
 import org.sergiomc.chess.domain.repository.SettingsRepository
+import org.sergiomc.chess.domain.repository.PositionRepository
 
 @HiltViewModel
 class ChessViewModel @Inject constructor(
@@ -34,6 +35,7 @@ class ChessViewModel @Inject constructor(
     private val teamRepository: TeamRepository,
     private val settingsRepository: SettingsRepository,
     private val stockfishEngine: StockfishEngine,
+    private val positionRepository: PositionRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -88,6 +90,10 @@ class ChessViewModel @Inject constructor(
             userRepository.getCurrentUser().collect { user ->
                 _currentUserUid = user?.uid
                 updateCreatorStatus()
+                // In position mode, isCreator comes from the user profile (no game snapshot available)
+                if (isPositionMode && user != null) {
+                    _uiState.update { it.copy(isCreator = user.isCreator) }
+                }
 
                 if (user?.uid != null && !lastLoginUpdated) {
                     lastLoginUpdated = true
@@ -1274,6 +1280,54 @@ class ChessViewModel @Inject constructor(
         val cal2 = Calendar.getInstance().apply { timeInMillis = now }
         return cal1.get(Calendar.YEAR) != cal2.get(Calendar.YEAR) ||
                 cal1.get(Calendar.DAY_OF_YEAR) != cal2.get(Calendar.DAY_OF_YEAR)
+    }
+
+    // ── Position Edit Mode ─────────────────────────────────────────────────────
+
+    fun enterPositionEditMode() {
+        viewModelScope.launch {
+            try {
+                val allPositions = positionRepository.getPositions().first()
+                _uiState.update { it.copy(isPositionEditMode = true, positionEditAllPositions = allPositions) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isPositionEditMode = true) }
+            }
+        }
+    }
+
+    fun exitPositionEditMode() {
+        _uiState.update { it.copy(isPositionEditMode = false) }
+    }
+
+    fun placeEditPiece(row: Int, col: Int, piece: Piece?) {
+        if (!_uiState.value.isPositionEditMode) return
+        val board = _uiState.value.board.map { it.clone() }.toTypedArray()
+        board[row][col] = piece
+        _uiState.update { it.copy(board = board) }
+    }
+
+    fun clearEditBoard() {
+        if (!_uiState.value.isPositionEditMode) return
+        val emptyBoard = Array(8) { arrayOfNulls<Piece>(8) }
+        _uiState.update { it.copy(board = emptyBoard) }
+    }
+
+    fun savePositionEdit(name: String, category: String, subcategory: String, description: String, player: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingPosition = true, positionSaveSuccess = false, positionSaveError = null) }
+            val fen = ChessLogic.boardToFen(_uiState.value.board, player)
+            positionRepository.savePosition(name, category, subcategory, description, fen, player)
+                .onSuccess {
+                    _uiState.update { it.copy(isSavingPosition = false, positionSaveSuccess = true) }
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(isSavingPosition = false, positionSaveError = error.message) }
+                }
+        }
+    }
+
+    fun dismissPositionSave() {
+        _uiState.update { it.copy(positionSaveSuccess = false, positionSaveError = null) }
     }
 }
 
