@@ -190,7 +190,8 @@ fun MainContent(
                 onAddCoinsToUser = { uid -> viewModel.addCoinsToUser(uid) },
                 onSubtractCoins = { amount, concept, onAccounted -> viewModel.subtractCoins(amount, concept, onAccounted) },
                 positions = uiState.positions,
-                isLoadingPositions = uiState.isLoadingPositions
+                isLoadingPositions = uiState.isLoadingPositions,
+                positionResults = uiState.positionResults
             )
         }
 

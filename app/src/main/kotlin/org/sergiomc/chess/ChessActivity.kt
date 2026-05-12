@@ -31,6 +31,7 @@ class ChessActivity : ComponentActivity() {
 
         // Position mode
         const val EXTRA_IS_POSITION_MODE = "extra_is_position_mode"
+        const val EXTRA_POSITION_ID = "extra_position_id"
         const val EXTRA_POSITION_FEN = "extra_position_fen"
         const val EXTRA_POSITION_PLAYER = "extra_position_player"
         const val EXTRA_POSITION_NAME = "extra_position_name"

@@ -1346,6 +1346,7 @@ object UiText {
     fun featureInDevelopment(uiLanguage: AppLanguage): String = t(uiLanguage, "feature_in_development")
 
     fun backToGuess(uiLanguage: AppLanguage): String = t(uiLanguage, "back_to_guess")
+    fun exitPosition(uiLanguage: AppLanguage): String = if (uiLanguage == AppLanguage.Spanish) "Salir a posición" else "Exit position"
 
     fun voteResign(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign")
     fun voteResignConfirmTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign_confirm_title")

@@ -59,6 +59,13 @@ enum class AuthFlow {
     Login, Register, Anonymous
 }
 
+data class PositionResult(
+    val positionId: String = "",
+    val result: String = "",   // "win", "loss", "draw"
+    val moves: Int = 0,        // total half-moves (plies) until game over
+    val botLevel: Int = 0
+)
+
 data class ChessPosition(
     val id: String = "",
     val name: String = "",

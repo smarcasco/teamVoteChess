@@ -46,6 +46,7 @@ class ChessViewModel @Inject constructor(
 
     // Position Mode fields
     private val isPositionMode: Boolean = savedStateHandle["extra_is_position_mode"] ?: false
+    private val positionId: String? = savedStateHandle["extra_position_id"]
     private val positionFen: String? = savedStateHandle["extra_position_fen"]
     private val positionPlayer: String? = savedStateHandle["extra_position_player"]
     private val positionName: String? = savedStateHandle["extra_position_name"]
@@ -183,14 +184,11 @@ class ChessViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = false, error = "Invalid FEN position") }
             return
         }
-        // Parse active color from FEN (second space-separated token: 'w' or 'b')
-        val fenParts = fen.split(" ")
-        val fenTurn = if (fenParts.size >= 2 && fenParts[1] == "b") "black" else "white"
         val playerColor = positionPlayer ?: "white"
 
         _uiState.update { it.copy(
             board = board,
-            turn = fenTurn,
+            turn = playerColor, // always start with the player's turn
             isLoading = false,
             isPositionMode = true,
             isLocalBotPlay = true,
@@ -1089,6 +1087,7 @@ class ChessViewModel @Inject constructor(
             isStalemate || isInsufficient -> "draw"
             else -> null
         }
+        val movesCount = _uiState.value.localPositionMoveHistory.size + 1 // include current move
 
         _uiState.update { it.copy(
             board = nextBoard,
@@ -1104,7 +1103,24 @@ class ChessViewModel @Inject constructor(
             positionGameResult = positionResult
         ) }
 
-        if (isPositionGameOver) return   // stop bot/eval on game over
+        if (isPositionGameOver) {
+            val uid = _currentUserUid
+            val pid = positionId
+            if (uid != null && !pid.isNullOrBlank() && positionResult != null) {
+                viewModelScope.launch {
+                    userRepository.savePositionResult(
+                        uid,
+                        PositionResult(
+                            positionId = pid,
+                            result     = positionResult,
+                            moves      = movesCount,
+                            botLevel   = positionBotLevel
+                        )
+                    )
+                }
+            }
+            return   // stop bot/eval on game over
+        }
 
         // Request eval for the new position
         val evalHistory = when {

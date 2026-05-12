@@ -65,6 +65,16 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    private var positionResultsJob: Job? = null
+    private fun loadPositionResults(uid: String) {
+        positionResultsJob?.cancel()
+        positionResultsJob = viewModelScope.launch {
+            userRepository.getPositionResults(uid).collect { results ->
+                _uiState.update { it.copy(positionResults = results.associateBy { r -> r.positionId }) }
+            }
+        }
+    }
+
     init {
         val currentLanguage = settingsRepository.getLanguage()
         val tempExpiry = settingsRepository.getTempPremiumExpiry()
@@ -80,7 +90,8 @@ class MainViewModel @Inject constructor(
                 if (user != null) {
                     loadGames(user.uid)
                     loadTeams(user.uid)
-                    
+                    loadPositionResults(user.uid)
+
                     // Cargar usuarios solo si es creador
                     if (user.isCreator) {
                         loadAllUsers()
@@ -659,7 +670,8 @@ data class MainUiState(
     val allUsers: List<UserProfile> = emptyList(),
     val selectedGuessResult: GuessResult? = null,
     val positions: List<ChessPosition> = emptyList(),
-    val isLoadingPositions: Boolean = true
+    val isLoadingPositions: Boolean = true,
+    val positionResults: Map<String, PositionResult> = emptyMap()
 )
 
 sealed class MainEvent {

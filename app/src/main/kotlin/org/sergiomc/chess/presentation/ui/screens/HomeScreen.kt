@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
@@ -165,7 +166,8 @@ fun HomeScreen(
     onAddCoinsToUser: (String) -> Unit = {},
     onSubtractCoins: (Int, String, () -> Unit) -> Unit = { _, _, _ -> },
     positions: List<ChessPosition> = emptyList(),
-    isLoadingPositions: Boolean = false
+    isLoadingPositions: Boolean = false,
+    positionResults: Map<String, PositionResult> = emptyMap()
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -386,7 +388,7 @@ fun HomeScreen(
                         modifier = Modifier.padding(bottom = 8.dp),
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer
                     ) {
-                        Icon(Icons.Default.Search, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Posiciones" else "Positions")
+                        Icon(Icons.Default.Extension, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Posiciones" else "Positions")
                     }
                     SmallFloatingActionButton(
                         onClick = { 
@@ -1157,7 +1159,37 @@ fun HomeScreen(
                                 color = if (selectedPosition!!.player == "white")
                                     MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            // Best result badge
+                            val bestResult = positionResults[selectedPosition!!.id]
+                            if (bestResult != null) {
+                                val resultText = when (bestResult.result) {
+                                    "win" -> if (uiLanguage == AppLanguage.Spanish)
+                                        "🏆 Mejor resultado: Victoria en ${bestResult.moves} jug. (Nivel ${bestResult.botLevel})"
+                                    else
+                                        "🏆 Best result: Win in ${bestResult.moves} moves (Level ${bestResult.botLevel})"
+                                    "loss" -> if (uiLanguage == AppLanguage.Spanish)
+                                        "❌ Mejor resultado: Derrota (Nivel ${bestResult.botLevel})"
+                                    else
+                                        "❌ Best result: Loss (Level ${bestResult.botLevel})"
+                                    else -> if (uiLanguage == AppLanguage.Spanish)
+                                        "🤝 Mejor resultado: Tablas (Nivel ${bestResult.botLevel})"
+                                    else
+                                        "🤝 Best result: Draw (Level ${bestResult.botLevel})"
+                                }
+                                Text(
+                                    text = resultText,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = when (bestResult.result) {
+                                        "win"  -> MaterialTheme.colorScheme.primary
+                                        "loss" -> MaterialTheme.colorScheme.error
+                                        else   -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
 
                             // Mini chess board
                             ChessBoard(
@@ -1238,6 +1270,7 @@ fun HomeScreen(
                             showPositionsDialog = false
                             val intent = Intent(context, ChessActivity::class.java).apply {
                                 putExtra(ChessActivity.EXTRA_IS_POSITION_MODE, true)
+                                putExtra(ChessActivity.EXTRA_POSITION_ID, pos.id)
                                 putExtra(ChessActivity.EXTRA_POSITION_FEN, pos.fen)
                                 putExtra(ChessActivity.EXTRA_POSITION_PLAYER, pos.player)
                                 putExtra(ChessActivity.EXTRA_POSITION_NAME, pos.name)

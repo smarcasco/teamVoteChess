@@ -426,7 +426,8 @@ fun ChessScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        UiText.backToGuess(uiLanguage),
+                                        if (uiState.isPositionMode) UiText.exitPosition(uiLanguage)
+                                        else UiText.backToGuess(uiLanguage),
                                         style = MaterialTheme.typography.labelLarge
                                     )
                                 }
@@ -919,6 +920,7 @@ fun ChessScreen(
                             val myTeam =
                                 snapshot?.playerTeams?.get(viewModel.currentUserUid) ?: "white"
                             val isFlipped = when {
+                                uiState.isPositionMode -> uiState.localPlayerColor == "black"
                                 uiState.isGuessMode -> when (uiState.guessModeOption) {
                                     "black" -> true                          // always flipped when guessing black
                                     "both" -> uiState.turn == "black"      // flipped when it's black's turn

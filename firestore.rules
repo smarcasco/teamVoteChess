@@ -227,6 +227,11 @@ service cloud.firestore {
       allow read, write: if isSelf(uid);
     }
 
+    // --- POSITION RESULTS (por usuario, privado) ---
+    match /users/{uid}/positionResults/{positionId} {
+      allow read, write: if isSelf(uid);
+    }
+
     // --- PREDEFINED POSITIONS (lectura pública para usuarios autenticados) ---
     match /positions/{positionId} {
       allow read: if isSignedIn();

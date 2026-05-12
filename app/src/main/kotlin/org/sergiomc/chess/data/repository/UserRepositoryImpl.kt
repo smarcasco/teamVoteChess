@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import org.sergiomc.chess.domain.model.CoinMovement
 import org.sergiomc.chess.domain.model.GuessResult
+import org.sergiomc.chess.domain.model.PositionResult
 import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.repository.UserRepository
 import javax.inject.Inject
@@ -370,5 +371,60 @@ class UserRepositoryImpl @Inject constructor(
             totalMovesBoth = snap.getLong("totalMovesBoth")?.toInt() ?: 0,
             lastPlayedAt = snap.getLong("lastPlayedAt") ?: 0L
         )
+    }
+
+    override suspend fun savePositionResult(uid: String, result: PositionResult): Result<Unit> = runCatching {
+        val ref = firestore.collection("users").document(uid)
+            .collection("positionResults").document(result.positionId)
+        val snap = ref.get().await()
+
+        val shouldSave = if (!snap.exists()) {
+            true // first time played
+        } else {
+            val prevResult = snap.getString("result") ?: ""
+            val prevLevel = snap.getLong("botLevel")?.toInt() ?: 0
+            val prevMoves = snap.getLong("moves")?.toInt() ?: Int.MAX_VALUE
+            when {
+                result.result == "win" && prevResult != "win" -> true            // first win (beats any loss/draw)
+                result.result == "win" && prevResult == "win"
+                        && result.botLevel > prevLevel -> true                   // win at higher level
+                result.result == "win" && prevResult == "win"
+                        && result.botLevel == prevLevel
+                        && result.moves < prevMoves -> true                      // win in fewer moves (same level)
+                else -> false
+            }
+        }
+
+        if (shouldSave) {
+            ref.set(mapOf(
+                "positionId" to result.positionId,
+                "result"     to result.result,
+                "moves"      to result.moves,
+                "botLevel"   to result.botLevel,
+                "updatedAt"  to FieldValue.serverTimestamp()
+            )).await()
+        }
+    }
+
+    override fun getPositionResults(uid: String): Flow<List<PositionResult>> = callbackFlow {
+        val subscription = firestore.collection("users").document(uid)
+            .collection("positionResults")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                val results = snapshot?.documents?.mapNotNull { doc ->
+                    val posId = doc.getString("positionId") ?: return@mapNotNull null
+                    PositionResult(
+                        positionId = posId,
+                        result     = doc.getString("result") ?: "",
+                        moves      = doc.getLong("moves")?.toInt() ?: 0,
+                        botLevel   = doc.getLong("botLevel")?.toInt() ?: 0
+                    )
+                } ?: emptyList()
+                trySend(results)
+            }
+        awaitClose { subscription.remove() }
     }
 }
