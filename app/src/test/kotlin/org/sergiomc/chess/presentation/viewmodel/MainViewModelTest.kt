@@ -17,6 +17,7 @@ import org.sergiomc.chess.billing.BillingManager
 import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.CreateGameResponse
+import org.sergiomc.chess.domain.repository.PositionRepository
 import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
@@ -32,6 +33,7 @@ class MainViewModelTest {
     private val teamRepository: TeamRepository = mock()
     private val billingManager: BillingManager = mock()
     private val versionCheckService: VersionCheckService = mock()
+    private val positionRepository: PositionRepository = mock()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -48,11 +50,13 @@ class MainViewModelTest {
         whenever(teamRepository.getMyTeams(any())).thenReturn(flowOf(emptyList()))
         whenever(teamRepository.getPublicTeams()).thenReturn(flowOf(emptyList()))
         whenever(teamRepository.getTeamInvitations(any())).thenReturn(flowOf(emptyList()))
+        whenever(positionRepository.getPositions()).thenReturn(flowOf(emptyList()))
+        whenever(userRepository.getPositionResults(any())).thenReturn(flowOf(emptyList()))
         whenever(billingManager.purchaseEvents).thenReturn(kotlinx.coroutines.flow.MutableSharedFlow())
         runBlocking {
             whenever(versionCheckService.checkVersion()).thenReturn(VersionCheckService.VersionCheckResult.UpToDate)
         }
-        viewModel = MainViewModel(chessRepository, settingsRepository, userRepository, teamRepository, billingManager, versionCheckService)
+        viewModel = MainViewModel(chessRepository, settingsRepository, userRepository, teamRepository, billingManager, versionCheckService, positionRepository)
     }
 
     @After
@@ -69,7 +73,7 @@ class MainViewModelTest {
         val botLevel = 3
         val restrictedTeamId = "team123"
 
-        whenever(chessRepository.createGame(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any()))
+        whenever(chessRepository.createGame(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), any()))
             .thenReturn(Result.success(CreateGameResponse("gameId", "code")))
 
         viewModel.createGame(gameName, team, duration, botTeam, botLevel, restrictedTeamId)
@@ -81,6 +85,7 @@ class MainViewModelTest {
             eq(botTeam),
             eq(botLevel),
             eq(restrictedTeamId),
+            any(),
             any(),
             any()
         )

@@ -22,6 +22,7 @@ import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
 import org.sergiomc.chess.domain.model.PgnMove
 import org.sergiomc.chess.domain.repository.ChessRepository
+import org.sergiomc.chess.domain.repository.PositionRepository
 import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.usecase.StockfishEngine
@@ -38,6 +39,7 @@ class ChessViewModelTest {
     private val settingsRepository: SettingsRepository = mock()
     private val teamRepository: TeamRepository = mock()
     private val stockfishEngine: StockfishEngine = mock()
+    private val positionRepository: PositionRepository = mock()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -73,7 +75,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
 
         val state = viewModel.uiState.value
         assertTrue(state.isGuessMode)
@@ -93,7 +95,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
 
         // For navigation to work in the test, we need currentMoveIndex to be > 0.
         // In this implementation, currentMoveIndex starts at 0 and increases when a correct guess is made.
