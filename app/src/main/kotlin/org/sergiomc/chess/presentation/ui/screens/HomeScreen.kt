@@ -167,7 +167,13 @@ fun HomeScreen(
     onSubtractCoins: (Int, String, () -> Unit) -> Unit = { _, _, _ -> },
     positions: List<ChessPosition> = emptyList(),
     isLoadingPositions: Boolean = false,
-    positionResults: Map<String, PositionResult> = emptyMap()
+    positionResults: Map<String, PositionResult> = emptyMap(),
+    selectedPositionCategory: String = "",
+    selectedPositionSubcategory: String = "",
+    selectedPositionId: String? = null,
+    onSetSelectedPositionCategory: (String) -> Unit = {},
+    onSetSelectedPositionSubcategory: (String) -> Unit = {},
+    onSetSelectedPositionId: (String?) -> Unit = {}
 ) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -949,10 +955,10 @@ fun HomeScreen(
     }
 
     if (showPositionsDialog) {
-        val selectedCategory = uiState.selectedPositionCategory
-        val selectedSubcategory = uiState.selectedPositionSubcategory
-        val selectedPosition = remember(positions, uiState.selectedPositionId) {
-            positions.find { it.id == uiState.selectedPositionId }
+        val selectedCategory = selectedPositionCategory
+        val selectedSubcategory = selectedPositionSubcategory
+        val selectedPosition = remember(positions, selectedPositionId) {
+            positions.find { it.id == selectedPositionId }
         }
         var showLevelDialog by remember { mutableStateOf(false) }
 
@@ -1035,9 +1041,9 @@ fun HomeScreen(
                                     DropdownMenuItem(
                                         text = { Text(cat) },
                                         onClick = {
-                                            viewModel.setSelectedPositionCategory(cat)
-                                            viewModel.setSelectedPositionSubcategory("")
-                                            viewModel.setSelectedPositionId(null)
+                                            onSetSelectedPositionCategory(cat)
+                                            onSetSelectedPositionSubcategory("")
+                                            onSetSelectedPositionId(null)
                                             categoryExpanded = false
                                         }
                                     )
@@ -1080,8 +1086,8 @@ fun HomeScreen(
                                         DropdownMenuItem(
                                             text = { Text(sub) },
                                             onClick = {
-                                                viewModel.setSelectedPositionSubcategory(sub)
-                                                viewModel.setSelectedPositionId(null)
+                                                onSetSelectedPositionSubcategory(sub)
+                                                onSetSelectedPositionId(null)
                                                 subcategoryExpanded = false
                                             }
                                         )
@@ -1125,7 +1131,7 @@ fun HomeScreen(
                                         DropdownMenuItem(
                                             text = { Text(pos.name) },
                                             onClick = {
-                                                viewModel.setSelectedPositionId(pos.id)
+                                                onSetSelectedPositionId(pos.id)
                                                 positionExpanded = false
                                             }
                                         )

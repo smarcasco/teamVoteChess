@@ -191,7 +191,13 @@ fun MainContent(
                 onSubtractCoins = { amount, concept, onAccounted -> viewModel.subtractCoins(amount, concept, onAccounted) },
                 positions = uiState.positions,
                 isLoadingPositions = uiState.isLoadingPositions,
-                positionResults = uiState.positionResults
+                positionResults = uiState.positionResults,
+                selectedPositionCategory = uiState.selectedPositionCategory,
+                selectedPositionSubcategory = uiState.selectedPositionSubcategory,
+                selectedPositionId = uiState.selectedPositionId,
+                onSetSelectedPositionCategory = { viewModel.setSelectedPositionCategory(it) },
+                onSetSelectedPositionSubcategory = { viewModel.setSelectedPositionSubcategory(it) },
+                onSetSelectedPositionId = { viewModel.setSelectedPositionId(it) }
             )
         }
 
