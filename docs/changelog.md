@@ -16,7 +16,7 @@
 
 ---
 
-## v0.1.7 — 2026-05-12 (Closed Testing)
+## v0.1.7 — 2026-05-12 (Closed Testing) ✅
 
 ### Android App
 - **Historial de resultados en Modo Adivinar:** al terminar de adivinar una partida, el resultado (aciertos por modo: blancas, negras o ambas) se guarda en Firestore dentro de la colección `guessResults` del usuario, indexado por ID de partida.
