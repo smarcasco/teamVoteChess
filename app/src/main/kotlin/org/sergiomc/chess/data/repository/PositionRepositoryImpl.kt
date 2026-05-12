@@ -19,8 +19,15 @@ class PositionRepositoryImpl @Inject constructor(
         val subscription = firestore.collection("positions")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    android.util.Log.e("PositionRepository", "Error fetching positions", error)
-                    trySend(emptyList())
+                    android.util.Log.e("PositionRepository", "Error fetching positions: ${error.code} - ${error.message}", error)
+                    if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        // Permission denied: send empty list but keep the listener alive so it
+                        // re-fires when auth state changes or rules are updated.
+                        trySend(emptyList())
+                    } else {
+                        trySend(emptyList())
+                        close(error)
+                    }
                     return@addSnapshotListener
                 }
                 val positions = snapshot?.documents?.mapNotNull { doc ->

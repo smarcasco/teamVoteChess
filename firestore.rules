@@ -10,6 +10,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // Top-level creator check (usable from any rule block)
+    function isCreatorUser() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isCreator == true;
+    }
+
     function isGameTeamMember(gameId, team) {
       return isSignedIn() &&
         exists(/databases/$(database)/documents/games/$(gameId)/members/$(request.auth.uid)) &&
@@ -232,10 +238,10 @@ service cloud.firestore {
       allow read, write: if isSelf(uid);
     }
 
-    // --- PREDEFINED POSITIONS (lectura pública para usuarios autenticados) ---
+    // --- PREDEFINED POSITIONS (lectura para usuarios autenticados, escritura solo para creadores) ---
     match /positions/{positionId} {
       allow read: if isSignedIn();
-      allow write: if false;
+      allow write: if isCreatorUser();
     }
   }
 }
