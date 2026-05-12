@@ -61,11 +61,16 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    private var positionsJob: Job? = null
     private fun loadPositions() {
-        viewModelScope.launch {
+        if (positionsJob?.isActive == true) return  // listener already running
+        positionsJob = viewModelScope.launch {
             positionRepository.getPositions().collect { positions ->
                 _uiState.update { it.copy(positions = positions, isLoadingPositions = false) }
             }
+            // Flow ended (e.g. after a non-PERMISSION_DENIED error): mark as inactive
+            // so it can be restarted on next auth state change.
+            positionsJob = null
         }
     }
 
@@ -85,13 +90,12 @@ class MainViewModel @Inject constructor(
         val isTempActive = System.currentTimeMillis() < tempExpiry
         _uiState.update { it.copy(language = currentLanguage, isTempPremiumActive = isTempActive, tempPremiumExpiryMs = tempExpiry) }
 
-        loadPositions()
-
         viewModelScope.launch {
             userRepository.getCurrentUser().collect { user ->
                 Log.d(TAG, "getCurrentUser(): user=${user?.uid ?: "null"}")
                 _uiState.update { it.copy(currentUser = user, isLoading = false) }
                 if (user != null) {
+                    loadPositions()  // reinicia el listener si estaba muerto (PERMISSION_DENIED previo)
                     loadGames(user.uid)
                     loadTeams(user.uid)
                     loadPositionResults(user.uid)
