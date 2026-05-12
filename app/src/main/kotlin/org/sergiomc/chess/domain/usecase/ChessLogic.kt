@@ -647,7 +647,28 @@ object ChessLogic {
     }
 
 
-    private fun pieceToFenChar(piece: Piece): Char {
+    fun boardToFen(board: Array<Array<Piece?>>, player: String): String {
+        val fen = StringBuilder()
+        for (r in 0..7) {
+            var empty = 0
+            for (c in 0..7) {
+                val p = board[r][c]
+                if (p == null) {
+                    empty++
+                } else {
+                    if (empty > 0) { fen.append(empty); empty = 0 }
+                    fen.append(pieceToFenChar(p))
+                }
+            }
+            if (empty > 0) fen.append(empty)
+            if (r < 7) fen.append("/")
+        }
+        val turn = if (player == "white") "w" else "b"
+        fen.append(" $turn - - 0 1")
+        return fen.toString()
+    }
+
+    fun pieceToFenChar(piece: Piece): Char {
         val char = when (piece.type) {
             PieceType.King -> 'k'
             PieceType.Queen -> 'q'

@@ -1266,6 +1266,10 @@ fun HomeScreen(
         // ── Bot level selection dialog ──────────────────────────────────────────
         if (showLevelDialog) {
             var selectedBotLevel by remember { mutableIntStateOf(3) }
+            var showCostConfirm by remember { mutableStateOf(false) }
+            val positionCost = 5
+            val hasEnoughCoins = userCoins >= positionCost
+
             AlertDialog(
                 onDismissRequest = { showLevelDialog = false },
                 title = {
@@ -1292,26 +1296,34 @@ fun HomeScreen(
                             steps = 3,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.MonetizationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (uiLanguage == AppLanguage.Spanish)
+                                    "Coste: $positionCost monedas (saldo: $userCoins)"
+                                else
+                                    "Cost: $positionCost coins (balance: $userCoins)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (hasEnoughCoins)
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                else
+                                    MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 },
                 confirmButton = {
-                    Button(onClick = {
-                        selectedPosition?.let { pos ->
-                            showLevelDialog = false
-                            showPositionsDialog = false
-                            val intent = Intent(context, ChessActivity::class.java).apply {
-                                putExtra(ChessActivity.EXTRA_IS_POSITION_MODE, true)
-                                putExtra(ChessActivity.EXTRA_POSITION_ID, pos.id)
-                                putExtra(ChessActivity.EXTRA_POSITION_FEN, pos.fen)
-                                putExtra(ChessActivity.EXTRA_POSITION_PLAYER, pos.player)
-                                putExtra(ChessActivity.EXTRA_POSITION_NAME, pos.name)
-                                putExtra(ChessActivity.EXTRA_POSITION_BOT_LEVEL, selectedBotLevel)
-                                putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                                putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
-                            }
-                            context.startActivity(intent)
-                        }
-                    }) {
+                    Button(
+                        onClick = { if (hasEnoughCoins) showCostConfirm = true },
+                        enabled = hasEnoughCoins
+                    ) {
                         Text(UiText.play(uiLanguage))
                     }
                 },
@@ -1321,6 +1333,70 @@ fun HomeScreen(
                     }
                 }
             )
+
+            // ── Cost confirmation dialog ────────────────────────────────────────
+            if (showCostConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showCostConfirm = false },
+                    title = {
+                        Text(if (uiLanguage == AppLanguage.Spanish) "Confirmar" else "Confirm")
+                    },
+                    text = {
+                        Column {
+                            Text(
+                                text = if (uiLanguage == AppLanguage.Spanish)
+                                    "Esta acción costará $positionCost monedas. ¿Quieres continuar?"
+                                else
+                                    "This action will cost $positionCost coins. Do you want to continue?",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "${if (uiLanguage == AppLanguage.Spanish) "Saldo actual" else "Current balance"}: $userCoins",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = "${if (uiLanguage == AppLanguage.Spanish) "Saldo tras la acción" else "Balance after action"}: ${userCoins - positionCost}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(onClick = {
+                            selectedPosition?.let { pos ->
+                                val concept = if (uiLanguage == AppLanguage.Spanish)
+                                    "Jugar posición: ${pos.name}"
+                                else
+                                    "Play position: ${pos.name}"
+                                onSubtractCoins(positionCost, concept) {}
+                                showCostConfirm = false
+                                showLevelDialog = false
+                                showPositionsDialog = false
+                                val intent = Intent(context, ChessActivity::class.java).apply {
+                                    putExtra(ChessActivity.EXTRA_IS_POSITION_MODE, true)
+                                    putExtra(ChessActivity.EXTRA_POSITION_ID, pos.id)
+                                    putExtra(ChessActivity.EXTRA_POSITION_FEN, pos.fen)
+                                    putExtra(ChessActivity.EXTRA_POSITION_PLAYER, pos.player)
+                                    putExtra(ChessActivity.EXTRA_POSITION_NAME, pos.name)
+                                    putExtra(ChessActivity.EXTRA_POSITION_BOT_LEVEL, selectedBotLevel)
+                                    putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
+                                }
+                                context.startActivity(intent)
+                            }
+                        }) {
+                            Text(if (uiLanguage == AppLanguage.Spanish) "Confirmar" else "Confirm")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showCostConfirm = false }) {
+                            Text(UiText.cancel(uiLanguage))
+                        }
+                    }
+                )
+            }
         }
     }
 

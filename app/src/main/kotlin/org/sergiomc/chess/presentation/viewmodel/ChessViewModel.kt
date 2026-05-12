@@ -1331,7 +1331,13 @@ data class ChessUiState(
     val isPositionMode: Boolean = false,
     val localPositionMoveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList(),
     val showPositionGameOverDialog: Boolean = false,
-    val positionGameResult: String? = null // "win", "loss", "draw"
+    val positionGameResult: String? = null, // "win", "loss", "draw"
+    // Position Edit Mode
+    val isPositionEditMode: Boolean = false,
+    val positionEditAllPositions: List<ChessPosition> = emptyList(),
+    val isSavingPosition: Boolean = false,
+    val positionSaveSuccess: Boolean = false,
+    val positionSaveError: String? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here

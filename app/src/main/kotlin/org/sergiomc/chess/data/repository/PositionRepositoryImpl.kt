@@ -4,6 +4,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
 import org.sergiomc.chess.domain.model.ChessPosition
 import org.sergiomc.chess.domain.repository.PositionRepository
 import javax.inject.Inject
@@ -37,6 +38,27 @@ class PositionRepositoryImpl @Inject constructor(
                 trySend(positions)
             }
         awaitClose { subscription.remove() }
+    }
+
+    override suspend fun savePosition(
+        name: String,
+        category: String,
+        subcategory: String,
+        description: String,
+        fen: String,
+        player: String
+    ): Result<String> = runCatching {
+        val id = java.util.UUID.randomUUID().toString()
+        val data = mapOf(
+            "name" to name,
+            "category" to category,
+            "subcategory" to subcategory,
+            "position" to description,
+            "fen" to fen,
+            "player" to player
+        )
+        firestore.collection("positions").document(id).set(data).await()
+        id
     }
 }
 
