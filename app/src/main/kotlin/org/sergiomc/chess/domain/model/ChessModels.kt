@@ -64,7 +64,9 @@ data class ChessPosition(
     val name: String = "",
     val description: String = "",
     val fen: String = "",
-    val player: String = "white" // "white" or "black" – which color the user plays
+    val player: String = "white", // "white" or "black" – which color the user plays
+    val category: String = "",
+    val subcategory: String = ""
 )
 
 @Parcelize

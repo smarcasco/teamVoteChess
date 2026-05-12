@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -63,7 +65,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material.icons.filled.SupervisorAccount
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -84,7 +88,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -93,6 +99,8 @@ import org.sergiomc.chess.ChessActivity
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.data.PgnParser
 import org.sergiomc.chess.domain.model.*
+import org.sergiomc.chess.domain.usecase.ChessLogic
+import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GuessOptionsDialog
 import org.sergiomc.chess.presentation.ui.components.SettingsDialog
 
@@ -939,105 +947,294 @@ fun HomeScreen(
     }
 
     if (showPositionsDialog) {
+        var selectedCategory by remember { mutableStateOf("") }
+        var selectedSubcategory by remember { mutableStateOf("") }
         var selectedPosition by remember { mutableStateOf<ChessPosition?>(null) }
-        var selectedBotLevel by remember { mutableIntStateOf(3) }
+        var showLevelDialog by remember { mutableStateOf(false) }
 
-        AlertDialog(
-            onDismissRequest = { showPositionsDialog = false },
-            title = {
-                Text(if (uiLanguage == AppLanguage.Spanish) "Posiciones Predeterminadas" else "Predefined Positions")
-            },
-            text = {
-                Column {
+        var categoryExpanded by remember { mutableStateOf(false) }
+        var subcategoryExpanded by remember { mutableStateOf(false) }
+        var positionExpanded by remember { mutableStateOf(false) }
+
+        val categories = remember(positions) {
+            positions.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+        }
+        val subcategories = remember(positions, selectedCategory) {
+            positions.filter { it.category == selectedCategory }
+                .map { it.subcategory }.filter { it.isNotBlank() }.distinct().sorted()
+        }
+        val filteredPositions = remember(positions, selectedCategory, selectedSubcategory) {
+            positions.filter { it.category == selectedCategory && it.subcategory == selectedSubcategory }
+        }
+        val previewBoard = remember(selectedPosition) {
+            selectedPosition?.fen?.let { ChessLogic.boardFromFen(it) }
+        }
+
+        Dialog(onDismissRequest = { showPositionsDialog = false }) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                tonalElevation = 6.dp
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(20.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    // Title
+                    Text(
+                        text = if (uiLanguage == AppLanguage.Spanish) "Posiciones Predeterminadas" else "Predefined Positions",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+
                     if (isLoadingPositions) {
-                        Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator()
                         }
                     } else if (positions.isEmpty()) {
                         Text(
-                            text = if (uiLanguage == AppLanguage.Spanish)
-                                "No hay posiciones disponibles." else "No positions available.",
-                            style = MaterialTheme.typography.bodyMedium
+                            text = if (uiLanguage == AppLanguage.Spanish) "No hay posiciones disponibles." else "No positions available.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
+                        // ── Category combo ─────────────────────────────────────
                         Text(
-                            text = if (uiLanguage == AppLanguage.Spanish)
-                                "Selecciona una posición para jugar:" else "Select a position to play:",
+                            text = if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category",
                             style = MaterialTheme.typography.labelMedium
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        androidx.compose.foundation.lazy.LazyColumn(
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(positions) { position ->
-                                val isSelected = selectedPosition?.id == position.id
-                                OutlinedCard(
-                                    modifier = Modifier.fillMaxWidth().clickable { selectedPosition = position },
-                                    colors = CardDefaults.outlinedCardColors(
-                                        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                                    )
+                        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            OutlinedCard(
+                                modifier = Modifier.fillMaxWidth().clickable { categoryExpanded = true }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = position.name,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            val colorTag = if (position.player == "white")
-                                                (if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White")
-                                            else
-                                                (if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black")
-                                            Text(
-                                                text = colorTag,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (position.player == "white") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-                                            )
+                                    Text(
+                                        text = selectedCategory.ifBlank {
+                                            if (uiLanguage == AppLanguage.Spanish) "Selecciona categoría" else "Select category"
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = categoryExpanded,
+                                onDismissRequest = { categoryExpanded = false },
+                                modifier = Modifier.fillMaxWidth(0.85f)
+                            ) {
+                                categories.forEach { cat ->
+                                    DropdownMenuItem(
+                                        text = { Text(cat) },
+                                        onClick = {
+                                            selectedCategory = cat
+                                            selectedSubcategory = ""
+                                            selectedPosition = null
+                                            categoryExpanded = false
                                         }
-                                        if (position.description.isNotBlank()) {
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = position.description,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 2,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
-                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        // ── Subcategory combo ───────────────────────────────────
+                        if (selectedCategory.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = if (uiLanguage == AppLanguage.Spanish) "Subcategoría" else "Subcategory",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                OutlinedCard(
+                                    modifier = Modifier.fillMaxWidth().clickable { subcategoryExpanded = true }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = selectedSubcategory.ifBlank {
+                                                if (uiLanguage == AppLanguage.Spanish) "Selecciona subcategoría" else "Select subcategory"
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = subcategoryExpanded,
+                                    onDismissRequest = { subcategoryExpanded = false },
+                                    modifier = Modifier.fillMaxWidth(0.85f)
+                                ) {
+                                    subcategories.forEach { sub ->
+                                        DropdownMenuItem(
+                                            text = { Text(sub) },
+                                            onClick = {
+                                                selectedSubcategory = sub
+                                                selectedPosition = null
+                                                subcategoryExpanded = false
+                                            }
+                                        )
                                     }
                                 }
                             }
                         }
 
-                        if (selectedPosition != null) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            HorizontalDivider()
+                        // ── Position name combo ─────────────────────────────────
+                        if (selectedSubcategory.isNotBlank()) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "${if (uiLanguage == AppLanguage.Spanish) "Nivel del bot" else "Bot level"}: $selectedBotLevel",
-                                style = MaterialTheme.typography.bodySmall
+                                text = if (uiLanguage == AppLanguage.Spanish) "Posición" else "Position",
+                                style = MaterialTheme.typography.labelMedium
                             )
-                            androidx.compose.material3.Slider(
-                                value = selectedBotLevel.toFloat(),
-                                onValueChange = { selectedBotLevel = it.toInt() },
-                                valueRange = 1f..5f,
-                                steps = 3,
-                                modifier = Modifier.fillMaxWidth()
+                            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                OutlinedCard(
+                                    modifier = Modifier.fillMaxWidth().clickable { positionExpanded = true }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = selectedPosition?.name ?: run {
+                                                if (uiLanguage == AppLanguage.Spanish) "Selecciona posición" else "Select position"
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = positionExpanded,
+                                    onDismissRequest = { positionExpanded = false },
+                                    modifier = Modifier.fillMaxWidth(0.85f)
+                                ) {
+                                    filteredPositions.forEach { pos ->
+                                        DropdownMenuItem(
+                                            text = { Text(pos.name) },
+                                            onClick = {
+                                                selectedPosition = pos
+                                                positionExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── Position preview ────────────────────────────────────
+                        if (selectedPosition != null && previewBoard != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            HorizontalDivider()
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            // Description
+                            if (selectedPosition!!.description.isNotBlank()) {
+                                Text(
+                                    text = selectedPosition!!.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+
+                            // Color badge
+                            val colorLabel = if (selectedPosition!!.player == "white")
+                                (if (uiLanguage == AppLanguage.Spanish) "Juegas con Blancas ♔" else "You play White ♔")
+                            else
+                                (if (uiLanguage == AppLanguage.Spanish) "Juegas con Negras ♚" else "You play Black ♚")
+                            Text(
+                                text = colorLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selectedPosition!!.player == "white")
+                                    MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // Mini chess board
+                            ChessBoard(
+                                board = previewBoard,
+                                selectedSquare = null,
+                                validMoves = emptySet(),
+                                lastMove = null,
+                                pieceSize = 0.7f,
+                                whitePieceColor = Color.White,
+                                blackPieceColor = Color(0xFF444444),
+                                lightSquareColor = Color(0xFFEBECD0),
+                                darkSquareColor = Color(0xFF779556),
+                                isFlipped = selectedPosition!!.player == "black",
+                                showCoordinates = false,
+                                onSquareClick = { _, _ -> }
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // ── Buttons row ─────────────────────────────────────────────
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = { showPositionsDialog = false }) {
+                            Text(UiText.cancel(uiLanguage))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = { showLevelDialog = true },
+                            enabled = selectedPosition != null
+                        ) {
+                            Text(UiText.play(uiLanguage))
+                        }
+                    }
                 }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
+            }
+        }
+
+        // ── Bot level selection dialog ──────────────────────────────────────────
+        if (showLevelDialog) {
+            var selectedBotLevel by remember { mutableIntStateOf(3) }
+            AlertDialog(
+                onDismissRequest = { showLevelDialog = false },
+                title = {
+                    Text(if (uiLanguage == AppLanguage.Spanish) "Nivel del adversario" else "Opponent level")
+                },
+                text = {
+                    Column {
+                        val levelLabel = when (selectedBotLevel) {
+                            1 -> if (uiLanguage == AppLanguage.Spanish) "Principiante" else "Beginner"
+                            2 -> if (uiLanguage == AppLanguage.Spanish) "Fácil" else "Easy"
+                            3 -> if (uiLanguage == AppLanguage.Spanish) "Intermedio" else "Intermediate"
+                            4 -> if (uiLanguage == AppLanguage.Spanish) "Avanzado" else "Advanced"
+                            else -> if (uiLanguage == AppLanguage.Spanish) "Experto" else "Expert"
+                        }
+                        Text(
+                            text = "${if (uiLanguage == AppLanguage.Spanish) "Nivel" else "Level"} $selectedBotLevel — $levelLabel",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Slider(
+                            value = selectedBotLevel.toFloat(),
+                            onValueChange = { selectedBotLevel = it.toInt() },
+                            valueRange = 1f..5f,
+                            steps = 3,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = {
                         selectedPosition?.let { pos ->
+                            showLevelDialog = false
                             showPositionsDialog = false
                             val intent = Intent(context, ChessActivity::class.java).apply {
                                 putExtra(ChessActivity.EXTRA_IS_POSITION_MODE, true)
@@ -1050,18 +1247,17 @@ fun HomeScreen(
                             }
                             context.startActivity(intent)
                         }
-                    },
-                    enabled = selectedPosition != null
-                ) {
-                    Text(UiText.play(uiLanguage))
+                    }) {
+                        Text(UiText.play(uiLanguage))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showLevelDialog = false }) {
+                        Text(UiText.cancel(uiLanguage))
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPositionsDialog = false }) {
-                    Text(UiText.cancel(uiLanguage))
-                }
-            }
-        )
+            )
+        }
     }
 
     if (showJoinGameDialog) {

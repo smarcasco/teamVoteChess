@@ -29,7 +29,9 @@ class PositionRepositoryImpl @Inject constructor(
                         name = doc.getString("name") ?: doc.id,
                         description = doc.getString("position") ?: "",
                         fen = fen,
-                        player = doc.getString("player") ?: "white"
+                        player = doc.getString("player") ?: "white",
+                        category = doc.getString("category") ?: "",
+                        subcategory = doc.getString("subcategory") ?: ""
                     )
                 } ?: emptyList()
                 trySend(positions)
