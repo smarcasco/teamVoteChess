@@ -436,10 +436,11 @@ fun CreateGameDialog(
     onBuyCoins: () -> Unit = {},
     myTeams: List<Team> = emptyList(),
     onDismiss: () -> Unit,
-    onConfirm: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int) -> Unit
+    onConfirm: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int, Boolean) -> Unit
 ) {
     var gameName by remember { mutableStateOf("") }
     var duration by remember { mutableStateOf("60") }
+    var noTimeLimit by remember { mutableStateOf(false) }
     var selectedSide by remember { mutableStateOf("white") }
     var restrictedTeamId by remember { mutableStateOf<String?>(null) }
     var maxMovesPerPlayer by remember { mutableIntStateOf(1) }
@@ -667,31 +668,45 @@ fun CreateGameDialog(
                             onToggle = { durationExpanded = !durationExpanded }
                         ) {
                             Column {
-                                Text(
-                                    text = "$duration s",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(bottom = 4.dp)
-                                )
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { noTimeLimit = !noTimeLimit }
                                 ) {
-                                    listOf(10, 30, 60, 200).forEach { time ->
-                                        val isSelected = duration == time.toString()
-                                        FilterChip(
-                                            selected = isSelected,
-                                            onClick = { duration = time.toString() },
-                                            label = { Text("${time}s") }
-                                        )
-                                    }
+                                    androidx.compose.material3.Checkbox(
+                                        checked = noTimeLimit,
+                                        onCheckedChange = { noTimeLimit = it }
+                                    )
+                                    Text(UiText.noTimeLimit(uiLanguage))
                                 }
+                                if (!noTimeLimit) {
+                                    Text(
+                                        text = "$duration s",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.padding(bottom = 4.dp)
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        listOf(10, 30, 60, 200).forEach { time ->
+                                            val isSelected = duration == time.toString()
+                                            FilterChip(
+                                                selected = isSelected,
+                                                onClick = { duration = time.toString() },
+                                                label = { Text("${time}s") }
+                                            )
+                                        }
+                                    }
 
-                                Slider(
-                                    value = duration.toFloat(),
-                                    onValueChange = { duration = it.toInt().toString() },
-                                    valueRange = 10f..300f,
-                                    steps = 29
-                                )
+                                    Slider(
+                                        value = duration.toFloat(),
+                                        onValueChange = { duration = it.toInt().toString() },
+                                        valueRange = 10f..300f,
+                                        steps = 29
+                                    )
+                                }
                             }
                         }
                     }
@@ -757,13 +772,13 @@ fun CreateGameDialog(
         },
         confirmButton = {
             if (showConfirmation) {
-                if (hasEnoughCoins) {
-                    Button(onClick = { 
-                        val botTeam = if (isBotGame) {
-                            if (selectedSide == "white") "black" else "white"
-                        } else null
-                        onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer)
-                    }) {
+                    if (hasEnoughCoins) {
+                        Button(onClick = {
+                            val botTeam = if (isBotGame) {
+                                if (selectedSide == "white") "black" else "white"
+                            } else null
+                            onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer, noTimeLimit)
+                        }) {
                         Text(UiText.confirm(uiLanguage))
                     }
                 }

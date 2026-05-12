@@ -130,7 +130,7 @@ fun HomeScreen(
     openGames: List<OpenGameItem>,
     isLoadingOpenGames: Boolean,
     onLoadGames: () -> Unit,
-    onCreateGameClick: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int) -> Unit,
+    onCreateGameClick: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int, Boolean) -> Unit,
     onFindGameClick: (String, String) -> Unit,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
@@ -941,8 +941,8 @@ fun HomeScreen(
             onBuyCoins = { onBuyCoinsClick("coins_pack_small") }, // Example pack ID
             myTeams = myTeams,
             onDismiss = { showCreateGameDialog = false },
-            onConfirm = { name, dur, botTeam, side, level, teamId, mode, maxMoves ->
-                onCreateGameClick(name, dur, botTeam, side, level, teamId, mode, maxMoves)
+            onConfirm = { name, dur, botTeam, side, level, teamId, mode, maxMoves, ntl ->
+                onCreateGameClick(name, dur, botTeam, side, level, teamId, mode, maxMoves, ntl)
                 showCreateGameDialog = false
             }
         )

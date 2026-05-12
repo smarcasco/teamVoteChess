@@ -145,13 +145,15 @@ class ChessRepositoryImpl @Inject constructor(
         botLevel: Int?,
         restrictedTeamId: String?,
         moveSelectionMode: MoveSelectionMode,
-        maxMovesPerPlayer: Int
+        maxMovesPerPlayer: Int,
+        noTimeLimit: Boolean
     ): Result<CreateGameResponse> = runCatching {
         val params = mutableMapOf<String, Any>(
             "team" to team,
             "voteDurationSec" to voteDurationSec,
             "moveSelectionMode" to moveSelectionMode.name.lowercase(),
-            "maxMovesPerPlayer" to maxMovesPerPlayer
+            "maxMovesPerPlayer" to maxMovesPerPlayer,
+            "noTimeLimit" to noTimeLimit
         )
         if (botTeam != null) params["botTeam"] = botTeam
         if (botLevel != null) params["botLevel"] = botLevel
@@ -334,6 +336,7 @@ class ChessRepositoryImpl @Inject constructor(
 
                 val resignVotesWhite = (snapshot.get("resignVotesWhite") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
                 val resignVotesBlack = (snapshot.get("resignVotesBlack") as? List<*>)?.mapNotNull { it as? String } ?: emptyList()
+                val noTimeLimit = snapshot.getBoolean("noTimeLimit") ?: false
 
                 trySend(Result.success(GameSnapshot(
                     gameId = gameId,
@@ -364,7 +367,8 @@ class ChessRepositoryImpl @Inject constructor(
                     selectionCandidates = selectionCandidates,
                     maxMovesPerPlayer = (snapshot.getLong("maxMovesPerPlayer") ?: 1L).toInt(),
                     resignVotesWhite = resignVotesWhite,
-                    resignVotesBlack = resignVotesBlack
+                    resignVotesBlack = resignVotesBlack,
+                    noTimeLimit = noTimeLimit
                 )))
             } catch (e: Exception) {
                 trySend(Result.failure(e))

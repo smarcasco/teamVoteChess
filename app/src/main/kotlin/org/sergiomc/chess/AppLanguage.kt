@@ -405,7 +405,8 @@ object UiText {
         "coin_history_amount" to "Amount",
         "coin_history_balance" to "Balance",
         "coin_history_concept" to "Concept",
-        "coin_history_date" to "Date"
+        "coin_history_date" to "Date",
+        "no_time_limit" to "No time limit"
     )
 
     @Suppress("unused")
@@ -1386,4 +1387,6 @@ object UiText {
     fun coinHistoryBalance(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_balance")
     fun coinHistoryConcept(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_concept")
     fun coinHistoryDate(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_date")
+
+    fun noTimeLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "no_time_limit")
 }

@@ -40,6 +40,7 @@ interface GameDoc {
   voteRound: number;
   voteDurationSec: number;
   voteDeadline: Timestamp | null;
+  noTimeLimit?: boolean;
   whiteCloserUid: string | null;
   blackCloserUid: string | null;
   winnerTeam: "white" | "black" | null;
@@ -275,7 +276,8 @@ function normalizeMaxMovesPerPlayer(value: unknown): number | null {
 export const createGame = onCall(async (request) => {
   const uid = requireAuthUid(request.auth?.uid);
   const requestedTeam = normalizeTeam(request.data?.team ?? "white");
-  const voteDurationSec = normalizeVoteDurationSec(request.data?.voteDurationSec);
+  const noTimeLimit = request.data?.noTimeLimit === true;
+  const voteDurationSec = noTimeLimit ? 30 : normalizeVoteDurationSec(request.data?.voteDurationSec);
   const botTeam = normalizeBotTeam(request.data?.botTeam);
   const botLevel = typeof request.data?.botLevel === "number" ? request.data.botLevel : null;
   const gameName = normalizeGameName(request.data?.gameName);
@@ -320,6 +322,7 @@ export const createGame = onCall(async (request) => {
     voteRound: 0,
     voteDurationSec,
     voteDeadline: null,
+    noTimeLimit,
     whiteCloserUid: requestedTeam === "white" ? uid : null,
     blackCloserUid: requestedTeam === "black" ? uid : null,
     winnerTeam: null,
@@ -485,6 +488,7 @@ async function executeRoundClose(
     fen: string | null;
     voteDurationSec?: number;
     moveSelectionMode?: MoveSelectionMode;
+    noTimeLimit?: boolean;
   },
   now: number,
   votes: VoteInfo[],
@@ -581,7 +585,7 @@ async function executeRoundClose(
     tx.update(ref, {
       status: "selection",
       selectionCandidates: topMoves,
-      voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+      voteDeadline: game.noTimeLimit ? null : Timestamp.fromMillis(now + voteDurationSec * 1000),
       updatedAt: FieldValue.serverTimestamp(),
     });
     // We don't delete votes yet, they are needed to show what was voted.
@@ -604,6 +608,7 @@ async function applySelectedMove(
     voteRound: number;
     fen: string | null;
     voteDurationSec?: number;
+    noTimeLimit?: boolean;
   },
   now: number,
   votes: VoteInfo[],
@@ -666,7 +671,7 @@ async function applySelectedMove(
         fen: fenAfter,
         turn: nextTurn,
         voteRound: round + 1,
-        voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+        voteDeadline: game.noTimeLimit ? null : Timestamp.fromMillis(now + voteDurationSec * 1000),
         pgnMoves: FieldValue.arrayUnion(selectedSan),
         roundVotesHistory: FieldValue.arrayUnion(historyItem),
         drawReason: null,
@@ -740,14 +745,16 @@ export const submitVote = onCall(async (request) => {
       throw new HttpsError("failed-precondition", "Game is not active.");
     }
 
-    if (game.voteRound < 1 || !game.voteDeadline) {
+    if (game.voteRound < 1 || (!game.noTimeLimit && !game.voteDeadline)) {
       throw new HttpsError("failed-precondition", "Game has not started.");
     }
 
     const now = Date.now();
-    const deadlineMs = game.voteDeadline.toMillis();
-    if (now > deadlineMs) {
-      throw new HttpsError("failed-precondition", "Voting round already closed.");
+    if (!game.noTimeLimit) {
+      const deadlineMs = game.voteDeadline!.toMillis();
+      if (now > deadlineMs) {
+        throw new HttpsError("failed-precondition", "Voting round already closed.");
+      }
     }
 
     if (!mSnap.exists) {
@@ -944,10 +951,30 @@ export const closeVoteRound = onCall(async (request) => {
       tx.update(ref, {
         voteRound: 1,
         turn: "white",
-        voteDeadline: Timestamp.fromMillis(now + voteDurationSec * 1000),
+        voteDeadline: game.noTimeLimit ? null : Timestamp.fromMillis(now + voteDurationSec * 1000),
         updatedAt: FieldValue.serverTimestamp(),
       });
       return { started: true, selectedMove: null, tieSize: 0, voteCount: 0, maxVotes: 0 };
+    }
+
+    // --- No-time-limit mode: creator manually closes current round ---
+    if (game.noTimeLimit) {
+      if (game.createdBy !== uid) {
+        throw new HttpsError("permission-denied", "Only the game creator can close the round.");
+      }
+
+      const votesInRoundSnap = await tx.get(
+        ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
+      );
+
+      if (votesInRoundSnap.empty) {
+        throw new HttpsError("failed-precondition", "At least one vote is required to close the round.");
+      }
+
+      const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
+        uid: d.get("uid") || d.id, move: d.get("move"), userName: d.get("userName"), ref: d.ref
+      }));
+      return await executeRoundClose(tx, ref, game, now, votes);
     }
 
     if (!game.voteDeadline) throw new HttpsError("failed-precondition", "Round timer is not active.");

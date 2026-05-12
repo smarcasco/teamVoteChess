@@ -433,13 +433,16 @@ fun ChessScreen(
                                 }
                             } else if (!uiState.isGuessMode) {
                                 if (!isGameFinished) {
-                                    Text(
-                                        text = UiText.timeRemaining(
-                                            uiLanguage,
-                                            uiState.timeLeftSec.toLong()
-                                        ),
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
+                                    val noTimeLimit = snapshot?.noTimeLimit == true
+                                    if (!noTimeLimit) {
+                                        Text(
+                                            text = UiText.timeRemaining(
+                                                uiLanguage,
+                                                uiState.timeLeftSec.toLong()
+                                            ),
+                                            style = MaterialTheme.typography.bodyLarge
+                                        )
+                                    }
                                 }
                             } else {
                                 Text(
@@ -659,6 +662,31 @@ fun ChessScreen(
                                     )
                                 } else {
                                     Text(UiText.startGame(uiLanguage))
+                                }
+                            }
+                        }
+
+                        // Creator "Close round" button for no-time-limit games (round >= 1, at least 1 vote)
+                        if (!uiState.isGuessMode && snapshot != null
+                            && snapshot.noTimeLimit
+                            && snapshot.status == "active"
+                            && snapshot.voteRound >= 1
+                            && uiState.isCreator
+                            && snapshot.votes.isNotEmpty()
+                        ) {
+                            Button(
+                                onClick = { viewModel.closeVoteRound(force = false) },
+                                modifier = Modifier.padding(top = 8.dp).fillMaxWidth(),
+                                enabled = !uiState.isClosingRound
+                            ) {
+                                if (uiState.isClosingRound) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Text(UiText.closeRound(uiLanguage))
                                 }
                             }
                         }

@@ -398,7 +398,9 @@ class ChessViewModel @Inject constructor(
                     } else 0
 
                     // Auto-close round if time is up and we are not already closing it
-                    if (timeLeft == 0 && snapshot.status == "active" && snapshot.voteRound > 0 && !_uiState.value.isClosingRound) {
+                    // (Only for time-based games; noTimeLimit games are closed manually by creator)
+                    if (timeLeft == 0 && snapshot.status == "active" && snapshot.voteRound > 0
+                        && !snapshot.noTimeLimit && !_uiState.value.isClosingRound) {
                         closeVoteRound(isAutoClose = true)
                     }
 
@@ -480,7 +482,9 @@ class ChessViewModel @Inject constructor(
                     }
                     // Auto-close check runs EVERY second regardless of whether timeLeft changed.
                     // This ensures retries after transient failures (e.g. clock skew).
-                    if (timeLeft == 0 && snapshot?.status == "active" && snapshot.voteRound > 0 && !_uiState.value.isClosingRound) {
+                    // Skip for noTimeLimit games — those are closed manually by the creator.
+                    if (timeLeft == 0 && snapshot?.status == "active" && snapshot.voteRound > 0
+                        && snapshot.noTimeLimit != true && !_uiState.value.isClosingRound) {
                         closeVoteRound(isAutoClose = true)
                     }
 
