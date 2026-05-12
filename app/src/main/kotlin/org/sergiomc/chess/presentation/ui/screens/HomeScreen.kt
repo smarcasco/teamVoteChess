@@ -148,6 +148,8 @@ fun HomeScreen(
     onRejectRequest: (String, String) -> Unit = { _, _ -> },
     getSavedGuessGame: () -> org.sergiomc.chess.domain.repository.SavedGuessGame? = { null },
     onClearSavedGuessGame: () -> Unit = {},
+    selectedGuessResult: GuessResult? = null,
+    onGameTitleSelected: (String) -> Unit = {},
     allUsers: List<UserProfile> = emptyList(),
     onUpdateKnowQuestions: (String, Boolean) -> Unit = { _, _ -> },
     onUpdateAnswerQuestions: (String, Boolean) -> Unit = { _, _ -> },
@@ -467,6 +469,16 @@ fun HomeScreen(
                         val selectedIdx = (gameNumberText.toIntOrNull() ?: 1).minus(1).coerceIn(0, (offlineGames.size - 1).coerceAtLeast(0))
                         val selectedAssetGame = if (offlineGames.isNotEmpty() && selectedIdx in offlineGames.indices) offlineGames[selectedIdx] else null
 
+                        LaunchedEffect(selectedAssetGame?.title) {
+                            onGameTitleSelected(selectedAssetGame?.title ?: "")
+                        }
+
+                        val savedGameForAsset = remember(selectedAssetGame?.title) {
+                            selectedAssetGame?.title?.let { title ->
+                                getSavedGuessGame()?.takeIf { it.gameId == title }
+                            }
+                        }
+
                         Column {
                             Text(if (uiLanguage == AppLanguage.Spanish) "Selecciona Jugador" else "Select Player", style = MaterialTheme.typography.labelMedium)
                             Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -554,11 +566,60 @@ fun HomeScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = if (selectedAssetGame != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                     minLines = 2
-                                )
-                            }
-                            
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(
+                                 )
+                             }
+
+                             if (selectedAssetGame != null && (savedGameForAsset != null || selectedGuessResult != null)) {
+                                 Spacer(modifier = Modifier.height(8.dp))
+                                 androidx.compose.material3.Card(
+                                     modifier = Modifier.fillMaxWidth(),
+                                     colors = CardDefaults.cardColors(
+                                         containerColor = MaterialTheme.colorScheme.surfaceVariant
+                                     )
+                                 ) {
+                                     Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                         if (savedGameForAsset != null) {
+                                             val modeText = when (savedGameForAsset.guessModeOption) {
+                                                 "white" -> if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"
+                                                 "black" -> if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"
+                                                 else -> if (uiLanguage == AppLanguage.Spanish) "Ambas" else "Both"
+                                             }
+                                             Text(
+                                                 text = if (uiLanguage == AppLanguage.Spanish)
+                                                     "▶ En progreso · ${modeText} · movimiento ${savedGameForAsset.moveIndex}"
+                                                 else
+                                                     "▶ In progress · ${modeText} · move ${savedGameForAsset.moveIndex}",
+                                                 style = MaterialTheme.typography.bodySmall,
+                                                 color = MaterialTheme.colorScheme.primary
+                                             )
+                                         }
+                                         if (selectedGuessResult != null && (selectedGuessResult.totalMovesWhite > 0 || selectedGuessResult.totalMovesBlack > 0 || selectedGuessResult.totalMovesBoth > 0)) {
+                                             if (savedGameForAsset != null) Spacer(modifier = Modifier.height(4.dp))
+                                             Text(
+                                                 text = if (uiLanguage == AppLanguage.Spanish) "Resultados anteriores:" else "Previous results:",
+                                                 style = MaterialTheme.typography.labelSmall,
+                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                                             )
+                                             val parts = buildList<String> {
+                                                 if (selectedGuessResult.totalMovesWhite > 0)
+                                                     add("${if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"}: ${selectedGuessResult.correctWhite}/${selectedGuessResult.totalMovesWhite}")
+                                                 if (selectedGuessResult.totalMovesBlack > 0)
+                                                     add("${if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"}: ${selectedGuessResult.correctBlack}/${selectedGuessResult.totalMovesBlack}")
+                                                 if (selectedGuessResult.totalMovesBoth > 0)
+                                                     add("${if (uiLanguage == AppLanguage.Spanish) "Ambas" else "Both"}: ${selectedGuessResult.correctBoth}/${selectedGuessResult.totalMovesBoth}")
+                                             }
+                                             Text(
+                                                 text = parts.joinToString("  ·  "),
+                                                 style = MaterialTheme.typography.bodySmall,
+                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                                             )
+                                         }
+                                     }
+                                 }
+                             }
+
+                             Spacer(modifier = Modifier.height(16.dp))
+                             Button(
                                 onClick = {
                                     selectedAssetGame?.let { gamePreview ->
                                         scope.launch {
@@ -613,6 +674,16 @@ fun HomeScreen(
                                 var isListExpanded by remember { mutableStateOf(false) }
                                 var selectedPgnGame by remember { mutableStateOf<PgnGame?>(null) }
 
+                                LaunchedEffect(selectedPgnGame?.title) {
+                                    onGameTitleSelected(selectedPgnGame?.title ?: "")
+                                }
+
+                                val savedGameForPgn = remember(selectedPgnGame?.title) {
+                                    selectedPgnGame?.title?.let { title ->
+                                        getSavedGuessGame()?.takeIf { it.gameId == title }
+                                    }
+                                }
+
                                 Text(UiText.selectGame(uiLanguage), style = MaterialTheme.typography.labelMedium)
                                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                                     OutlinedCard(
@@ -636,6 +707,54 @@ fun HomeScreen(
                                                     isListExpanded = false
                                                 }
                                             )
+                                        }
+                                    }
+                                }
+
+                                if (selectedPgnGame != null && (savedGameForPgn != null || selectedGuessResult != null)) {
+                                    androidx.compose.material3.Card(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                                        )
+                                    ) {
+                                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                            if (savedGameForPgn != null) {
+                                                val modeText = when (savedGameForPgn.guessModeOption) {
+                                                    "white" -> if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"
+                                                    "black" -> if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"
+                                                    else -> if (uiLanguage == AppLanguage.Spanish) "Ambas" else "Both"
+                                                }
+                                                Text(
+                                                    text = if (uiLanguage == AppLanguage.Spanish)
+                                                        "▶ En progreso · ${modeText} · movimiento ${savedGameForPgn.moveIndex}"
+                                                    else
+                                                        "▶ In progress · ${modeText} · move ${savedGameForPgn.moveIndex}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                            if (selectedGuessResult != null && (selectedGuessResult.totalMovesWhite > 0 || selectedGuessResult.totalMovesBlack > 0 || selectedGuessResult.totalMovesBoth > 0)) {
+                                                if (savedGameForPgn != null) Spacer(modifier = Modifier.height(4.dp))
+                                                Text(
+                                                    text = if (uiLanguage == AppLanguage.Spanish) "Resultados anteriores:" else "Previous results:",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                val parts = buildList<String> {
+                                                    if (selectedGuessResult.totalMovesWhite > 0)
+                                                        add("${if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"}: ${selectedGuessResult.correctWhite}/${selectedGuessResult.totalMovesWhite}")
+                                                    if (selectedGuessResult.totalMovesBlack > 0)
+                                                        add("${if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"}: ${selectedGuessResult.correctBlack}/${selectedGuessResult.totalMovesBlack}")
+                                                    if (selectedGuessResult.totalMovesBoth > 0)
+                                                        add("${if (uiLanguage == AppLanguage.Spanish) "Ambas" else "Both"}: ${selectedGuessResult.correctBoth}/${selectedGuessResult.totalMovesBoth}")
+                                                }
+                                                Text(
+                                                    text = parts.joinToString("  ·  "),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                         }
                                     }
                                 }

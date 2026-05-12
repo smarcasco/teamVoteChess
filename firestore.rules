@@ -221,5 +221,10 @@ service cloud.firestore {
     match /users/{uid}/groups/{groupId} {
       allow read, write: if isSelf(uid);
     }
+
+    // --- GUESS RESULTS (por usuario, privado) ---
+    match /users/{uid}/guessResults/{gameId} {
+      allow read, write: if isSelf(uid);
+    }
   }
 }

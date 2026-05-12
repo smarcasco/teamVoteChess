@@ -1,6 +1,7 @@
 package org.sergiomc.chess.domain.repository
 
 import kotlinx.coroutines.flow.Flow
+import org.sergiomc.chess.domain.model.GuessResult
 import org.sergiomc.chess.domain.model.UserProfile
 
 import java.util.Date
@@ -23,4 +24,6 @@ interface UserRepository {
     suspend fun updateAppVersion(uid: String, version: String): Result<Unit>
     suspend fun sendPasswordResetEmail(email: String): Result<Unit>
     fun getAllUsers(): Flow<List<UserProfile>>
+    suspend fun saveGuessResult(uid: String, gameId: String, guessModeOption: String, correctCount: Int, totalMoves: Int): Result<Unit>
+    suspend fun getGuessResult(uid: String, gameId: String): Result<GuessResult?>
 }

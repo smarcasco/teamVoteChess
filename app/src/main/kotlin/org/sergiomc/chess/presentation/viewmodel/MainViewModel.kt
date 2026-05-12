@@ -14,8 +14,7 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.billing.BillingManager
 import org.sergiomc.chess.billing.PurchaseEvent
 import org.sergiomc.chess.domain.model.*
-import org.sergiomc.chess.domain.repository.ChessRepository
-import org.sergiomc.chess.domain.repository.SettingsRepository
+import org.sergiomc.chess.domain.repository.ChessRepositoryimport org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
 import org.sergiomc.chess.domain.service.VersionCheckService
@@ -588,6 +587,19 @@ class MainViewModel @Inject constructor(
 
     fun clearSavedGuessGame() = settingsRepository.clearSavedGuessGame()
 
+    fun loadGuessResult(gameTitle: String) {
+        if (gameTitle.isBlank()) {
+            _uiState.update { it.copy(selectedGuessResult = null) }
+            return
+        }
+        val uid = _uiState.value.currentUser?.uid ?: return
+        viewModelScope.launch {
+            userRepository.getGuessResult(uid, gameTitle)
+                .onSuccess { result -> _uiState.update { it.copy(selectedGuessResult = result) } }
+                .onFailure { _uiState.update { it.copy(selectedGuessResult = null) } }
+        }
+    }
+
     fun purchaseCoins(activity: android.app.Activity, pack: String) {
         val productId = when(pack) {
             "1000" -> "coins_1000"
@@ -631,7 +643,8 @@ data class MainUiState(
     val tempPremiumExpiryMs: Long = 0L,
     val error: String? = null,
     val passwordResetEmail: String? = null,
-    val allUsers: List<UserProfile> = emptyList()
+    val allUsers: List<UserProfile> = emptyList(),
+    val selectedGuessResult: GuessResult? = null
 )
 
 sealed class MainEvent {

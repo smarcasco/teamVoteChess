@@ -7,11 +7,13 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import org.sergiomc.chess.domain.model.CoinMovement
+import org.sergiomc.chess.domain.model.GuessResult
 import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.repository.UserRepository
 import javax.inject.Inject
@@ -331,5 +333,42 @@ class UserRepositoryImpl @Inject constructor(
                 }
             }
         awaitClose { subscription.remove() }
+    }
+
+    override suspend fun saveGuessResult(uid: String, gameId: String, guessModeOption: String, correctCount: Int, totalMoves: Int): Result<Unit> = runCatching {
+        val docId = gameId.replace("/", "_").take(500)
+        val modeCapitalized = when (guessModeOption) {
+            "white" -> "White"
+            "black" -> "Black"
+            else -> "Both"
+        }
+        val data = mapOf(
+            "gameId" to gameId,
+            "correct$modeCapitalized" to correctCount,
+            "totalMoves$modeCapitalized" to totalMoves,
+            "lastPlayedAt" to System.currentTimeMillis()
+        )
+        firestore.collection("users").document(uid)
+            .collection("guessResults").document(docId)
+            .set(data, SetOptions.merge())
+            .await()
+    }
+
+    override suspend fun getGuessResult(uid: String, gameId: String): Result<GuessResult?> = runCatching {
+        val docId = gameId.replace("/", "_").take(500)
+        val snap = firestore.collection("users").document(uid)
+            .collection("guessResults").document(docId)
+            .get().await()
+        if (!snap.exists()) return@runCatching null
+        GuessResult(
+            gameId = snap.getString("gameId") ?: gameId,
+            correctWhite = snap.getLong("correctWhite")?.toInt() ?: 0,
+            correctBlack = snap.getLong("correctBlack")?.toInt() ?: 0,
+            correctBoth = snap.getLong("correctBoth")?.toInt() ?: 0,
+            totalMovesWhite = snap.getLong("totalMovesWhite")?.toInt() ?: 0,
+            totalMovesBlack = snap.getLong("totalMovesBlack")?.toInt() ?: 0,
+            totalMovesBoth = snap.getLong("totalMovesBoth")?.toInt() ?: 0,
+            lastPlayedAt = snap.getLong("lastPlayedAt") ?: 0L
+        )
     }
 }

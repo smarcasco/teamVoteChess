@@ -203,6 +203,21 @@ class ChessViewModel @Inject constructor(
         settingsRepository.clearSavedGuessGame()
     }
 
+    private fun calculateGuessTotalMoves(allMoves: List<PgnMove>): Int = when (guessModeOption) {
+        "white" -> (allMoves.size + 1) / 2
+        "black" -> allMoves.size / 2
+        else -> allMoves.size
+    }
+
+    private fun saveGuessResultToFirestore(correctCount: Int, totalMoves: Int) {
+        val uid = _currentUserUid ?: return
+        val id = gameId ?: return
+        val mode = guessModeOption ?: "both"
+        viewModelScope.launch {
+            userRepository.saveGuessResult(uid, id, mode, correctCount, totalMoves)
+        }
+    }
+
     fun navigateBack() {
         if (isGuessMode) {
             if (viewingMoveIndex <= 0) return
@@ -603,6 +618,7 @@ class ChessViewModel @Inject constructor(
                 // Auto-save progress or clear if finished
                 if (isFinished) {
                     clearSavedGuessGame()
+                    saveGuessResultToFirestore(updatedState.guessCorrectCount, calculateGuessTotalMoves(moves))
                 } else {
                     settingsRepository.saveSavedGuessGame(
                         gameId = gameId ?: "",
@@ -739,6 +755,7 @@ class ChessViewModel @Inject constructor(
                     // Auto-save progress or clear if finished
                     if (isFinished) {
                         clearSavedGuessGame()
+                        saveGuessResultToFirestore(updatedState.guessCorrectCount, calculateGuessTotalMoves(moves))
                     } else {
                         settingsRepository.saveSavedGuessGame(
                             gameId = gameId ?: "",

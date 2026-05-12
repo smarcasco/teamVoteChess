@@ -33,3 +33,15 @@ data class CoinMovement(
     val concept: String,
     val timestamp: Long = System.currentTimeMillis()
 )
+
+data class GuessResult(
+    val gameId: String = "",
+    val correctWhite: Int = 0,
+    val correctBlack: Int = 0,
+    val correctBoth: Int = 0,
+    val totalMovesWhite: Int = 0,
+    val totalMovesBlack: Int = 0,
+    val totalMovesBoth: Int = 0,
+    val lastPlayedAt: Long = 0L
+)
+

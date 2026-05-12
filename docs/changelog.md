@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.7 — 2026-05-12 (Closed Testing)
+
+### Android App
+- **Historial de resultados en Modo Adivinar:** al terminar de adivinar una partida, el resultado (aciertos por modo: blancas, negras o ambas) se guarda en Firestore dentro de la colección `guessResults` del usuario, indexado por ID de partida.
+- **Resultados visibles al seleccionar partida:** en el diálogo de selección de partida, debajo del título y encima del botón "Jugar", se muestran los resultados anteriores de esa partida (blancas X/Y, negras A/B, ambas C/D) si existen.
+- **Indicador de partida en progreso en la selección:** se muestra si la partida seleccionada tiene una sesión guardada, indicando el modo (blancas/negras/ambas) y el movimiento por el que va.
+
+### Backend / Cloud Functions
+- Sin cambios en esta versión.
+
+---
+
 ## v0.1.6 — 2026-05-11 (Closed Testing)
 
 ### Android App
