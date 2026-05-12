@@ -44,7 +44,9 @@ data class ParticipatedGameItem(
     val isActive: Boolean,
     val createdBy: String? = null,
     val whiteTeamId: String? = null,
-    val blackTeamId: String? = null
+    val blackTeamId: String? = null,
+    val myTeam: String? = null,       // User's team in this game (from users/{uid}/games index)
+    val noTimeLimit: Boolean = false  // Game was created without time limit
 )
 
 data class OpenGameItem(

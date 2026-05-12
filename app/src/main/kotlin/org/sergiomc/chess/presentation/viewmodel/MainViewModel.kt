@@ -417,6 +417,30 @@ class MainViewModel @Inject constructor(
         versionCheckService.openPlayStore()
     }
 
+    /** Called from MainActivity.onResume to force the daily check even if the Firestore
+     *  listener hasn't emitted a new event (e.g. app comes back from background). */
+    fun checkDailySession() {
+        val user = _uiState.value.currentUser ?: return
+        val now = Date()
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
+        if (lastCheckedDay == todayStr) return          // already checked today in this process
+        lastCheckedDay = todayStr
+        Log.d(TAG, "checkDailySession: day=$todayStr, user=${user.uid}")
+        viewModelScope.launch {
+            if (shouldUpdateLastLogin(user.lastLogin, now)) {
+                Log.d(TAG, "checkDailySession: updating lastLogin for ${user.uid}")
+                userRepository.updateLastLogin(user.uid, now)
+                    .onFailure { e -> Log.e(TAG, "checkDailySession updateLastLogin failed: ${e.message}") }
+            }
+            if (user.appVersion != currentAppVersion) {
+                Log.d(TAG, "checkDailySession: updating appVersion for ${user.uid}: ${user.appVersion} -> $currentAppVersion")
+                userRepository.updateAppVersion(user.uid, currentAppVersion)
+                    .onFailure { e -> Log.e(TAG, "checkDailySession updateAppVersion failed: ${e.message}") }
+            }
+            checkAppVersion(trigger = "resume_session_check")
+        }
+    }
+
     fun shouldUpdateLastLogin(lastLogin: Date?, now: Date): Boolean {
         if (lastLogin == null) return true
         val cal1 = Calendar.getInstance().apply { time = lastLogin }

@@ -32,7 +32,12 @@ class ChessRepositoryImpl @Inject constructor(
                     return@addSnapshotListener
                 }
 
-                val gameIds = querySnapshot?.documents?.map { it.id } ?: emptyList()
+                val userGameDocs = querySnapshot?.documents ?: emptyList()
+                val gameIds = userGameDocs.map { it.id }
+                // Build a map of gameId -> user's team from the index subcollection
+                val teamByGame = userGameDocs.associate { doc ->
+                    doc.id to (doc.getString("team") ?: "")
+                }
                 if (gameIds.isEmpty()) {
                     trySend(emptyList())
                     return@addSnapshotListener
@@ -69,6 +74,7 @@ class ChessRepositoryImpl @Inject constructor(
 
                             val whiteTeamId = doc.getString("whiteTeamId")
                             val blackTeamId = doc.getString("blackTeamId")
+                            val noTimeLimit = doc.getBoolean("noTimeLimit") ?: false
 
                             ParticipatedGameItem(
                                 gameId = gameId,
@@ -79,7 +85,9 @@ class ChessRepositoryImpl @Inject constructor(
                                 isActive = status == "active",
                                 createdBy = createdBy,
                                 whiteTeamId = whiteTeamId,
-                                blackTeamId = blackTeamId
+                                blackTeamId = blackTeamId,
+                                myTeam = teamByGame[gameId]?.takeIf { it.isNotEmpty() },
+                                noTimeLimit = noTimeLimit
                             )
                         }.sortedByDescending { it.timestampMs }
                         trySend(items)

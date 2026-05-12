@@ -438,7 +438,16 @@ fun HomeScreen(
                     onFindGameByCodeClick = {
                         showJoinGameDialog = true
                     },
-                    onUpdateLastLogin = onUpdateLastLogin
+                    onUpdateLastLogin = onUpdateLastLogin,
+                    onOpenMyGame = { gameId, team ->
+                        onUpdateLastLogin()
+                        val intent = Intent(context, ChessActivity::class.java).apply {
+                            putExtra(ChessActivity.EXTRA_GAME_ID, gameId)
+                            putExtra(ChessActivity.EXTRA_PLAYER_TEAM, team)
+                            putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                        }
+                        context.startActivity(intent)
+                    }
                 )
             }
         }
@@ -1586,10 +1595,14 @@ fun TabbedContent(
     onDeleteGame: (String) -> Unit,
     onJoinGameClick: (String, String, String) -> Unit,
     onFindGameByCodeClick: () -> Unit,
+    onOpenMyGame: (gameId: String, team: String) -> Unit = { _, _ -> },
     onUpdateLastLogin: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(UiText.openGamesTitle(uiLanguage), UiText.myGames(uiLanguage))
+
+    // Active no-time-limit games the user is already a member of
+    val myActiveNoTimeLimitGames = myParticipatedGames.filter { it.isActive && it.noTimeLimit }
 
     Column {
         TabRow(selectedTabIndex = selectedTab) {
@@ -1603,10 +1616,21 @@ fun TabbedContent(
         }
 
         when (selectedTab) {
-            0 -> OpenGamesTab(uiLanguage, openGames, isLoadingOpenGames, { id, code, team ->
-                onUpdateLastLogin()
-                onJoinGameClick(id, code, team)
-            }, onFindGameByCodeClick)
+            0 -> OpenGamesTab(
+                uiLanguage = uiLanguage,
+                games = openGames,
+                isLoading = isLoadingOpenGames,
+                myActiveGames = myActiveNoTimeLimitGames,
+                onJoinGameClick = { id, code, team ->
+                    onUpdateLastLogin()
+                    onJoinGameClick(id, code, team)
+                },
+                onOpenMyGame = { gameId, team ->
+                    onUpdateLastLogin()
+                    onOpenMyGame(gameId, team)
+                },
+                onFindGameByCodeClick = onFindGameByCodeClick
+            )
             1 -> MyGamesTab(uiLanguage, myParticipatedGames, isLoadingMyGames, myGamesError, { id, team, title ->
                 onUpdateLastLogin()
                 onGameClick(id, team, title)
@@ -1724,8 +1748,10 @@ fun OpenGamesTab(
     uiLanguage: AppLanguage,
     games: List<OpenGameItem>,
     isLoading: Boolean,
+    myActiveGames: List<ParticipatedGameItem> = emptyList(),
     onJoinGameClick: (String, String, String) -> Unit,
-    onFindGameByCodeClick: () -> Unit
+    onFindGameByCodeClick: () -> Unit,
+    onOpenMyGame: (String, String) -> Unit = { _, _ -> }
 ) {
     var showJoinOptionsDialog by remember { mutableStateOf<OpenGameItem?>(null) }
     var selectedSide by remember { mutableStateOf("white") }
@@ -1804,12 +1830,60 @@ fun OpenGamesTab(
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-        } else if (games.isEmpty()) {
+        } else if (myActiveGames.isEmpty() && games.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(UiText.openGamesEmpty(uiLanguage))
             }
         } else {
             LazyColumn(modifier = Modifier.weight(1f)) {
+                // ── Section: My active no-time-limit games ───────────────────────
+                if (myActiveGames.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = if (uiLanguage == AppLanguage.Spanish) "Mis partidas en curso" else "My active games",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+                    items(myActiveGames) { game ->
+                        val team = game.myTeam ?: "white"
+                        val teamLabel = when (team) {
+                            "white" -> if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"
+                            "black" -> if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"
+                            else    -> if (uiLanguage == AppLanguage.Spanish) "Espectador" else "Spectator"
+                        }
+                        ListItem(
+                            headlineContent = { Text(game.gameName.ifBlank { game.gameCode.ifBlank { game.gameId } }) },
+                            supportingContent = {
+                                Text(
+                                    text = "${if (uiLanguage == AppLanguage.Spanish) "Equipo" else "Team"}: $teamLabel",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            trailingContent = {
+                                Button(onClick = { onOpenMyGame(game.gameId, team) }) {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Abrir" else "Open")
+                                }
+                            },
+                            modifier = Modifier.clickable { onOpenMyGame(game.gameId, team) }
+                        )
+                        HorizontalDivider()
+                    }
+                    if (games.isNotEmpty()) {
+                        item { HorizontalDivider(thickness = 2.dp) }
+                        item {
+                            Text(
+                                text = if (uiLanguage == AppLanguage.Spanish) "Partidas disponibles" else "Available games",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+                // ── Section: Joinable open games ─────────────────────────────────
                 items(games) { game ->
                     val createdAgo = if (game.createdAtMs > 0L) {
                         val diffMin = ((System.currentTimeMillis() - game.createdAtMs) / 60_000L).coerceAtLeast(0L)
