@@ -190,7 +190,7 @@ fun ChessScreen(
                             contentDescription = if (uiLanguage == AppLanguage.Spanish) "Mostrar/ocultar info" else "Show/hide info"
                         )
                     }
-                    if (!uiState.isGuessMode) {
+                    if (!uiState.isGuessMode && !uiState.isPositionMode) {
                         val context = androidx.compose.ui.platform.LocalContext.current
                         IconButton(onClick = {
                             val intent = android.content.Intent(

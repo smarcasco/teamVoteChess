@@ -645,6 +645,18 @@ class MainViewModel @Inject constructor(
             }
         )
     }
+
+    fun setSelectedPositionCategory(category: String) {
+        _uiState.update { it.copy(selectedPositionCategory = category) }
+    }
+
+    fun setSelectedPositionSubcategory(subcategory: String) {
+        _uiState.update { it.copy(selectedPositionSubcategory = subcategory) }
+    }
+
+    fun setSelectedPositionId(positionId: String?) {
+        _uiState.update { it.copy(selectedPositionId = positionId) }
+    }
 }
 
 data class MainUiState(
@@ -671,7 +683,10 @@ data class MainUiState(
     val selectedGuessResult: GuessResult? = null,
     val positions: List<ChessPosition> = emptyList(),
     val isLoadingPositions: Boolean = true,
-    val positionResults: Map<String, PositionResult> = emptyMap()
+    val positionResults: Map<String, PositionResult> = emptyMap(),
+    val selectedPositionCategory: String = "",
+    val selectedPositionSubcategory: String = "",
+    val selectedPositionId: String? = null
 )
 
 sealed class MainEvent {
