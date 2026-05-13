@@ -175,16 +175,27 @@ object ChessLogic {
             val homeRow = if (piece.color == PieceColor.White) 7 else 0
             if (from.first == homeRow && to.first == homeRow) {
                 val kingInitCol = castlingRights?.kingCol(piece.color) ?: 4
-                // Castling is detected by: king moves from its initial column to col 6 (kingside) or col 2 (queenside)
-                // For standard chess (no rights): use the classic Δcol == 2 check as fallback
+                val kingsideRookCol = castlingRights?.kingsideRookCol(piece.color)
+                val queensideRookCol = castlingRights?.queensideRookCol(piece.color)
+                
+                // Castling is detected by: king moves from its initial column to 
+                // col 6 (kingside), col 2 (queenside), or the rook's initial column.
                 val isCastling = if (castlingRights != null)
-                    from.second == kingInitCol && (to.second == 6 || to.second == 2)
+                    from.second == kingInitCol && (to.second == 6 || to.second == 2 || to.second == kingsideRookCol || to.second == queensideRookCol)
                 else
                     kotlin.math.abs(to.second - from.second) == 2
+
                 if (isCastling) {
-                    val isKingside = to.second == 6
+                    val isKingside = if (castlingRights != null) {
+                        if (to.second == kingsideRookCol) true
+                        else if (to.second == queensideRookCol) false
+                        else if (to.second == 6) true
+                        else if (to.second == 2) false
+                        else to.second > kingInitCol
+                    } else to.second == 6
+
                     val rookInitCol = if (castlingRights != null)
-                        if (isKingside) castlingRights.kingsideRookCol(piece.color) else castlingRights.queensideRookCol(piece.color)
+                        if (isKingside) kingsideRookCol else queensideRookCol
                     else
                         if (isKingside) 7 else 0
                     val newRookCol = if (isKingside) 5 else 3
@@ -345,13 +356,19 @@ object ChessLogic {
             val baseRow = if (color == PieceColor.White) 7 else 0
             val kingInitCol = castlingRights.kingCol(color)
             if (row == baseRow && col == kingInitCol) {
-                // Kingside: king destination = col 6
-                if (canCastle(board, color, moveHistory, true, castlingRights)) moves.add(Pair(baseRow, 6))
-                // Queenside: king destination = col 2
-                if (canCastle(board, color, moveHistory, false, castlingRights)) moves.add(Pair(baseRow, 2))
+                // Kingside: king destination = col 6 or rook square
+                if (canCastle(board, color, moveHistory, true, castlingRights)) {
+                    moves.add(Pair(baseRow, 6))
+                    castlingRights.kingsideRookCol(color)?.let { moves.add(Pair(baseRow, it)) }
+                }
+                // Queenside: king destination = col 2 or rook square
+                if (canCastle(board, color, moveHistory, false, castlingRights)) {
+                    moves.add(Pair(baseRow, 2))
+                    castlingRights.queensideRookCol(color)?.let { moves.add(Pair(baseRow, it)) }
+                }
             }
         }
-        return moves
+        return moves.filter { it != Pair(row, col) }
     }
 
     private fun canCastle(
@@ -379,14 +396,24 @@ object ChessLogic {
         //    (except the squares occupied by the king and rook themselves)
         val kingDest = if (kingside) 6 else 2
         val rookDest = if (kingside) 5 else 3
-        val span = minOf(kingInitCol, rookInitCol, kingDest, rookDest)..maxOf(kingInitCol, rookInitCol, kingDest, rookDest)
-        for (c in span) {
-            if (c == kingInitCol || c == rookInitCol) continue   // the participating pieces
+        
+        // Squares the king passes through or lands on
+        val kingPath = if (kingDest >= kingInitCol) kingInitCol..kingDest else kingDest..kingInitCol
+        // Squares the rook passes through or lands on
+        val rookPath = if (rookDest >= rookInitCol) rookInitCol..rookDest else rookDest..rookInitCol
+        
+        // All squares involved in the move
+        val allInvolved = (kingPath.toSet() + rookPath.toSet()).toMutableSet()
+        
+        // Remove the starting squares of the participating pieces
+        allInvolved.remove(kingInitCol)
+        allInvolved.remove(rookInitCol)
+        
+        for (c in allInvolved) {
             if (board[row][c] != null) return false
         }
 
         // 4. King must not pass through or land on an attacked square
-        val kingPath = if (kingDest >= kingInitCol) kingInitCol..kingDest else kingDest..kingInitCol
         for (c in kingPath) {
             if (isSquareAttacked(board, row, c, color)) return false
         }
@@ -675,11 +702,24 @@ object ChessLogic {
             val homeRow = if (color == PieceColor.White) 7 else 0
             if (from.first == homeRow && to.first == homeRow) {
                 val kingInitCol = castlingRights?.kingCol(color) ?: 4
+                val krc = castlingRights?.kingsideRookCol(color)
+                val qrc = castlingRights?.queensideRookCol(color)
+                
                 val isCastling = if (castlingRights != null)
-                    from.second == kingInitCol && (to.second == 6 || to.second == 2)
+                    from.second == kingInitCol && (to.second == 6 || to.second == 2 || to.second == krc || to.second == qrc)
                 else
                     kotlin.math.abs(to.second - from.second) == 2
-                if (isCastling) return if (to.second == 6) "O-O" else "O-O-O"
+                
+                if (isCastling) {
+                    val isKingside = if (castlingRights != null) {
+                        if (to.second == krc) true
+                        else if (to.second == qrc) false
+                        else if (to.second == 6) true
+                        else if (to.second == 2) false
+                        else to.second > kingInitCol
+                    } else to.second == 6
+                    return if (isKingside) "O-O" else "O-O-O"
+                }
             }
         }
 
