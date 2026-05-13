@@ -1164,7 +1164,7 @@ export const getMinimumAppVersion = onCall(async (request) => {
   // Update this value when you need to force users to update
   return {
     ok: true,
-    minimumVersion: "0.1.6",
+    minimumVersion: "0.2.0",
   };
 });
 
