@@ -53,6 +53,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -143,6 +144,7 @@ fun ChessScreen(
     var editCategoryExpanded by remember { mutableStateOf(false) }
     var editSubcategoryExpanded by remember { mutableStateOf(false) }
     var editPlayerExpanded by remember { mutableStateOf(false) }
+    var showSavePositionSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.boardSettings) {
         pieceSize = uiState.boardSettings.pieceSize
@@ -978,79 +980,6 @@ fun ChessScreen(
                             }
                         }
 
-                        // ── Position Edit Form (above board) ──────────────────
-                        if (uiState.isPositionEditMode) {
-                            val editCategories = remember(uiState.positionEditAllPositions) {
-                                uiState.positionEditAllPositions.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
-                            }
-                            val editSubcategories = remember(uiState.positionEditAllPositions, editCategory) {
-                                uiState.positionEditAllPositions.filter { it.category == editCategory }
-                                    .map { it.subcategory }.filter { it.isNotBlank() }.distinct().sorted()
-                            }
-                            Card(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                            ) {
-                                Column(modifier = Modifier.padding(8.dp)) {
-                                    Text(
-                                        text = if (uiLanguage == AppLanguage.Spanish) "Editar posición" else "Edit position",
-                                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(bottom = 4.dp)
-                                    )
-                                    // Category
-                                    Text(if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category", style = MaterialTheme.typography.labelSmall)
-                                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                                        OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { editCategoryExpanded = true }) {
-                                            Text(editCategory.ifBlank { if (uiLanguage == AppLanguage.Spanish) "Seleccionar..." else "Select..." }, modifier = Modifier.padding(8.dp, 6.dp), style = MaterialTheme.typography.bodySmall)
-                                        }
-                                        DropdownMenu(expanded = editCategoryExpanded, onDismissRequest = { editCategoryExpanded = false }) {
-                                            editCategories.forEach { cat ->
-                                                DropdownMenuItem(text = { Text(cat) }, onClick = { editCategory = cat; editSubcategory = ""; editCategoryExpanded = false })
-                                            }
-                                        }
-                                    }
-                                    // Subcategory
-                                    Text(if (uiLanguage == AppLanguage.Spanish) "Subcategoría" else "Subcategory", style = MaterialTheme.typography.labelSmall)
-                                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                                        OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { editSubcategoryExpanded = true }) {
-                                            Text(editSubcategory.ifBlank { if (uiLanguage == AppLanguage.Spanish) "Seleccionar..." else "Select..." }, modifier = Modifier.padding(8.dp, 6.dp), style = MaterialTheme.typography.bodySmall)
-                                        }
-                                        DropdownMenu(expanded = editSubcategoryExpanded, onDismissRequest = { editSubcategoryExpanded = false }) {
-                                            editSubcategories.forEach { sub ->
-                                                DropdownMenuItem(text = { Text(sub) }, onClick = { editSubcategory = sub; editSubcategoryExpanded = false })
-                                            }
-                                        }
-                                    }
-                                    // Name
-                                    OutlinedTextField(value = editName, onValueChange = { editName = it }, label = { Text(if (uiLanguage == AppLanguage.Spanish) "Nombre" else "Name") }, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), singleLine = true)
-                                    // Description
-                                    OutlinedTextField(value = editDescription, onValueChange = { editDescription = it }, label = { Text(if (uiLanguage == AppLanguage.Spanish) "Descripción" else "Description") }, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), maxLines = 2)
-                                    // Player
-                                    Text(if (uiLanguage == AppLanguage.Spanish) "Juega con" else "Plays as", style = MaterialTheme.typography.labelSmall)
-                                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-                                        OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { editPlayerExpanded = true }) {
-                                            Text(
-                                                text = if (editPlayer == "white") (if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White") else (if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"),
-                                                modifier = Modifier.padding(8.dp, 6.dp), style = MaterialTheme.typography.bodySmall
-                                            )
-                                        }
-                                        DropdownMenu(expanded = editPlayerExpanded, onDismissRequest = { editPlayerExpanded = false }) {
-                                            DropdownMenuItem(text = { Text(if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White") }, onClick = { editPlayer = "white"; editPlayerExpanded = false })
-                                            DropdownMenuItem(text = { Text(if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black") }, onClick = { editPlayer = "black"; editPlayerExpanded = false })
-                                        }
-                                    }
-                                    // Save button (above form)
-                                    Button(
-                                        onClick = { viewModel.savePositionEdit(editName, editCategory, editSubcategory, editDescription, editPlayer) },
-                                        enabled = editName.isNotBlank() && !uiState.isSavingPosition,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        if (uiState.isSavingPosition) CircularProgressIndicator(modifier = Modifier.size(16.dp))
-                                        else Text(if (uiLanguage == AppLanguage.Spanish) "Guardar posición" else "Save position")
-                                    }
-                                }
-                            }
-                        }
 
                         // Board
                         Box(
@@ -1183,14 +1112,12 @@ fun ChessScreen(
                                         OutlinedButton(onClick = { viewModel.clearEditBoard(); editSelectedPalettePiece = null; editIsEraser = false }, modifier = Modifier.weight(1f)) {
                                             Text(if (uiLanguage == AppLanguage.Spanish) "Vaciar" else "Clear", style = MaterialTheme.typography.labelSmall)
                                         }
-                                        // Save
+                                        // Save → opens BottomSheet
                                         Button(
-                                            onClick = { viewModel.savePositionEdit(editName, editCategory, editSubcategory, editDescription, editPlayer) },
-                                            enabled = editName.isNotBlank() && !uiState.isSavingPosition,
+                                            onClick = { showSavePositionSheet = true },
                                             modifier = Modifier.weight(1f)
                                         ) {
-                                            if (uiState.isSavingPosition) CircularProgressIndicator(Modifier.size(14.dp))
-                                            else Text(if (uiLanguage == AppLanguage.Spanish) "Guardar" else "Save", style = MaterialTheme.typography.labelSmall)
+                                            Text(if (uiLanguage == AppLanguage.Spanish) "Guardar" else "Save", style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
                                 }
@@ -1595,6 +1522,130 @@ fun ChessScreen(
                 onPieceSelected = { pieceType -> viewModel.onPromotionPieceSelected(pieceType) },
                 onDismiss = { viewModel.onPromotionDismissed() }
             )
+        }
+
+        // ── Save Position BottomSheet ────────────────────────────────────────────
+        if (showSavePositionSheet) {
+            val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            val saveSheetCategories = remember(uiState.positionEditAllPositions) {
+                uiState.positionEditAllPositions.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+            }
+            val saveSheetSubcategories = remember(uiState.positionEditAllPositions, editCategory) {
+                uiState.positionEditAllPositions.filter { it.category == editCategory }
+                    .map { it.subcategory }.filter { it.isNotBlank() }.distinct().sorted()
+            }
+            ModalBottomSheet(
+                onDismissRequest = { showSavePositionSheet = false },
+                sheetState = sheetState
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 24.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = if (uiLanguage == AppLanguage.Spanish) "Guardar posición" else "Save position",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+
+                    // Category
+                    Text(if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category",
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(bottom = 4.dp))
+                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                        OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { editCategoryExpanded = true }) {
+                            Text(
+                                text = editCategory.ifBlank { if (uiLanguage == AppLanguage.Spanish) "Seleccionar..." else "Select..." },
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                        DropdownMenu(expanded = editCategoryExpanded, onDismissRequest = { editCategoryExpanded = false }) {
+                            saveSheetCategories.forEach { cat ->
+                                DropdownMenuItem(text = { Text(cat) }, onClick = { editCategory = cat; editSubcategory = ""; editCategoryExpanded = false })
+                            }
+                        }
+                    }
+
+                    // Subcategory
+                    Text(if (uiLanguage == AppLanguage.Spanish) "Subcategoría" else "Subcategory",
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(bottom = 4.dp))
+                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                        OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { editSubcategoryExpanded = true }) {
+                            Text(
+                                text = editSubcategory.ifBlank { if (uiLanguage == AppLanguage.Spanish) "Seleccionar..." else "Select..." },
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                        DropdownMenu(expanded = editSubcategoryExpanded, onDismissRequest = { editSubcategoryExpanded = false }) {
+                            saveSheetSubcategories.forEach { sub ->
+                                DropdownMenuItem(text = { Text(sub) }, onClick = { editSubcategory = sub; editSubcategoryExpanded = false })
+                            }
+                        }
+                    }
+
+                    // Name
+                    OutlinedTextField(
+                        value = editName,
+                        onValueChange = { editName = it },
+                        label = { Text(if (uiLanguage == AppLanguage.Spanish) "Nombre" else "Name") },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        singleLine = true
+                    )
+
+                    // Description
+                    OutlinedTextField(
+                        value = editDescription,
+                        onValueChange = { editDescription = it },
+                        label = { Text(if (uiLanguage == AppLanguage.Spanish) "Descripción" else "Description") },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        maxLines = 3
+                    )
+
+                    // Player (plays as)
+                    Text(if (uiLanguage == AppLanguage.Spanish) "Juega con" else "Plays as",
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(bottom = 4.dp))
+                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+                        OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { editPlayerExpanded = true }) {
+                            Text(
+                                text = if (editPlayer == "white") (if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White") else (if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                        DropdownMenu(expanded = editPlayerExpanded, onDismissRequest = { editPlayerExpanded = false }) {
+                            DropdownMenuItem(text = { Text(if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White") }, onClick = { editPlayer = "white"; editPlayerExpanded = false })
+                            DropdownMenuItem(text = { Text(if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black") }, onClick = { editPlayer = "black"; editPlayerExpanded = false })
+                        }
+                    }
+
+                    // Save button
+                    Button(
+                        onClick = {
+                            viewModel.savePositionEdit(editName, editCategory, editSubcategory, editDescription, editPlayer)
+                            showSavePositionSheet = false
+                        },
+                        enabled = editName.isNotBlank() && !uiState.isSavingPosition,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (uiState.isSavingPosition) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary)
+                        } else {
+                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (uiLanguage == AppLanguage.Spanish) "Guardar posición" else "Save position")
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
         }
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FileOpen
@@ -1128,6 +1129,14 @@ fun HomeScreen(
                                             modifier = Modifier.weight(1f),
                                             style = MaterialTheme.typography.bodyMedium
                                         )
+                                        if (selectedPosition != null && positionResults.containsKey(selectedPosition!!.id)) {
+                                            Icon(
+                                                imageVector = Icons.Default.CheckCircle,
+                                                contentDescription = if (uiLanguage == AppLanguage.Spanish) "Resuelta" else "Solved",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(end = 4.dp)
+                                            )
+                                        }
                                         Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                                     }
                                 }
@@ -1137,8 +1146,24 @@ fun HomeScreen(
                                     modifier = Modifier.fillMaxWidth(0.85f)
                                 ) {
                                     filteredPositions.forEach { pos ->
+                                        val isSolved = positionResults.containsKey(pos.id)
                                         DropdownMenuItem(
-                                            text = { Text(pos.name) },
+                                            text = {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(pos.name, modifier = Modifier.weight(1f))
+                                                    if (isSolved) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.CheckCircle,
+                                                            contentDescription = if (uiLanguage == AppLanguage.Spanish) "Resuelta" else "Solved",
+                                                            tint = MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.padding(start = 4.dp)
+                                                        )
+                                                    }
+                                                }
+                                            },
                                             onClick = {
                                                 onSetSelectedPositionId(pos.id)
                                                 positionExpanded = false
