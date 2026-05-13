@@ -27,6 +27,11 @@ object ChessLogic {
         return board
     }
 
+    fun turnFromFen(fen: String): String {
+        val parts = fen.split(" ")
+        return if (parts.size > 1 && parts[1] == "b") "black" else "white"
+    }
+
     fun pieceFromFenChar(char: Char): Piece? {
         val color = if (char.isUpperCase()) PieceColor.White else PieceColor.Black
         val type = when (char.lowercaseChar()) {

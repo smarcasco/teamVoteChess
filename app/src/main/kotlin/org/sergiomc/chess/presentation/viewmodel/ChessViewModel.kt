@@ -195,13 +195,14 @@ class ChessViewModel @Inject constructor(
             return
         }
         val playerColor = positionPlayer ?: "white"
+        val turnFromFen = ChessLogic.turnFromFen(fen)
 
         // Parse castling rights from FEN for Chess960 positions
         positionCastlingRights = ChessLogic.parseCastlingRightsFromFen(fen)
 
         _uiState.update { it.copy(
             board = board,
-            turn = playerColor, // always start with the player's turn
+            turn = turnFromFen,
             isLoading = false,
             isPositionMode = true,
             positionIsChess960 = positionIsChess960,

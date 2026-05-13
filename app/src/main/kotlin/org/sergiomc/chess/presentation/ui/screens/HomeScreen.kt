@@ -1577,7 +1577,20 @@ fun HomeScreen(
                     showPositionsDialog = false
                 },
                 title = {
-                    Text(if (uiLanguage == AppLanguage.Spanish) "¿Con qué color juegas?" else "Which color do you play?")
+                    val turn = if (pos.fen.split(" ").getOrNull(1) == "b") {
+                        if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"
+                    } else {
+                        if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"
+                    }
+                    val startText = if (uiLanguage == AppLanguage.Spanish) "empiezan moviendo" else "starts moving"
+                    Column {
+                        Text(if (uiLanguage == AppLanguage.Spanish) "¿Con qué color juegas?" else "Which color do you play?")
+                        Text(
+                            text = "($turn $startText)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
                 },
                 text = {
                     Column(modifier = Modifier.fillMaxWidth()) {
