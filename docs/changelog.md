@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.8 — 2026-05-12 (In Development)
+## v0.1.8 — 2026-05-13 (In Development)
 
 ### Android App
 - **Posiciones Predeterminadas:** nuevo modo de juego en el que el usuario elige una posición de ajedrez predefinida almacenada en Firestore (`positions/{id}`) y juega desde esa posición con el color asignado contra Stockfish.
@@ -10,9 +10,25 @@
 - **Botón de Posiciones en la pantalla principal:** nuevo FAB de color terciario junto a los botones "Adivinar" y "Crear partida".
 - **Detección de fin de partida:** la app detecta jaque mate, tablas por ahogado y material insuficiente, mostrando victoria/derrota/tablas al finalizar.
 - **Reglas de Firestore para posiciones:** la colección `positions` permite lectura a todos los usuarios autenticados (campos: `name`, `fen`, `player`, `position`, `category`, `subcategory`).
+- **Indicador de posiciones resueltas en el combo:** el desplegable de posiciones muestra un icono ✓ (`CheckCircle`) junto а cada posición que el usuario ya ha resuelto, facilitando la elección de posiciones nuevas. La cabecera del combo también indica si la posición seleccionada ya fue resuelta.
+- **Filtro "Ver solo nuevas" en posiciones:** nuevo botón alternante encima del combo de categorías que permite mostrar únicamente las posiciones no resueltas por el usuario. Si no quedan posiciones por resolver muestra el mensaje "Ninguna posición por resolver". El botón pasa a "Ver todas las posiciones" para desactivar el filtro.
+- **Corrección carga de posiciones dependiente de autenticación:** `loadPositions()` se llamaba antes de que el usuario estuviera autenticado, lo que provocaba que Firestore devolviera `PERMISSION_DENIED` y el flujo callbackFlow muriera silenciosamente. Se corrigió moviendo la llamada dentro del bloque `if (user != null)` y protegiéndola con un `Job` (`positionsJob`) para evitar listeners duplicados.
+- **Flujo de equipos privados rediseñado:**
+  - Los equipos privados ya no aparecen en el tab "Equipos públicos" (query filtrada por `public == true`).
+  - Solo el creador puede enviar invitaciones a equipos privados (por correo electrónico).
+  - Las invitaciones enviadas por el creador aparecen en el tab "Invitaciones/Solicitudes" bajo la sección "Invitaciones enviadas", con botón de cancelar.
+  - Los usuarios invitados ven el equipo en la sección "Invitaciones recibidas" para aceptar o rechazar.
+  - El documento de solicitud incluye el campo `invitedBy` (UID del creador) para distinguir invitaciones del creador de solicitudes de usuario.
+  - Se añaden `getSentInvitations(creatorId)` y `cancelInvitation(teamId, userId)` al repositorio de equipos.
+- **Ver jugadores en partidas abiertas:** en el listado de partidas disponibles para unirse aparece un nuevo botón de icono 👥 junto al botón "Unirse". Al pulsarlo se obtienen los miembros de la partida desde Firestore y se muestra un diálogo con los jugadores agrupados por equipo (Blancas, Negras, Espectadores).
+- **Documentación de producción:** creado `docs/Produccion.md` con lista de comprobación completa (18 ítems) para el despliegue en producción: versión, firma, ProGuard, Firebase, Firestore, cloud functions, Play Store, seguridad, pruebas y monitorización.
 
 ### Backend / Cloud Functions
 - Sin cambios en esta versión.
+
+### Firestore
+- **Reglas actualizadas:** la regla global de `/{path=**}/requests/{uid}` permite ahora leer documentos también al usuario que envió la invitación (`resource.data.invitedBy == request.auth.uid`), necesario para la query de invitaciones enviadas por el creador.
+- **Reglas y índices desplegados** en el proyecto `voteteamchess`.
 
 ---
 

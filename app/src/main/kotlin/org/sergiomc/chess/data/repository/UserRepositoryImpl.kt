@@ -122,6 +122,23 @@ class UserRepositoryImpl @Inject constructor(
                 .build()
         ).await()
 
+        // Crear documento en Firestore durante el registro para que el perfil
+        // exista aunque el primer login falle o nunca se complete.
+        val now = java.util.Date()
+        runCatching {
+            firestore.collection("users").document(user.uid).set(
+                mapOf(
+                    "email" to email,
+                    "name" to trimmedName,
+                    "lastName" to trimmedLastName,
+                    "coins" to 0,
+                    "creationDate" to now,
+                    "lastLogin" to now,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        }
+
         user.sendEmailVerification().await()
         auth.signOut()
 

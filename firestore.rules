@@ -62,7 +62,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
         && request.resource.data.keys().hasOnly([
           'email', 'name', 'lastName', 'language', 'coins', 'updatedAt', 'boardSettings',
-          'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions', 'appVersion'
+          'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions', 'appVersion',
+          'coinMovements'
         ])
         && request.resource.data.email is string
         && request.resource.data.name is string
