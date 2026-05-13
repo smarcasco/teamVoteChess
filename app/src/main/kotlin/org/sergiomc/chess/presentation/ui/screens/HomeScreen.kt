@@ -1567,11 +1567,10 @@ fun HomeScreen(
                 )
             }
         }
-    }
 
-    if (showPositionsDialog && showChooseColorDialog) {
-        val pos = selectedPosition
-        if (pos != null) {
+        if (showChooseColorDialog) {
+            val pos = selectedPosition
+            if (pos != null) {
             AlertDialog(
                 onDismissRequest = {
                     showChooseColorDialog = false
@@ -1630,6 +1629,7 @@ fun HomeScreen(
                     }
                 }
             )
+            }
         }
     }
 
