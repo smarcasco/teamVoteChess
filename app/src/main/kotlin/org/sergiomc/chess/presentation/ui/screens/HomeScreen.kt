@@ -979,26 +979,35 @@ fun HomeScreen(
         var subcategoryExpanded by remember { mutableStateOf(false) }
         var positionExpanded by remember { mutableStateOf(false) }
         var showOnlyNew by remember { mutableStateOf(false) }
+        var selectedGameType by remember { mutableStateOf("normal") }  // "normal" | "chess960"
+        var categoryFilter by remember { mutableStateOf("") }
+        var subcategoryFilter by remember { mutableStateOf("") }
+        var positionFilter by remember { mutableStateOf("") }
+        LaunchedEffect(categoryExpanded) { if (categoryExpanded) categoryFilter = "" }
+        LaunchedEffect(subcategoryExpanded) { if (subcategoryExpanded) subcategoryFilter = "" }
+        LaunchedEffect(positionExpanded) { if (positionExpanded) positionFilter = "" }
 
         val basePositions = remember(positions, positionResults, showOnlyNew) {
             if (showOnlyNew) positions.filter { !positionResults.containsKey(it.id) }
             else positions
         }
+        fun nameSortKey(name: String): String {
+            val t = name.trim()
+            return if (t.isNotEmpty() && t.all { it.isDigit() }) t.padStart(8, '0') else t.lowercase()
+        }
         val categories = remember(basePositions) {
-            basePositions.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+            basePositions.map { it.category }.filter { it.isNotBlank() }.distinct()
+                .sortedBy { nameSortKey(it) }
         }
         val subcategories = remember(basePositions, selectedCategory) {
             basePositions.filter { it.category == selectedCategory }
-                .map { it.subcategory }.filter { it.isNotBlank() }.distinct().sorted()
+                .map { it.subcategory }.filter { it.isNotBlank() }.distinct()
+                .sortedBy { nameSortKey(it) }
         }
         val filteredPositions = remember(basePositions, selectedCategory, selectedSubcategory) {
-            fun positionSortKey(name: String): String {
-                val t = name.trim()
-                return if (t.isNotEmpty() && t.all { it.isDigit() }) t.padStart(8, '0') else t.lowercase()
-            }
             basePositions
                 .filter { it.category == selectedCategory && it.subcategory == selectedSubcategory }
-                .sortedBy { positionSortKey(it.name) }
+                .sortedBy { nameSortKey(it.name) }
         }
         val previewBoard = remember(selectedPosition) {
             selectedPosition?.fen?.let { ChessLogic.boardFromFen(it) }
@@ -1068,10 +1077,10 @@ fun HomeScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(
+                                     Text(
                                         text = selectedCategory.ifBlank {
                                             if (uiLanguage == AppLanguage.Spanish) "Selecciona categoría" else "Select category"
-                                        },
+                                        }.uppercase(),
                                         modifier = Modifier.weight(1f),
                                         style = MaterialTheme.typography.bodyMedium
                                     )
@@ -1080,17 +1089,29 @@ fun HomeScreen(
                             }
                             DropdownMenu(
                                 expanded = categoryExpanded,
-                                onDismissRequest = { categoryExpanded = false },
+                                onDismissRequest = { categoryExpanded = false; categoryFilter = "" },
                                 modifier = Modifier.fillMaxWidth(0.85f)
                             ) {
-                                categories.forEach { cat ->
+                                Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                    OutlinedTextField(
+                                        value = categoryFilter,
+                                        onValueChange = { categoryFilter = it },
+                                        placeholder = { Text(if (uiLanguage == AppLanguage.Spanish) "Filtrar..." else "Filter...") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                                val visibleCats = if (categoryFilter.isBlank()) categories
+                                    else categories.filter { it.contains(categoryFilter.trim(), ignoreCase = true) }
+                                visibleCats.forEach { cat ->
                                     DropdownMenuItem(
-                                        text = { Text(cat) },
+                                        text = { Text(cat.uppercase()) },
                                         onClick = {
                                             onSetSelectedPositionCategory(cat)
                                             onSetSelectedPositionSubcategory("")
                                             onSetSelectedPositionId(null)
                                             categoryExpanded = false
+                                            categoryFilter = ""
                                         }
                                     )
                                 }
@@ -1116,7 +1137,7 @@ fun HomeScreen(
                                         Text(
                                             text = selectedSubcategory.ifBlank {
                                                 if (uiLanguage == AppLanguage.Spanish) "Selecciona subcategoría" else "Select subcategory"
-                                            },
+                                            }.uppercase(),
                                             modifier = Modifier.weight(1f),
                                             style = MaterialTheme.typography.bodyMedium
                                         )
@@ -1125,16 +1146,28 @@ fun HomeScreen(
                                 }
                                 DropdownMenu(
                                     expanded = subcategoryExpanded,
-                                    onDismissRequest = { subcategoryExpanded = false },
+                                    onDismissRequest = { subcategoryExpanded = false; subcategoryFilter = "" },
                                     modifier = Modifier.fillMaxWidth(0.85f)
                                 ) {
-                                    subcategories.forEach { sub ->
+                                    Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                        OutlinedTextField(
+                                            value = subcategoryFilter,
+                                            onValueChange = { subcategoryFilter = it },
+                                            placeholder = { Text(if (uiLanguage == AppLanguage.Spanish) "Filtrar..." else "Filter...") },
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                    val visibleSubs = if (subcategoryFilter.isBlank()) subcategories
+                                        else subcategories.filter { it.contains(subcategoryFilter.trim(), ignoreCase = true) }
+                                    visibleSubs.forEach { sub ->
                                         DropdownMenuItem(
-                                            text = { Text(sub) },
+                                            text = { Text(sub.uppercase()) },
                                             onClick = {
                                                 onSetSelectedPositionSubcategory(sub)
                                                 onSetSelectedPositionId(null)
                                                 subcategoryExpanded = false
+                                                subcategoryFilter = ""
                                             }
                                         )
                                     }
@@ -1159,9 +1192,9 @@ fun HomeScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = selectedPosition?.name ?: run {
+                                            text = (selectedPosition?.name ?: run {
                                                 if (uiLanguage == AppLanguage.Spanish) "Selecciona posición" else "Select position"
-                                            },
+                                            }).uppercase(),
                                             modifier = Modifier.weight(1f),
                                             style = MaterialTheme.typography.bodyMedium
                                         )
@@ -1178,10 +1211,21 @@ fun HomeScreen(
                                 }
                                 DropdownMenu(
                                     expanded = positionExpanded,
-                                    onDismissRequest = { positionExpanded = false },
+                                    onDismissRequest = { positionExpanded = false; positionFilter = "" },
                                     modifier = Modifier.fillMaxWidth(0.85f)
                                 ) {
-                                    filteredPositions.forEach { pos ->
+                                    Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                        OutlinedTextField(
+                                            value = positionFilter,
+                                            onValueChange = { positionFilter = it },
+                                            placeholder = { Text(if (uiLanguage == AppLanguage.Spanish) "Filtrar..." else "Filter...") },
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                    val visiblePositions = if (positionFilter.isBlank()) filteredPositions
+                                        else filteredPositions.filter { it.name.contains(positionFilter.trim(), ignoreCase = true) }
+                                    visiblePositions.forEach { pos ->
                                         val isSolved = positionResults.containsKey(pos.id)
                                         DropdownMenuItem(
                                             text = {
@@ -1189,7 +1233,7 @@ fun HomeScreen(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                                 ) {
-                                                    Text(pos.name, modifier = Modifier.weight(1f))
+                                                     Text(pos.name.uppercase(), modifier = Modifier.weight(1f))
                                                     if (isSolved) {
                                                         Icon(
                                                             imageVector = Icons.Default.CheckCircle,
@@ -1203,9 +1247,49 @@ fun HomeScreen(
                                             onClick = {
                                                 onSetSelectedPositionId(pos.id)
                                                 positionExpanded = false
+                                                positionFilter = ""
                                             }
                                         )
                                     }
+                                }
+                            }
+                        }
+
+                        // ── Game type combo ────────────────────────────────────
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = if (uiLanguage == AppLanguage.Spanish) "Tipo de partida" else "Game type",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                "normal" to if (uiLanguage == AppLanguage.Spanish) "Ajedrez Normal" else "Normal Chess",
+                                "chess960" to "Chess960"
+                            ).forEach { (key, label) ->
+                                val selected = selectedGameType == key
+                                OutlinedButton(
+                                    onClick = { selectedGameType = key },
+                                    modifier = Modifier.weight(1f),
+                                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                        containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                                         else androidx.compose.ui.graphics.Color.Transparent
+                                    ),
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        width = if (selected) 2.dp else 1.dp,
+                                        color = if (selected) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.outline
+                                    )
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (selected) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.onSurface
+                                    )
                                 }
                             }
                         }
@@ -1452,6 +1536,7 @@ fun HomeScreen(
                                     putExtra(ChessActivity.EXTRA_POSITION_PLAYER, pos.player)
                                     putExtra(ChessActivity.EXTRA_POSITION_NAME, pos.name)
                                     putExtra(ChessActivity.EXTRA_POSITION_BOT_LEVEL, selectedBotLevel)
+                                    putExtra(ChessActivity.EXTRA_POSITION_IS_CHESS960, selectedGameType == "chess960")
                                     putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
                                     putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
                                 }
