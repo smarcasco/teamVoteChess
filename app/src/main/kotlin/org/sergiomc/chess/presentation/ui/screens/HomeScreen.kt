@@ -1874,15 +1874,14 @@ fun OpenGamesTab(
     // ── Players dialog ────────────────────────────────────────────────────
     if (showPlayersForGame != null) {
         val (gameName, members) = showPlayersForGame!!
+        val white = members.filter { it.team == "white" }
+        val black = members.filter { it.team == "black" }
+        val spectators = members.filter { it.team == "spectator" }
         AlertDialog(
             onDismissRequest = { showPlayersForGame = null },
             title = { Text(if (uiLanguage == AppLanguage.Spanish) "Jugadores - $gameName" else "Players - $gameName") },
             text = {
-                androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                    val white = members.filter { it.team == "white" }
-                    val black = members.filter { it.team == "black" }
-                    val spectators = members.filter { it.team == "spectator" }
-
+                LazyColumn(modifier = Modifier.fillMaxWidth()) {
                     item {
                         Text(
                             text = if (uiLanguage == AppLanguage.Spanish) "♔ Blancas" else "♔ White",
@@ -1894,7 +1893,7 @@ fun OpenGamesTab(
                     if (white.isEmpty()) {
                         item { Text(if (uiLanguage == AppLanguage.Spanish) "Sin jugadores" else "No players", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 12.dp)) }
                     } else {
-                        androidx.compose.foundation.lazy.items(white) { m ->
+                        items(white) { m: GameMemberItem ->
                             Text(m.name.ifBlank { "—" }, modifier = Modifier.padding(start = 12.dp, top = 2.dp))
                         }
                     }
@@ -1911,7 +1910,7 @@ fun OpenGamesTab(
                     if (black.isEmpty()) {
                         item { Text(if (uiLanguage == AppLanguage.Spanish) "Sin jugadores" else "No players", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 12.dp)) }
                     } else {
-                        androidx.compose.foundation.lazy.items(black) { m ->
+                        items(black) { m: GameMemberItem ->
                             Text(m.name.ifBlank { "—" }, modifier = Modifier.padding(start = 12.dp, top = 2.dp))
                         }
                     }
@@ -1925,7 +1924,7 @@ fun OpenGamesTab(
                                 modifier = Modifier.padding(vertical = 4.dp)
                             )
                         }
-                        androidx.compose.foundation.lazy.items(spectators) { m ->
+                        items(spectators) { m: GameMemberItem ->
                             Text(m.name.ifBlank { "—" }, modifier = Modifier.padding(start = 12.dp, top = 2.dp))
                         }
                     }
