@@ -983,6 +983,9 @@ fun HomeScreen(
         var categoryFilter by remember { mutableStateOf("") }
         var subcategoryFilter by remember { mutableStateOf("") }
         var positionFilter by remember { mutableStateOf("") }
+        // "both" player flow
+        var showChooseColorDialog by remember { mutableStateOf(false) }
+        var capturedBotLevel by remember { mutableIntStateOf(3) }
         LaunchedEffect(categoryExpanded) { if (categoryExpanded) categoryFilter = "" }
         LaunchedEffect(subcategoryExpanded) { if (subcategoryExpanded) subcategoryFilter = "" }
         LaunchedEffect(positionExpanded) { if (positionExpanded) positionFilter = "" }
@@ -1310,16 +1313,20 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
 
-                            // Color badge
-                            val colorLabel = if (selectedPosition!!.player == "white")
-                                (if (uiLanguage == AppLanguage.Spanish) "Juegas con Blancas ♔" else "You play White ♔")
-                            else
-                                (if (uiLanguage == AppLanguage.Spanish) "Juegas con Negras ♚" else "You play Black ♚")
+                             // Color badge
+                            val colorLabel = when (selectedPosition!!.player) {
+                                "white" -> if (uiLanguage == AppLanguage.Spanish) "Juegas con Blancas ♔" else "You play White ♔"
+                                "black" -> if (uiLanguage == AppLanguage.Spanish) "Juegas con Negras ♚" else "You play Black ♚"
+                                else    -> if (uiLanguage == AppLanguage.Spanish) "Juegas con lo que quieras ♔♚" else "Play as you wish ♔♚"
+                            }
                             Text(
                                 text = colorLabel,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (selectedPosition!!.player == "white")
-                                    MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                                color = when (selectedPosition!!.player) {
+                                    "white" -> MaterialTheme.colorScheme.primary
+                                    "black" -> MaterialTheme.colorScheme.secondary
+                                    else    -> MaterialTheme.colorScheme.tertiary
+                                }
                             )
                             Spacer(modifier = Modifier.height(4.dp))
 
@@ -1528,19 +1535,25 @@ fun HomeScreen(
                                 onSubtractCoins(positionCost, concept) {}
                                 showCostConfirm = false
                                 showLevelDialog = false
-                                showPositionsDialog = false
-                                val intent = Intent(context, ChessActivity::class.java).apply {
-                                    putExtra(ChessActivity.EXTRA_IS_POSITION_MODE, true)
-                                    putExtra(ChessActivity.EXTRA_POSITION_ID, pos.id)
-                                    putExtra(ChessActivity.EXTRA_POSITION_FEN, pos.fen)
-                                    putExtra(ChessActivity.EXTRA_POSITION_PLAYER, pos.player)
-                                    putExtra(ChessActivity.EXTRA_POSITION_NAME, pos.name)
-                                    putExtra(ChessActivity.EXTRA_POSITION_BOT_LEVEL, selectedBotLevel)
-                                    putExtra(ChessActivity.EXTRA_POSITION_IS_CHESS960, selectedGameType == "chess960")
-                                    putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
-                                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
+                                if (pos.player == "both") {
+                                    capturedBotLevel = selectedBotLevel
+                                    showChooseColorDialog = true
+                                    // Keep showPositionsDialog open until color is chosen
+                                } else {
+                                    showPositionsDialog = false
+                                    val intent = Intent(context, ChessActivity::class.java).apply {
+                                        putExtra(ChessActivity.EXTRA_IS_POSITION_MODE, true)
+                                        putExtra(ChessActivity.EXTRA_POSITION_ID, pos.id)
+                                        putExtra(ChessActivity.EXTRA_POSITION_FEN, pos.fen)
+                                        putExtra(ChessActivity.EXTRA_POSITION_PLAYER, pos.player)
+                                        putExtra(ChessActivity.EXTRA_POSITION_NAME, pos.name)
+                                        putExtra(ChessActivity.EXTRA_POSITION_BOT_LEVEL, selectedBotLevel)
+                                        putExtra(ChessActivity.EXTRA_POSITION_IS_CHESS960, selectedGameType == "chess960")
+                                        putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                        putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
+                                    }
+                                    context.startActivity(intent)
                                 }
-                                context.startActivity(intent)
                             }
                         }) {
                             Text(if (uiLanguage == AppLanguage.Spanish) "Confirmar" else "Confirm")
@@ -1553,6 +1566,70 @@ fun HomeScreen(
                     }
                 )
             }
+        }
+    }
+
+    if (showPositionsDialog && showChooseColorDialog) {
+        val pos = selectedPosition
+        if (pos != null) {
+            AlertDialog(
+                onDismissRequest = {
+                    showChooseColorDialog = false
+                    showPositionsDialog = false
+                },
+                title = {
+                    Text(if (uiLanguage == AppLanguage.Spanish) "¿Con qué color juegas?" else "Which color do you play?")
+                },
+                text = {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            listOf(
+                                "white" to (if (uiLanguage == AppLanguage.Spanish) "Blancas ♔" else "White ♔"),
+                                "black" to (if (uiLanguage == AppLanguage.Spanish) "Negras ♚" else "Black ♚")
+                            ).forEach { (color, label) ->
+                                Button(
+                                    onClick = {
+                                        showChooseColorDialog = false
+                                        showPositionsDialog = false
+                                        val intent = Intent(context, ChessActivity::class.java).apply {
+                                            putExtra(ChessActivity.EXTRA_IS_POSITION_MODE, true)
+                                            putExtra(ChessActivity.EXTRA_POSITION_ID, pos.id)
+                                            putExtra(ChessActivity.EXTRA_POSITION_FEN, pos.fen)
+                                            putExtra(ChessActivity.EXTRA_POSITION_PLAYER, color)
+                                            putExtra(ChessActivity.EXTRA_POSITION_NAME, pos.name)
+                                            putExtra(ChessActivity.EXTRA_POSITION_BOT_LEVEL, capturedBotLevel)
+                                            putExtra(ChessActivity.EXTRA_POSITION_IS_CHESS960, selectedGameType == "chess960")
+                                            putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                                            putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
+                                        }
+                                        context.startActivity(intent)
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                        containerColor = if (color == "white") MaterialTheme.colorScheme.primary
+                                                         else MaterialTheme.colorScheme.secondary
+                                    )
+                                ) {
+                                    Text(label, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = {
+                        showChooseColorDialog = false
+                        showPositionsDialog = false
+                    }) {
+                        Text(UiText.cancel(uiLanguage))
+                    }
+                }
+            )
         }
     }
 
