@@ -54,6 +54,10 @@ class MainViewModel @Inject constructor(
     private val currentAppVersion = org.sergiomc.chess.BuildConfig.VERSION_NAME
 
     private var allUsersJob: Job? = null
+    private var myTeamsJob: Job? = null
+    private var publicTeamsJob: Job? = null
+    private var teamInvitationsJob: Job? = null
+    private var sentInvitationsJob: Job? = null
 
     private fun loadAllUsers() {
         allUsersJob?.cancel()
@@ -137,6 +141,16 @@ class MainViewModel @Inject constructor(
                     positionsJob = null
                     positionResultsJob?.cancel()
                     positionResultsJob = null
+                    myTeamsJob?.cancel()
+                    myTeamsJob = null
+                    publicTeamsJob?.cancel()
+                    publicTeamsJob = null
+                    teamInvitationsJob?.cancel()
+                    teamInvitationsJob = null
+                    sentInvitationsJob?.cancel()
+                    sentInvitationsJob = null
+                    allUsersJob?.cancel()
+                    allUsersJob = null
                 }
             }
         }
@@ -176,22 +190,26 @@ class MainViewModel @Inject constructor(
     }
 
     private fun loadTeams(userId: String) {
-        viewModelScope.launch {
+        myTeamsJob?.cancel()
+        myTeamsJob = viewModelScope.launch {
             teamRepository.getMyTeams(userId).collect { teams ->
                 _uiState.update { it.copy(myTeams = teams) }
             }
         }
-        viewModelScope.launch {
+        publicTeamsJob?.cancel()
+        publicTeamsJob = viewModelScope.launch {
             teamRepository.getPublicTeams().collect { teams ->
                 _uiState.update { it.copy(publicTeams = teams) }
             }
         }
-        viewModelScope.launch {
+        teamInvitationsJob?.cancel()
+        teamInvitationsJob = viewModelScope.launch {
             teamRepository.getTeamInvitations(userId).collect { invitations ->
                 _uiState.update { it.copy(teamInvitations = invitations) }
             }
         }
-        viewModelScope.launch {
+        sentInvitationsJob?.cancel()
+        sentInvitationsJob = viewModelScope.launch {
             teamRepository.getSentInvitations(userId).collect { sent ->
                 _uiState.update { it.copy(sentInvitations = sent) }
             }
