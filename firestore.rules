@@ -24,7 +24,9 @@ service cloud.firestore {
 
     // Global rule for members to support collection group queries.
     match /{path=**}/members/{memberId} {
-      allow read, list: if isSignedIn();
+      // Allow a user to read their own membership record anywhere.
+      // This is essential for collectionGroup queries in TeamRepository.getMyTeams.
+      allow read, list: if isSignedIn() && (memberId == request.auth.uid || resource.data.userId == request.auth.uid);
       // Write is handled specifically in games/teams to ensure security.
       allow write: if false;
     }
@@ -32,7 +34,7 @@ service cloud.firestore {
     // Global rule for requests to support collection group queries for invitations.
     match /{path=**}/requests/{uid} {
       // The invited user can read their own request; the creator can read requests they sent.
-      allow read: if isSignedIn() && (isSelf(uid) || resource.data.invitedBy == request.auth.uid);
+      allow read, list: if isSignedIn() && (uid == request.auth.uid || resource.data.userId == request.auth.uid || resource.data.invitedBy == request.auth.uid);
       allow write: if false;
     }
 

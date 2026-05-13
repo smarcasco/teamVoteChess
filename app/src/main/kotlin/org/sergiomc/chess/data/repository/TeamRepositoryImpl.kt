@@ -32,8 +32,8 @@ class TeamRepositoryImpl @Inject constructor(
             .whereEqualTo("userId", userId)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    // Log the error for debugging
-                    android.util.Log.e("TeamRepository", "Error fetching my teams: ${error.message}", error)
+                    // Log the error for debugging. If it mentions a missing index, follow the link in the message.
+                    android.util.Log.e("TeamRepository", "Error fetching my teams: [${error.code}] ${error.message}", error)
                     if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                         trySend(emptyList())
                     }

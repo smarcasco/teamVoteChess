@@ -133,6 +133,10 @@ class MainViewModel @Inject constructor(
                         Log.d(TAG, "No active user; resetting session flags")
                     }
                     lastCheckedDay = ""
+                    positionsJob?.cancel()
+                    positionsJob = null
+                    positionResultsJob?.cancel()
+                    positionResultsJob = null
                 }
             }
         }
