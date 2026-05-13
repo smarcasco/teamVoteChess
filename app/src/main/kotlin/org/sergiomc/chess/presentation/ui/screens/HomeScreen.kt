@@ -992,7 +992,13 @@ fun HomeScreen(
                 .map { it.subcategory }.filter { it.isNotBlank() }.distinct().sorted()
         }
         val filteredPositions = remember(basePositions, selectedCategory, selectedSubcategory) {
-            basePositions.filter { it.category == selectedCategory && it.subcategory == selectedSubcategory }
+            fun positionSortKey(name: String): String {
+                val t = name.trim()
+                return if (t.isNotEmpty() && t.all { it.isDigit() }) t.padStart(8, '0') else t.lowercase()
+            }
+            basePositions
+                .filter { it.category == selectedCategory && it.subcategory == selectedSubcategory }
+                .sortedBy { positionSortKey(it.name) }
         }
         val previewBoard = remember(selectedPosition) {
             selectedPosition?.fen?.let { ChessLogic.boardFromFen(it) }
@@ -1697,6 +1703,16 @@ fun TabbedContent(
     }
 }
 
+/** Clave de ordenación: si el texto es numérico se rellena hasta 8 dígitos para orden natural. */
+private fun sortKeyForName(name: String): String {
+    val trimmed = name.trim()
+    return if (trimmed.isNotEmpty() && trimmed.all { it.isDigit() }) {
+        trimmed.padStart(8, '0')
+    } else {
+        trimmed.lowercase()
+    }
+}
+
 @Composable
 fun MyGamesTab(
     uiLanguage: AppLanguage,
@@ -1706,6 +1722,9 @@ fun MyGamesTab(
     onGameClick: (String, String, String) -> Unit,
     onDeleteGame: (String) -> Unit
 ) {
+    val sortedGames = remember(games) {
+        games.sortedBy { sortKeyForName(it.gameName.ifBlank { it.gameCode.ifBlank { it.gameId } }) }
+    }
     var gameToDelete by remember { mutableStateOf<ParticipatedGameItem?>(null) }
 
     if (gameToDelete != null) {
@@ -1753,7 +1772,7 @@ fun MyGamesTab(
         }
     } else {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(games) { game ->
+            items(sortedGames) { game ->
                 val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
                 val team = if (myUid != null && game.whiteTeamId == myUid) "white"
                            else if (myUid != null && game.blackTeamId == myUid) "black"
@@ -1812,6 +1831,12 @@ fun OpenGamesTab(
     onOpenMyGame: (String, String) -> Unit = { _, _ -> },
     getGameMembers: suspend (String) -> List<GameMemberItem> = { emptyList() }
 ) {
+    val sortedMyActiveGames = remember(myActiveGames) {
+        myActiveGames.sortedBy { sortKeyForName(it.gameName.ifBlank { it.gameCode.ifBlank { it.gameId } }) }
+    }
+    val sortedGames = remember(games) {
+        games.sortedBy { sortKeyForName(it.gameName) }
+    }
     var showJoinOptionsDialog by remember { mutableStateOf<OpenGameItem?>(null) }
     var selectedSide by remember { mutableStateOf("white") }
     var showPlayersForGame by remember { mutableStateOf<Pair<String, List<GameMemberItem>>?>(null) }
@@ -1963,7 +1988,7 @@ fun OpenGamesTab(
         } else {
             LazyColumn(modifier = Modifier.weight(1f)) {
                 // ── Section: My active no-time-limit games ───────────────────────
-                if (myActiveGames.isNotEmpty()) {
+                if (sortedMyActiveGames.isNotEmpty()) {
                     item {
                         Text(
                             text = if (uiLanguage == AppLanguage.Spanish) "Mis partidas en curso" else "My active games",
@@ -1972,7 +1997,7 @@ fun OpenGamesTab(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
-                    items(myActiveGames) { game ->
+                    items(sortedMyActiveGames) { game ->
                         val team = game.myTeam ?: "white"
                         val teamLabel = when (team) {
                             "white" -> if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"
@@ -2010,7 +2035,7 @@ fun OpenGamesTab(
                     }
                 }
                 // ── Section: Joinable open games ─────────────────────────────────
-                items(games) { game ->
+                items(sortedGames) { game ->
                     val createdAgo = if (game.createdAtMs > 0L) {
                         val diffMin = ((System.currentTimeMillis() - game.createdAtMs) / 60_000L).coerceAtLeast(0L)
                         if (diffMin < 1L) {

@@ -499,11 +499,12 @@ class MainViewModel @Inject constructor(
     }
 
     fun login(email: String, password: String) {
+        val trimmedEmail = email.trim()
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            userRepository.login(email, password)
+            userRepository.login(trimmedEmail, password)
                 .onSuccess {
-                    Log.d(TAG, "login(): success for email=$email; forcing version check")
+                    Log.d(TAG, "login(): success for email=$trimmedEmail; forcing version check")
                     pendingVerificationPassword = null
                     checkAppVersion(trigger = "login_success")
                 }
@@ -564,11 +565,12 @@ class MainViewModel @Inject constructor(
     }
 
     fun register(email: String, password: String, name: String, lastName: String, language: AppLanguage) {
+        val trimmedEmail = email.trim()
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            userRepository.register(email, password, name, lastName)
+            userRepository.register(trimmedEmail, password, name, lastName)
                 .onSuccess {
-                    settingsRepository.saveLanguageForUser(email, language)
+                    settingsRepository.saveLanguageForUser(trimmedEmail, language)
                     settingsRepository.saveLanguage(language)
                     _uiState.update { it.copy(
                         isLoading = false,
