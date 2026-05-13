@@ -565,28 +565,38 @@ class ChessViewModel @Inject constructor(
 
         val piece = currentBoard[row][col]
 
-        // 1. Try to execute a move if a square is already selected and the click is a valid move
-        if (selectedSquare != null && (row to col) in validMoves) {
+        // 1. Try to execute a move if a square is already selected
+        if (selectedSquare != null) {
             val from = selectedSquare!!
             val to = row to col
             val movingPiece = currentBoard[from.first][from.second]
-            val isPromotion = movingPiece?.type == PieceType.Pawn && (to.first == 0 || to.first == 7)
+            val targetPiece = currentBoard[to.first][to.second]
 
-            if (isPromotion) {
-                _uiState.update { it.copy(showPromotionDialog = true, pendingPromotionMove = from to to) }
-            } else {
-                val moveStr = ChessLogic.encodeVoteMove(from, to)
-                if (_uiState.value.isLocalBotPlay) {
-                    handleLocalMove(moveStr)
-                } else if (isGuessMode) {
-                    handleGuessMove(moveStr)
+            // Chess960 special handling: Clicking own rook as target for castling
+            val isChess960CastlingClick = isPositionMode && positionIsChess960 &&
+                    movingPiece?.type == PieceType.King &&
+                    targetPiece?.type == PieceType.Rook &&
+                    targetPiece.color == movingPiece.color
+
+            if ((row to col) in validMoves || isChess960CastlingClick) {
+                val isPromotion = movingPiece?.type == PieceType.Pawn && (to.first == 0 || to.first == 7)
+
+                if (isPromotion) {
+                    _uiState.update { it.copy(showPromotionDialog = true, pendingPromotionMove = from to to) }
                 } else {
-                    submitVote(moveStr)
+                    val moveStr = ChessLogic.encodeVoteMove(from, to)
+                    if (_uiState.value.isLocalBotPlay) {
+                        handleLocalMove(moveStr)
+                    } else if (isGuessMode) {
+                        handleGuessMove(moveStr)
+                    } else {
+                        submitVote(moveStr)
+                    }
                 }
+                selectedSquare = null
+                validMoves = emptySet()
+                return
             }
-            selectedSquare = null
-            validMoves = emptySet()
-            return
         }
 
         // 2. Otherwise, if clicking a piece of the current turn's color, select it

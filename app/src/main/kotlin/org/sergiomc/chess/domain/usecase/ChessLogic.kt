@@ -201,11 +201,15 @@ object ChessLogic {
                     val newRookCol = if (isKingside) 5 else 3
                     if (rookInitCol != null) {
                         val rookPiece = newBoard[homeRow][rookInitCol]
+                        val newKingCol = if (isKingside) 6 else 2
+                        val newRookCol = if (isKingside) 5 else 3
+
                         // Clear both origin squares first (avoids overlap issues in Chess960)
                         newBoard[homeRow][from.second] = null
                         newBoard[homeRow][rookInitCol] = null
+                        
                         // Place at destinations
-                        newBoard[homeRow][to.second] = piece
+                        newBoard[homeRow][newKingCol] = piece
                         newBoard[homeRow][newRookCol] = rookPiece
                         return newBoard
                     }
