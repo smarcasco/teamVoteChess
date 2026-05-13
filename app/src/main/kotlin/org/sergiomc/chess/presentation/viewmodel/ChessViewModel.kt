@@ -195,14 +195,16 @@ class ChessViewModel @Inject constructor(
             return
         }
         val playerColor = positionPlayer ?: "white"
-        val turnFromFen = ChessLogic.turnFromFen(fen)
+
+        // Rule: Chess960 always starts White. Standard positions always start the player.
+        val initialTurn = if (positionIsChess960) "white" else playerColor
 
         // Parse castling rights from FEN for Chess960 positions
         positionCastlingRights = ChessLogic.parseCastlingRightsFromFen(fen)
 
         _uiState.update { it.copy(
             board = board,
-            turn = turnFromFen,
+            turn = initialTurn,
             isLoading = false,
             isPositionMode = true,
             positionIsChess960 = positionIsChess960,
@@ -563,36 +565,12 @@ class ChessViewModel @Inject constructor(
 
         val piece = currentBoard[row][col]
 
-        // En modo online: detectar si el usuario intenta mover en el turno del rival
-        if (!isGuessMode && piece != null && piece.color.name.lowercase() == turn) {
-            val snapshot = _uiState.value.gameSnapshot
-            val myTeam = snapshot?.playerTeams?.get(_currentUserUid)?.lowercase()
-            if (myTeam != null && myTeam != turn) {
-                _uiState.update { it.copy(warningMessage = UiText.voteWaitTurn(language)) }
-                return
-            }
-        }
-
-        if (piece != null && piece.color.name.lowercase() == turn) {
-            selectedSquare = row to col
-            val moveHistory = when {
-                isPositionMode -> _uiState.value.localPositionMoveHistory
-                isGuessMode -> ChessLogic.replayBoardWithHistory(
-                    pgnMoves?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
-                )
-                else -> ChessLogic.replayBoardWithHistory(
-                    _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
-                )
-            }
-            validMoves = ChessLogic.legalMovesForPiece(
-                currentBoard, row, col, moveHistory,
-                if (isPositionMode) positionCastlingRights else null
-            ).toSet()
-        } else if (selectedSquare != null && (row to col) in validMoves) {
+        // 1. Try to execute a move if a square is already selected and the click is a valid move
+        if (selectedSquare != null && (row to col) in validMoves) {
             val from = selectedSquare!!
             val to = row to col
-            val piece = currentBoard[from.first][from.second]
-            val isPromotion = piece?.type == PieceType.Pawn && (to.first == 0 || to.first == 7)
+            val movingPiece = currentBoard[from.first][from.second]
+            val isPromotion = movingPiece?.type == PieceType.Pawn && (to.first == 0 || to.first == 7)
 
             if (isPromotion) {
                 _uiState.update { it.copy(showPromotionDialog = true, pendingPromotionMove = from to to) }
@@ -608,7 +586,37 @@ class ChessViewModel @Inject constructor(
             }
             selectedSquare = null
             validMoves = emptySet()
+            return
+        }
+
+        // 2. Otherwise, if clicking a piece of the current turn's color, select it
+        if (piece != null && piece.color.name.lowercase() == turn) {
+            // Online mode: check if it's the user's team
+            if (!isGuessMode && !isPositionMode) {
+                val snapshot = _uiState.value.gameSnapshot
+                val myTeam = snapshot?.playerTeams?.get(_currentUserUid)?.lowercase()
+                if (myTeam != null && myTeam != turn) {
+                    _uiState.update { it.copy(warningMessage = UiText.voteWaitTurn(language)) }
+                    return
+                }
+            }
+
+            selectedSquare = row to col
+            val moveHistory = when {
+                isPositionMode -> _uiState.value.localPositionMoveHistory
+                isGuessMode -> ChessLogic.replayBoardWithHistory(
+                    pgnMoves?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
+                )
+                else -> ChessLogic.replayBoardWithHistory(
+                    _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
+                )
+            }
+            validMoves = ChessLogic.legalMovesForPiece(
+                currentBoard, row, col, moveHistory,
+                if (isPositionMode) positionCastlingRights else null
+            ).toSet()
         } else {
+            // 3. Clicked an empty square or enemy piece that wasn't a valid move: deselect
             selectedSquare = null
             validMoves = emptySet()
         }
