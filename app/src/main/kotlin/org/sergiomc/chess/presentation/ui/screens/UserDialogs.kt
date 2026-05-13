@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -341,7 +342,10 @@ fun TeamDetailsDialog(
     currentUserId: String,
     membersFlow: Flow<List<TeamMember>>,
     requestsFlow: Flow<List<TeamRequest>>,
-    onInviteMember: () -> Unit,
+    allUsers: List<org.sergiomc.chess.domain.model.UserProfile>,
+    sentInvitations: List<org.sergiomc.chess.domain.model.TeamInvitationSent>,
+    onInviteUser: (org.sergiomc.chess.domain.model.UserProfile) -> Unit,
+    onCancelInvitation: (String) -> Unit,
     onDeleteTeam: () -> Unit,
     onLeaveTeam: () -> Unit,
     onApproveRequest: (TeamRequest) -> Unit,
@@ -354,6 +358,16 @@ fun TeamDetailsDialog(
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var showLeaveConfirmation by remember { mutableStateOf(false) }
 
+    // Users that can be invited: not already members, sorted by name
+    val memberIds = remember(members) { members.map { it.userId }.toSet() }
+    val invitedUserIds = remember(sentInvitations, team.id) {
+        sentInvitations.filter { it.teamId == team.id }.map { it.userId }.toSet()
+    }
+    val invitableUsers = remember(allUsers, memberIds) {
+        allUsers.filter { it.uid != currentUserId && it.uid !in memberIds }
+            .sortedBy { "${it.name} ${it.lastName}".lowercase() }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(team.name) },
@@ -364,66 +378,88 @@ fun TeamDetailsDialog(
                     .verticalScroll(rememberScrollState())
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
-                
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    if (isCreator) {
-                        Button(onClick = onInviteMember) {
-                            Icon(Icons.Default.Person, contentDescription = null)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(UiText.inviteMember(uiLanguage))
-                        }
-                    }
-                }
-                
-                Spacer(modifier = Modifier.height(16.dp))
+
+                // --- Members section ---
                 Text(text = UiText.members(uiLanguage), style = MaterialTheme.typography.titleMedium)
-                LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
-                    items(members) { member ->
-                        val displayName = "${member.name} ${member.lastName}".trim()
+                Spacer(modifier = Modifier.height(4.dp))
+                members.forEach { member ->
+                    val displayName = "${member.name} ${member.lastName}".trim()
+                    ListItem(
+                        headlineContent = {
+                            Text(displayName.ifBlank { UiText.anonymousAccess(uiLanguage) })
+                        },
+                        supportingContent = {
+                            if (member.email.isNotBlank()) Text(member.email)
+                        },
+                        leadingContent = { Icon(Icons.Default.Person, contentDescription = null) }
+                    )
+                }
+
+                // --- Pending join requests ---
+                if (isCreator && requests.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(text = UiText.teamRequests(uiLanguage), style = MaterialTheme.typography.titleMedium)
+                    requests.forEach { request ->
+                        val displayName = "${request.name} ${request.lastName}".trim()
                         ListItem(
-                            headlineContent = { 
-                                Text(displayName.ifBlank { UiText.anonymousAccess(uiLanguage) }) 
+                            headlineContent = {
+                                Text(displayName.ifBlank { UiText.anonymousAccess(uiLanguage) })
                             },
-                            supportingContent = { 
-                                if (member.email.isNotBlank()) {
-                                    Text(member.email)
+                            supportingContent = {
+                                if (request.email.isNotBlank()) Text(request.email)
+                            },
+                            trailingContent = {
+                                Row {
+                                    IconButton(onClick = { onApproveRequest(request) }) {
+                                        Icon(Icons.Default.Check, contentDescription = UiText.confirm(uiLanguage), tint = Color.Green)
+                                    }
+                                    IconButton(onClick = { onRejectRequest(request.userId) }) {
+                                        Icon(Icons.Default.Close, contentDescription = UiText.cancel(uiLanguage), tint = MaterialTheme.colorScheme.error)
+                                    }
                                 }
-                            },
-                            leadingContent = { Icon(Icons.Default.Person, contentDescription = null) }
+                            }
                         )
                     }
                 }
 
-                if (isCreator && requests.isNotEmpty()) {
+                // --- Invite members section (creator only) ---
+                if (isCreator && invitableUsers.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text(text = UiText.teamRequests(uiLanguage), style = MaterialTheme.typography.titleMedium)
-                    LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
-                        items(requests) { request ->
-                            val displayName = "${request.name} ${request.lastName}".trim()
-                            ListItem(
-                                headlineContent = {
-                                    Text(displayName.ifBlank { UiText.anonymousAccess(uiLanguage) })
-                                },
-                                supportingContent = {
-                                    if (request.email.isNotBlank()) {
-                                        Text(request.email)
+                    Text(
+                        text = if (uiLanguage == AppLanguage.Spanish) "Invitar miembros" else "Invite members",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    invitableUsers.forEach { user ->
+                        val isInvited = user.uid in invitedUserIds
+                        val displayName = "${user.name} ${user.lastName}".trim()
+                        ListItem(
+                            headlineContent = { Text(displayName.ifBlank { user.email }) },
+                            supportingContent = { if (user.email.isNotBlank()) Text(user.email) },
+                            trailingContent = {
+                                if (isInvited) {
+                                    IconButton(onClick = { onCancelInvitation(user.uid) }) {
+                                        Icon(
+                                            Icons.Default.Close,
+                                            contentDescription = if (uiLanguage == AppLanguage.Spanish) "Eliminar invitación" else "Cancel invitation",
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
                                     }
-                                },
-                                trailingContent = {
-                                    Row {
-                                        IconButton(onClick = { onApproveRequest(request) }) {
-                                            Icon(Icons.Default.Check, contentDescription = UiText.confirm(uiLanguage), tint = Color.Green)
-                                        }
-                                        IconButton(onClick = { onRejectRequest(request.userId) }) {
-                                            Icon(Icons.Default.Close, contentDescription = UiText.cancel(uiLanguage), tint = MaterialTheme.colorScheme.error)
-                                        }
+                                } else {
+                                    IconButton(onClick = { onInviteUser(user) }) {
+                                        Icon(
+                                            Icons.Default.PersonAdd,
+                                            contentDescription = if (uiLanguage == AppLanguage.Spanish) "Invitar" else "Invite",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
                                     }
                                 }
-                            )
-                        }
+                            }
+                        )
                     }
                 }
-                
+
+                // --- Delete / Leave ---
                 Spacer(modifier = Modifier.height(16.dp))
                 if (isCreator) {
                     Button(
@@ -501,6 +537,7 @@ fun TeamDetailsDialog(
         )
     }
 }
+
 
 private enum class UserSortMode {
     NAME_ASC, EMAIL_ASC, LAST_LOGIN_DESC
@@ -834,16 +871,15 @@ fun TeamsDialog(
     uiLanguage: AppLanguage,
     myTeams: List<Team>,
     publicTeams: List<Team>,
+    allUsers: List<UserProfile>,
     onDismiss: () -> Unit,
     onCreateTeam: (String, Boolean) -> Unit,
     onJoinTeam: (Team) -> Unit,
     onLeaveTeam: (String) -> Unit,
     onDeleteTeam: (String) -> Unit,
-    onInviteUser: (String, String) -> Unit,
+    onInviteUser: (String, UserProfile) -> Unit,
     teamInvitations: List<Team>,
     sentInvitations: List<TeamInvitationSent>,
-    onAcceptInvitation: (Team) -> Unit,
-    onRejectInvitation: (Team) -> Unit,
     onCancelInvitation: (teamId: String, userId: String) -> Unit,
     currentUserId: String,
     onOpenChat: (Team) -> Unit,
@@ -853,7 +889,6 @@ fun TeamsDialog(
     onRejectRequest: (String, String) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
-    var showInviteDialog by remember { mutableStateOf<String?>(null) }
     var showTeamDetails by remember { mutableStateOf<Team?>(null) }
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -876,16 +911,6 @@ fun TeamsDialog(
                 TabRow(selectedTabIndex = selectedTab) {
                     Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text(UiText.myTeams(uiLanguage)) })
                     Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text(UiText.publicTeams(uiLanguage)) })
-                    Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = {
-                        BadgedBox(badge = {
-                            val totalPending = teamInvitations.size + sentInvitations.size
-                            if (totalPending > 0) {
-                                Badge { Text(totalPending.toString()) }
-                            }
-                        }) {
-                            Text(UiText.teamRequests(uiLanguage))
-                        }
-                    })
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 if (selectedTab == 0) {
@@ -906,85 +931,30 @@ fun TeamsDialog(
                             )
                         }
                     }
-                } else if (selectedTab == 1) {
+                } else {
+                    // Tab 1: public teams + invited private teams not yet joined
                     LazyColumn {
-                        val availableTeams = publicTeams.filter { pt -> myTeams.none { it.id == pt.id } }
+                        val invitedTeamIds = teamInvitations.map { it.id }.toSet()
+                        val availablePublic = publicTeams.filter { pt -> myTeams.none { it.id == pt.id } }
+                        val invitedPrivate = teamInvitations.filter { inv -> myTeams.none { it.id == inv.id } && availablePublic.none { it.id == inv.id } }
+                        val availableTeams = (availablePublic + invitedPrivate).distinctBy { it.id }
                         items(availableTeams) { team ->
+                            val isInvited = team.id in invitedTeamIds
                             ListItem(
                                 headlineContent = { Text(team.name) },
+                                supportingContent = if (isInvited) ({
+                                    Text(
+                                        text = if (uiLanguage == AppLanguage.Spanish) "Invitado" else "Invited",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }) else null,
                                 trailingContent = {
                                     Button(onClick = { onJoinTeam(team) }) {
                                         Text(UiText.teamJoin(uiLanguage))
                                     }
                                 }
                             )
-                        }
-                    }
-                } else {
-                    // Tab 3: Invitations received + Invitations sent by creator
-                    LazyColumn {
-                        if (teamInvitations.isNotEmpty()) {
-                            item {
-                                Text(
-                                    text = if (uiLanguage == AppLanguage.Spanish) "Invitaciones recibidas" else "Received invitations",
-                                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
-                                    modifier = androidx.compose.ui.Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                        items(teamInvitations) { team ->
-                            ListItem(
-                                headlineContent = { Text(team.name) },
-                                trailingContent = {
-                                    Row {
-                                        IconButton(onClick = { onAcceptInvitation(team) }) {
-                                            Icon(Icons.Default.Check, contentDescription = UiText.acceptInvitation(uiLanguage), tint = Color.Green)
-                                        }
-                                        IconButton(onClick = { onRejectInvitation(team) }) {
-                                            Icon(Icons.Default.Close, contentDescription = UiText.rejectInvitation(uiLanguage), tint = MaterialTheme.colorScheme.error)
-                                        }
-                                    }
-                                }
-                            )
-                        }
-                        if (sentInvitations.isNotEmpty()) {
-                            item {
-                                if (teamInvitations.isNotEmpty()) {
-                                    androidx.compose.material3.HorizontalDivider(modifier = androidx.compose.ui.Modifier.padding(vertical = 4.dp))
-                                }
-                                Text(
-                                    text = if (uiLanguage == AppLanguage.Spanish) "Invitaciones enviadas" else "Sent invitations",
-                                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
-                                    modifier = androidx.compose.ui.Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                        items(sentInvitations) { inv ->
-                            ListItem(
-                                headlineContent = { Text(inv.teamName) },
-                                supportingContent = { Text(inv.email.ifBlank { "${inv.name} ${inv.lastName}".trim() }) },
-                                trailingContent = {
-                                    IconButton(onClick = { onCancelInvitation(inv.teamId, inv.userId) }) {
-                                        Icon(Icons.Default.Close, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Cancelar invitación" else "Cancel invitation", tint = MaterialTheme.colorScheme.error)
-                                    }
-                                }
-                            )
-                        }
-                        if (teamInvitations.isEmpty() && sentInvitations.isEmpty()) {
-                            item {
-                                androidx.compose.foundation.layout.Box(
-                                    modifier = androidx.compose.ui.Modifier.fillMaxWidth().padding(24.dp),
-                                    contentAlignment = androidx.compose.ui.Alignment.Center
-                                ) {
-                                    Text(
-                                        text = if (uiLanguage == AppLanguage.Spanish) "Sin invitaciones pendientes" else "No pending invitations",
-                                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
                         }
                     }
                 }
@@ -1003,7 +973,10 @@ fun TeamsDialog(
             currentUserId = currentUserId,
             membersFlow = getTeamMembers(team.id),
             requestsFlow = getTeamRequests(team.id),
-            onInviteMember = { showInviteDialog = team.id },
+            allUsers = allUsers,
+            sentInvitations = sentInvitations,
+            onInviteUser = { userProfile -> onInviteUser(team.id, userProfile) },
+            onCancelInvitation = { userId -> onCancelInvitation(team.id, userId) },
             onDeleteTeam = { onDeleteTeam(team.id) },
             onLeaveTeam = { onLeaveTeam(team.id) },
             onApproveRequest = { onApproveRequest(team.id, it) },
@@ -1057,33 +1030,5 @@ fun TeamsDialog(
             }
         )
     }
-
-    if (showInviteDialog != null) {
-        var email by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showInviteDialog = null },
-            title = { Text(UiText.inviteMember(uiLanguage)) },
-            text = {
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text(UiText.userEmailLabel(uiLanguage)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(onClick = {
-                    onInviteUser(showInviteDialog!!, email)
-                    showInviteDialog = null
-                }) {
-                    Text(UiText.confirm(uiLanguage))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showInviteDialog = null }) {
-                    Text(UiText.cancel(uiLanguage))
-                }
-            }
-        )
-    }
 }
+

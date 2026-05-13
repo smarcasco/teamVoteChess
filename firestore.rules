@@ -45,9 +45,9 @@ service cloud.firestore {
       }
 
       // Permite mostrar nombre/apellidos de miembros de partida a cualquier usuario autenticado (get).
-      // Solo los administradores pueden listar todos los usuarios (list).
+      // Cualquier usuario autenticado puede listar usuarios (necesario para invitaciones de equipo).
       allow get: if isSignedIn();
-      allow list: if isCreator();
+      allow list: if isSignedIn();
 
       // Perfil editable del usuario autenticado o un creador (admin)
       allow create: if isSelf(uid)

@@ -107,11 +107,7 @@ class MainViewModel @Inject constructor(
                     loadGames(user.uid)
                     loadTeams(user.uid)
                     loadPositionResults(user.uid)
-
-                    // Cargar usuarios solo si es creador
-                    if (user.isCreator) {
-                        loadAllUsers()
-                    }
+                    loadAllUsers() // needed for team invitations and admin panel
 
                     val now = Date()
                     val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
@@ -241,7 +237,14 @@ class MainViewModel @Inject constructor(
 
     fun joinTeam(team: Team) {
         val user = _uiState.value.currentUser ?: return
-        
+
+        // If the user has a pending invitation for this team, accept it (joins + cleans request doc)
+        val hasInvitation = _uiState.value.teamInvitations.any { it.id == team.id }
+        if (hasInvitation) {
+            acceptTeamInvitation(team)
+            return
+        }
+
         if (_uiState.value.myTeams.isNotEmpty() && user.coins < 10) {
             _uiState.update { it.copy(error = "Joining more than one team costs 10 coins") }
             return
@@ -279,30 +282,16 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun inviteUserToTeam(teamId: String, emailOrId: String) {
+    fun inviteUserToTeam(teamId: String, userProfile: org.sergiomc.chess.domain.model.UserProfile) {
         val creator = _uiState.value.currentUser ?: return
         viewModelScope.launch {
-            if (emailOrId.contains("@")) {
-                userRepository.getUserByEmail(emailOrId)
-                    .onSuccess { userProfile ->
-                        if (userProfile != null) {
-                            teamRepository.inviteUserToTeam(teamId, userProfile.uid, userProfile.name, userProfile.lastName, userProfile.email, creator.uid)
-                                .onSuccess {
-                                    _uiState.update { it.copy(error = if (it.language == AppLanguage.Spanish) "Invitación enviada" else "Invitation sent") }
-                                }
-                                .onFailure { error ->
-                                    _uiState.update { it.copy(error = error.message) }
-                                }
-                        } else {
-                            _uiState.update { it.copy(error = if (it.language == AppLanguage.Spanish) "Usuario no encontrado" else "User not found") }
-                        }
-                    }
-                    .onFailure { error ->
-                        _uiState.update { it.copy(error = error.message) }
-                    }
-            } else {
-                _uiState.update { it.copy(error = if (it.language == AppLanguage.Spanish) "Introduce un email válido" else "Please enter a valid email") }
-            }
+            teamRepository.inviteUserToTeam(teamId, userProfile.uid, userProfile.name, userProfile.lastName, userProfile.email, creator.uid)
+                .onSuccess {
+                    _uiState.update { it.copy(error = if (it.language == AppLanguage.Spanish) "Invitación enviada" else "Invitation sent") }
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
         }
     }
 
