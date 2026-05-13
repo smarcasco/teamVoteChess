@@ -97,6 +97,12 @@ object UiText {
         "recover_password_question" to "Do you want to recover your password?",
         "recover_password_yes" to "Yes, recover",
         "recover_password_sent" to "We have sent you an email to recover your password.",
+        "register_success" to "User created successfully. Check your email to verify it.",
+        "register_success_title" to "Registration complete!",
+        "email_not_verified_title" to "Email not verified",
+        "email_not_verified" to "Your email is not verified. Check your inbox or request a new verification email.",
+        "resend_verification" to "Resend email",
+        "verification_email_sent" to "Verification email sent. Check your inbox.",
         "login_need_fields" to "Enter email and password to sign in.",
         "auth_invalid_email" to "Email format is invalid.",
         "auth_user_not_found" to "No account exists with this email.",
@@ -575,6 +581,24 @@ object UiText {
 
     fun recoverPasswordSent(uiLanguage: AppLanguage): String =
         t(uiLanguage, "recover_password_sent")
+
+    fun registerSuccess(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "register_success")
+
+    fun registerSuccessTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "register_success_title")
+
+    fun emailNotVerifiedTitle(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "email_not_verified_title")
+
+    fun emailNotVerified(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "email_not_verified")
+
+    fun resendVerification(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "resend_verification")
+
+    fun verificationEmailSent(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "verification_email_sent")
 
     fun loginNeedFields(uiLanguage: AppLanguage): String =
         t(uiLanguage, "login_need_fields")

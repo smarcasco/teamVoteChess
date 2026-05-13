@@ -24,6 +24,7 @@ interface UserRepository {
     suspend fun updateLastLogin(uid: String, lastLogin: Date): Result<Unit>
     suspend fun updateAppVersion(uid: String, version: String): Result<Unit>
     suspend fun sendPasswordResetEmail(email: String): Result<Unit>
+    suspend fun resendVerificationEmail(email: String, password: String): Result<Unit>
     fun getAllUsers(): Flow<List<UserProfile>>
     suspend fun saveGuessResult(uid: String, gameId: String, guessModeOption: String, correctCount: Int, totalMoves: Int): Result<Unit>
     suspend fun getGuessResult(uid: String, gameId: String): Result<GuessResult?>

@@ -272,7 +272,9 @@ class UserRepositoryImpl @Inject constructor(
             coinMovements = parseCoinMovements(doc.get("coinMovements")),
             verified = doc.getBoolean("verified") ?: false
         )
-    }(uid: String, coins: Int, concept: String): Result<Unit> = runCatching {
+    }
+
+    override suspend fun updateCoins(uid: String, coins: Int, concept: String): Result<Unit> = runCatching {
         firestore.runTransaction { transaction ->
             val ref = firestore.collection("users").document(uid)
             val snap = transaction.get(ref)
@@ -328,6 +330,14 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = runCatching {
         auth.sendPasswordResetEmail(email).await()
+    }
+
+    override suspend fun resendVerificationEmail(email: String, password: String): Result<Unit> = runCatching {
+        // Necesitamos iniciar sesión temporalmente para poder enviar el correo de verificación.
+        val result = auth.signInWithEmailAndPassword(email, password).await()
+        val user = result.user ?: throw Exception("Login failed")
+        user.sendEmailVerification().await()
+        auth.signOut()
     }
 
     override fun getAllUsers(): Flow<List<UserProfile>> = callbackFlow {

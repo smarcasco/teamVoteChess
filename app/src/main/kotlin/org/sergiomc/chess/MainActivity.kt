@@ -241,6 +241,37 @@ fun MainContent(
             )
         }
 
+        uiState.registerSuccess?.let { msg ->
+            AlertDialog(
+                onDismissRequest = { viewModel.clearRegisterSuccess() },
+                title = { Text(UiText.registerSuccessTitle(appLanguage)) },
+                text = { Text(msg) },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.clearRegisterSuccess() }) {
+                        Text("OK")
+                    }
+                }
+            )
+        }
+
+        uiState.emailNotVerified?.let {
+            AlertDialog(
+                onDismissRequest = { viewModel.dismissEmailNotVerifiedDialog() },
+                title = { Text(UiText.emailNotVerifiedTitle(appLanguage)) },
+                text = { Text(UiText.emailNotVerified(appLanguage)) },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.resendVerificationEmail() }) {
+                        Text(UiText.resendVerification(appLanguage))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.dismissEmailNotVerifiedDialog() }) {
+                        Text(UiText.cancel(appLanguage))
+                    }
+                }
+            )
+        }
+
         uiState.passwordResetEmail?.let { email ->
             AlertDialog(
                 onDismissRequest = { viewModel.dismissPasswordResetDialog() },

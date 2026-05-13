@@ -37,6 +37,9 @@ class MainViewModel @Inject constructor(
         const val TAG = "MainViewModel"
     }
 
+    /** Contraseña temporal para reenviar el correo de verificación. No se expone en el estado. */
+    private var pendingVerificationPassword: String? = null
+
     private val _uiState = MutableStateFlow(MainUiState())
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
@@ -489,14 +492,44 @@ class MainViewModel @Inject constructor(
             userRepository.login(email, password)
                 .onSuccess {
                     Log.d(TAG, "login(): success for email=$email; forcing version check")
+                    pendingVerificationPassword = null
                     checkAppVersion(trigger = "login_success")
                 }
                 .onFailure { error ->
-                    if (error.message == "INVALID_CREDENTIALS") {
-                        _uiState.update { it.copy(isLoading = false, passwordResetEmail = email) }
-                    } else {
-                        _uiState.update { it.copy(isLoading = false, error = error.message) }
+                    when (error.message) {
+                        "INVALID_CREDENTIALS" ->
+                            _uiState.update { it.copy(isLoading = false, passwordResetEmail = email) }
+                        "EMAIL_NOT_VERIFIED" -> {
+                            pendingVerificationPassword = password
+                            _uiState.update { it.copy(isLoading = false, emailNotVerified = email) }
+                        }
+                        else ->
+                            _uiState.update { it.copy(isLoading = false, error = error.message) }
                     }
+                }
+        }
+    }
+
+    fun dismissEmailNotVerifiedDialog() {
+        pendingVerificationPassword = null
+        _uiState.update { it.copy(emailNotVerified = null) }
+    }
+
+    fun resendVerificationEmail() {
+        val email = _uiState.value.emailNotVerified ?: return
+        val password = pendingVerificationPassword ?: return
+        val lang = _uiState.value.language
+        viewModelScope.launch {
+            userRepository.resendVerificationEmail(email, password)
+                .onSuccess {
+                    pendingVerificationPassword = null
+                    _uiState.update { it.copy(
+                        emailNotVerified = null,
+                        error = UiText.verificationEmailSent(lang)
+                    ) }
+                }
+                .onFailure { err ->
+                    _uiState.update { it.copy(emailNotVerified = null, error = err.message) }
                 }
         }
     }
@@ -525,12 +558,20 @@ class MainViewModel @Inject constructor(
                 .onSuccess {
                     settingsRepository.saveLanguageForUser(email, language)
                     settingsRepository.saveLanguage(language)
-                    _uiState.update { it.copy(language = language) }
+                    _uiState.update { it.copy(
+                        isLoading = false,
+                        language = language,
+                        registerSuccess = UiText.registerSuccess(language)
+                    ) }
                 }
                 .onFailure { error ->
                     _uiState.update { it.copy(isLoading = false, error = error.message) }
                 }
         }
+    }
+
+    fun clearRegisterSuccess() {
+        _uiState.update { it.copy(registerSuccess = null) }
     }
 
     fun logout() {
@@ -721,6 +762,8 @@ data class MainUiState(
     val isTempPremiumActive: Boolean = false,
     val tempPremiumExpiryMs: Long = 0L,
     val error: String? = null,
+    val registerSuccess: String? = null,
+    val emailNotVerified: String? = null,
     val passwordResetEmail: String? = null,
     val allUsers: List<UserProfile> = emptyList(),
     val selectedGuessResult: GuessResult? = null,
