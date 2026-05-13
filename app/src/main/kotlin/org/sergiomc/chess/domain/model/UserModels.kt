@@ -15,7 +15,8 @@ data class UserProfile(
     val lastLogin: Date? = null,
     val creationDate: Date? = null,
     val appVersion: String? = null,
-    val coinMovements: List<CoinMovement> = emptyList()
+    val coinMovements: List<CoinMovement> = emptyList(),
+    val verified: Boolean = false
 ) {
 
     val displayName: String

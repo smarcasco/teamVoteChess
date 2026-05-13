@@ -73,7 +73,8 @@ class UserRepositoryImpl @Inject constructor(
                                     lastLogin = snap.getDate("lastLogin"),
                                     creationDate = snap.getDate("creationDate"),
                                     appVersion = snap.getString("appVersion"),
-                                    coinMovements = parseCoinMovements(snap.get("coinMovements"))
+                                    coinMovements = parseCoinMovements(snap.get("coinMovements")),
+                                    verified = snap.getBoolean("verified") ?: false
                                 )
                             )
                         } else {
@@ -124,6 +125,7 @@ class UserRepositoryImpl @Inject constructor(
 
         // Crear documento en Firestore durante el registro para que el perfil
         // exista aunque el primer login falle o nunca se complete.
+        // verified=false hasta que el usuario verifique su email y haga login.
         val now = java.util.Date()
         runCatching {
             firestore.collection("users").document(user.uid).set(
@@ -131,9 +133,10 @@ class UserRepositoryImpl @Inject constructor(
                     "email" to email,
                     "name" to trimmedName,
                     "lastName" to trimmedLastName,
-                    "coins" to 0,
+                    "coins" to 100,
                     "creationDate" to now,
                     "lastLogin" to now,
+                    "verified" to false,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
@@ -153,8 +156,17 @@ class UserRepositoryImpl @Inject constructor(
     private suspend fun ensureUserProfileExists(user: FirebaseUser): UserProfile {
         val ref = firestore.collection("users").document(user.uid)
         val snap = ref.get().await()
-        if (!snap.exists()) {
-            val now = java.util.Date()
+        val now = java.util.Date()
+        if (snap.exists()) {
+            // El doc ya existe (creado en el registro). Solo marcamos verificado y actualizamos lastLogin.
+            ref.update(
+                mapOf(
+                    "verified" to true,
+                    "lastLogin" to now
+                )
+            ).await()
+        } else {
+            // Fallback: usuarios antiguos que no tienen doc todavía (creado antes de este cambio).
             val displayName = user.displayName.orEmpty().trim()
             val name = displayName.substringBefore(" ").ifBlank { user.email?.substringBefore("@").orEmpty() }
             val lastName = displayName.substringAfter(" ", "").trim()
@@ -167,6 +179,7 @@ class UserRepositoryImpl @Inject constructor(
                     "coins" to 0,
                     "lastLogin" to now,
                     "creationDate" to now,
+                    "verified" to true,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
@@ -229,7 +242,8 @@ class UserRepositoryImpl @Inject constructor(
             lastLogin = snap.getDate("lastLogin"),
             creationDate = snap.getDate("creationDate"),
             appVersion = snap.getString("appVersion"),
-            coinMovements = parseCoinMovements(snap.get("coinMovements"))
+            coinMovements = parseCoinMovements(snap.get("coinMovements")),
+            verified = snap.getBoolean("verified") ?: false
         )
     }
 
@@ -255,11 +269,10 @@ class UserRepositoryImpl @Inject constructor(
             lastLogin = doc.getDate("lastLogin"),
             creationDate = doc.getDate("creationDate"),
             appVersion = doc.getString("appVersion"),
-            coinMovements = parseCoinMovements(doc.get("coinMovements"))
+            coinMovements = parseCoinMovements(doc.get("coinMovements")),
+            verified = doc.getBoolean("verified") ?: false
         )
-    }
-
-    override suspend fun updateCoins(uid: String, coins: Int, concept: String): Result<Unit> = runCatching {
+    }(uid: String, coins: Int, concept: String): Result<Unit> = runCatching {
         firestore.runTransaction { transaction ->
             val ref = firestore.collection("users").document(uid)
             val snap = transaction.get(ref)
@@ -344,7 +357,8 @@ class UserRepositoryImpl @Inject constructor(
                             lastLogin = doc.getDate("lastLogin"),
                             creationDate = doc.getDate("creationDate"),
                             appVersion = doc.getString("appVersion"),
-                            coinMovements = parseCoinMovements(doc.get("coinMovements"))
+                            coinMovements = parseCoinMovements(doc.get("coinMovements")),
+                            verified = doc.getBoolean("verified") ?: false
                         )
                     }
                     trySend(users)
