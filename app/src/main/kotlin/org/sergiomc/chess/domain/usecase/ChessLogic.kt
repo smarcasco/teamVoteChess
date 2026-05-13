@@ -41,13 +41,13 @@ object ChessLogic {
         return Piece(color, type)
     }
 
-    fun isCheckmate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
+    fun isCheckmate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList(), castlingRights: CastlingRights? = null): Boolean {
         if (!isInCheck(board, color)) return false
         for (r in 0..7) {
             for (c in 0..7) {
                 val p = board[r][c]
                 if (p?.color == color) {
-                    val moves = legalMovesForPiece(board, r, c, moveHistory)
+                    val moves = legalMovesForPiece(board, r, c, moveHistory, castlingRights)
                     if (moves.isNotEmpty()) return false
                 }
             }
@@ -55,13 +55,13 @@ object ChessLogic {
         return true
     }
 
-    fun isStalemate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()): Boolean {
+    fun isStalemate(board: Array<Array<Piece?>>, color: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList(), castlingRights: CastlingRights? = null): Boolean {
         if (isInCheck(board, color)) return false
         for (r in 0..7) {
             for (c in 0..7) {
                 val p = board[r][c]
                 if (p?.color == color) {
-                    val moves = legalMovesForPiece(board, r, c, moveHistory)
+                    val moves = legalMovesForPiece(board, r, c, moveHistory, castlingRights)
                     if (moves.isNotEmpty()) return false
                 }
             }
@@ -106,25 +106,97 @@ object ChessLogic {
 
     fun isInside(row: Int, col: Int): Boolean = row in 0..7 && col in 0..7
 
+    // ── Chess960 castling rights ──────────────────────────────────────────────
+    data class CastlingRights(
+        val whiteKingCol: Int = 4,
+        val blackKingCol: Int = 4,
+        val whiteKingsideRookCol: Int? = 7,
+        val whiteQueensideRookCol: Int? = 0,
+        val blackKingsideRookCol: Int? = 7,
+        val blackQueensideRookCol: Int? = 0
+    ) {
+        companion object { val STANDARD = CastlingRights() }
+        fun kingCol(color: PieceColor) = if (color == PieceColor.White) whiteKingCol else blackKingCol
+        fun kingsideRookCol(color: PieceColor) = if (color == PieceColor.White) whiteKingsideRookCol else blackKingsideRookCol
+        fun queensideRookCol(color: PieceColor) = if (color == PieceColor.White) whiteQueensideRookCol else blackQueensideRookCol
+        val isChess960: Boolean get() = whiteKingCol != 4 || blackKingCol != 4 ||
+            (whiteKingsideRookCol != null && whiteKingsideRookCol != 7) ||
+            (whiteQueensideRookCol != null && whiteQueensideRookCol != 0) ||
+            (blackKingsideRookCol != null && blackKingsideRookCol != 7) ||
+            (blackQueensideRookCol != null && blackQueensideRookCol != 0)
+    }
+
+    /** Parses initial castling rights from a FEN string (board + castling field). */
+    fun parseCastlingRightsFromFen(fen: String): CastlingRights {
+        val board = boardFromFen(fen) ?: return CastlingRights.STANDARD
+        val parts = fen.split(" ")
+        val castlingPart = if (parts.size >= 3) parts[2] else "KQkq"
+
+        var whiteKingCol = 4; var blackKingCol = 4
+        for (c in 0..7) {
+            if (board[7][c]?.type == PieceType.King && board[7][c]?.color == PieceColor.White) whiteKingCol = c
+            if (board[0][c]?.type == PieceType.King && board[0][c]?.color == PieceColor.Black) blackKingCol = c
+        }
+
+        if (castlingPart == "-") return CastlingRights(
+            whiteKingCol, blackKingCol, null, null, null, null)
+
+        var wKS: Int? = null; var wQS: Int? = null; var bKS: Int? = null; var bQS: Int? = null
+        for (ch in castlingPart) {
+            when {
+                ch == 'K' -> wKS = 7
+                ch == 'Q' -> wQS = 0
+                ch == 'k' -> bKS = 7
+                ch == 'q' -> bQS = 0
+                ch in 'A'..'H' -> { val col = ch - 'A'; if (col > whiteKingCol) wKS = col else wQS = col }
+                ch in 'a'..'h' -> { val col = ch - 'a'; if (col > blackKingCol) bKS = col else bQS = col }
+            }
+        }
+        return CastlingRights(whiteKingCol, blackKingCol, wKS, wQS, bKS, bQS)
+    }
+
     fun movePiece(
         board: Array<Array<Piece?>>,
         from: Pair<Int, Int>,
         to: Pair<Int, Int>,
-        promotionType: PieceType = PieceType.Queen
+        promotionType: PieceType = PieceType.Queen,
+        castlingRights: CastlingRights? = null
     ): Array<Array<Piece?>> {
         val newBoard = Array(8) { r -> Array(8) { c -> board[r][c] } }
         val piece = newBoard[from.first][from.second]
-        
-        // Handle Castling
-        if (piece?.type == PieceType.King && kotlin.math.abs(to.second - from.second) == 2) {
-            val isKingside = to.second > from.second
-            val rookCol = if (isKingside) 7 else 0
-            val newRookCol = if (isKingside) 5 else 3
-            val rook = newBoard[from.first][rookCol]
-            newBoard[from.first][newRookCol] = rook
-            newBoard[from.first][rookCol] = null
+
+        // Handle Castling (standard and Chess960)
+        if (piece?.type == PieceType.King) {
+            val homeRow = if (piece.color == PieceColor.White) 7 else 0
+            if (from.first == homeRow && to.first == homeRow) {
+                val kingInitCol = castlingRights?.kingCol(piece.color) ?: 4
+                // Castling is detected by: king moves from its initial column to col 6 (kingside) or col 2 (queenside)
+                // For standard chess (no rights): use the classic Δcol == 2 check as fallback
+                val isCastling = if (castlingRights != null)
+                    from.second == kingInitCol && (to.second == 6 || to.second == 2)
+                else
+                    kotlin.math.abs(to.second - from.second) == 2
+                if (isCastling) {
+                    val isKingside = to.second == 6
+                    val rookInitCol = if (castlingRights != null)
+                        if (isKingside) castlingRights.kingsideRookCol(piece.color) else castlingRights.queensideRookCol(piece.color)
+                    else
+                        if (isKingside) 7 else 0
+                    val newRookCol = if (isKingside) 5 else 3
+                    if (rookInitCol != null) {
+                        val rookPiece = newBoard[homeRow][rookInitCol]
+                        // Clear both origin squares first (avoids overlap issues in Chess960)
+                        newBoard[homeRow][from.second] = null
+                        newBoard[homeRow][rookInitCol] = null
+                        // Place at destinations
+                        newBoard[homeRow][to.second] = piece
+                        newBoard[homeRow][newRookCol] = rookPiece
+                        return newBoard
+                    }
+                }
+            }
         }
-        
+
         // Handle En Passant (simplified: just detect pawn diagonal to empty square)
         if (piece?.type == PieceType.Pawn && from.second != to.second && newBoard[to.first][to.second] == null) {
             newBoard[from.first][to.second] = null
@@ -141,7 +213,8 @@ object ChessLogic {
         board: Array<Array<Piece?>>,
         row: Int,
         col: Int,
-        moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()
+        moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList(),
+        castlingRights: CastlingRights? = null
     ): List<Pair<Int, Int>> {
         val piece = board[row][col] ?: return emptyList()
         val color = piece.color
@@ -151,11 +224,11 @@ object ChessLogic {
             PieceType.Bishop -> slidingMoves(board, row, col, color, listOf(Pair(1, 1), Pair(1, -1), Pair(-1, 1), Pair(-1, -1)))
             PieceType.Rook -> slidingMoves(board, row, col, color, listOf(Pair(1, 0), Pair(-1, 0), Pair(0, 1), Pair(0, -1)))
             PieceType.Queen -> slidingMoves(board, row, col, color, listOf(Pair(1, 1), Pair(1, -1), Pair(-1, 1), Pair(-1, -1), Pair(1, 0), Pair(-1, 0), Pair(0, 1), Pair(0, -1)))
-            PieceType.King -> kingMoves(board, row, col, color, moveHistory, true)
+            PieceType.King -> kingMoves(board, row, col, color, moveHistory, true, castlingRights ?: CastlingRights.STANDARD)
         }
         // Filter moves that leave the king in check
         return candidates.filter { (r, c) ->
-            !isInCheck(movePiece(board, Pair(row, col), Pair(r, c)), color)
+            !isInCheck(movePiece(board, Pair(row, col), Pair(r, c), PieceType.Queen, castlingRights), color)
         }
     }
 
@@ -248,7 +321,8 @@ object ChessLogic {
         col: Int,
         color: PieceColor,
         moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>>,
-        checkCastling: Boolean
+        checkCastling: Boolean,
+        castlingRights: CastlingRights = CastlingRights.STANDARD
     ): List<Pair<Int, Int>> {
         val moves = mutableListOf<Pair<Int, Int>>()
         for (dr in -1..1) {
@@ -264,11 +338,12 @@ object ChessLogic {
 
         if (checkCastling && !isInCheck(board, color)) {
             val baseRow = if (color == PieceColor.White) 7 else 0
-            if (row == baseRow && col == 4) {
-                // Kingside
-                if (canCastle(board, color, moveHistory, true)) moves.add(Pair(baseRow, 6))
-                // Queenside
-                if (canCastle(board, color, moveHistory, false)) moves.add(Pair(baseRow, 2))
+            val kingInitCol = castlingRights.kingCol(color)
+            if (row == baseRow && col == kingInitCol) {
+                // Kingside: king destination = col 6
+                if (canCastle(board, color, moveHistory, true, castlingRights)) moves.add(Pair(baseRow, 6))
+                // Queenside: king destination = col 2
+                if (canCastle(board, color, moveHistory, false, castlingRights)) moves.add(Pair(baseRow, 2))
             }
         }
         return moves
@@ -278,32 +353,39 @@ object ChessLogic {
         board: Array<Array<Piece?>>,
         color: PieceColor,
         moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>>,
-        kingside: Boolean
+        kingside: Boolean,
+        castlingRights: CastlingRights = CastlingRights.STANDARD
     ): Boolean {
         val row = if (color == PieceColor.White) 7 else 0
-        val rookCol = if (kingside) 7 else 0
-        
-        // 1. Piece presence check: King and Rook must be on their starting squares
-        val king = board[row][4]
+        val kingInitCol = castlingRights.kingCol(color)
+        val rookInitCol = (if (kingside) castlingRights.kingsideRookCol(color) else castlingRights.queensideRookCol(color))
+            ?: return false   // no right for this side
+
+        // 1. King and rook must be on their initial squares
+        val king = board[row][kingInitCol]
         if (king?.type != PieceType.King || king.color != color) return false
-        val rook = board[row][rookCol]
+        val rook = board[row][rookInitCol]
         if (rook?.type != PieceType.Rook || rook.color != color) return false
 
-        // 2. History check: Neither the king nor the chosen rook must have moved before
-        for (move in moveHistory) {
-            val (f, _) = move
-            if (f == Pair(row, 4)) return false
-            if (f == Pair(row, rookCol)) return false
+        // 2. Neither must have moved before
+        if (moveHistory.any { it.first == Pair(row, kingInitCol) || it.first == Pair(row, rookInitCol) }) return false
+
+        // 3. All squares between king, rook, and their destinations must be clear
+        //    (except the squares occupied by the king and rook themselves)
+        val kingDest = if (kingside) 6 else 2
+        val rookDest = if (kingside) 5 else 3
+        val span = minOf(kingInitCol, rookInitCol, kingDest, rookDest)..maxOf(kingInitCol, rookInitCol, kingDest, rookDest)
+        for (c in span) {
+            if (c == kingInitCol || c == rookInitCol) continue   // the participating pieces
+            if (board[row][c] != null) return false
         }
-        
-        // 3. Path check: All squares between the king and the rook must be empty
-        val range = if (kingside) 5..6 else 1..3
-        if (range.any { board[row][it] != null }) return false
-        
-        // 4. Safety check: The squares the king passes through or occupies must not be under attack
-        val checkRange = if (kingside) 5..6 else 2..3
-        if (checkRange.any { isSquareAttacked(board, row, it, color) }) return false
-        
+
+        // 4. King must not pass through or land on an attacked square
+        val kingPath = if (kingDest >= kingInitCol) kingInitCol..kingDest else kingDest..kingInitCol
+        for (c in kingPath) {
+            if (isSquareAttacked(board, row, c, color)) return false
+        }
+
         return true
     }
 
@@ -394,18 +476,19 @@ object ChessLogic {
         board: Array<Array<Piece?>>,
         san: String,
         color: PieceColor,
-        moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>>
+        moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList(),
+        castlingRights: CastlingRights? = null
     ): Pair<Pair<Int, Int>, Pair<Int, Int>>? {
         val cleanSan = san.replace(Regex("[+#]"), "")
-        
+        val r = if (color == PieceColor.White) 7 else 0
+        val kingInitCol = castlingRights?.kingCol(color) ?: 4
+
         // Castling
         if (cleanSan == "O-O" || cleanSan == "0-0") {
-            val r = if (color == PieceColor.White) 7 else 0
-            return Pair(Pair(r, 4), Pair(r, 6))
+            return Pair(Pair(r, kingInitCol), Pair(r, 6))
         }
         if (cleanSan == "O-O-O" || cleanSan == "0-0-0") {
-            val r = if (color == PieceColor.White) 7 else 0
-            return Pair(Pair(r, 4), Pair(r, 2))
+            return Pair(Pair(r, kingInitCol), Pair(r, 2))
         }
 
         val type = when {
@@ -451,7 +534,7 @@ object ChessLogic {
             for (c in 0..7) {
                 val p = board[r][c]
                 if (p?.color == color && p.type == type) {
-                    val moves = legalMovesForPiece(board, r, c, moveHistory)
+                    val moves = legalMovesForPiece(board, r, c, moveHistory, castlingRights)
                     if (moves.contains(target)) {
                         val square = boardSquare(r, c)
                         val match = when (disambiguation.length) {
@@ -489,7 +572,13 @@ object ChessLogic {
         }
     }
 
-    fun boardToRepetitionState(board: Array<Array<Piece?>>, turn: PieceColor, moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>>): String {
+    fun boardToRepetitionState(
+        board: Array<Array<Piece?>>,
+        turn: PieceColor,
+        moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>>,
+        castlingRights: CastlingRights? = null
+    ): String {
+        val cr = castlingRights ?: CastlingRights.STANDARD
         val fen = StringBuilder()
         for (r in 0..7) {
             var empty = 0
@@ -508,37 +597,38 @@ object ChessLogic {
             if (empty > 0) fen.append(empty)
             if (r < 7) fen.append("/")
         }
-        
+
         fen.append(if (turn == PieceColor.White) " w " else " b ")
-        
-        // History-based checks: whether king/rook have moved FROM their starting squares
-        val whiteMoved = moveHistory.any { it.first == Pair(7, 4) }
-        val blackMoved = moveHistory.any { it.first == Pair(0, 4) }
-        val wRookAMoved = moveHistory.any { it.first == Pair(7, 0) }
-        val wRookHMoved = moveHistory.any { it.first == Pair(7, 7) }
-        val bRookAMoved = moveHistory.any { it.first == Pair(0, 0) }
-        val bRookHMoved = moveHistory.any { it.first == Pair(0, 7) }
 
-        // Board-based checks: pieces must currently be on their standard starting squares
-        val wKingOnE1  = board[7][4]?.type == PieceType.King  && board[7][4]?.color == PieceColor.White
-        val bKingOnE8  = board[0][4]?.type == PieceType.King  && board[0][4]?.color == PieceColor.Black
-        val wRookOnH1  = board[7][7]?.type == PieceType.Rook  && board[7][7]?.color == PieceColor.White
-        val wRookOnA1  = board[7][0]?.type == PieceType.Rook  && board[7][0]?.color == PieceColor.White
-        val bRookOnH8  = board[0][7]?.type == PieceType.Rook  && board[0][7]?.color == PieceColor.Black
-        val bRookOnA8  = board[0][0]?.type == PieceType.Rook  && board[0][0]?.color == PieceColor.Black
+        // History-based move checks
+        val whiteMoved   = moveHistory.any { it.first == Pair(7, cr.whiteKingCol) }
+        val blackMoved   = moveHistory.any { it.first == Pair(0, cr.blackKingCol) }
+        val wRookKSMoved = cr.whiteKingsideRookCol?.let  { rc -> moveHistory.any { it.first == Pair(7, rc) } } ?: true
+        val wRookQSMoved = cr.whiteQueensideRookCol?.let { rc -> moveHistory.any { it.first == Pair(7, rc) } } ?: true
+        val bRookKSMoved = cr.blackKingsideRookCol?.let  { rc -> moveHistory.any { it.first == Pair(0, rc) } } ?: true
+        val bRookQSMoved = cr.blackQueensideRookCol?.let { rc -> moveHistory.any { it.first == Pair(0, rc) } } ?: true
 
+        // Board-presence checks
+        val wKingOK    = board[7][cr.whiteKingCol]?.let { it.type == PieceType.King  && it.color == PieceColor.White } ?: false
+        val bKingOK    = board[0][cr.blackKingCol]?.let { it.type == PieceType.King  && it.color == PieceColor.Black } ?: false
+        val wRookKSOK  = cr.whiteKingsideRookCol?.let  { c -> board[7][c]?.let { it.type == PieceType.Rook && it.color == PieceColor.White } ?: false } ?: false
+        val wRookQSOK  = cr.whiteQueensideRookCol?.let { c -> board[7][c]?.let { it.type == PieceType.Rook && it.color == PieceColor.White } ?: false } ?: false
+        val bRookKSOK  = cr.blackKingsideRookCol?.let  { c -> board[0][c]?.let { it.type == PieceType.Rook && it.color == PieceColor.Black } ?: false } ?: false
+        val bRookQSOK  = cr.blackQueensideRookCol?.let { c -> board[0][c]?.let { it.type == PieceType.Rook && it.color == PieceColor.Black } ?: false } ?: false
+
+        val chess960 = castlingRights?.isChess960 ?: false
         var castling = ""
-        if (!whiteMoved && wKingOnE1) {
-            if (!wRookHMoved && wRookOnH1) castling += "K"
-            if (!wRookAMoved && wRookOnA1) castling += "Q"
+        if (!whiteMoved && wKingOK) {
+            if (!wRookKSMoved && wRookKSOK) castling += if (chess960) ('A' + (cr.whiteKingsideRookCol ?: 7)).toChar() else 'K'
+            if (!wRookQSMoved && wRookQSOK) castling += if (chess960) ('A' + (cr.whiteQueensideRookCol ?: 0)).toChar() else 'Q'
         }
-        if (!blackMoved && bKingOnE8) {
-            if (!bRookHMoved && bRookOnH8) castling += "k"
-            if (!bRookAMoved && bRookOnA8) castling += "q"
+        if (!blackMoved && bKingOK) {
+            if (!bRookKSMoved && bRookKSOK) castling += if (chess960) ('a' + (cr.blackKingsideRookCol ?: 7)).toChar() else 'k'
+            if (!bRookQSMoved && bRookQSOK) castling += if (chess960) ('a' + (cr.blackQueensideRookCol ?: 0)).toChar() else 'q'
         }
         if (castling.isEmpty()) castling = "-"
         fen.append(castling)
-        
+
         // En passant target square
         val lastMove = moveHistory.lastOrNull()
         var epSquare = "-"
@@ -551,11 +641,7 @@ object ChessLogic {
             }
         }
         fen.append(" ").append(epSquare)
-        
-        // Halfmove clock and Fullmove number
-        // For simplicity in bot play, we use 0 and 1, but we could track them if needed
         fen.append(" 0 1")
-        
         return fen.toString()
     }
 
@@ -566,7 +652,8 @@ object ChessLogic {
     fun lanToSan(
         board: Array<Array<Piece?>>,
         lan: String,
-        moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList()
+        moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList(),
+        castlingRights: CastlingRights? = null
     ): String {
         if (lan.length < 4) return lan
         val fromSq = lan.substring(0, 2)
@@ -578,9 +665,17 @@ object ChessLogic {
         val piece = board[from.first][from.second] ?: return lan
         val color = piece.color
 
-        // Castling
-        if (piece.type == PieceType.King && kotlin.math.abs(to.second - from.second) == 2) {
-            return if (to.second > from.second) "O-O" else "O-O-O"
+        // Castling detection (standard and Chess960)
+        if (piece.type == PieceType.King) {
+            val homeRow = if (color == PieceColor.White) 7 else 0
+            if (from.first == homeRow && to.first == homeRow) {
+                val kingInitCol = castlingRights?.kingCol(color) ?: 4
+                val isCastling = if (castlingRights != null)
+                    from.second == kingInitCol && (to.second == 6 || to.second == 2)
+                else
+                    kotlin.math.abs(to.second - from.second) == 2
+                if (isCastling) return if (to.second == 6) "O-O" else "O-O-O"
+            }
         }
 
         val isCapture = board[to.first][to.second] != null ||
@@ -604,7 +699,7 @@ object ChessLogic {
                     if (r == from.first && c == from.second) continue
                     val p = board[r][c]
                     if (p?.type == piece.type && p.color == color) {
-                        val legal = legalMovesForPiece(board, r, c, moveHistory)
+                        val legal = legalMovesForPiece(board, r, c, moveHistory, castlingRights)
                         if (legal.contains(to)) ambiguous.add(Pair(r, c))
                     }
                 }
@@ -635,12 +730,12 @@ object ChessLogic {
                 'q' -> PieceType.Queen; 'r' -> PieceType.Rook; 'b' -> PieceType.Bishop; 'n' -> PieceType.Knight; else -> PieceType.Queen
             }
         } else PieceType.Queen
-        
-        val newBoard = movePiece(board, from, to, promoType)
+
+        val newBoard = movePiece(board, from, to, promoType, castlingRights)
         val opponentColor = if (color == PieceColor.White) PieceColor.Black else PieceColor.White
         val newHistory = moveHistory + listOf(from to to)
         return when {
-            isCheckmate(newBoard, opponentColor, newHistory) -> "$baseSan#"
+            isCheckmate(newBoard, opponentColor, newHistory, castlingRights) -> "$baseSan#"
             isInCheck(newBoard, opponentColor) -> "$baseSan+"
             else -> baseSan
         }

@@ -53,6 +53,7 @@ class ChessViewModel @Inject constructor(
     private val positionPlayer: String? = savedStateHandle["extra_position_player"]
     private val positionName: String? = savedStateHandle["extra_position_name"]
     private val positionBotLevel: Int = savedStateHandle["extra_position_bot_level"] ?: 3
+    val positionIsChess960: Boolean = savedStateHandle["extra_position_is_chess960"] ?: false
 
     private val language: AppLanguage = settingsRepository.getLanguage()
     val currentUserUid: String?
@@ -64,6 +65,9 @@ class ChessViewModel @Inject constructor(
     private var evalJob: Job? = null
     private var lastLoginUpdated = false
     private val moveEvaluations = mutableMapOf<Int, StockfishEngine.StockfishEval?>()
+
+    /** Castling rights parsed from the initial position FEN (Chess960 or standard). */
+    private var positionCastlingRights: ChessLogic.CastlingRights? = null
 
     private val _uiState = MutableStateFlow(
         ChessUiState(
@@ -192,11 +196,15 @@ class ChessViewModel @Inject constructor(
         }
         val playerColor = positionPlayer ?: "white"
 
+        // Parse castling rights from FEN for Chess960 positions
+        positionCastlingRights = ChessLogic.parseCastlingRightsFromFen(fen)
+
         _uiState.update { it.copy(
             board = board,
             turn = playerColor, // always start with the player's turn
             isLoading = false,
             isPositionMode = true,
+            positionIsChess960 = positionIsChess960,
             isLocalBotPlay = true,
             localBotLevel = positionBotLevel,
             localPlayerColor = playerColor,
@@ -575,7 +583,10 @@ class ChessViewModel @Inject constructor(
                     _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
                 )
             }
-            validMoves = ChessLogic.legalMovesForPiece(currentBoard, row, col, moveHistory).toSet()
+            validMoves = ChessLogic.legalMovesForPiece(
+                currentBoard, row, col, moveHistory,
+                if (isPositionMode) positionCastlingRights else null
+            ).toSet()
         } else if (selectedSquare != null && (row to col) in validMoves) {
             val from = selectedSquare!!
             val to = row to col
@@ -1037,13 +1048,18 @@ class ChessViewModel @Inject constructor(
             )
             else -> emptyList()
         }
-        val fen = ChessLogic.boardToRepetitionState(state.board, if (state.turn == "white") PieceColor.White else PieceColor.Black, history)
-        
+        val fen = ChessLogic.boardToRepetitionState(
+            state.board,
+            if (state.turn == "white") PieceColor.White else PieceColor.Black,
+            history,
+            if (isPositionMode) positionCastlingRights else null
+        )
+
         Log.d("ChessViewModel", "triggerLocalBotMove: FEN=$fen")
         viewModelScope.launch {
             _uiState.update { it.copy(isWaitingBot = true) }
             val bestMove = try {
-                stockfishEngine.getBestMove(fen, state.localBotLevel, 2000)
+                stockfishEngine.getBestMove(fen, state.localBotLevel, 2000, isChess960 = isPositionMode && (positionCastlingRights?.isChess960 ?: false))
             } catch (e: Exception) {
                 Log.e("ChessViewModel", "Error triggering local bot move", e)
                 null
@@ -1064,11 +1080,35 @@ class ChessViewModel @Inject constructor(
     }
 
     private fun handleLocalMove(moveLan: String) {
-        val fromSq = moveLan.substring(0, 2)
-        val toSq = moveLan.substring(2, 4)
+        val cr = if (isPositionMode) positionCastlingRights else null
+
+        // Chess960: Stockfish returns "king to rook's square" notation (e.g. "e1h1").
+        // Convert to our internal "king to destination col" convention (e.g. "e1g1").
+        val normalizedLan = if (cr != null && moveLan.length >= 4) {
+            val fromSqRaw = moveLan.substring(0, 2)
+            val toSqRaw = moveLan.substring(2, 4)
+            val fromRaw = ChessLogic.squareToRowCol(fromSqRaw)
+            val toRaw = ChessLogic.squareToRowCol(toSqRaw)
+            val board = _uiState.value.board
+            if (fromRaw != null && toRaw != null) {
+                val p = board[fromRaw.first][fromRaw.second]
+                val tgt = board[toRaw.first][toRaw.second]
+                // Detect "king captures own rook" = Chess960 castling in UCI notation
+                if (p?.type == PieceType.King && tgt?.type == PieceType.Rook && tgt.color == p.color) {
+                    val kingInitCol = cr.kingCol(p.color)
+                    val isKingside = toRaw.second > kingInitCol
+                    val destCol = if (isKingside) 6 else 2
+                    val destSquare = ChessLogic.boardSquare(fromRaw.first, destCol)
+                    fromSqRaw + destSquare + moveLan.drop(4)
+                } else moveLan
+            } else moveLan
+        } else moveLan
+
+        val fromSq = normalizedLan.substring(0, 2)
+        val toSq = normalizedLan.substring(2, 4)
         val from = ChessLogic.squareToRowCol(fromSq) ?: return
         val to = ChessLogic.squareToRowCol(toSq) ?: return
-        val promotionChar = if (moveLan.length >= 5) moveLan[4] else null
+        val promotionChar = if (normalizedLan.length >= 5) normalizedLan[4] else null
         val promotionType = when(promotionChar) {
             'q' -> PieceType.Queen
             'r' -> PieceType.Rook
@@ -1087,8 +1127,8 @@ class ChessViewModel @Inject constructor(
                 _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
             )
         }
-        val moveSan = ChessLogic.lanToSan(currentBoard, moveLan, moveHistory)
-        val nextBoard = ChessLogic.movePiece(currentBoard, from, to, promotionType)
+        val moveSan = ChessLogic.lanToSan(currentBoard, normalizedLan, moveHistory, cr)
+        val nextBoard = ChessLogic.movePiece(currentBoard, from, to, promotionType, cr)
         val nextTurn = if (_uiState.value.turn == "white") "black" else "white"
         val nextIndex = _uiState.value.currentMoveIndex + 1
         viewingMoveIndex = nextIndex
@@ -1097,8 +1137,8 @@ class ChessViewModel @Inject constructor(
         val nextTurnColor = if (nextTurn == "white") PieceColor.White else PieceColor.Black
         // Pass full history including this move so en-passant moves are generated correctly
         val updatedMoveHistory = if (isPositionMode) moveHistory + (from to to) else moveHistory
-        val isCheckmate = isPositionMode && ChessLogic.isCheckmate(nextBoard, nextTurnColor, updatedMoveHistory)
-        val isStalemate = isPositionMode && ChessLogic.isStalemate(nextBoard, nextTurnColor, updatedMoveHistory)
+        val isCheckmate = isPositionMode && ChessLogic.isCheckmate(nextBoard, nextTurnColor, updatedMoveHistory, cr)
+        val isStalemate = isPositionMode && ChessLogic.isStalemate(nextBoard, nextTurnColor, updatedMoveHistory, cr)
         val isInsufficient = isPositionMode && ChessLogic.isInsufficientMaterial(nextBoard)
         val isPositionGameOver = isCheckmate || isStalemate || isInsufficient
         val positionResult = when {
@@ -1150,7 +1190,10 @@ class ChessViewModel @Inject constructor(
                 isGuessMode -> ChessLogic.replayBoardWithHistory(pgnMoves?.take(nextIndex)?.map { it.san } ?: emptyList())
                 else -> ChessLogic.replayBoardWithHistory(_uiState.value.gameSnapshot?.pgnMoves ?: emptyList())
             }
-            val evalFen = ChessLogic.boardToRepetitionState(nextBoard, nextTurnColor, evalHistory)
+            val evalFen = ChessLogic.boardToRepetitionState(
+                nextBoard, nextTurnColor, evalHistory,
+                if (isPositionMode) positionCastlingRights else null
+            )
             requestEvaluation(evalFen)
         }
 
@@ -1383,6 +1426,7 @@ data class ChessUiState(
     val guessModeOption: String? = null,
     val isSubmittingResignVote: Boolean = false,
     val isPositionMode: Boolean = false,
+    val positionIsChess960: Boolean = false,
     val localPositionMoveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList(),
     val showPositionGameOverDialog: Boolean = false,
     val positionGameResult: String? = null, // "win", "loss", "draw"

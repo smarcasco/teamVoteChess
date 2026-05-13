@@ -282,7 +282,7 @@ class StockfishEngine @Inject constructor(
         }
     }
 
-    suspend fun getBestMove(fen: String, level: Int, searchTimeMs: Int): String? = mutex.withLock {
+    suspend fun getBestMove(fen: String, level: Int, searchTimeMs: Int, isChess960: Boolean = false): String? = mutex.withLock {
         withContext(Dispatchers.Default) {
             Log.d(TAG, "[1/5] FEN RECIBIDO: $fen")
             
@@ -300,6 +300,7 @@ class StockfishEngine @Inject constructor(
             try {
                 Log.d(TAG, "[2/5] UCI Handshake / Reset...")
                 sendCommand("ucinewgame")
+                sendCommand("setoption name UCI_Chess960 value ${if (isChess960) "true" else "false"}")
                 sendCommand("isready")
                 waitForResponse("readyok", 1500)
 
