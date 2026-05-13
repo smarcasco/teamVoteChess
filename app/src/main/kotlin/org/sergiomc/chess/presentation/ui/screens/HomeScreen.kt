@@ -158,7 +158,6 @@ fun HomeScreen(
     onCancelInvitation: (String, String) -> Unit = { _, _ -> },
     getTeamMembers: (String) -> Flow<List<TeamMember>> = { emptyFlow() },
     getTeamRequests: (String) -> Flow<List<TeamRequest>> = { emptyFlow() },
-    onApproveRequest: (String, TeamRequest) -> Unit = { _, _ -> },
     onRejectRequest: (String, String) -> Unit = { _, _ -> },
     getSavedGuessGame: () -> org.sergiomc.chess.domain.repository.SavedGuessGame? = { null },
     onClearSavedGuessGame: () -> Unit = {},
@@ -1594,7 +1593,6 @@ fun HomeScreen(
             currentUserId = userId,
             getTeamMembers = getTeamMembers,
             getTeamRequests = getTeamRequests,
-            onApproveRequest = onApproveRequest,
             onRejectRequest = onRejectRequest,
             onOpenChat = { team ->
                 val intent = Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {

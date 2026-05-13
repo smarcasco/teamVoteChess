@@ -185,7 +185,6 @@ fun MainContent(
                 onCancelInvitation = { teamId, userId -> viewModel.cancelSentInvitation(teamId, userId) },
                 getTeamMembers = { teamId -> viewModel.getTeamMembers(teamId) },
                 getTeamRequests = { teamId -> viewModel.getTeamRequests(teamId) },
-                onApproveRequest = { teamId, request -> viewModel.approveTeamRequest(teamId, request) },
                 onRejectRequest = { teamId, userId -> viewModel.rejectTeamRequest(teamId, userId) },
                 getSavedGuessGame = { viewModel.getSavedGuessGame() },
                 onClearSavedGuessGame = { viewModel.clearSavedGuessGame() },

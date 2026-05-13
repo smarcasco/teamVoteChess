@@ -348,7 +348,6 @@ fun TeamDetailsDialog(
     onCancelInvitation: (String) -> Unit,
     onDeleteTeam: () -> Unit,
     onLeaveTeam: () -> Unit,
-    onApproveRequest: (TeamRequest) -> Unit,
     onRejectRequest: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -357,6 +356,7 @@ fun TeamDetailsDialog(
     val isCreator = team.creatorId == currentUserId
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var showLeaveConfirmation by remember { mutableStateOf(false) }
+    var inviteFilter by remember { mutableStateOf("") }
 
     // Users that can be invited: not already members, sorted by name
     val memberIds = remember(members) { members.map { it.userId }.toSet() }
@@ -366,6 +366,15 @@ fun TeamDetailsDialog(
     val invitableUsers = remember(allUsers, memberIds) {
         allUsers.filter { it.uid != currentUserId && it.uid !in memberIds }
             .sortedBy { "${it.name} ${it.lastName}".lowercase() }
+    }
+    val filteredInvitableUsers = remember(invitableUsers, inviteFilter) {
+        val q = inviteFilter.trim().lowercase()
+        if (q.isEmpty()) invitableUsers.take(5)
+        else invitableUsers.filter {
+            it.email.contains(q, ignoreCase = true) ||
+            it.name.contains(q, ignoreCase = true) ||
+            it.lastName.contains(q, ignoreCase = true)
+        }.take(5)
     }
 
     AlertDialog(
@@ -395,7 +404,7 @@ fun TeamDetailsDialog(
                     )
                 }
 
-                // --- Pending join requests ---
+                // --- Pending join requests (creator only sees reject, not approve) ---
                 if (isCreator && requests.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(text = UiText.teamRequests(uiLanguage), style = MaterialTheme.typography.titleMedium)
@@ -409,13 +418,8 @@ fun TeamDetailsDialog(
                                 if (request.email.isNotBlank()) Text(request.email)
                             },
                             trailingContent = {
-                                Row {
-                                    IconButton(onClick = { onApproveRequest(request) }) {
-                                        Icon(Icons.Default.Check, contentDescription = UiText.confirm(uiLanguage), tint = Color.Green)
-                                    }
-                                    IconButton(onClick = { onRejectRequest(request.userId) }) {
-                                        Icon(Icons.Default.Close, contentDescription = UiText.cancel(uiLanguage), tint = MaterialTheme.colorScheme.error)
-                                    }
+                                IconButton(onClick = { onRejectRequest(request.userId) }) {
+                                    Icon(Icons.Default.Close, contentDescription = UiText.cancel(uiLanguage), tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         )
@@ -423,14 +427,23 @@ fun TeamDetailsDialog(
                 }
 
                 // --- Invite members section (creator only) ---
-                if (isCreator && invitableUsers.isNotEmpty()) {
+                if (isCreator) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = if (uiLanguage == AppLanguage.Spanish) "Invitar miembros" else "Invite members",
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    invitableUsers.forEach { user ->
+                    OutlinedTextField(
+                        value = inviteFilter,
+                        onValueChange = { inviteFilter = it },
+                        label = { Text(if (uiLanguage == AppLanguage.Spanish) "Filtrar por nombre o correo" else "Filter by name or email") },
+                        leadingIcon = { Icon(Icons.Default.PersonAdd, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    filteredInvitableUsers.forEach { user ->
                         val isInvited = user.uid in invitedUserIds
                         val displayName = "${user.name} ${user.lastName}".trim()
                         ListItem(
@@ -455,6 +468,14 @@ fun TeamDetailsDialog(
                                     }
                                 }
                             }
+                        )
+                    }
+                    if (filteredInvitableUsers.isEmpty()) {
+                        Text(
+                            text = if (uiLanguage == AppLanguage.Spanish) "Sin resultados" else "No results",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 8.dp)
                         )
                     }
                 }
@@ -885,7 +906,6 @@ fun TeamsDialog(
     onOpenChat: (Team) -> Unit,
     getTeamMembers: (String) -> Flow<List<TeamMember>>,
     getTeamRequests: (String) -> Flow<List<TeamRequest>>,
-    onApproveRequest: (String, TeamRequest) -> Unit,
     onRejectRequest: (String, String) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -979,7 +999,6 @@ fun TeamsDialog(
             onCancelInvitation = { userId -> onCancelInvitation(team.id, userId) },
             onDeleteTeam = { onDeleteTeam(team.id) },
             onLeaveTeam = { onLeaveTeam(team.id) },
-            onApproveRequest = { onApproveRequest(team.id, it) },
             onRejectRequest = { onRejectRequest(team.id, it) },
             onDismiss = { showTeamDetails = null }
         )
