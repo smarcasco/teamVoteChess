@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.StarRate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -975,16 +976,21 @@ fun HomeScreen(
         var categoryExpanded by remember { mutableStateOf(false) }
         var subcategoryExpanded by remember { mutableStateOf(false) }
         var positionExpanded by remember { mutableStateOf(false) }
+        var showOnlyNew by remember { mutableStateOf(false) }
 
-        val categories = remember(positions) {
-            positions.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+        val basePositions = remember(positions, positionResults, showOnlyNew) {
+            if (showOnlyNew) positions.filter { !positionResults.containsKey(it.id) }
+            else positions
         }
-        val subcategories = remember(positions, selectedCategory) {
-            positions.filter { it.category == selectedCategory }
+        val categories = remember(basePositions) {
+            basePositions.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+        }
+        val subcategories = remember(basePositions, selectedCategory) {
+            basePositions.filter { it.category == selectedCategory }
                 .map { it.subcategory }.filter { it.isNotBlank() }.distinct().sorted()
         }
-        val filteredPositions = remember(positions, selectedCategory, selectedSubcategory) {
-            positions.filter { it.category == selectedCategory && it.subcategory == selectedSubcategory }
+        val filteredPositions = remember(basePositions, selectedCategory, selectedSubcategory) {
+            basePositions.filter { it.category == selectedCategory && it.subcategory == selectedSubcategory }
         }
         val previewBoard = remember(selectedPosition) {
             selectedPosition?.fen?.let { ChessLogic.boardFromFen(it) }
@@ -1018,6 +1024,28 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
+                        // ── Show only new / Show all toggle ────────────────────────
+                        OutlinedButton(
+                            onClick = { showOnlyNew = !showOnlyNew },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (!showOnlyNew)
+                                    if (uiLanguage == AppLanguage.Spanish) "Ver solo nuevas" else "Show only new"
+                                else
+                                    if (uiLanguage == AppLanguage.Spanish) "Ver todas las posiciones" else "Show all positions"
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        if (showOnlyNew && basePositions.isEmpty()) {
+                            Text(
+                                text = if (uiLanguage == AppLanguage.Spanish) "Ninguna posición por resolver" else "No positions left to solve",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+
                         // ── Category combo ─────────────────────────────────────
                         Text(
                             text = if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category",
@@ -1272,6 +1300,7 @@ fun HomeScreen(
                                 onSquareClick = { _, _ -> }
                             )
                         }
+                        } // end showOnlyNew else
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
