@@ -12,6 +12,7 @@ import android.util.Log
 import java.text.SimpleDateFormat
 import java.util.*
 import org.sergiomc.chess.AppLanguage
+import org.sergiomc.chess.UiText
 import org.sergiomc.chess.billing.BillingManager
 import org.sergiomc.chess.billing.PurchaseEvent
 import org.sergiomc.chess.domain.model.*
