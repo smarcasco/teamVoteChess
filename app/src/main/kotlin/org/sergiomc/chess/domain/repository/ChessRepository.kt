@@ -26,6 +26,7 @@ interface ChessRepository {
     suspend fun voteResign(gameId: String): Result<VoteResignResponse>
 
     suspend fun deleteGame(gameId: String): Result<Unit>
+    suspend fun getGameMembers(gameId: String): Result<List<GameMemberItem>>
 }
 
 data class SubmitVoteResponse(val ok: Boolean, val voteIndex: Int? = null, val maxVotes: Int? = null)

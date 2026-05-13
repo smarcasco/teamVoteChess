@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import org.sergiomc.chess.domain.model.Team
 import org.sergiomc.chess.domain.model.TeamChatMessage
+import org.sergiomc.chess.domain.model.TeamInvitationSent
 import org.sergiomc.chess.domain.model.TeamMember
 import org.sergiomc.chess.domain.model.TeamRequest
 import org.sergiomc.chess.domain.repository.TeamRepository
@@ -79,6 +80,7 @@ class TeamRepositoryImpl @Inject constructor(
 
     override fun getPublicTeams(): Flow<List<Team>> = callbackFlow {
         val registration = firestore.collection("teams")
+            .whereEqualTo("public", true)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     if (error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
@@ -247,17 +249,57 @@ class TeamRepositoryImpl @Inject constructor(
 
     override suspend fun addMemberToPrivateTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit> = joinTeam(teamId, userId, name, lastName, email)
 
-    override suspend fun inviteUserToTeam(teamId: String, userId: String, name: String, lastName: String, email: String): Result<Unit> = runCatching {
+    override suspend fun inviteUserToTeam(teamId: String, userId: String, name: String, lastName: String, email: String, creatorId: String): Result<Unit> = runCatching {
         val requestData = mapOf(
             "userId" to userId,
             "name" to name,
             "lastName" to lastName,
             "email" to email,
+            "invitedBy" to creatorId,
             "invitedAt" to FieldValue.serverTimestamp()
         )
         firestore.collection("teams").document(teamId)
             .collection("requests").document(userId).set(requestData).await()
     }
+
+    override fun getSentInvitations(creatorId: String): Flow<List<TeamInvitationSent>> = callbackFlow {
+        val registration = firestore.collectionGroup("requests")
+            .whereEqualTo("invitedBy", creatorId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                if (snapshot == null || snapshot.isEmpty) {
+                    trySend(emptyList())
+                    return@addSnapshotListener
+                }
+                repositoryScope.launch {
+                    try {
+                        val result = mutableListOf<TeamInvitationSent>()
+                        for (doc in snapshot.documents) {
+                            val teamId = doc.reference.parent.parent?.id ?: continue
+                            val teamDoc = firestore.collection("teams").document(teamId).get().await()
+                            result.add(TeamInvitationSent(
+                                teamId = teamId,
+                                teamName = teamDoc.getString("name") ?: "",
+                                userId = doc.getString("userId") ?: doc.id,
+                                name = doc.getString("name") ?: "",
+                                lastName = doc.getString("lastName") ?: "",
+                                email = doc.getString("email") ?: ""
+                            ))
+                        }
+                        trySend(result)
+                    } catch (e: Exception) {
+                        trySend(emptyList())
+                    }
+                }
+            }
+        awaitClose { registration.remove() }
+    }
+
+    override suspend fun cancelInvitation(teamId: String, userId: String): Result<Unit> =
+        rejectRequest(teamId, userId)
 
     override fun getTeamInvitations(userId: String): Flow<List<Team>> = callbackFlow {
         // Find all teams where this user has a pending request

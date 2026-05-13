@@ -139,6 +139,7 @@ fun HomeScreen(
     onLogoutClick: () -> Unit,
     onUpdateLastLogin: () -> Unit = {},
     onDeleteGame: (String) -> Unit = {},
+    onGetGameMembers: suspend (String) -> List<GameMemberItem> = { emptyList() },
     onWatchAdClick: () -> Unit = {},
     onBuyCoinsClick: (String) -> Unit = {},
     onUpgradeClick: () -> Unit = {},
@@ -152,8 +153,10 @@ fun HomeScreen(
     onDeleteTeam: (String) -> Unit = {},
     onInviteUser: (String, String) -> Unit = { _, _ -> },
     teamInvitations: List<Team> = emptyList(),
+    sentInvitations: List<org.sergiomc.chess.domain.model.TeamInvitationSent> = emptyList(),
     onAcceptInvitation: (Team) -> Unit = {},
     onRejectInvitation: (Team) -> Unit = {},
+    onCancelInvitation: (String, String) -> Unit = { _, _ -> },
     getTeamMembers: (String) -> Flow<List<TeamMember>> = { emptyFlow() },
     getTeamRequests: (String) -> Flow<List<TeamRequest>> = { emptyFlow() },
     onApproveRequest: (String, TeamRequest) -> Unit = { _, _ -> },
@@ -433,6 +436,7 @@ fun HomeScreen(
                         context.startActivity(intent)
                     },
                     onDeleteGame = onDeleteGame,
+                    onGetGameMembers = onGetGameMembers,
                     onJoinGameClick = { gameCode, _, side ->
                         onUpdateLastLogin()
                         onFindGameClick(gameCode, side)
@@ -1585,8 +1589,10 @@ fun HomeScreen(
             onDeleteTeam = onDeleteTeam,
             onInviteUser = onInviteUser,
             teamInvitations = teamInvitations,
+            sentInvitations = sentInvitations,
             onAcceptInvitation = onAcceptInvitation,
             onRejectInvitation = onRejectInvitation,
+            onCancelInvitation = onCancelInvitation,
             currentUserId = userEmail,
             getTeamMembers = getTeamMembers,
             getTeamRequests = getTeamRequests,
@@ -1647,6 +1653,7 @@ fun TabbedContent(
     myGamesError: String?,
     onGameClick: (String, String, String) -> Unit,
     onDeleteGame: (String) -> Unit,
+    onGetGameMembers: suspend (String) -> List<GameMemberItem> = { emptyList() },
     onJoinGameClick: (String, String, String) -> Unit,
     onFindGameByCodeClick: () -> Unit,
     onOpenMyGame: (gameId: String, team: String) -> Unit = { _, _ -> },
@@ -1683,7 +1690,8 @@ fun TabbedContent(
                     onUpdateLastLogin()
                     onOpenMyGame(gameId, team)
                 },
-                onFindGameByCodeClick = onFindGameByCodeClick
+                onFindGameByCodeClick = onFindGameByCodeClick,
+                getGameMembers = onGetGameMembers
             )
             1 -> MyGamesTab(uiLanguage, myParticipatedGames, isLoadingMyGames, myGamesError, { id, team, title ->
                 onUpdateLastLogin()
@@ -1805,10 +1813,13 @@ fun OpenGamesTab(
     myActiveGames: List<ParticipatedGameItem> = emptyList(),
     onJoinGameClick: (String, String, String) -> Unit,
     onFindGameByCodeClick: () -> Unit,
-    onOpenMyGame: (String, String) -> Unit = { _, _ -> }
+    onOpenMyGame: (String, String) -> Unit = { _, _ -> },
+    getGameMembers: suspend (String) -> List<GameMemberItem> = { emptyList() }
 ) {
     var showJoinOptionsDialog by remember { mutableStateOf<OpenGameItem?>(null) }
     var selectedSide by remember { mutableStateOf("white") }
+    var showPlayersForGame by remember { mutableStateOf<Pair<String, List<GameMemberItem>>?>(null) }
+    val coroutineScope = rememberCoroutineScope()
 
     if (showJoinOptionsDialog != null) {
         AlertDialog(
@@ -1856,6 +1867,72 @@ fun OpenGamesTab(
                 TextButton(onClick = { showJoinOptionsDialog = null }) {
                     Text(UiText.cancel(uiLanguage))
                 }
+            }
+        )
+    }
+
+    // ── Players dialog ────────────────────────────────────────────────────
+    if (showPlayersForGame != null) {
+        val (gameName, members) = showPlayersForGame!!
+        AlertDialog(
+            onDismissRequest = { showPlayersForGame = null },
+            title = { Text(if (uiLanguage == AppLanguage.Spanish) "Jugadores - $gameName" else "Players - $gameName") },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                    val white = members.filter { it.team == "white" }
+                    val black = members.filter { it.team == "black" }
+                    val spectators = members.filter { it.team == "spectator" }
+
+                    item {
+                        Text(
+                            text = if (uiLanguage == AppLanguage.Spanish) "♔ Blancas" else "♔ White",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+                    if (white.isEmpty()) {
+                        item { Text(if (uiLanguage == AppLanguage.Spanish) "Sin jugadores" else "No players", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 12.dp)) }
+                    } else {
+                        androidx.compose.foundation.lazy.items(white) { m ->
+                            Text(m.name.ifBlank { "—" }, modifier = Modifier.padding(start = 12.dp, top = 2.dp))
+                        }
+                    }
+
+                    item { Spacer(modifier = Modifier.height(8.dp)) }
+                    item {
+                        Text(
+                            text = if (uiLanguage == AppLanguage.Spanish) "♚ Negras" else "♚ Black",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+                    if (black.isEmpty()) {
+                        item { Text(if (uiLanguage == AppLanguage.Spanish) "Sin jugadores" else "No players", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 12.dp)) }
+                    } else {
+                        androidx.compose.foundation.lazy.items(black) { m ->
+                            Text(m.name.ifBlank { "—" }, modifier = Modifier.padding(start = 12.dp, top = 2.dp))
+                        }
+                    }
+
+                    if (spectators.isNotEmpty()) {
+                        item { Spacer(modifier = Modifier.height(8.dp)) }
+                        item {
+                            Text(
+                                text = if (uiLanguage == AppLanguage.Spanish) "👁 Espectadores" else "👁 Spectators",
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            )
+                        }
+                        androidx.compose.foundation.lazy.items(spectators) { m ->
+                            Text(m.name.ifBlank { "—" }, modifier = Modifier.padding(start = 12.dp, top = 2.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPlayersForGame = null }) { Text(UiText.close(uiLanguage)) }
             }
         )
     }
@@ -1957,7 +2034,25 @@ fun OpenGamesTab(
                                 }
                             }
                         },
-                        trailingContent = { Button(onClick = { showJoinOptionsDialog = game }) { Text(UiText.join(uiLanguage)) } }
+                        trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = {
+                                    coroutineScope.launch {
+                                        val members = getGameMembers(game.gameId)
+                                        showPlayersForGame = game.gameName to members
+                                    }
+                                }) {
+                                    Icon(
+                                        Icons.Default.People,
+                                        contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver jugadores" else "View players",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Button(onClick = { showJoinOptionsDialog = game }) {
+                                    Text(UiText.join(uiLanguage))
+                                }
+                            }
+                        }
                     )
                 }
             }

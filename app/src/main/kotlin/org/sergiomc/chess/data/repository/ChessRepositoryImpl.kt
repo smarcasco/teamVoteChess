@@ -471,4 +471,15 @@ class ChessRepositoryImpl @Inject constructor(
         }
         Unit
     }
+
+    override suspend fun getGameMembers(gameId: String): Result<List<GameMemberItem>> = runCatching {
+        val snap = firestore.collection("games").document(gameId).collection("members").get().await()
+        snap.documents.map { doc ->
+            GameMemberItem(
+                uid = doc.id,
+                name = "${doc.getString("name") ?: ""} ${doc.getString("lastName") ?: ""}".trim(),
+                team = doc.getString("team") ?: "spectator"
+            )
+        }
+    }
 }

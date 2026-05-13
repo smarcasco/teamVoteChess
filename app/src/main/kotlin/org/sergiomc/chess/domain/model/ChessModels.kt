@@ -57,6 +57,12 @@ data class OpenGameItem(
     val createdAtMs: Long = 0L
 )
 
+data class GameMemberItem(
+    val uid: String,
+    val name: String,
+    val team: String   // "white", "black", "spectator"
+)
+
 enum class AuthFlow {
     Login, Register, Anonymous
 }

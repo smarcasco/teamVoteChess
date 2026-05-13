@@ -31,7 +31,8 @@ service cloud.firestore {
 
     // Global rule for requests to support collection group queries for invitations.
     match /{path=**}/requests/{uid} {
-      allow read: if isSignedIn() && isSelf(uid);
+      // The invited user can read their own request; the creator can read requests they sent.
+      allow read: if isSignedIn() && (isSelf(uid) || resource.data.invitedBy == request.auth.uid);
       allow write: if false;
     }
 

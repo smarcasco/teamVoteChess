@@ -23,6 +23,15 @@ data class TeamRequest(
     val timestampMs: Long = System.currentTimeMillis()
 )
 
+data class TeamInvitationSent(
+    val teamId: String = "",
+    val teamName: String = "",
+    val userId: String = "",
+    val name: String = "",
+    val lastName: String = "",
+    val email: String = ""
+)
+
 data class TeamChatMessage(
     val id: String = "",
     val userId: String = "",

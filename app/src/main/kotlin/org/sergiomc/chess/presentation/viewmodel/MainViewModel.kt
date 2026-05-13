@@ -183,6 +183,11 @@ class MainViewModel @Inject constructor(
                 _uiState.update { it.copy(teamInvitations = invitations) }
             }
         }
+        viewModelScope.launch {
+            teamRepository.getSentInvitations(userId).collect { sent ->
+                _uiState.update { it.copy(sentInvitations = sent) }
+            }
+        }
     }
 
     fun createTeam(name: String, isPublic: Boolean) {
@@ -249,37 +254,38 @@ class MainViewModel @Inject constructor(
     }
 
     fun inviteUserToTeam(teamId: String, emailOrId: String) {
+        val creator = _uiState.value.currentUser ?: return
         viewModelScope.launch {
-            // Check if emailOrId is actually an email or a UID
             if (emailOrId.contains("@")) {
                 userRepository.getUserByEmail(emailOrId)
                     .onSuccess { userProfile ->
                         if (userProfile != null) {
-                            teamRepository.inviteUserToTeam(teamId, userProfile.uid, userProfile.name, userProfile.lastName, userProfile.email)
+                            teamRepository.inviteUserToTeam(teamId, userProfile.uid, userProfile.name, userProfile.lastName, userProfile.email, creator.uid)
                                 .onSuccess {
-                                    _uiState.update { it.copy(error = "User invited successfully") }
+                                    _uiState.update { it.copy(error = if (it.language == AppLanguage.Spanish) "Invitación enviada" else "Invitation sent") }
                                 }
                                 .onFailure { error ->
                                     _uiState.update { it.copy(error = error.message) }
                                 }
                         } else {
-                            _uiState.update { it.copy(error = "User not found") }
+                            _uiState.update { it.copy(error = if (it.language == AppLanguage.Spanish) "Usuario no encontrado" else "User not found") }
                         }
                     }
                     .onFailure { error ->
                         _uiState.update { it.copy(error = error.message) }
                     }
             } else {
-                // It's a UID (request to join from private team)
-                val currentUser = _uiState.value.currentUser ?: return@launch
-                teamRepository.inviteUserToTeam(teamId, currentUser.uid, currentUser.name, currentUser.lastName, currentUser.email)
-                    .onSuccess {
-                        _uiState.update { it.copy(error = "Request sent successfully") }
-                    }
-                    .onFailure { error ->
-                        _uiState.update { it.copy(error = error.message) }
-                    }
+                _uiState.update { it.copy(error = if (it.language == AppLanguage.Spanish) "Introduce un email válido" else "Please enter a valid email") }
             }
+        }
+    }
+
+    fun cancelSentInvitation(teamId: String, userId: String) {
+        viewModelScope.launch {
+            teamRepository.cancelInvitation(teamId, userId)
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
         }
     }
 
@@ -630,6 +636,9 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    suspend fun getGameMembers(gameId: String): List<org.sergiomc.chess.domain.model.GameMemberItem> =
+        chessRepository.getGameMembers(gameId).getOrElse { emptyList() }
+
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
@@ -700,6 +709,7 @@ data class MainUiState(
     val myTeams: List<Team> = emptyList(),
     val publicTeams: List<Team> = emptyList(),
     val teamInvitations: List<Team> = emptyList(),
+    val sentInvitations: List<org.sergiomc.chess.domain.model.TeamInvitationSent> = emptyList(),
     val isLoading: Boolean = false,
     val isUpdateRequired: Boolean = false,
     val minimumRequiredVersion: String? = null,

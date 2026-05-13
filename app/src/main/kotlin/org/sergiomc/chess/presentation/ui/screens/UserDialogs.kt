@@ -33,6 +33,7 @@ import java.util.*
 import org.sergiomc.chess.domain.model.CoinMovement
 import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.model.Team
+import org.sergiomc.chess.domain.model.TeamInvitationSent
 import org.sergiomc.chess.domain.model.TeamMember
 import org.sergiomc.chess.domain.model.TeamRequest
 
@@ -840,8 +841,10 @@ fun TeamsDialog(
     onDeleteTeam: (String) -> Unit,
     onInviteUser: (String, String) -> Unit,
     teamInvitations: List<Team>,
+    sentInvitations: List<TeamInvitationSent>,
     onAcceptInvitation: (Team) -> Unit,
     onRejectInvitation: (Team) -> Unit,
+    onCancelInvitation: (teamId: String, userId: String) -> Unit,
     currentUserId: String,
     onOpenChat: (Team) -> Unit,
     getTeamMembers: (String) -> Flow<List<TeamMember>>,
@@ -875,8 +878,9 @@ fun TeamsDialog(
                     Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text(UiText.publicTeams(uiLanguage)) })
                     Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = {
                         BadgedBox(badge = {
-                            if (teamInvitations.isNotEmpty()) {
-                                Badge { Text(teamInvitations.size.toString()) }
+                            val totalPending = teamInvitations.size + sentInvitations.size
+                            if (totalPending > 0) {
+                                Badge { Text(totalPending.toString()) }
                             }
                         }) {
                             Text(UiText.teamRequests(uiLanguage))
@@ -909,21 +913,26 @@ fun TeamsDialog(
                             ListItem(
                                 headlineContent = { Text(team.name) },
                                 trailingContent = {
-                                    if (team.isPublic) {
-                                        Button(onClick = { onJoinTeam(team) }) {
-                                            Text(UiText.teamJoin(uiLanguage))
-                                        }
-                                    } else {
-                                        Button(onClick = { onInviteUser(team.id, currentUserId) }) {
-                                            Text(UiText.teamRequestToJoin(uiLanguage))
-                                        }
+                                    Button(onClick = { onJoinTeam(team) }) {
+                                        Text(UiText.teamJoin(uiLanguage))
                                     }
                                 }
                             )
                         }
                     }
                 } else {
+                    // Tab 3: Invitations received + Invitations sent by creator
                     LazyColumn {
+                        if (teamInvitations.isNotEmpty()) {
+                            item {
+                                Text(
+                                    text = if (uiLanguage == AppLanguage.Spanish) "Invitaciones recibidas" else "Received invitations",
+                                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                                    modifier = androidx.compose.ui.Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                         items(teamInvitations) { team ->
                             ListItem(
                                 headlineContent = { Text(team.name) },
@@ -938,6 +947,44 @@ fun TeamsDialog(
                                     }
                                 }
                             )
+                        }
+                        if (sentInvitations.isNotEmpty()) {
+                            item {
+                                if (teamInvitations.isNotEmpty()) {
+                                    androidx.compose.material3.HorizontalDivider(modifier = androidx.compose.ui.Modifier.padding(vertical = 4.dp))
+                                }
+                                Text(
+                                    text = if (uiLanguage == AppLanguage.Spanish) "Invitaciones enviadas" else "Sent invitations",
+                                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                                    modifier = androidx.compose.ui.Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        items(sentInvitations) { inv ->
+                            ListItem(
+                                headlineContent = { Text(inv.teamName) },
+                                supportingContent = { Text(inv.email.ifBlank { "${inv.name} ${inv.lastName}".trim() }) },
+                                trailingContent = {
+                                    IconButton(onClick = { onCancelInvitation(inv.teamId, inv.userId) }) {
+                                        Icon(Icons.Default.Close, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Cancelar invitación" else "Cancel invitation", tint = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            )
+                        }
+                        if (teamInvitations.isEmpty() && sentInvitations.isEmpty()) {
+                            item {
+                                androidx.compose.foundation.layout.Box(
+                                    modifier = androidx.compose.ui.Modifier.fillMaxWidth().padding(24.dp),
+                                    contentAlignment = androidx.compose.ui.Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (uiLanguage == AppLanguage.Spanish) "Sin invitaciones pendientes" else "No pending invitations",
+                                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
                 }
