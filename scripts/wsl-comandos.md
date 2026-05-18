@@ -1,0 +1,1 @@
+wsl -e bash -c "cd /mnt/c/workspaces/projects/VoteChess && node scripts/upload-finales.js"
