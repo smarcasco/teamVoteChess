@@ -2,6 +2,9 @@
  * Genera y sube a Firestore las 960 posiciones de Chess960 (Fischer Random Chess).
  * Uso: node scripts/upload-chess960.js
  *
+ * Antes de subir, borra todos los documentos de la colección "positions"
+ * con category == "INICIALES" y subcategory == "FREECHESS" para evitar duplicados.
+ *
  * Usa el token activo de gcloud CLI para autenticarse contra la API REST de Firestore.
  */
 
@@ -59,7 +62,7 @@ function generateChess960Fen(sp) {
 }
 
 // ---------------------------------------------------------------------------
-// Firestore REST helper
+// Firestore REST helpers
 // ---------------------------------------------------------------------------
 function sv(s) { return { stringValue: s }; }
 
@@ -74,44 +77,124 @@ function buildWrite(positionNumber, fen) {
                 name:        sv(String(positionNumber)),
                 description: sv(`POSICIÓN FREECHESS ${positionNumber}`),
                 fen:         sv(fen),
-                player:      sv('white'),
+                player:      sv('both'),
             },
         },
     };
 }
 
-function httpsPost(path, body, token) {
+function httpsRequest(method, path, body, token) {
     return new Promise((resolve, reject) => {
-        const data = JSON.stringify(body);
+        const data = body ? JSON.stringify(body) : null;
         const options = {
             hostname: 'firestore.googleapis.com',
             path,
-            method: 'POST',
+            method,
             headers: {
                 'Content-Type': 'application/json',
-                'Content-Length': Buffer.byteLength(data),
                 'Authorization': `Bearer ${token}`,
+                ...(data ? { 'Content-Length': Buffer.byteLength(data) } : {}),
             },
         };
         const req = https.request(options, res => {
             let raw = '';
             res.on('data', chunk => (raw += chunk));
             res.on('end', () => {
-                if (res.statusCode >= 200 && res.statusCode < 300) resolve(JSON.parse(raw));
-                else reject(new Error(`HTTP ${res.statusCode}: ${raw}`));
+                if (res.statusCode >= 200 && res.statusCode < 300) {
+                    resolve(raw ? JSON.parse(raw) : {});
+                } else {
+                    reject(new Error(`HTTP ${res.statusCode}: ${raw}`));
+                }
             });
         });
         req.on('error', reject);
-        req.write(data);
+        if (data) req.write(data);
         req.end();
     });
 }
 
+const httpsPost = (path, body, token) => httpsRequest('POST', path, body, token);
+
+// ---------------------------------------------------------------------------
+// Borrado de posiciones existentes (category=INICIALES, subcategory=FREECHESS)
+// ---------------------------------------------------------------------------
+async function deleteExistingFreechessPositions(token) {
+    console.log('Buscando posiciones existentes con category=INICIALES, subcategory=FREECHESS...');
+
+    let pageToken = null;
+    let totalDeleted = 0;
+
+    do {
+        const queryBody = {
+            structuredQuery: {
+                from: [{ collectionId: 'positions' }],
+                where: {
+                    compositeFilter: {
+                        op: 'AND',
+                        filters: [
+                            {
+                                fieldFilter: {
+                                    field: { fieldPath: 'category' },
+                                    op: 'EQUAL',
+                                    value: sv('INICIALES'),
+                                },
+                            },
+                            {
+                                fieldFilter: {
+                                    field: { fieldPath: 'subcategory' },
+                                    op: 'EQUAL',
+                                    value: sv('FREECHESS'),
+                                },
+                            },
+                        ],
+                    },
+                },
+                limit: 500,
+            },
+        };
+
+        const results = await httpsPost(
+            `/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`,
+            queryBody,
+            token
+        );
+
+        // runQuery devuelve un array; cada elemento puede tener "document" o solo "readTime"
+        const docs = results.filter(r => r.document && r.document.name);
+
+        if (docs.length === 0) break;
+
+        // Borrar en lotes de 499
+        const BATCH_SIZE = 499;
+        for (let i = 0; i < docs.length; i += BATCH_SIZE) {
+            const batch = docs.slice(i, i + BATCH_SIZE).map(r => ({
+                delete: r.document.name,
+            }));
+            await httpsPost(`${BASE_PATH}:batchWrite`, { writes: batch }, token);
+            totalDeleted += batch.length;
+            console.log(`  Borrados ${totalDeleted} documentos...`);
+        }
+
+        // Si devuelve menos de 500, no hay más páginas
+        pageToken = docs.length === 500 ? docs[docs.length - 1].document.name : null;
+
+    } while (pageToken);
+
+    console.log(`✔ Borrado completado. Total eliminados: ${totalDeleted} documentos.\n`);
+}
+
+// ---------------------------------------------------------------------------
+// Subida de las 960 posiciones
+// ---------------------------------------------------------------------------
 async function uploadChess960Positions() {
     const token = getAccessToken();
     const BATCH_SIZE = 499;
     let totalUploaded = 0;
 
+    // 1. Borrar posiciones existentes para evitar duplicados
+    await deleteExistingFreechessPositions(token);
+
+    // 2. Generar y subir las 960 posiciones
     console.log('Generando y subiendo 960 posiciones Chess960...\n');
 
     const allWrites = [];
