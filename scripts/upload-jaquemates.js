@@ -33,49 +33,56 @@ const EXAMPLE_POSITIONS = [
     {
         subcategory: 'JAQUE MATE EN 1',
         name: '1',
+        player: 'white',
         // Jaque Pastor: Blancas juegan Dxf7# (jaque mate en 1)
         fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4',
     },
     {
         subcategory: 'JAQUE MATE EN 1',
         name: '2',
-        // Jaque Pastor: Blancas juegan Dxf7# (jaque mate en 1)
+        player: 'black',
+        // Blancas juegan Dxf7# (jaque mate en 1)
         fen: '8/6k1/6q1/8/8/8/5PPP/6K1 b - - 0 1',
     },
     {
         subcategory: 'JAQUE MATE EN 1',
         name: '3',
+        player: 'white',
         // Jaque Pastor: Blancas juegan Dxf7# (jaque mate en 1)
         fen: 'r2q3b/1b3k1p/p5pB/1p2Q3/3N2n1/2P5/PP3PPP/R5K1',
     },
     {
         subcategory: 'JAQUE MATE EN 1',
         name: '4',
+        player: 'white',
         // Jaque Pastor: Blancas juegan Dxf7# (jaque mate en 1)
         fen: '4R3/2NP1k2/2r5/4p2p/6p1/8/5PPP/6K1',
     },
     {
         subcategory: 'JAQUE MATE EN 2',
         name: '1',
+        player: 'white',
         // Blancas juegan 1.Dh6! amenazando 2.Dxh7# (si 1...Rg8 → 2.Df8#)
         fen: '7k/6pp/6K1/8/8/8/8/7Q w - - 0 1',
     },
     {
         subcategory: 'JAQUE MATE EN 3',
         name: '1',
+        player: 'white',
         // Blancas juegan 1.Da7! (si 1...Rg8 → 2.Dg7#; si 1...g6 → 2.Dh7+ Rg8 3.Dg7#)
         fen: '7k/6pp/8/5K2/8/8/Q7/8 w - - 0 1',
     },
     {
         subcategory: 'JAQUE MATE EN 4',
         name: '1',
+        player: 'white',
         // Posición de ejemplo — reemplazar con un problema real de mate en 4
-        // Blancas: Torre c4, Torre d1, Rey g1 · Negras: Rey g8, peones f7 g7 h7
         fen: '6k1/5ppp/8/8/2R5/8/8/3R2K1 w - - 0 1',
     },
     {
         subcategory: 'JAQUE MATE EN 5',
         name: '1',
+        player: 'white',
         // Posición de ejemplo — reemplazar con un problema real de mate en 5
         fen: 'r1b1k2r/pppp1ppp/2n2n2/4p3/1bB1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 2 5',
     },
@@ -172,7 +179,7 @@ async function positionExists(token, subcategory, name) {
 // ---------------------------------------------------------------------------
 // Crea una posición si no existe todavía
 // ---------------------------------------------------------------------------
-async function createPositionIfMissing(token, subcategory, name, fen) {
+async function createPositionIfMissing(token, subcategory, name, fen, player) {
     const exists = await positionExists(token, subcategory, name);
 
     if (exists) {
@@ -188,15 +195,15 @@ async function createPositionIfMissing(token, subcategory, name, fen) {
                 category:    sv(CATEGORY),
                 subcategory: sv(subcategory),
                 name:        sv(name),
-                description: sv(subcategory),   // descripción = subcategoría
+                description: sv(subcategory),
                 fen:         sv(fen),
-                player:      sv('white'),
+                player:      sv(player),
             },
         },
     };
 
     await httpsPost(`${BASE_PATH}:batchWrite`, { writes: [write] }, token);
-    console.log(`  ✔  Creada posición "${subcategory}" / nombre "${name}".`);
+    console.log(`  ✔  Creada posición "${subcategory}" / nombre "${name}" (player: ${player}).`);
 }
 
 // ---------------------------------------------------------------------------
@@ -207,8 +214,8 @@ async function uploadJaqueMatePositions() {
 
     console.log(`Procesando posiciones de categoría "${CATEGORY}"…\n`);
 
-    for (const { subcategory, name, fen } of EXAMPLE_POSITIONS) {
-        await createPositionIfMissing(token, subcategory, name, fen);
+    for (const { subcategory, name, fen, player } of EXAMPLE_POSITIONS) {
+        await createPositionIfMissing(token, subcategory, name, fen, player);
     }
 
     console.log('\n✔ Proceso completado.');
