@@ -1372,6 +1372,8 @@ object UiText {
 
     fun backToGuess(uiLanguage: AppLanguage): String = t(uiLanguage, "back_to_guess")
     fun exitPosition(uiLanguage: AppLanguage): String = if (uiLanguage == AppLanguage.Spanish) "Salir de la posición" else "Exit position"
+    fun backToHistory(uiLanguage: AppLanguage): String = if (uiLanguage == AppLanguage.Spanish) "Volver al historial" else "Back to history"
+    fun playFromHere(uiLanguage: AppLanguage): String = if (uiLanguage == AppLanguage.Spanish) "Jugar aquí" else "Play here"
 
     fun voteResign(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign")
     fun voteResignConfirmTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "vote_resign_confirm_title")

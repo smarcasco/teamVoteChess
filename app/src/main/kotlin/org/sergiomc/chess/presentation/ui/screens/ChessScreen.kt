@@ -261,6 +261,15 @@ fun ChessScreen(
                                 contentDescription = UiText.teamVotes(uiLanguage)
                             )
                         }
+                        // "Play from here against bot" button — only when game is finished and not already in bot play
+                        if (uiState.gameSnapshot?.status == "finished" && !uiState.isLocalBotPlay) {
+                            IconButton(onClick = { showPlayAgainstBotDialog = true }) {
+                                Icon(
+                                    Icons.Default.LiveTv,
+                                    contentDescription = if (uiLanguage == AppLanguage.Spanish) "Jugar contra máquina" else "Play against bot"
+                                )
+                            }
+                        }
                     } else if (uiState.isGuessMode) {
                         // Guess mode icons only (not position mode)
                         IconButton(onClick = { viewModel.saveGuessGameProgress() }) {
@@ -469,6 +478,7 @@ fun ChessScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         if (uiState.isPositionMode) UiText.exitPosition(uiLanguage)
+                                        else if (uiState.isOnlineHistoryBotPlay) UiText.backToHistory(uiLanguage)
                                         else UiText.backToGuess(uiLanguage),
                                         style = MaterialTheme.typography.labelLarge
                                     )
@@ -1154,7 +1164,7 @@ fun ChessScreen(
                                     )
                                 }
                             }
-                        } else if (!uiState.isGuessMode && uiState.currentMoveIndex > 0) {
+                        } else if (!uiState.isGuessMode && uiState.currentMoveIndex > 0 && !uiState.isLocalBotPlay) {
                             // Online game history navigation
                             Row(
                                 modifier = Modifier
