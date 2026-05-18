@@ -37,6 +37,24 @@ const EXAMPLE_POSITIONS = [
         fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4',
     },
     {
+        subcategory: 'JAQUE MATE EN 1',
+        name: '2',
+        // Jaque Pastor: Blancas juegan Dxf7# (jaque mate en 1)
+        fen: '8/6k1/6q1/8/8/8/5PPP/6K1 b - - 0 1',
+    },
+    {
+        subcategory: 'JAQUE MATE EN 1',
+        name: '3',
+        // Jaque Pastor: Blancas juegan Dxf7# (jaque mate en 1)
+        fen: 'r2q3b/1b3k1p/p5pB/1p2Q3/3N2n1/2P5/PP3PPP/R5K1',
+    },
+    {
+        subcategory: 'JAQUE MATE EN 1',
+        name: '4',
+        // Jaque Pastor: Blancas juegan Dxf7# (jaque mate en 1)
+        fen: '4R3/2NP1k2/2r5/4p2p/6p1/8/5PPP/6K1',
+    },
+    {
         subcategory: 'JAQUE MATE EN 2',
         name: '1',
         // Blancas juegan 1.Dh6! amenazando 2.Dxh7# (si 1...Rg8 → 2.Df8#)
