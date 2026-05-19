@@ -1,4 +1,962 @@
-﻿[Event "Live Chess"]
+﻿
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.23"]
+[Round "-"]
+[White "tecnorap"]
+[Black "Rickman125"]
+[Result "0-1"]
+[WhiteElo "848"]
+[BlackElo "840"]
+[TimeControl "180+2"]
+[EndTime "17:28:47 GMT+0000"]
+[Termination "Victoria de Rickman125 por tiempo"]
+
+1. d4 d5 2. Nc3 Nf6 3. Bf4 e6 4. a3 Bd7 5. e3 a6 6. Bd3 Nc6 7. Nf3 Be7 8. O-O
+O-O 9. Na4 Nh5 10. Bg3 Nxg3 11. fxg3 Qe8 12. Nc5 Bxc5 13. dxc5 Na5 14. Ng5 g6
+15. Qg4 e5 16. Qh4 h5 17. e4 d4 18. b4 Nc6 19. Bc4 Be6 20. Nxe6 fxe6 21. Rxf8+
+Kxf8 22. Rf1+ Kg7 23. Qf6+ Kh6 24. Bxe6 Qe7 25. Bf7 Qxf6 26. Rxf6 Ne7 27. Re6
+Ng8 28. Rxg6+ Kh7 29. Rg5 Rf8 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.23"]
+[Round "-"]
+[White "tecnorap"]
+[Black "GodzillaThunder"]
+[Result "0-1"]
+[WhiteElo "840"]
+[BlackElo "857"]
+[TimeControl "180+2"]
+[EndTime "18:08:20 GMT+0000"]
+[Termination "Victoria de GodzillaThunder por abandono"]
+
+1. d4 Nf6 2. c4 d6 3. Nc3 g6 4. Bf4 Bg7 5. e3 O-O 6. Bd3 Nbd7 7. Qd2 b6 8. e4
+Bb7 9. d5 c6 10. Bh6 cxd5 11. Bxg7 Kxg7 12. cxd5 Nc5 13. Nh3 Bc8 14. O-O-O a5
+15. f4 e6 16. dxe6 Bxe6 17. f5 Bxa2 18. Nxa2 a4 19. fxg6 fxg6 20. e5 dxe5 21.
+Ng5 Nb3+ 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.23"]
+[Round "-"]
+[White "tecnorap"]
+[Black "Yass1996K"]
+[Result "1-0"]
+[WhiteElo "848"]
+[BlackElo "831"]
+[TimeControl "180+2"]
+[EndTime "21:30:43 GMT+0000"]
+[Termination "Victoria de tecnorap por abandono"]
+
+1. f3 d5 2. e4 dxe4 3. fxe4 e5 4. Nf3 Nc6 5. Bb5 f6 6. d3 Bd7 7. Nbd2 Bc5 8. Nc4
+Nge7 9. Be3 Bxe3 10. Nxe3 a6 11. Bxc6 Nxc6 12. O-O O-O 13. c3 Be6 14. Nf5 Bxf5
+15. exf5 Qd7 16. Qb3+ Kh8 17. Qxb7 Qxf5 18. Qxc6 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.24"]
+[Round "-"]
+[White "qlexela"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "866"]
+[BlackElo "840"]
+[TimeControl "180+2"]
+[EndTime "11:14:20 GMT+0000"]
+[Termination "Victoria de qlexela por jaque mate"]
+
+1. e4 c6 2. Nf3 d5 3. exd5 cxd5 4. d4 Nc6 5. Nc3 Bg4 6. Be3 e6 7. h3 Bxf3 8.
+Qxf3 Nge7 9. Bb5 a6 10. Bd3 e5 11. Qg3 e4 12. Be2 Nf5 13. Qf4 Nfxd4 14. Bxd4
+Nxd4 15. Bh5 g6 16. Bg4 Nxc2+ 17. Ke2 Nxa1 18. Qe5+ Be7 19. Qxh8+ Bf8 20. Rxa1
+Qc7 21. Nxd5 Qc4+ 22. Ke3 Qxd5 23. Rd1 Qc5+ 24. Kxe4 Qb4+ 25. Ke3 Qb6+ 26. Kf3
+Qc6+ 27. Kg3 Qc2 28. Qe5+ Be7 29. Bd7+ Kf8 30. Qh8# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.25"]
+[Round "-"]
+[White "tecnorap"]
+[Black "denishbizya"]
+[Result "1-0"]
+[WhiteElo "848"]
+[BlackElo "824"]
+[TimeControl "180+2"]
+[EndTime "22:48:54 GMT+0000"]
+[Termination "Victoria de tecnorap por tiempo"]
+
+1. d4 e6 2. Nc3 d5 3. Bf4 Nc6 4. a3 a6 5. e3 h6 6. Bd3 Nf6 7. Nf3 Be7 8. O-O O-O
+9. Ne2 Nh7 10. c3 b5 11. Qc2 Nf6 12. Ne5 Nxe5 13. Bxe5 Ne4 14. Ng3 Nf6 15. Bxf6
+Bxf6 16. Nh5 e5 17. dxe5 Bxe5 18. Qe2 Qh4 19. Ng3 Bg4 20. Qd2 c6 21. Bc2 Rad8
+22. Qd3 g6 23. h3 Be6 24. e4 Bxg3 25. fxg3 Qh5 26. exd5 Bxd5 27. g4 Qe5 28. Rae1
+Qg7 29. Qe3 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.25"]
+[Round "-"]
+[White "maxlys4"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "832"]
+[BlackElo "856"]
+[TimeControl "180+2"]
+[EndTime "16:37:39 GMT+0000"]
+[Termination "Victoria de tecnorap por tiempo"]
+
+1. b3 d5 2. Bb2 e5 3. Bxe5 Nc6 4. Bb2 Bf5 5. e3 Nf6 6. Na3 Bxa3 7. Bxa3 b5 8.
+Bxb5 Qd7 9. Nf3 Rb8 10. Ne5 Qe6 11. Bxc6+ Kd8 12. Nxf7+ Qxf7 13. Qf3 Be4 14. Qg3
+Nh5 15. Qg5+ Kc8 16. Be7 Rb6 17. Qg4+ Bf5 18. Bxd5 Qxd5 19. Qxh5 Qe5 20. O-O Rh6
+21. Qxh6 gxh6 22. f4 Qxe7 23. Rab1 Qg7 24. d3 Bh3 25. Rf2 Rg8 26. g3 h5 27. c4
+h4 28. Rf3 hxg3 29. hxg3 Bf5 30. g4 Qxg4+ 31. Kf2 Be4 32. Rg1 Qxg1+ 33. Ke2 Rg2+
+0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.25"]
+[Round "-"]
+[White "EDouARdT91"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "877"]
+[BlackElo "848"]
+[TimeControl "180+2"]
+[EndTime "17:00:50 GMT+0000"]
+[Termination "Victoria de EDouARdT91 por abandono"]
+
+1. c4 e5 2. Nc3 g6 3. g3 Bg7 4. Bg2 Nf6 5. e4 b6 6. Nge2 Bb7 7. O-O O-O 8. d4
+exd4 9. Nxd4 Re8 10. e5 Nh5 11. g4 Bxg2 12. Kxg2 Bxe5 13. gxh5 Bxd4 14. Qxd4 Nc6
+15. Qg4 Ne5 16. Qd4 Qf6 17. f4 Ng4 18. Qxf6 Nxf6 19. hxg6 hxg6 20. f5 Nh5 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.25"]
+[Round "-"]
+[White "Zinoudadi"]
+[Black "tecnorap"]
+[Result "1-0"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "nnbbrkqr/pppppppp/8/8/8/8/PPPPPPPP/NNBBRKQR w HEhe - 0 1"]
+[WhiteElo "1325"]
+[BlackElo "954"]
+[TimeControl "600"]
+[EndTime "21:01:36 GMT+0000"]
+[Termination "Victoria de Zinoudadi por abandono"]
+
+1. f4 Nc6 2. d3 f6 3. Nb3 Nb6 4. Nc3 d6 5. e4 Qf7 6. Qf2 O-O 7. O-O e5 8. fxe5
+Nxe5 9. Bf4 Qg6 10. Bxe5 fxe5 11. Qg3 Rxf1+ 12. Rxf1 Qxg3 13. hxg3 Bg5 14. Bf3
+Re6 15. Re1 Bd2 16. Nxd2 Rh6 17. Kf2 Be6 18. a3 Nd7 19. Nf1 Nf6 20. Ne3 c6 21.
+g4 d5 22. exd5 cxd5 23. Nexd5 Nxg4+ 24. Bxg4 Bxg4 25. Rxe5 Rh2 26. Kg3 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.25"]
+[Round "-"]
+[White "tecnorap"]
+[Black "ennzero"]
+[Result "1-0"]
+[WhiteElo "1251"]
+[BlackElo "1206"]
+[TimeControl "600"]
+[EndTime "21:09:45 GMT+0000"]
+[Termination "Victoria de tecnorap por abandono"]
+
+1. g3 e5 2. Bg2 c6 3. Nc3 d5 4. b3 a6 5. Bb2 Nd7 6. Nf3 Qc7 7. O-O Bc5 8. d4
+exd4 9. Nxd4 Ngf6 10. e3 O-O 11. Nf5 Nb6 12. Ne2 Bxf5 13. Bxf6 gxf6 14. e4 dxe4
+15. Nc3 Rad8 16. Qh5 Bd4 17. Qxf5 Bxc3 18. Bxe4 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.25"]
+[Round "-"]
+[White "tecnorap"]
+[Black "samararyaman"]
+[Result "0-1"]
+[WhiteElo "1214"]
+[BlackElo "1259"]
+[TimeControl "600"]
+[EndTime "21:18:47 GMT+0000"]
+[Termination "Victoria de samararyaman por abandono"]
+
+1. d4 d5 2. Nc3 e6 3. a3 Nf6 4. Bf4 g6 5. e3 a6 6. Nf3 Bg7 7. Ne5 Nc6 8. Nxc6
+bxc6 9. Bd3 O-O 10. Qd2 Qe7 11. O-O-O Ra7 12. e4 dxe4 13. Nxe4 Nxe4 14. Bxe4 Bd7
+15. h4 h5 16. f3 Rb8 17. Bxc7 Rxc7 18. g4 Rcb7 19. b3 f5 20. gxf5 exf5 21. Bd3
+Be6 22. Qe3 Qxa3+ 23. Kd2 Qb4+ 24. c3 Qxb3 25. Rb1 Qa2+ 26. Bc2 Rb2 27. Rxb2
+Rxb2 28. Qd3 Bc4 29. Qe3 Rxc2+ 30. Ke1 Qa1+ 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.26"]
+[Round "-"]
+[White "noobhulk5830"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "867"]
+[BlackElo "840"]
+[TimeControl "180+2"]
+[EndTime "16:21:58 GMT+0000"]
+[Termination "Victoria de noobhulk5830 por abandono"]
+
+1. e4 c6 2. Nf3 d5 3. exd5 cxd5 4. Bb5+ Bd7 5. Bxd7+ Qxd7 6. Ne5 Qe6 7. Qe2 f6
+8. Qb5+ Nc6 9. Qxb7 Qxe5+ 10. Kd1 Rb8 11. Qxc6+ Kd8 12. Nc3 e6 13. Re1 Qh5+ 14.
+f3 Ne7 15. Qd6+ Ke8 16. Rxe6 Rd8 17. Qa6 Kf7 18. Re1 Qxh2 19. Qxa7 Qxg2 20. Qc7
+Qxf3+ 21. Ne2 Re8 22. d3 Kg8 23. Qd7 Nf5 24. Qxe8 Ne3+ 25. Bxe3 Qxe3 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.26"]
+[Round "-"]
+[White "SherkoAliH"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "652"]
+[BlackElo "647"]
+[TimeControl "120+1"]
+[EndTime "19:17:35 GMT+0000"]
+[Termination "Victoria de tecnorap por jaque mate"]
+
+1. d4 g6 2. Bf4 Bg7 3. e3 c5 4. c3 cxd4 5. cxd4 Nc6 6. Bd3 Nf6 7. Nf3 Nd5 8. Be5
+Nxe5 9. Nxe5 O-O 10. Qd2 d6 11. Nc4 Be6 12. Nc3 Nxc3 13. Qxc3 Rc8 14. O-O-O b5
+15. Qa5 Qxa5 16. Kb1 bxc4 17. Be4 c3 18. b3 Qa3 19. Rc1 Bf5 20. Bxf5 gxf5 21. g4
+fxg4 22. Rhg1 Qb2# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.26"]
+[Round "-"]
+[White "tecnorap"]
+[Black "Chrisraeltor"]
+[Result "1-0"]
+[WhiteElo "848"]
+[BlackElo "822"]
+[TimeControl "180+2"]
+[EndTime "20:49:49 GMT+0000"]
+[Termination "Victoria de tecnorap por tiempo"]
+
+1. e4 e5 2. f4 Nc6 3. Nf3 Bc5 4. fxe5 f6 5. exf6 Nxf6 6. e5 Ng4 7. d4 Bb4+ 8. c3
+Ba5 9. Ng5 d6 10. Bc4 Nh6 11. Qh5+ Ke7 12. Nf7 Qf8 13. Nxh8 Qxh8 14. Bxh6 gxh6
+15. Qf7+ Kd8 16. Qf6+ Qxf6 17. exf6 Bf5 18. Nd2 Kd7 19. O-O-O Rf8 20. f7 Ne7 21.
+Rhf1 Bg6 22. Rde1 d5 23. Rxe7+ Kxe7 24. Bxd5 c6 25. Bb3 Bc7 26. g3 Bd3 27. Rf3
+Bg6 28. Ne4 Bxe4 29. Re3 Rxf7 30. Bxf7 Kxf7 31. Rxe4 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "girgaonkar"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "867"]
+[BlackElo "857"]
+[TimeControl "180+2"]
+[EndTime "7:30:21 GMT+0000"]
+[Termination "Victoria de tecnorap por tiempo"]
+
+1. e4 c6 2. Nf3 d5 3. exd5 cxd5 4. d4 Nc6 5. Bb5 Bg4 6. O-O e6 7. h3 Bxf3 8.
+Qxf3 Ne7 9. Bg5 Qc7 10. Nd2 Nf5 11. Nb3 Be7 12. Bxe7 Nxe7 13. Rfe1 O-O 14. Bd3
+Nb4 15. Bxh7+ Kxh7 16. Qh5+ Kg8 17. Re3 Qf4 18. Rg3 Nxc2 19. Rc1 Nxd4 20. Nxd4
+Qxc1+ 21. Kh2 Qf4 22. Ne2 Qxf2 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "ahmedalbrol"]
+[Black "tecnorap"]
+[Result "1/2-1/2"]
+[WhiteElo "863"]
+[BlackElo "857"]
+[TimeControl "180+2"]
+[EndTime "11:45:56 GMT+0000"]
+[Termination "Tablas por repetición"]
+
+1. e4 c6 2. Nf3 d5 3. exd5 cxd5 4. d4 Nc6 5. Nc3 Bg4 6. Be2 e6 7. O-O Nge7 8. h3
+Bxf3 9. Bxf3 Nf5 10. Re1 Be7 11. Bf4 O-O 12. Ne2 Bg5 13. c3 Bxf4 14. Nxf4 Qg5
+15. Nd3 Nh4 16. g3 Rfe8 17. Ne5 Nxe5 18. Rxe5 Nxf3+ 19. Qxf3 Qh6 20. Rae1 f6 21.
+Rxe6 Rxe6 22. Rxe6 Qc1+ 23. Kg2 Qxb2 24. Qxd5 Kh8 25. Rd6 h6 26. Rd7 Qxc3 27.
+Qf7 Rg8 28. Rxb7 Qxd4 29. Rxa7 Qe4+ 30. Kf1 Qb1+ 31. Kg2 Qe4+ 32. Kh2 Qe2 33.
+Kg2 Qe4+ 1/2-1/2
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "tecnorap"]
+[Black "kaiserj923"]
+[Result "1-0"]
+[WhiteElo "865"]
+[BlackElo "857"]
+[TimeControl "180+2"]
+[EndTime "13:08:14 GMT+0000"]
+[Termination "Victoria de tecnorap por abandono"]
+
+1. d4 d5 2. Nc3 Nf6 3. Bf4 Bf5 4. f3 Nc6 5. e3 Nb4 6. Bd3 Bxd3 7. cxd3 e6 8. Rc1
+Bd6 9. Bxd6 Qxd6 10. Qa4+ Nc6 11. Nb5 O-O 12. Nxd6 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "tecnorap"]
+[Black "mateop5"]
+[Result "0-1"]
+[WhiteElo "857"]
+[BlackElo "869"]
+[TimeControl "180+2"]
+[EndTime "13:28:48 GMT+0000"]
+[Termination "Victoria de mateop5 por abandono"]
+
+1. d3 d5 2. b3 e5 3. Bb2 d4 4. e3 Nc6 5. exd4 exd4 6. Qe2+ Qe7 7. Nd2 Nb4 8.
+O-O-O Nxa2+ 9. Kb1 Qxe2 10. Bxe2 Nb4 11. Bxd4 Nf6 12. Re1 Be6 13. Ngf3 O-O-O 14.
+Ng5 Rxd4 15. Nxe6 fxe6 16. c3 Rxd3 17. Bxd3 Nxd3 18. Re2 Bc5 19. Ne4 Nxe4 20.
+Rxe4 Nxf2 21. Rhe1 Nxe4 22. Rxe4 Re8 23. b4 Bb6 24. c4 a5 25. c5 Ba7 26. bxa5
+Bxc5 27. Rh4 h6 28. Rh5 Bd6 29. a6 bxa6 30. Ra5 Kb7 31. Ra2 e5 32. Rb2+ Ka7 33.
+Rf2 e4 34. g3 e3 35. Re2 Kb6 36. Kc2 Kc5 37. Kd3 a5 38. Rxe3 Rxe3+ 39. Kxe3 Kb4
+40. Kd2 a4 41. Kc1 Kb3 42. Kb1 Bc5 43. h3 g5 44. g4 Be3 45. Ka1 c5 46. h4 gxh4
+47. g5 hxg5 48. Kb1 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "Zacccky"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "862"]
+[BlackElo "849"]
+[TimeControl "180+2"]
+[EndTime "15:09:46 GMT+0000"]
+[Termination "Victoria de Zacccky por abandono"]
+
+1. e4 c6 2. Bc4 d5 3. exd5 cxd5 4. Bb3 Nc6 5. Nf3 Bg4 6. O-O e6 7. h3 Bxf3 8.
+Qxf3 Nge7 9. Re1 Nd4 10. Ba4+ Nec6 11. Qd3 Bc5 12. b4 Bb6 13. Bb2 Qf6 14. c3 Nc2
+15. Re2 Nxa1 16. Bxa1 O-O 17. Na3 Ne5 18. Qb1 Nc4 19. Nxc4 dxc4 20. Bb5 Rac8 21.
+a4 a6 22. a5 Ba7 23. Bd7 Rc7 24. Ba4 b5 25. axb6 Bxb6 26. Kh1 Qg6 27. Qxg6 fxg6
+28. f3 e5 29. Rxe5 Rd8 30. Re2 a5 31. b5 Rcd7 32. Re6 Bc7 33. b6 Bb8 34. Bxd7
+Rxd7 35. Re8+ Kf7 36. Rxb8 Rxd2 37. Kh2 Ra2 38. Rb7+ Ke6 39. Rxg7 Rxa1 40. b7
+Rb1 41. Rg8 Kd7 42. b8=Q Rxb8 43. Rxb8 Kc6 44. Ra8 Kb5 45. Ra7 a4 46. Rxh7 a3
+47. Ra7 Kc5 48. Rxa3 Kd5 49. Ra6 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "tecnorap"]
+[Black "widjul007"]
+[Result "0-1"]
+[WhiteElo "841"]
+[BlackElo "847"]
+[TimeControl "180+2"]
+[EndTime "15:44:17 GMT+0000"]
+[Termination "Victoria de widjul007 por jaque mate"]
+
+1. d4 d5 2. Nc3 Nc6 3. Bf4 Nf6 4. Nb5 e5 5. Bxe5 Bd6 6. Nxd6+ cxd6 7. Bg3 O-O 8.
+e3 Bf5 9. Bd3 Bxd3 10. Qxd3 Nb4 11. Qc3 a5 12. a3 Ne4 13. Qb3 Qc7 14. axb4 axb4
+15. Rxa8 Rxa8 16. f3 Ra1+ 17. Ke2 Nf6 18. Kf2 Qb6 19. c3 Qb5 20. c4 dxc4 21. Qc2
+c3 22. Qe2 cxb2 23. Qxb5 b1=Q 24. Qe2 Ra2 25. Qxa2 Qxa2+ 26. Ne2 h6 27. Bxd6 b3
+28. Be5 b2 29. Kg3 b1=Q 30. Nc3 Qxh1 31. Nxa2 Qb1 32. Nc3 Qb3 33. Ne2 b5 34. Nf4
+b4 35. Bxf6 gxf6 36. Nd5 Qa4 37. Nxf6+ Kg7 38. Nh5+ Kg6 39. Nf4+ Kf6 40. Nd5+
+Ke6 41. Nc7+ Kd7 42. Nd5 b3 43. Nc3 Qc4 44. Ne4 b2 45. h4 b1=Q 46. Nd2 Qg6+ 47.
+Kf2 Qcc2 48. Ke2 Qgd3+ 49. Ke1 Qcxd2# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "tecnorap"]
+[Black "Wannacr"]
+[Result "1-0"]
+[WhiteElo "849"]
+[BlackElo "841"]
+[TimeControl "180+2"]
+[EndTime "16:01:14 GMT+0000"]
+[Termination "Victoria de tecnorap por jaque mate"]
+
+1. a4 e5 2. Ra3 d5 3. Re3 Nc6 4. Nf3 e4 5. Ng1 Nf6 6. Nh3 d4 7. Rg3 Bd6 8. Rxg7
+Bb4 9. c3 dxc3 10. bxc3 Bc5 11. Qb3 Ng4 12. Qxf7# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "becedas87"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "834"]
+[BlackElo "857"]
+[TimeControl "180+2"]
+[EndTime "16:28:38 GMT+0000"]
+[Termination "Victoria de tecnorap por abandono"]
+
+1. e4 c6 2. Nf3 d5 3. exd5 cxd5 4. d4 Nc6 5. Bb5 Bg4 6. O-O e6 7. Qd2 Ne7 8. Ne5
+Bf5 9. Nxc6 Nxc6 10. Re1 Be7 11. Qf4 O-O 12. Qg3 Bg6 13. c3 Qd6 14. Qf3 Bd8 15.
+Bf4 e5 16. dxe5 Qc5 17. a4 Re8 18. b4 Qe7 19. Bd3 Bxd3 20. Qxd3 Qh4 21. g3 Qh5
+22. Qxd5 Bc7 23. Nd2 Bxe5 24. Bxe5 Rxe5 25. Qd7 Rxe1+ 26. Rxe1 Ne5 27. Qe7 f6
+28. Qxb7 Re8 29. Ne4 Nf3+ 30. Kg2 Nxe1+ 31. Kg1 Qf3 32. Nxf6+ Qxf6 33. Qd5+ Kh8
+34. Qb5 Rf8 35. f4 Qb6+ 36. Kf1 Qxb5+ 37. axb5 Nd3 38. Ke2 Nb2 39. Kd2 Na4 40.
+Kc2 Nb6 41. Kb3 Rd8 42. c4 Rd3+ 43. Kc2 Rd4 44. Kc3 Rxc4+ 45. Kd3 Rxb4 46. f5
+Rxb5 47. g4 a5 48. Kc3 Rd5 49. Kb3 Rd2 50. h4 a4+ 51. Kb4 Rg2 52. Kb5 Rxg4 53.
+Kxb6 a3 54. h5 a2 55. h6 a1=Q 56. hxg7+ Qxg7 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "Kuato45"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "865"]
+[BlackElo "865"]
+[TimeControl "180+2"]
+[EndTime "17:31:43 GMT+0000"]
+[Termination "Victoria de tecnorap por tiempo"]
+
+1. d4 d5 2. Nc3 Nc6 3. Bf4 Bf5 4. f3 a6 5. g4 Bg6 6. h4 h6 7. e3 Nb4 8. Bd3
+Nxd3+ 9. cxd3 e6 10. Nge2 Bd6 11. e4 Be7 12. Qa4+ b5 13. Qa5 dxe4 14. dxe4 c5
+15. Bc7 Qc8 16. dxc5 Bxc5 17. O-O-O Qb7 18. Rd8+ Rxd8 19. Bxd8 Ne7 20. Rd1 O-O
+21. h5 Bh7 22. Nf4 Nc6 23. Qc7 Nxd8 24. Qxc5 Nc6 25. Nd3 Rc8 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "Lbertuz03"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "836"]
+[BlackElo "856"]
+[TimeControl "180+2"]
+[EndTime "19:08:15 GMT+0000"]
+[Termination "Victoria de Lbertuz03 por abandono"]
+
+1. e4 c6 2. Nf3 d5 3. exd5 cxd5 4. d4 Nc6 5. c4 Bg4 6. cxd5 Qxd5 7. Be2 Bxf3 8.
+Bxf3 Qxd4 9. Bxc6+ 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "tecnorap"]
+[Black "Kbarashkov"]
+[Result "0-1"]
+[WhiteElo "848"]
+[BlackElo "846"]
+[TimeControl "180+2"]
+[EndTime "19:17:34 GMT+0000"]
+[Termination "Victoria de Kbarashkov por tiempo"]
+
+1. d4 d5 2. Nc3 Nf6 3. Bf4 Bf5 4. e3 e6 5. a3 c5 6. Bd3 Bxd3 7. Qxd3 Qb6 8. Na4
+Qa5+ 9. Nc3 Nc6 10. dxc5 Bxc5 11. Ne2 Qb6 12. O-O Qxb2 13. Rab1 Qxa3 14. Rxb7
+O-O 15. Rfb1 a5 16. Nb5 Qxd3 17. cxd3 e5 18. Bg5 h6 19. Bxf6 gxf6 20. Nc7 Rac8
+21. Nxd5 a4 22. Nxf6+ Kg7 23. Nd7 Rg8 24. Nxc5 a3 25. Ra1 Ra8 26. Rb3 a2 27. Rb2
+Ra5 28. Nb7 Ra7 29. Raxa2 Rga8 30. Rxa7 Rxa7 31. Rb1 Nb4 32. Nd6 Nxd3 33. h3 Ra2
+34. Nc3 Rxf2 35. Nce4 Re2 36. Nc3 Rxe3 37. Nf5+ Kg6 38. Nxe3 f5 39. Rb6+ Kg5 40.
+Ne2 h5 41. Nc4 e4 42. Nd4 Kf4 43. Rf6 e3 44. Rxf5+ Ke4 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "NotoriusG99"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "682"]
+[BlackElo "853"]
+[TimeControl "180+2"]
+[EndTime "22:46:34 GMT+0000"]
+[Termination "tecnorap ha ganado por desistimiento de su oponente"]
+
+1. e4 c6 2. Nf3 d5 3. e5 Bg4 4. d4 e6 5. h3 Bxf3 6. Qxf3 Ne7 7. Nd2 Nf5 8. c3 c5
+9. dxc5 Bxc5 10. Nb3 Bb6 11. Be3 d4 12. cxd4 Nxd4 13. Nxd4 Bxd4 14. O-O-O Bxe3+
+15. Qxe3 Qc7+ 16. Qc3 Qxc3+ 17. bxc3 O-O 18. g3 Nc6 19. Bg2 Rac8 20. Kb2 Nxe5
+21. f4 Nc4+ 22. Kb3 Ne3 23. Rdg1 Nxg2 24. Rxg2 Rc6 25. Rc2 Rfc8 26. Rd1 Rb6+ 27.
+Ka3 h6 28. Rd7 Rc5 29. Rd4 Ra5+ 30. Ra4 Rxa4+ 31. Kxa4 Rd6 32. Rb2 b6 33. Rb4 a5
+34. Rb5 f6 35. c4 g5 36. f5 e5 37. c5 bxc5 38. Rxc5 Rd4+ 39. Kxa5 e4 40. Rc3 Rd3
+41. Rc4 e3 42. Re4 e2 43. Rxe2 Rxg3 44. Kb4 Rxh3 45. Re6 Kg7 46. a3 Rf3 47. a4
+Rxf5 48. a5 Rf1 49. Kb5 Ra1 50. a6 h5 51. Kb6 Kf7 52. Kb7 Kxe6 53. a7 Rxa7+ 54.
+Kxa7 h4 55. Kb7 h3 56. Kb6 h2 57. Ka6 h1=Q 58. Kb6 Qc1 59. Ka6 Qb1 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "tecnorap"]
+[Black "Apollenka"]
+[Result "1-0"]
+[WhiteElo "854"]
+[BlackElo "371"]
+[TimeControl "180+2"]
+[EndTime "22:51:21 GMT+0000"]
+[Termination "Victoria de tecnorap por jaque mate"]
+
+1. e4 e5 2. f4 exf4 3. Nf3 Bc5 4. d4 Bb6 5. Bxf4 Nf6 6. e5 Ne4 7. Bd3 Ng5 8.
+Bxg5 f6 9. exf6 gxf6 10. Bh4 d5 11. O-O Nc6 12. Ne5 Nxe5 13. Bxf6 Qxf6 14. Rxf6
+Nxd3 15. Qxd3 Bd7 16. Nc3 O-O-O 17. Nxd5 Ba5 18. Qc4 c6 19. Ne7+ Kc7 20. Nd5+
+Kb8 21. Nb4 Bxb4 22. Qxb4 Rde8 23. Qd6+ Kc8 24. Rf7 Rd8 25. Re1 Be8 26. Qc7# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.27"]
+[Round "-"]
+[White "dirtydave1"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "1544"]
+[BlackElo "854"]
+[TimeControl "180+2"]
+[EndTime "22:56:47 GMT+0000"]
+[Termination "Victoria de dirtydave1 por tiempo"]
+
+1. c4 g6 2. Nc3 Bg7 3. e4 Nf6 4. g3 O-O 5. Bg2 d6 6. Nge2 Bg4 7. O-O Nc6 8. h3
+Bxe2 9. Nxe2 e5 10. d3 a6 11. Be3 Nd7 12. Rb1 Nc5 13. b4 Ne6 14. a4 Ncd4 15.
+Bxd4 Nxd4 16. Nxd4 exd4 17. f4 c5 18. bxc5 dxc5 19. Rxb7 Rb8 20. Qb3 Rxb7 21.
+Qxb7 Qa5 22. Qb3 Qc7 23. Rb1 f5 24. e5 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "tecnorap"]
+[Black "Seifur"]
+[Result "0-1"]
+[WhiteElo "853"]
+[BlackElo "1341"]
+[TimeControl "180+2"]
+[EndTime "23:07:59 GMT+0000"]
+[Termination "Victoria de Seifur por abandono"]
+
+1. d4 e6 2. Nc3 d5 3. e4 dxe4 4. Nxe4 Nf6 5. Nxf6+ Qxf6 6. Nf3 a6 7. c3 Nc6 8.
+Ne5 Nxe5 9. dxe5 Qxe5+ 10. Be2 Bc5 11. O-O O-O 12. b4 Be7 13. Bb2 Rd8 14. Qc2
+Rb8 15. Rad1 Bd7 16. c4 Qg5 17. Rd3 f5 18. Rg3 Qh6 19. Rxg7+ Qxg7 20. Bxg7 Kxg7
+21. Qc3+ Bf6 22. Qg3+ Kf7 23. Bh5+ Ke7 24. Qxc7 Rdc8 25. Qb6 Rxc4 26. Rd1 Bc6
+27. Qe3 Rg8 28. f3 Rxb4 29. Qd2 Rd4 30. Qc2 Rgd8 31. Qc5+ R4d6 32. Rxd6 Rxd6 33.
+g4 Bd4+ 34. Qxd4 Rxd4 35. gxf5 exf5 36. Kf2 Rd2+ 37. Kg3 Rxa2 38. Kf4 Kf6 39. h4
+a5 40. Ke3 Rc2 41. Kd3 Rb2 42. Kc3 Rb5 43. Kc4 a4 44. f4 a3 45. Bd1 a2 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "arreburro1"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "876"]
+[BlackElo "845"]
+[TimeControl "180+2"]
+[EndTime "23:09:57 GMT+0000"]
+[Termination "Victoria de arreburro1 por jaque mate"]
+
+1. e4 e5 2. f4 Nf6 3. Nf3 exf4 4. Ne5 Bd6 5. Nxf7 Kxf7 6. Bc4+ Kf8 7. O-O Bc5+
+8. d4 Bb6 9. e5 Ne8 10. Rxf4+ Nf6 11. exf6 gxf6 12. Qh5 d6 13. Qf7# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "ali_20219"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "1142"]
+[BlackElo "843"]
+[TimeControl "180+2"]
+[EndTime "23:17:09 GMT+0000"]
+[Termination "Victoria de ali_20219 por abandono"]
+
+1. e4 c6 2. Nf3 d5 3. e5 c5 4. d4 cxd4 5. Nxd4 Nc6 6. Bb5 Bd7 7. Bxc6 Bxc6 8.
+O-O e6 9. Be3 Ne7 10. Nc3 Qc7 11. Bf4 Ng6 12. Qf3 Nxf4 13. Qxf4 Be7 14. Rae1 O-O
+15. Nxc6 bxc6 16. Qg3 f6 17. exf6 Qxg3 18. fxg3 Rxf6 19. Rxf6 Bxf6 20. Rxe6 Bxc3
+21. bxc3 Rc8 22. Rd6 Kf7 23. Rd7+ Kf6 24. Rxa7 h5 25. h4 g5 26. Kf2 g4 27. Rh7
+Kg6 28. Re7 Rf8+ 29. Ke3 Rf6 30. a4 c5 31. a5 Kf5 32. Rh7 Re6+ 33. Kd3 c4+ 34.
+Kd2 Kg6 35. Rd7 Re5 36. a6 Re6 37. a7 Ra6 38. Rd6+ Rxd6 39. a8=Q Kf6 40. Qf8+
+Ke5 41. Qf4+ Ke6 42. Qh6+ Kd7 43. Qxh5 d4 44. Qxg4+ Kc6 45. Qe4+ Kc5 46. cxd4+
+Rxd4+ 47. Qxd4+ Kxd4 48. h5 Ke5 49. h6 Kf6 50. h7 Kg7 51. Kc3 Kxh7 52. Kxc4 Kg6
+53. Kd5 Kg5 54. c4 Kg4 55. c5 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "tecnorap"]
+[Black "RubenGonzalez1980"]
+[Result "1-0"]
+[WhiteElo "856"]
+[BlackElo "1101"]
+[TimeControl "180+2"]
+[EndTime "23:20:58 GMT+0000"]
+[Termination "Victoria de tecnorap por jaque mate"]
+
+1. c4 b6 2. Nc3 Bb7 3. Nf3 g6 4. d4 Bg7 5. d5 e6 6. e4 exd5 7. cxd5 Bxc3+ 8.
+bxc3 Ba6 9. Bxa6 Nxa6 10. O-O Nc5 11. Nd4 Ne7 12. f3 O-O 13. Nb5 a6 14. d6 axb5
+15. dxe7 Qxe7 16. Ba3 Qe5 17. Qd4 Qxd4+ 18. cxd4 d6 19. dxc5 dxc5 20. Rab1 b4
+21. Bc1 Rxa2 22. Bf4 c6 23. Rfd1 Rfa8 24. Rd6 Rc8 25. Bh6 Ra7 26. Rbd1 Rb7 27.
+Rd8+ Rxd8 28. Rxd8# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "tecnorap"]
+[Black "ClaytonianJames"]
+[Result "0-1"]
+[WhiteElo "841"]
+[BlackElo "474"]
+[TimeControl "180+2"]
+[EndTime "23:29:14 GMT+0000"]
+[Termination "Victoria de ClaytonianJames por tiempo"]
+
+1. e4 d6 2. f4 Nf6 3. Nf3 Bg4 4. d3 Nc6 5. c3 e5 6. Be2 exf4 7. Bxf4 Ne5 8. Nxe5
+Bxe2 9. Qxe2 dxe5 10. Bxe5 Bd6 11. Bxd6 cxd6 12. O-O O-O 13. Nd2 Qb6+ 14. Kh1
+Rae8 15. Nc4 Qc5 16. b3 Nd5 17. Qf3 Nxc3 18. Qg3 d5 19. exd5 Nxd5 20. Rf5 g6 21.
+Re5 Rxe5 22. Nxe5 Qc3 23. Rf1 Kg7 24. Qf3 f6 25. Nd7 Rf7 26. Qxd5 Qd2 27. Nc5
+Qe2 28. Rg1 h5 29. Nxb7 Qxa2 30. Nd8 Rf8 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "Felixantoine11"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "576"]
+[BlackElo "828"]
+[TimeControl "180+2"]
+[EndTime "23:48:17 GMT+0000"]
+[Termination "Victoria de Felixantoine11 por abandono"]
+
+1. d4 g6 2. e3 Bg7 3. c3 Nf6 4. g3 Nc6 5. Nf3 b6 6. Bg2 Bb7 7. O-O h5 8. Ng5 h4
+9. Qb3 e6 10. c4 hxg3 11. fxg3 Ng4 12. e4 Qxg5 13. Bxg5 Nxd4 14. Qb4 c5 15. Qd2
+Rxh2 16. b4 Bxe4 17. Bxe4 Rxd2 18. Nxd2 Ne2+ 19. Kg2 Rd8 20. Rae1 Nd4 21. Bxd8
+Kxd8 22. Rxf7 Nc2 23. Bxc2 Bc3 24. Re4 Nh6 25. Rf8+ Ke7 26. Ra8 Bxd2 27. Rxa7
+Nf5 28. bxc5 Ne3+ 29. Rxe3 Bxe3 30. cxb6 Bxb6 31. Rb7 Bc5 32. a4 Kd6 33. Bxg6
+Kc6 34. Rb1 d5 35. cxd5+ exd5 36. a5 d4 37. a6 Kd5 38. Ra1 Ba7 39. Ra5+ Kc4 40.
+g4 d3 41. Bxd3+ Kxd3 42. g5 Ke4 43. g6 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "Davidka5144"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "1639"]
+[BlackElo "828"]
+[TimeControl "180+2"]
+[EndTime "23:52:16 GMT+0000"]
+[Termination "Victoria de Davidka5144 por abandono"]
+
+1. e4 c6 2. d4 d5 3. exd5 cxd5 4. Bd3 Nc6 5. c3 e5 6. dxe5 Nxe5 7. Bb5+ Bd7 8.
+Qxd5 Bxb5 9. Qxb5+ Nc6 10. Qxb7 Qe7+ 11. Qxe7+ Bxe7 12. Nf3 Nf6 13. O-O O-O 14.
+Nbd2 Rad8 15. Nc4 Rfe8 16. Bg5 Nd5 17. Bxe7 Rxe7 18. Rfe1 Rde8 19. Kf1 Nf4 20.
+Rxe7 Rxe7 21. Re1 Rxe1+ 22. Nxe1 Ne5 23. Nxe5 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "calonjagoan"]
+[Black "tecnorap"]
+[Result "0-1"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "nqnbrkbr/pppppppp/8/8/8/8/PPPPPPPP/NQNBRKBR w HEhe - 0 1"]
+[WhiteElo "1094"]
+[BlackElo "973"]
+[TimeControl "300"]
+[EndTime "6:19:43 GMT+0000"]
+[Termination "Victoria de tecnorap por abandono"]
+
+1. e4 f6 2. f4 Bc4+ 3. d3 Ba6 4. c4 O-O 5. Be3 c6 6. Bb3 e5 7. O-O exf4 8. Bxf4
+Bc7 9. e5 Bxe5 10. Bxe5 Rxe5 11. d4 Rxe1 12. Rxe1 Ne7 13. Ne2 Ng6 14. Ng3 Nc7
+15. Nf5 Ne6 16. d5 Nc5 17. d6 Nxb3 18. axb3 b5 19. c5 b4 20. Nc2 Bd3 21. Nfe3
+Re8 22. Qd1 Bxc2 23. Qxc2 Re5 24. Qc4+ Kh8 25. Qd4 Qe8 26. Kf2 Re4 27. Qd3 f5
+28. Re2 Nf4 29. Nxf5 Nxd3+ 30. Kf3 Rxe2 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "tecnorap"]
+[Black "AsYnC-ExE"]
+[Result "0-1"]
+[WhiteElo "820"]
+[BlackElo "815"]
+[TimeControl "180+2"]
+[EndTime "11:19:47 GMT+0000"]
+[Termination "Victoria de AsYnC-ExE por jaque mate"]
+
+1. d4 d5 2. Nc3 e6 3. a3 Bd6 4. e4 dxe4 5. Nxe4 Ne7 6. Nxd6+ cxd6 7. Nf3 O-O 8.
+Bd3 d5 9. Ne5 Nbc6 10. Bf4 Nxd4 11. Qg4 Ng6 12. Nxg6 fxg6 13. O-O-O e5 14. Bxe5
+Bxg4 15. Bxd4 Bxd1 16. Rxd1 Rxf2 17. Bxf2 Qg5+ 18. Kb1 Qxg2 19. Bg3 Rf8 20. Bb5
+Rc8 21. Ba4 a6 22. Bb3 Rd8 23. Bxd5+ Rxd5 24. Rxd5 Qxd5 25. c3 h5 26. Kc2 g5 27.
+b3 h4 28. Bb8 Qg2+ 29. Kb1 g4 30. b4 g3 31. hxg3 hxg3 32. c4 Qf2 33. c5 g2 34.
+c6 g1=Q# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "tecnorap"]
+[Black "EmilSandvold"]
+[Result "1-0"]
+[WhiteElo "828"]
+[BlackElo "813"]
+[TimeControl "180+2"]
+[EndTime "13:08:19 GMT+0000"]
+[Termination "Victoria de tecnorap por abandono"]
+
+1. d3 d5 2. e3 e5 3. g3 Nf6 4. Bg2 Nc6 5. b3 Bb4+ 6. Nd2 Bg4 7. Ne2 O-O 8. a3
+Bc3 9. Rb1 d4 10. exd4 Nxd4 11. f3 Bh5 12. Nxc3 e4 13. Ncxe4 Nxe4 14. Nxe4 Re8
+15. Be3 Nf5 16. Qd2 Nd6 17. O-O Nf5 18. g4 Nxe3 19. Qxe3 Bg6 20. h4 f5 21. h5
+Bf7 22. gxf5 g6 23. fxg6 hxg6 24. Qh6 Re6 25. Ng5 Qxg5 26. Qxg5 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "gorrineitor"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "799"]
+[BlackElo "836"]
+[TimeControl "180+2"]
+[EndTime "15:14:51 GMT+0000"]
+[Termination "Victoria de tecnorap por abandono"]
+
+1. e4 c6 2. Nf3 d5 3. exd5 cxd5 4. d4 Nc6 5. Bb5 Bg4 6. O-O e6 7. h3 Bxf3 8.
+Qxf3 Ne7 9. Nc3 Nf5 10. Bf4 Nxd4 11. Qd3 Nxb5 12. Qxb5 Qd7 13. Rad1 Be7 14. a4
+O-O 15. Qd3 e5 16. Bh2 d4 17. Ne4 f5 18. Nd2 e4 19. Qc4+ Kh8 20. Nb3 Bd6 21.
+Bxd6 Qxd6 22. c3 d3 23. f4 Rac8 24. Qc5 Qxc5+ 25. Nxc5 Ne7 26. Nxb7 Rb8 27. Nd6
+Rxb2 28. Nc4 Rc2 29. Ne3 Rxc3 30. Rf2 Rd8 31. Rfd2 Nc6 32. Nxf5 Nb4 33. Ne7 e3
+34. Rb2 e2 35. Rdd2 e1=Q+ 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "tecnorap"]
+[Black "xd1984"]
+[Result "1-0"]
+[WhiteElo "839"]
+[BlackElo "554"]
+[TimeControl "180+2"]
+[EndTime "22:24:46 GMT+0000"]
+[Termination "Victoria de tecnorap por abandono"]
+
+1. d4 d5 2. Nc3 Nf6 3. Bf4 Bf5 4. e3 Nc6 5. f3 a6 6. h4 h6 7. g4 Bh7 8. g5 hxg5
+9. hxg5 Nd7 10. Bd3 g6 11. Nxd5 e6 12. Nxc7+ Qxc7 13. Bxc7 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.28"]
+[Round "-"]
+[White "tecnorap"]
+[Black "Franciscoconstantino"]
+[Result "0-1"]
+[WhiteElo "839"]
+[BlackElo "1507"]
+[TimeControl "180+2"]
+[EndTime "22:32:44 GMT+0000"]
+[Termination "Victoria de Franciscoconstantino por tiempo"]
+
+1. d4 Nf6 2. Nc3 d5 3. Bf4 c5 4. e3 e6 5. a3 Bd6 6. Bg3 Nc6 7. dxc5 Bxc5 8. Nb5
+e5 9. Nf3 a6 10. Nc3 d4 11. exd4 exd4 12. Na4 Ba7 13. b4 b5 14. Nb2 O-O 15. Bd3
+Re8+ 16. Be2 Bf5 17. O-O Rc8 18. Bd3 Ne4 19. Re1 Nc3 20. Rxe8+ Qxe8 21. Qd2 Bg4
+22. Re1 Qd7 23. h3 Bxf3 24. gxf3 Qxh3 25. Qf4 Bb8 26. Qf5 Qxf5 27. Bxf5 Rd8 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.29"]
+[Round "-"]
+[White "Alanglya"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "990"]
+[BlackElo "850"]
+[TimeControl "180+2"]
+[EndTime "23:01:12 GMT+0000"]
+[Termination "Victoria de tecnorap por jaque mate"]
+
+1. e4 c6 2. Nf3 d5 3. e5 c5 4. d4 cxd4 5. Qxd4 Nc6 6. Qd3 Bg4 7. Qb5 Qd7 8. Nc3
+Bxf3 9. gxf3 Nxe5 10. Qxd5 Qxd5 11. Nxd5 Nxf3+ 12. Ke2 Nd4+ 13. Kd2 Rc8 14. c3
+Nf3+ 15. Kc2 e6 16. Ne3 Bc5 17. Bd2 Nxd2 18. Kxd2 Nf6 19. Bb5+ Ke7 20. b4 Rhd8+
+21. Kc2 Bd4 22. Nd1 Ne4 23. Kb3 Nxc3 24. Nxc3 Rxc3+ 25. Ka4 a6 26. Be2 b5+ 27.
+Ka5 Ra3# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.29"]
+[Round "-"]
+[White "tecnorap"]
+[Black "cha1420"]
+[Result "0-1"]
+[WhiteElo "841"]
+[BlackElo "824"]
+[TimeControl "180+2"]
+[EndTime "23:13:23 GMT+0000"]
+[Termination "Victoria de cha1420 por tiempo"]
+
+1. d4 g6 2. Nc3 Bg7 3. Bf4 d6 4. e3 Bd7 5. Bc4 a6 6. Nf3 Ra7 7. Ng5 e6 8. d5 e5
+9. Bg3 Qxg5 10. Ne4 Qf5 11. Bd3 Nf6 12. Nxd6+ cxd6 13. Bxf5 Bxf5 14. e4 Bxe4 15.
+Qe2 O-O 16. Bh4 Bxd5 17. O-O-O h5 18. Qe3 Ng4 19. Qxa7 Bxg2 20. Rhg1 Bf3 21.
+Rxd6 Bh6+ 22. Kb1 Nxf2 23. Rgxg6+ fxg6 24. Rxg6+ Kh7 25. Rxh6+ Kxh6 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.29"]
+[Round "-"]
+[White "rajath915"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "853"]
+[BlackElo "849"]
+[TimeControl "180+2"]
+[EndTime "4:20:51 GMT+0000"]
+[Termination "Victoria de tecnorap por jaque mate"]
+
+1. d4 g6 2. g3 Bg7 3. Bg2 c6 4. Nf3 Nf6 5. a3 O-O 6. O-O d5 7. Nc3 Bg4 8. Bg5
+Nbd7 9. Qd2 Ne4 10. Nxe4 dxe4 11. Ne5 Nxe5 12. dxe5 Qxd2 13. Bxd2 Bxe2 14. Rfe1
+Bf3 15. Bxf3 exf3 16. Re3 Rad8 17. Bc3 Rd5 18. e6 fxe6 19. Rxe6 Bxc3 20. bxc3
+Rfd8 21. Rxe7 Rd1+ 22. Rxd1 Rxd1+ 23. Re1 Rxe1# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.29"]
+[Round "-"]
+[White "SkyIsTheLimit10"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "851"]
+[BlackElo "857"]
+[TimeControl "180+2"]
+[EndTime "4:26:52 GMT+0000"]
+[Termination "Victoria de tecnorap por abandono"]
+
+1. e4 c6 2. d4 d5 3. e5 c5 4. c3 cxd4 5. cxd4 Nc6 6. Nf3 Bg4 7. Bb5 e6 8. Qc2
+Rc8 9. Qb3 Ne7 10. Bxc6+ Nxc6 11. Qxb7 Bxf3 12. gxf3 Nxd4 13. Na3 Bxa3 14. bxa3
+Nc2+ 15. Kd2 Nxa1 16. Qxa7 O-O 17. Bb2 Qg5+ 18. Kd3 Qf5+ 19. Ke2 Rc2+ 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.29"]
+[Round "-"]
+[White "Denzzel91"]
+[Black "tecnorap"]
+[Result "1/2-1/2"]
+[WhiteElo "844"]
+[BlackElo "857"]
+[TimeControl "180+2"]
+[EndTime "9:02:06 GMT+0000"]
+[Termination "Tablas por tiempo agotado contra material insuficiente"]
+
+1. d4 g6 2. Bf4 Bg7 3. Nf3 Nf6 4. e3 O-O 5. Bd3 d6 6. Nbd2 Nc6 7. O-O Re8 8. h3
+e5 9. dxe5 Nxe5 10. Nxe5 dxe5 11. Bh2 e4 12. Nxe4 Nxe4 13. Bxe4 Qxd1 14. Raxd1
+Rxe4 15. Rd8+ Bf8 16. Bxc7 Kg7 17. Rfd1 b6 18. R1d4 Bb7 19. Rxa8 Bxa8 20. Rd8
+Bb7 21. Rd3 Rc4 22. Be5+ f6 23. Rd7+ Kg8 24. Bxf6 Ba6 25. c3 Rc6 26. Bd4 Bc4 27.
+Rxa7 b5 28. Rb7 Bc5 29. Bxc5 Rxc5 30. b3 Bd3 31. Rb8+ Kg7 32. a4 bxa4 33. bxa4
+Rxc3 34. a5 Ra3 35. Rb7+ Kh6 36. f4 Rxa5 37. Rb3 Be4 38. g4 Ra1+ 39. Kf2 Ra2+
+40. Kg3 Rg2+ 41. Kh4 Kg7 42. Rb4 Bc6 43. e4 h6 44. e5 Bd7 45. Rb7 Rd2 46. e6 Kf6
+47. exd7 Ke7 48. f5 gxf5 49. gxf5 Rxd7 50. Rxd7+ Kxd7 51. Kh5 Ke7 52. Kxh6 Kf6
+53. Kh5 Kxf5 54. Kh4 Kf4 55. Kh5 Kf5 56. h4 Kf6 57. Kh6 Kf7 58. h5 Kf6 59. Kh7
+Kf7 60. h6 Kf8 61. Kg6 Kg8 62. h7+ Kh8 1/2-1/2
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.29"]
+[Round "-"]
+[White "tecnorap"]
+[Black "thomkvam"]
+[Result "0-1"]
+[WhiteElo "849"]
+[BlackElo "882"]
+[TimeControl "180+2"]
+[EndTime "10:04:09 GMT+0000"]
+[Termination "Victoria de thomkvam por tiempo"]
+
+1. e4 e5 2. Nf3 Nc6 3. Nc3 Bb4 4. Nd5 Bc5 5. Bb5 Nf6 6. Bxc6 bxc6 7. Nxf6+ Qxf6
+8. O-O d5 9. exd5 cxd5 10. Re1 e4 11. d3 Bg4 12. dxe4 O-O 13. exd5 Rad8 14. c4
+c6 15. Qb3 Rd6 16. dxc6 Rxc6 17. Be3 Bd6 18. Nd4 Bxh2+ 19. Kxh2 Rb6 20. Qc3 Qh4+
+21. Kg1 Rh6 22. f3 Qh1+ 23. Kf2 Qh4+ 24. Ke2 Bxf3+ 25. gxf3 Qh2+ 26. Kd3 Rd6 27.
+c5 Rd5 28. Kc4 Rxc5+ 29. Kxc5 Rc8+ 30. Nc6 Qh5+ 31. Kb4 a5+ 32. Ka4 Qh4+ 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.29"]
+[Round "-"]
+[White "tecnorap"]
+[Black "ARYAVARTA-ARYA"]
+[Result "1-0"]
+[WhiteElo "660"]
+[BlackElo "737"]
+[TimeControl "120+1"]
+[EndTime "10:46:16 GMT+0000"]
+[Termination "Victoria de tecnorap por jaque mate"]
+
+1. e4 c6 2. d4 d5 3. e5 c5 4. Nc3 a6 5. dxc5 Nc6 6. Qxd5 Be6 7. Qxd8+ Rxd8 8.
+Bd3 Nxe5 9. Be2 Nc4 10. Nf3 Na5 11. Bd2 h6 12. O-O-O Nc6 13. Be3 Bg4 14. Rxd8+
+Kxd8 15. Rd1+ Ke8 16. Nd5 Bxf3 17. Nc7# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.29"]
+[Round "-"]
+[White "tecnorap"]
+[Black "DeveshKathpal01"]
+[Result "0-1"]
+[WhiteElo "650"]
+[BlackElo "669"]
+[TimeControl "120+1"]
+[EndTime "13:41:22 GMT+0000"]
+[Termination "Victoria de DeveshKathpal01 por tiempo"]
+
+1. d4 d5 2. Nc3 e6 3. a3 Nc6 4. Bf4 Nf6 5. e3 Bd6 6. Bg3 Bxg3 7. hxg3 Qd6 8. Nf3
+e5 9. Nb5 Qd7 10. Nxe5 Nxe5 11. dxe5 Ne4 12. Qf3 O-O 13. O-O-O a6 14. Nc3 Qc6
+15. Nxe4 dxe4 16. Qh5 h6 17. f3 exf3 18. gxf3 Be6 19. Bd3 Qd5 20. g4 Qa2 21. g5
+Qa1+ 22. Kd2 Qxb2 23. gxh6 g6 24. h7+ Kg7 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.29"]
+[Round "-"]
+[White "swolfale"]
+[Black "tecnorap"]
+[Result "0-1"]
+[WhiteElo "624"]
+[BlackElo "659"]
+[TimeControl "120+1"]
+[EndTime "13:58:19 GMT+0000"]
+[Termination "Victoria de tecnorap por tiempo"]
+
+1. d4 g6 2. c4 Bg7 3. Nc3 Nf6 4. Nf3 d6 5. e4 Bg4 6. Be3 Nbd7 7. h3 Bxf3 8. Qxf3
+O-O 9. h4 h5 10. Bg5 Ng4 11. Qd3 c5 12. d5 Qa5 13. Be2 Nde5 14. Qc2 f6 15. Bf4
+Qb4 16. Bxe5 Nxe5 17. a3 Qa5 18. O-O a6 19. Rfb1 b5 20. cxb5 axb5 21. b4 cxb4
+22. axb4 Qc7 23. Bxb5 Rac8 24. Rc1 f5 25. Bc6 Ng4 26. Ra3 Bxc3 27. Rxc3 Ne5 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2025.10.29"]
+[Round "-"]
+[White "AmiyahDenielle"]
+[Black "tecnorap"]
+[Result "1-0"]
+[WhiteElo "713"]
+[BlackElo "651"]
+[TimeControl "120+1"]
+[EndTime "14:36:06 GMT+0000"]
+[Termination "Victoria de AmiyahDenielle por tiempo"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Ng5 Nd7 6. Bc4 e6 7. N1f3 Be7 8.
+Nxf7 Kxf7 9. Ne5+ Nxe5 10. dxe5 Qxd1+ 11. Kxd1 Rd8+ 12. Bd2 Bg5 13. Bd3 Bxd3 14.
+Bxg5 Rd5 15. cxd3 Rxd3+ 16. Kc2 Rd5 17. Rhe1 Ne7 18. Rad1 Rhd8 19. f4 h6 20. Bh4
+Rxd1 21. Rxd1 Rxd1 22. Kxd1 Nf5 23. Bf2 b6 24. g4 Ne7 25. Ke2 Nd5 26. Kd3 Nxf4+
+27. Ke4 Nd5 28. a4 c5 29. h4 g6 30. Bg1 h5 31. gxh5 gxh5 32. Kf3 Kg6 33. Kg3 Kf5
+34. Bf2 Kxe5 35. Be1 Ke4 36. Bd2 Kd3 37. Bf4 Kc2 38. Bb8 a6 39. Kf3 Kxb2 40. Ke4
+Kb3 41. Ke5 Kxa4 42. Kxe6 Nb4 43. Kd6 b5 44. Ke6 c4 45. Kf6 c3 46. Bf4 c2 47.
+Kg5 Nd3 48. Be3 c1=Q 49. Bxc1 Nxc1 50. Kxh5 Nd3 51. Kg6 Ne5+ 52. Kg7 1-0
+
+
+[Event "Live Chess"]
 [Site "Chess.com"]
 [Date "2025.10.29"]
 [Round "-"]
