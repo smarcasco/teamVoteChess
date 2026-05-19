@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.2.1 — 2026-05-19 (In Development)
+
+### Android App
+- **Inicio de sesión con Google:** nueva opción de autenticación en la pantalla de login mediante cuenta Google. Al autenticarse, se almacenan automáticamente en Firestore el correo electrónico, nombre y apellidos obtenidos del perfil de Google, sin necesidad de registro previo. Los usuarios nuevos reciben 100 monedas iniciales.
+- **Corrección resultado Modo Adivinar:** al terminar una partida de adivinar, el resultado (aciertos por modo) ahora se guarda correctamente en Firestore incluso si la Activity se destruye antes de completar la escritura. Se usaba `viewModelScope` que queda cancelado al destruir la pantalla; se reemplazó por un `CoroutineScope(Dispatchers.IO)` independiente del ciclo de vida.
+- **Corrección efectos secundarios en `_uiState.update`:** los efectos secundarios (escritura en Firestore, SharedPreferences) que estaban dentro del lambda de `_uiState.update {}` se movieron fuera del mismo para evitar ejecuciones duplicadas.
+
+### Backend / Cloud Functions
+- Sin cambios en esta versión.
+
+---
+
 ## v0.1.8 — 2026-05-13 (In Development)
 
 ### Android App
