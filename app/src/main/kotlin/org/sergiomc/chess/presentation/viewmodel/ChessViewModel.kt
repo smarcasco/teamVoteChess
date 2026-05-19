@@ -263,7 +263,9 @@ class ChessViewModel @Inject constructor(
         val uid = _currentUserUid ?: return
         val id = gameId ?: return
         val mode = guessModeOption ?: "both"
-        viewModelScope.launch {
+        // Use a standalone scope so the save is NOT cancelled when the ViewModel/Activity
+        // is destroyed (e.g. user presses Back right after finishing the game).
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             userRepository.saveGuessResult(uid, id, mode, correctCount, totalMoves)
         }
     }
@@ -678,8 +680,9 @@ class ChessViewModel @Inject constructor(
             
             val isFinished = nextIndex >= moves.size
             
+            val newCorrectCount = _uiState.value.guessCorrectCount.let { if (isFirstAttempt) it + 1 else it }
             _uiState.update { state ->
-                val updatedState = state.copy(
+                state.copy(
                     board = nextBoard,
                     currentMoveIndex = nextIndex,
                     viewingMoveIndex = nextIndex,
@@ -700,23 +703,22 @@ class ChessViewModel @Inject constructor(
                         if (nextIndex % 2 != 0) "1-0" else "0-1"
                     } else null
                 )
-                
-                // Auto-save progress or clear if finished
-                if (isFinished) {
-                    clearSavedGuessGame()
-                    saveGuessResultToFirestore(updatedState.guessCorrectCount, calculateGuessTotalMoves(moves))
-                } else {
-                    settingsRepository.saveSavedGuessGame(
-                        gameId = gameId ?: "",
-                        moveIndex = nextIndex,
-                        correctCount = updatedState.guessCorrectCount,
-                        wrongCount = updatedState.guessWrongCount,
-                        guessModeOption = guessModeOption ?: "both"
-                    )
-                }
-                updatedState
             }
-            
+
+            // Side effects OUTSIDE the update lambda (so they run exactly once)
+            if (isFinished) {
+                clearSavedGuessGame()
+                saveGuessResultToFirestore(newCorrectCount, calculateGuessTotalMoves(moves))
+            } else {
+                settingsRepository.saveSavedGuessGame(
+                    gameId = gameId ?: "",
+                    moveIndex = nextIndex,
+                    correctCount = newCorrectCount,
+                    wrongCount = _uiState.value.guessWrongCount,
+                    guessModeOption = guessModeOption ?: "both"
+                )
+            }
+
             updateHint(nextIndex, nextBoard)
             checkAutoPlayNextMove(nextIndex)
 
@@ -820,7 +822,7 @@ class ChessViewModel @Inject constructor(
                 val isFinished = nextIndex >= moves.size
 
                 _uiState.update { state ->
-                    val updatedState = state.copy(
+                    state.copy(
                         board = nextBoard,
                         currentMoveIndex = nextIndex,
                         viewingMoveIndex = nextIndex,
@@ -837,21 +839,21 @@ class ChessViewModel @Inject constructor(
                             if (nextIndex % 2 != 0) "1-0" else "0-1"
                         } else null
                     )
-                    
-                    // Auto-save progress or clear if finished
-                    if (isFinished) {
-                        clearSavedGuessGame()
-                        saveGuessResultToFirestore(updatedState.guessCorrectCount, calculateGuessTotalMoves(moves))
-                    } else {
-                        settingsRepository.saveSavedGuessGame(
-                            gameId = gameId ?: "",
-                            moveIndex = nextIndex,
-                            correctCount = updatedState.guessCorrectCount,
-                            wrongCount = updatedState.guessWrongCount,
-                            guessModeOption = guessModeOption ?: "both"
-                        )
-                    }
-                    updatedState
+                }
+
+                // Side effects OUTSIDE the update lambda (so they run exactly once)
+                val correctCount = _uiState.value.guessCorrectCount
+                if (isFinished) {
+                    clearSavedGuessGame()
+                    saveGuessResultToFirestore(correctCount, calculateGuessTotalMoves(moves))
+                } else {
+                    settingsRepository.saveSavedGuessGame(
+                        gameId = gameId ?: "",
+                        moveIndex = nextIndex,
+                        correctCount = correctCount,
+                        wrongCount = _uiState.value.guessWrongCount,
+                        guessModeOption = guessModeOption ?: "both"
+                    )
                 }
                 updateHint(nextIndex, nextBoard)
                 checkAutoPlayNextMove(nextIndex)
