@@ -1,5 +1,6 @@
 package org.sergiomc.chess.presentation.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,12 +14,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import org.sergiomc.chess.AppLanguage
+import org.sergiomc.chess.R
 import org.sergiomc.chess.UiText
 
 @Composable
@@ -29,6 +32,7 @@ fun LoginScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onLoginClick: (String, String) -> Unit,
     onRegisterClick: (String, String, String, String, AppLanguage) -> Unit,
+    onGoogleSignInClick: () -> Unit = {},
     onClearError: () -> Unit
 ) {
     var email by remember { mutableStateOf("") }
@@ -111,6 +115,46 @@ fun LoginScreen(
             enabled = !isLoading
         ) {
             Text(UiText.createUser(currentLanguage))
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // ── Divider ──────────────────────────────────────────────────────────
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HorizontalDivider(modifier = Modifier.weight(1f))
+            Text(
+                text = if (currentLanguage == AppLanguage.Spanish) "  o  " else "  or  ",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            HorizontalDivider(modifier = Modifier.weight(1f))
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // ── Botón Google ─────────────────────────────────────────────────────
+        OutlinedButton(
+            onClick = onGoogleSignInClick,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isLoading,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_google),
+                contentDescription = "Google",
+                tint = Color.Unspecified,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (currentLanguage == AppLanguage.Spanish)
+                    "Continuar con Google"
+                else
+                    "Continue with Google"
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -268,7 +312,7 @@ fun CreateUserDialog(
                         val selected = lang == language
                         OutlinedButton(
                             onClick = { onLanguageChange(lang) },
-                            border = if (selected) androidx.compose.foundation.BorderStroke(
+                            border = if (selected) BorderStroke(
                                 2.dp,
                                 MaterialTheme.colorScheme.primary
                             ) else null,

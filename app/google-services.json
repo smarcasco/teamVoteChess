@@ -12,7 +12,12 @@
           "package_name": "org.sergiomc.votechess"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "623047003696-2t34d01d35vovgkkl1qu8mkpdmbo92pj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDqREyAKdi-gpMZbG2ACWyaT7NHD3wPiSo"
@@ -20,11 +25,15 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "623047003696-2t34d01d35vovgkkl1qu8mkpdmbo92pj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
   ],
   "configuration_version": "1"
 }
-

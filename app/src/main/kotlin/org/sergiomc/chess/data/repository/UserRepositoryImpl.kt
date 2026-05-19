@@ -4,6 +4,7 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -49,7 +50,8 @@ class UserRepositoryImpl @Inject constructor(
         val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             val user = firebaseAuth.currentUser
             snapshotListener?.remove()
-            if (user == null || (!user.isAnonymous && !user.isEmailVerified)) {
+            val isGoogleUser = user?.providerData?.any { it.providerId == "google.com" } == true
+            if (user == null || (!user.isAnonymous && !user.isEmailVerified && !isGoogleUser)) {
                 trySend(null)
             } else {
                 snapshotListener = firestore.collection("users").document(user.uid)
@@ -191,6 +193,50 @@ class UserRepositoryImpl @Inject constructor(
         val result = auth.signInAnonymously().await()
         val user = result.user ?: throw Exception("Anonymous login failed")
         UserProfile(user.uid, "anonymous@votechess.com", "Anonymous", "", 0)
+    }
+
+    override suspend fun loginWithGoogle(idToken: String): Result<UserProfile> = runCatching {
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        val result = auth.signInWithCredential(credential).await()
+        val user = result.user ?: throw Exception("Google login failed")
+        ensureGoogleUserProfileExists(user)
+    }
+
+    private suspend fun ensureGoogleUserProfileExists(user: FirebaseUser): UserProfile {
+        val ref = firestore.collection("users").document(user.uid)
+        val snap = ref.get().await()
+        val now = java.util.Date()
+        val displayName = user.displayName.orEmpty().trim()
+        // Google display name is usually "Nombre Apellido"
+        val nameParts = displayName.split(" ", limit = 2)
+        val name = nameParts.getOrNull(0)?.ifBlank { user.email?.substringBefore("@").orEmpty() } ?: ""
+        val lastName = nameParts.getOrNull(1).orEmpty().trim()
+
+        if (snap.exists()) {
+            // User already exists: refresh lastLogin and mark verified; preserve existing name/lastName
+            ref.update(
+                mapOf(
+                    "verified" to true,
+                    "lastLogin" to now,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        } else {
+            // First Google login: create profile with data from Google account
+            ref.set(
+                mapOf(
+                    "email" to (user.email ?: ""),
+                    "name" to name,
+                    "lastName" to lastName,
+                    "coins" to 100,
+                    "lastLogin" to now,
+                    "creationDate" to now,
+                    "verified" to true,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        }
+        return loadProfile(user.uid).getOrThrow()
     }
 
     override suspend fun logout() {

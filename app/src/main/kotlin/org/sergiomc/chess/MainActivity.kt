@@ -4,8 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
@@ -18,6 +20,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
 import com.google.firebase.FirebaseApp
 import dagger.hilt.android.AndroidEntryPoint
 import org.sergiomc.chess.presentation.ui.screens.HomeScreen
@@ -73,7 +79,39 @@ fun MainContent(
 ) {
     val tag = "MainActivity"
     val uiState by viewModel.uiState.collectAsState()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
+
+    // ── Google Sign-In ──────────────────────────────────────────────────────
+    val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        try {
+            val account = task.getResult(ApiException::class.java)
+            val idToken = account?.idToken
+            if (idToken != null) {
+                viewModel.loginWithGoogle(idToken)
+            } else {
+                Log.e(tag, "Google Sign-In: idToken is null")
+            }
+        } catch (e: ApiException) {
+            Log.e(tag, "Google Sign-In failed: ${e.statusCode}", e)
+        }
+    }
+
+    fun launchGoogleSignIn() {
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(context.getString(R.string.default_web_client_id))
+            .requestEmail()
+            .requestProfile()
+            .build()
+        val client = GoogleSignIn.getClient(context, gso)
+        // Force account chooser on each sign-in
+        client.signOut().addOnCompleteListener {
+            googleSignInLauncher.launch(client.signInIntent)
+        }
+    }
+    // ───────────────────────────────────────────────────────────────────────
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -116,6 +154,7 @@ fun MainContent(
                 onRegisterClick = { email, pass, name, last, lang ->
                     viewModel.register(email, pass, name, last, lang)
                 },
+                onGoogleSignInClick = { launchGoogleSignIn() },
                 onClearError = { viewModel.clearError() }
             )
 

@@ -498,6 +498,20 @@ class MainViewModel @Inject constructor(
         _uiState.update { it.copy(language = language) }
     }
 
+    fun loginWithGoogle(idToken: String) {
+        _uiState.update { it.copy(isLoading = true, error = null) }
+        viewModelScope.launch {
+            userRepository.loginWithGoogle(idToken)
+                .onSuccess {
+                    Log.d(TAG, "loginWithGoogle(): success")
+                    checkAppVersion(trigger = "google_login_success")
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(isLoading = false, error = error.message) }
+                }
+        }
+    }
+
     fun login(email: String, password: String) {
         val trimmedEmail = email.trim()
         _uiState.update { it.copy(isLoading = true, error = null) }

@@ -10,6 +10,7 @@ import java.util.Date
 interface UserRepository {
     fun getCurrentUser(): Flow<UserProfile?>
     suspend fun login(email: String, password: String): Result<UserProfile>
+    suspend fun loginWithGoogle(idToken: String): Result<UserProfile>
     suspend fun register(email: String, password: String, name: String, lastName: String): Result<UserProfile>
     suspend fun loginAnonymously(): Result<UserProfile>
     suspend fun logout()
