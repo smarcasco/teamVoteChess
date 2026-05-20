@@ -46,10 +46,11 @@ class PgnParser {
         val date = metadata["Date"] ?: ""
         val event = metadata["Event"] ?: ""
         
+        val datePart = if (date.isNotBlank()) " ($date)" else ""
         val title = if (event.isNotBlank()) {
-            "$event: $white vs $black ($date)".trim()
+            "$event: $white vs $black$datePart".trim()
         } else {
-            "$white vs $black ($date)".trim()
+            "$white vs $black$datePart".trim()
         }
 
         if (skipMoves) {
