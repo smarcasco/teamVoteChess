@@ -16,7 +16,7 @@ class PgnParser {
         while (line != null) {
             val trimmedLine = line.trim()
             if (trimmedLine.startsWith("[")) {
-                if (!inMetadata && (currentMetadata.isNotEmpty() || currentMovesText.isNotEmpty())) {
+                if (!inMetadata && currentMetadata.isNotEmpty()) {
                     processGame(currentMetadata, currentMovesText.toString(), skipMoves)?.let { games.add(it) }
                     currentMetadata = mutableMapOf()
                     currentMovesText.setLength(0)
