@@ -1,6 +1,18 @@
 # Changelog
 
-## v0.2.1 — 2026-05-19 (In Development)
+## v0.2.2 — 2026-05-20 (In Development)
+
+### Android App
+- **Corrección partidas fantasmas en PGN:** al parsear ficheros PGN con contenido previo al primer tag `[Event`, ya no se genera una partida vacía "White vs Black" antes de la primera real. La condición de procesado de partida ahora requiere que haya metadatos reales acumulados.
+- **Título real de partida en selección:** en el diálogo de selección de partidas (pestaña Predefinidas), el título ahora muestra el nombre real de los jugadores (`"Jugador1 vs Jugador2"`) aunque la partida no tenga evento, descripción ni fecha.
+- **Actualización partidas de sergioChess:** descargadas y añadidas todas las partidas de chess.com (tecnorap), deduplicadas y ordenadas de más nuevas a más antiguas. Total: 9.234 partidas (marzo 2020 – mayo 2026).
+
+### Backend / Cloud Functions
+- Sin cambios en esta versión.
+
+---
+
+## v0.2.1 — 2026-05-19 (Closed Testing) ✅
 
 ### Android App
 - **Inicio de sesión con Google:** nueva opción de autenticación en la pantalla de login mediante cuenta Google. Al autenticarse, se almacenan automáticamente en Firestore el correo electrónico, nombre y apellidos obtenidos del perfil de Google, sin necesidad de registro previo. Los usuarios nuevos reciben 100 monedas iniciales.
