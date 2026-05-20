@@ -105,6 +105,9 @@ import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GuessOptionsDialog
+import org.sergiomc.chess.presentation.ui.components.HelpContent
+import org.sergiomc.chess.presentation.ui.components.HelpDialog
+import org.sergiomc.chess.presentation.ui.components.HelpIconButton
 import org.sergiomc.chess.presentation.ui.components.SettingsDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -390,6 +393,15 @@ fun HomeScreen(
                     actions = {
                         IconButton(onClick = { onLoadGames() }) {
                             Icon(Icons.Default.Refresh, contentDescription = UiText.refresh(uiLanguage))
+                        }
+                        var showHelpDialog by remember { mutableStateOf(false) }
+                        HelpIconButton(onClick = { showHelpDialog = true }, uiLanguage = uiLanguage)
+                        if (showHelpDialog) {
+                            HelpDialog(
+                                title = HelpContent.homeTitle(uiLanguage),
+                                sections = HelpContent.homeSections(uiLanguage),
+                                onDismiss = { showHelpDialog = false }
+                            )
                         }
                     }
                 )

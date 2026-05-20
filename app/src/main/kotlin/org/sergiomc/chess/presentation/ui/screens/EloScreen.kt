@@ -61,6 +61,9 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.EloEntry
 import org.sergiomc.chess.domain.model.EloGroup
+import org.sergiomc.chess.presentation.ui.components.HelpContent
+import org.sergiomc.chess.presentation.ui.components.HelpDialog
+import org.sergiomc.chess.presentation.ui.components.HelpIconButton
 import org.sergiomc.chess.presentation.viewmodel.EloUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,6 +126,15 @@ fun EloScreen(
                     }
                     IconButton(onClick = { showManageGroupsDialog = true }) {
                         Icon(Icons.Default.Category, contentDescription = UiText.eloManageGroups(uiLanguage))
+                    }
+                    var showHelpDialog by remember { mutableStateOf(false) }
+                    HelpIconButton(onClick = { showHelpDialog = true }, uiLanguage = uiLanguage)
+                    if (showHelpDialog) {
+                        HelpDialog(
+                            title = HelpContent.eloTitle(uiLanguage),
+                            sections = HelpContent.eloSections(uiLanguage),
+                            onDismiss = { showHelpDialog = false }
+                        )
                     }
                 }
             )

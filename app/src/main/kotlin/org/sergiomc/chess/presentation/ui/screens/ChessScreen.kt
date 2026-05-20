@@ -81,6 +81,9 @@ import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
 import org.sergiomc.chess.presentation.ui.components.GuessFinishedDialog
+import org.sergiomc.chess.presentation.ui.components.HelpContent
+import org.sergiomc.chess.presentation.ui.components.HelpDialog
+import org.sergiomc.chess.presentation.ui.components.HelpIconButton
 import org.sergiomc.chess.presentation.ui.components.MembersDialog
 import org.sergiomc.chess.presentation.ui.components.SettingsDialog
 import org.sergiomc.chess.presentation.ui.components.VotesDialog
@@ -309,6 +312,26 @@ fun ChessScreen(
                         Icon(
                             Icons.Filled.Settings,
                             contentDescription = UiText.settings(uiLanguage)
+                        )
+                    }
+                    // Help icon — contextual per mode
+                    var showHelpDialog by remember { mutableStateOf(false) }
+                    HelpIconButton(onClick = { showHelpDialog = true }, uiLanguage = uiLanguage)
+                    if (showHelpDialog) {
+                        val helpTitle = when {
+                            uiState.isGuessMode  -> HelpContent.chessGuessTitle(uiLanguage)
+                            uiState.isLocalBotPlay || uiState.isPositionMode -> HelpContent.chessBotTitle(uiLanguage)
+                            else -> HelpContent.chessOnlineTitle(uiLanguage)
+                        }
+                        val helpSections = when {
+                            uiState.isGuessMode  -> HelpContent.chessGuessSections(uiLanguage)
+                            uiState.isLocalBotPlay || uiState.isPositionMode -> HelpContent.chessBotSections(uiLanguage)
+                            else -> HelpContent.chessOnlineSections(uiLanguage)
+                        }
+                        HelpDialog(
+                            title = helpTitle,
+                            sections = helpSections,
+                            onDismiss = { showHelpDialog = false }
                         )
                     }
                 }

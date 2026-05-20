@@ -18,6 +18,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import org.sergiomc.chess.presentation.ui.components.HelpContent
+import org.sergiomc.chess.presentation.ui.components.HelpDialog
+import org.sergiomc.chess.presentation.ui.components.HelpIconButton
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import org.sergiomc.chess.AppLanguage
@@ -46,13 +49,28 @@ fun LoginScreen(
     var regLastName by remember { mutableStateOf("") }
     var regLanguage by remember { mutableStateOf(currentLanguage) }
 
+    var showHelpDialog by remember { mutableStateOf(false) }
+
+    if (showHelpDialog) {
+        HelpDialog(
+            title = HelpContent.loginTitle(currentLanguage),
+            sections = HelpContent.loginSections(currentLanguage),
+            onDismiss = { showHelpDialog = false }
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        // Help icon row
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            HelpIconButton(onClick = { showHelpDialog = true }, uiLanguage = currentLanguage)
+        }
         Text(
             text = "VoteChess",
             style = MaterialTheme.typography.headlineLarge,
