@@ -1268,12 +1268,22 @@ class ChessViewModel @Inject constructor(
     fun requestEvaluation(fen: String, index: Int? = null) {
         evalJob?.cancel()
         evalJob = viewModelScope.launch {
-            val eval = try {
+            val rawEval = try {
                 stockfishEngine.getEvaluation(fen, 600)
             } catch (_: kotlinx.coroutines.CancellationException) {
                 return@launch  // cancelled – don't update state
             } catch (_: Exception) { null }
-            
+
+            // Stockfish devuelve score desde la perspectiva del lado que mueve.
+            // Normalizamos siempre a perspectiva de blancas: si mueven negras, negamos.
+            val isBlackToMove = fen.split(" ").getOrNull(1) == "b"
+            val eval = if (isBlackToMove && rawEval != null) {
+                StockfishEngine.StockfishEval(
+                    centipawns = rawEval.centipawns?.let { -it },
+                    mateIn = rawEval.mateIn?.let { -it }
+                )
+            } else rawEval
+
             // Guardar en caché si se proporcionó un índice
             if (index != null) {
                 moveEvaluations[index] = eval

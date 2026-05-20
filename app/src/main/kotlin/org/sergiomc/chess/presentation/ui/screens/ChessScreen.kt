@@ -525,27 +525,34 @@ fun ChessScreen(
                                 // Stockfish evaluation (guess mode & local bot play)
                                 if (uiState.isGuessMode || uiState.isLocalBotPlay) {
                                     val eval = uiState.stockfishEval
+                                    // eval siempre en perspectiva de blancas:
+                                    // centipawns > 0 → blancas mejor; < 0 → negras mejor
                                     val evalText = when {
                                         eval == null -> if (uiState.isWaitingBot) "" else "…"
-                                        eval.mateIn != null -> if (eval.mateIn >= 0) "M${eval.mateIn}" else "M${eval.mateIn}"
-                                        eval.centipawns != null -> {
-                                            val pawn = eval.centipawns / 100.0
-                                            if (pawn >= 0) "+%.2f".format(pawn) else "%.2f".format(
-                                                pawn
-                                            )
+                                        eval.mateIn != null -> {
+                                            val m = eval.mateIn
+                                            if (m >= 0) "♔ M$m" else "♚ M${-m}"
                                         }
-
+                                        eval.centipawns != null -> {
+                                            val cp = eval.centipawns
+                                            val abs = "%.2f".format(kotlin.math.abs(cp / 100.0))
+                                            when {
+                                                cp > 30  -> "♔ $abs"
+                                                cp < -30 -> "♚ $abs"
+                                                else     -> "= $abs"
+                                            }
+                                        }
                                         else -> ""
                                     }
                                     if (evalText.isNotEmpty()) {
                                         val evalColor = when {
-                                            eval?.mateIn != null -> if (eval.mateIn >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                                            (eval?.centipawns ?: 0) > 30 -> MaterialTheme.colorScheme.primary
+                                            eval?.mateIn != null -> if ((eval.mateIn ?: 0) >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                                            (eval?.centipawns ?: 0) > 30  -> MaterialTheme.colorScheme.primary
                                             (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
                                             else -> MaterialTheme.colorScheme.outline
                                         }
                                         Text(
-                                            text = "⚖ $evalText",
+                                            text = evalText,
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = evalColor,
