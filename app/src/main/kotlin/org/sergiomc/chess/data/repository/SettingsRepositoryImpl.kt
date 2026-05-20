@@ -7,9 +7,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.domain.model.BoardUiSettings
 import org.sergiomc.chess.domain.repository.SettingsRepository
+import org.sergiomc.chess.domain.repository.SavedGuessGame
 
 @Singleton
 class SettingsRepositoryImpl @Inject constructor(
@@ -120,43 +122,119 @@ class SettingsRepositoryImpl @Inject constructor(
         return prefs.getLong(KEY_TEMP_PREMIUM_EXPIRY, 0L)
     }
 
+    // Legacy single-game keys (kept for migration)
     private val KEY_SAVED_GUESS_ID = "saved_guess_id"
     private val KEY_SAVED_GUESS_INDEX = "saved_guess_index"
     private val KEY_SAVED_GUESS_CORRECT = "saved_guess_correct"
     private val KEY_SAVED_GUESS_WRONG = "saved_guess_wrong"
     private val KEY_SAVED_GUESS_MODE_OPTION = "saved_guess_mode_option"
 
+    // Multi-game map (JSON) and current active game ID
+    private val KEY_SAVED_GUESS_MAP = "saved_guess_map_v2"
+    private val KEY_CURRENT_GUESS_GAME_ID = "current_guess_game_id"
+    // Played games (JSON array of gameIds)
+    private val KEY_PLAYED_GAME_IDS = "played_game_ids"
+
+    /** Migrate legacy single-game entry into the multi-game map if needed. */
+    private fun migrateIfNeeded(prefs: android.content.SharedPreferences): JSONObject {
+        val mapJson = prefs.getString(KEY_SAVED_GUESS_MAP, null)
+        val map = if (mapJson != null) JSONObject(mapJson) else JSONObject()
+
+        val legacyId = prefs.getString(KEY_SAVED_GUESS_ID, null)
+        if (legacyId != null && !map.has(legacyId)) {
+            val entry = JSONObject().apply {
+                put("moveIndex", prefs.getInt(KEY_SAVED_GUESS_INDEX, 0))
+                put("correctCount", prefs.getInt(KEY_SAVED_GUESS_CORRECT, 0))
+                put("wrongCount", prefs.getInt(KEY_SAVED_GUESS_WRONG, 0))
+                put("guessModeOption", prefs.getString(KEY_SAVED_GUESS_MODE_OPTION, "both") ?: "both")
+            }
+            map.put(legacyId, entry)
+            prefs.edit()
+                .putString(KEY_SAVED_GUESS_MAP, map.toString())
+                .putString(KEY_CURRENT_GUESS_GAME_ID, legacyId)
+                // Remove legacy keys
+                .remove(KEY_SAVED_GUESS_ID)
+                .remove(KEY_SAVED_GUESS_INDEX)
+                .remove(KEY_SAVED_GUESS_CORRECT)
+                .remove(KEY_SAVED_GUESS_WRONG)
+                .remove(KEY_SAVED_GUESS_MODE_OPTION)
+                .apply()
+        }
+        return map
+    }
+
     override fun saveSavedGuessGame(gameId: String, moveIndex: Int, correctCount: Int, wrongCount: Int, guessModeOption: String) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val map = migrateIfNeeded(prefs)
+        val entry = JSONObject().apply {
+            put("moveIndex", moveIndex)
+            put("correctCount", correctCount)
+            put("wrongCount", wrongCount)
+            put("guessModeOption", guessModeOption)
+        }
+        map.put(gameId, entry)
         prefs.edit()
-            .putString(KEY_SAVED_GUESS_ID, gameId)
-            .putInt(KEY_SAVED_GUESS_INDEX, moveIndex)
-            .putInt(KEY_SAVED_GUESS_CORRECT, correctCount)
-            .putInt(KEY_SAVED_GUESS_WRONG, wrongCount)
-            .putString(KEY_SAVED_GUESS_MODE_OPTION, guessModeOption)
+            .putString(KEY_SAVED_GUESS_MAP, map.toString())
+            .putString(KEY_CURRENT_GUESS_GAME_ID, gameId)
             .apply()
     }
 
-    override fun getSavedGuessGame(): org.sergiomc.chess.domain.repository.SavedGuessGame? {
+    override fun getSavedGuessGame(): SavedGuessGame? {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val id = prefs.getString(KEY_SAVED_GUESS_ID, null) ?: return null
-        return org.sergiomc.chess.domain.repository.SavedGuessGame(
-            gameId = id,
-            moveIndex = prefs.getInt(KEY_SAVED_GUESS_INDEX, 0),
-            correctCount = prefs.getInt(KEY_SAVED_GUESS_CORRECT, 0),
-            wrongCount = prefs.getInt(KEY_SAVED_GUESS_WRONG, 0),
-            guessModeOption = prefs.getString(KEY_SAVED_GUESS_MODE_OPTION, "both") ?: "both"
+        val map = migrateIfNeeded(prefs)
+        val currentId = prefs.getString(KEY_CURRENT_GUESS_GAME_ID, null) ?: return null
+        if (!map.has(currentId)) return null
+        val entry = map.getJSONObject(currentId)
+        return SavedGuessGame(
+            gameId = currentId,
+            moveIndex = entry.optInt("moveIndex", 0),
+            correctCount = entry.optInt("correctCount", 0),
+            wrongCount = entry.optInt("wrongCount", 0),
+            guessModeOption = entry.optString("guessModeOption", "both")
         )
     }
 
     override fun clearSavedGuessGame() {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val map = migrateIfNeeded(prefs)
+        val currentId = prefs.getString(KEY_CURRENT_GUESS_GAME_ID, null)
+        if (currentId != null) {
+            map.remove(currentId)
+        }
         prefs.edit()
-            .remove(KEY_SAVED_GUESS_ID)
-            .remove(KEY_SAVED_GUESS_INDEX)
-            .remove(KEY_SAVED_GUESS_CORRECT)
-            .remove(KEY_SAVED_GUESS_WRONG)
-            .remove(KEY_SAVED_GUESS_MODE_OPTION)
+            .putString(KEY_SAVED_GUESS_MAP, map.toString())
+            .remove(KEY_CURRENT_GUESS_GAME_ID)
             .apply()
+    }
+
+    override fun getAllSavedGuessGames(): List<SavedGuessGame> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val map = migrateIfNeeded(prefs)
+        val result = mutableListOf<SavedGuessGame>()
+        val keys = map.keys()
+        while (keys.hasNext()) {
+            val gameId = keys.next()
+            val entry = map.optJSONObject(gameId) ?: continue
+            result.add(SavedGuessGame(
+                gameId = gameId,
+                moveIndex = entry.optInt("moveIndex", 0),
+                correctCount = entry.optInt("correctCount", 0),
+                wrongCount = entry.optInt("wrongCount", 0),
+                guessModeOption = entry.optString("guessModeOption", "both")
+            ))
+        }
+        return result
+    }
+
+    override fun addPlayedGame(gameId: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val existing = prefs.getStringSet(KEY_PLAYED_GAME_IDS, emptySet()) ?: emptySet()
+        val updated = existing.toMutableSet().apply { add(gameId) }
+        prefs.edit().putStringSet(KEY_PLAYED_GAME_IDS, updated).apply()
+    }
+
+    override fun getAllPlayedGameIds(): Set<String> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getStringSet(KEY_PLAYED_GAME_IDS, emptySet()) ?: emptySet()
     }
 }

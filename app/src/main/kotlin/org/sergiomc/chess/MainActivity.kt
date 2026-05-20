@@ -227,6 +227,8 @@ fun MainContent(
                 onRejectRequest = { teamId, userId -> viewModel.rejectTeamRequest(teamId, userId) },
                 getSavedGuessGame = { viewModel.getSavedGuessGame() },
                 onClearSavedGuessGame = { viewModel.clearSavedGuessGame() },
+                getAllSavedGuessGames = { viewModel.getAllSavedGuessGames() },
+                getAllPlayedGameIds = { viewModel.getAllPlayedGameIds() },
                 selectedGuessResult = uiState.selectedGuessResult,
                 onGameTitleSelected = { title -> viewModel.loadGuessResult(title) },
                 allUsers = uiState.allUsers,

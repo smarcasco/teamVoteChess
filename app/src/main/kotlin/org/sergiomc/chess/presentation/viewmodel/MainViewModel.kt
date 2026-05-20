@@ -722,6 +722,10 @@ class MainViewModel @Inject constructor(
 
     fun clearSavedGuessGame() = settingsRepository.clearSavedGuessGame()
 
+    fun getAllSavedGuessGames() = settingsRepository.getAllSavedGuessGames()
+
+    fun getAllPlayedGameIds() = settingsRepository.getAllPlayedGameIds()
+
     fun loadGuessResult(gameTitle: String) {
         if (gameTitle.isBlank()) {
             _uiState.update { it.copy(selectedGuessResult = null) }

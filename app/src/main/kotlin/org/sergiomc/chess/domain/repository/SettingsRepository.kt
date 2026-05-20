@@ -18,6 +18,9 @@ interface SettingsRepository {
     fun saveSavedGuessGame(gameId: String, moveIndex: Int, correctCount: Int, wrongCount: Int, guessModeOption: String)
     fun getSavedGuessGame(): SavedGuessGame?
     fun clearSavedGuessGame()
+    fun getAllSavedGuessGames(): List<SavedGuessGame>
+    fun addPlayedGame(gameId: String)
+    fun getAllPlayedGameIds(): Set<String>
 }
 
 data class SavedGuessGame(

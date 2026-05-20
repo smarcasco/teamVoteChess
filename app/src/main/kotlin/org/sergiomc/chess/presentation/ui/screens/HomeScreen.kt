@@ -161,6 +161,8 @@ fun HomeScreen(
     onRejectRequest: (String, String) -> Unit = { _, _ -> },
     getSavedGuessGame: () -> org.sergiomc.chess.domain.repository.SavedGuessGame? = { null },
     onClearSavedGuessGame: () -> Unit = {},
+    getAllSavedGuessGames: () -> List<org.sergiomc.chess.domain.repository.SavedGuessGame> = { emptyList() },
+    getAllPlayedGameIds: () -> Set<String> = { emptySet() },
     selectedGuessResult: GuessResult? = null,
     onGameTitleSelected: (String) -> Unit = {},
     allUsers: List<UserProfile> = emptyList(),
@@ -482,7 +484,27 @@ fun HomeScreen(
                         var selectedPlayer by remember { mutableStateOf("") }
                         var gameNumberText by remember { mutableStateOf("1") }
                         var isLoadingOfflineGames by remember { mutableStateOf(false) }
-                        
+                        var filterInProgress by remember { mutableStateOf(false) }
+                        var isInProgressExpanded by remember { mutableStateOf(false) }
+                        var selectedInProgressGame by remember { mutableStateOf<org.sergiomc.chess.domain.repository.SavedGuessGame?>(null) }
+
+                        val allInProgressGames = remember(filterInProgress) {
+                            if (filterInProgress) getAllSavedGuessGames() else emptyList()
+                        }
+
+                        val playerList = remember(isCreatorUser) {
+                            buildList {
+                                add("")
+                                addAll(listOf("Alekhine", "Anand", "Capablanca", "Carlsen", "Caruana",
+                                    "Firouza", "Fischer", "Morphy", "Nakamura", "Nimzowithsc", "PolgarJ"))
+                                if (isCreatorUser) { add("sergioChess"); add("sergioLichess") }
+                            }
+                        }
+
+                        // Infer player from a game title (for in-progress auto-load)
+                        fun inferPlayer(title: String): String =
+                            playerList.drop(1).firstOrNull { title.contains(it, ignoreCase = true) } ?: ""
+
                         LaunchedEffect(selectedPlayer) {
                             if (selectedPlayer.isNotEmpty()) {
                                 isLoadingOfflineGames = true
@@ -492,7 +514,6 @@ fun HomeScreen(
                                         val fileName = "offline_games/$selectedPlayer.pgn"
                                         context.assets.open(fileName).use { inputStream ->
                                             val reader = inputStream.bufferedReader()
-                                            // Solo cargamos los títulos (metadatos) para que sea instantáneo
                                             PgnParser().parse(reader, skipMoves = true)
                                         }
                                     }
@@ -522,6 +543,130 @@ fun HomeScreen(
                         }
 
                         Column {
+                            // "Filtrar en progreso" / "Ver todas" toggle button
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                OutlinedButton(
+                                    onClick = {
+                                        filterInProgress = !filterInProgress
+                                        if (filterInProgress) {
+                                            selectedInProgressGame = null
+                                        }
+                                    }
+                                ) {
+                                    Text(
+                                        if (filterInProgress)
+                                            (if (uiLanguage == AppLanguage.Spanish) "Ver todas" else "Show all")
+                                        else
+                                            (if (uiLanguage == AppLanguage.Spanish) "Filtrar en progreso" else "Filter in progress")
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            if (filterInProgress) {
+                                // Show in-progress games combo or message
+                                if (allInProgressGames.isEmpty()) {
+                                    Text(
+                                        text = if (uiLanguage == AppLanguage.Spanish) "No hay partidas en progreso" else "No games in progress",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                } else {
+                                    Text(
+                                        if (uiLanguage == AppLanguage.Spanish) "Partidas en progreso" else "Games in progress",
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                        OutlinedCard(
+                                            modifier = Modifier.fillMaxWidth().clickable { isInProgressExpanded = true }
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(16.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(
+                                                    text = selectedInProgressGame?.gameId
+                                                        ?: (if (uiLanguage == AppLanguage.Spanish) "Seleccione partida" else "Select game"),
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                                            }
+                                        }
+                                        DropdownMenu(
+                                            expanded = isInProgressExpanded,
+                                            onDismissRequest = { isInProgressExpanded = false },
+                                            modifier = Modifier.fillMaxWidth(0.85f)
+                                        ) {
+                                            allInProgressGames.forEach { savedGame ->
+                                                DropdownMenuItem(
+                                                    text = { Text(savedGame.gameId, maxLines = 2) },
+                                                    onClick = {
+                                                        selectedInProgressGame = savedGame
+                                                        isInProgressExpanded = false
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // Load directly button for in-progress game
+                                    val selInProgress = selectedInProgressGame
+                                    if (selInProgress != null) {
+                                        val modeText = when (selInProgress.guessModeOption) {
+                                            "white" -> if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"
+                                            "black" -> if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"
+                                            else -> if (uiLanguage == AppLanguage.Spanish) "Ambas" else "Both"
+                                        }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            "▶ ${modeText} · ${if (uiLanguage == AppLanguage.Spanish) "movimiento" else "move"} ${selInProgress.moveIndex}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Button(
+                                            onClick = {
+                                                scope.launch {
+                                                    isLoadingOfflineGames = true
+                                                    val inferredPlayer = inferPlayer(selInProgress.gameId)
+                                                    val fullGame = if (inferredPlayer.isNotEmpty()) {
+                                                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                            try {
+                                                                val fileName = "offline_games/$inferredPlayer.pgn"
+                                                                context.assets.open(fileName).use { inputStream ->
+                                                                    PgnParser().parse(inputStream.bufferedReader()).find { it.title == selInProgress.gameId }
+                                                                }
+                                                            } catch (e: Exception) { null }
+                                                        }
+                                                    } else null
+                                                    isLoadingOfflineGames = false
+                                                    if (fullGame != null) {
+                                                        selectedGameMoves = fullGame.moves
+                                                        selectedGameTitle = fullGame.title
+                                                        selectedWhitePlayer = fullGame.whitePlayer
+                                                        selectedBlackPlayer = fullGame.blackPlayer
+                                                        showOfflineGamesDialog = false
+                                                        // The game is in progress - go directly to continue dialog
+                                                        savedGuessGameData = selInProgress
+                                                        showContinueSavedGuessDialog = true
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            enabled = !isLoadingOfflineGames
+                                        ) {
+                                            if (isLoadingOfflineGames) {
+                                                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                                            } else {
+                                                Text(if (uiLanguage == AppLanguage.Spanish) "Continuar" else "Continue")
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                            // Normal: show player dropdown
                             Text(if (uiLanguage == AppLanguage.Spanish) "Selecciona Jugador" else "Select Player", style = MaterialTheme.typography.labelMedium)
                             Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                                 OutlinedCard(
@@ -541,24 +686,6 @@ fun HomeScreen(
                                     onDismissRequest = { isPlayerExpanded = false },
                                     modifier = Modifier.fillMaxWidth(0.8f)
                                 ) {
-                                    val playerList = buildList {
-                                        add("")
-                                        addAll(listOf("Alekhine",
-                                                "Anand",
-                                                "Capablanca",
-                                                "Carlsen",
-                                                "Caruana",
-                                                "Firouza",
-                                                "Fischer",
-                                                "Morphy",
-                                                "Nakamura",
-                                                "Nimzowithsc",
-                                                "PolgarJ"))
-                                        if (isCreatorUser) {
-                                            add("sergioChess")
-                                            add("sergioLichess")
-                                        }
-                                    }
                                     playerList.forEach { player ->
                                         DropdownMenuItem(
                                             text = { Text(if (player.isEmpty()) (if (uiLanguage == AppLanguage.Spanish) "Seleccione jugador" else "Select player") else player) },
@@ -578,14 +705,26 @@ fun HomeScreen(
                                 }
                             } else if (selectedPlayer.isNotEmpty() && offlineGames.isNotEmpty()) {
                                 Text(
-                                    text = if (uiLanguage == AppLanguage.Spanish) 
-                                        "Partidas encontradas: ${offlineGames.size}" 
-                                    else 
+                                    text = if (uiLanguage == AppLanguage.Spanish)
+                                        "Partidas encontradas: ${offlineGames.size}"
+                                    else
                                         "Games found: ${offlineGames.size}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.secondary
                                 )
-                                
+                                val playedIds = remember(selectedPlayer, offlineGames.size) { getAllPlayedGameIds() }
+                                val playedCount = remember(playedIds, offlineGames.size) {
+                                    offlineGames.count { it.title in playedIds }
+                                }
+                                Text(
+                                    text = if (uiLanguage == AppLanguage.Spanish)
+                                        "Partidas jugadas: $playedCount"
+                                    else
+                                        "Games played: $playedCount",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+
                                 Spacer(modifier = Modifier.height(16.dp))
                                 
                                 OutlinedTextField(
@@ -708,6 +847,7 @@ fun HomeScreen(
                                     Text(UiText.play(uiLanguage))
                                 }
                             }
+                            } // end else (normal mode)
                         }
                     } else {
                         // PGN File logic

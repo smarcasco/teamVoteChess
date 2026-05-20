@@ -707,6 +707,7 @@ class ChessViewModel @Inject constructor(
 
             // Side effects OUTSIDE the update lambda (so they run exactly once)
             if (isFinished) {
+                gameId?.let { settingsRepository.addPlayedGame(it) }
                 clearSavedGuessGame()
                 saveGuessResultToFirestore(newCorrectCount, calculateGuessTotalMoves(moves))
             } else {
@@ -844,6 +845,7 @@ class ChessViewModel @Inject constructor(
                 // Side effects OUTSIDE the update lambda (so they run exactly once)
                 val correctCount = _uiState.value.guessCorrectCount
                 if (isFinished) {
+                    gameId?.let { settingsRepository.addPlayedGame(it) }
                     clearSavedGuessGame()
                     saveGuessResultToFirestore(correctCount, calculateGuessTotalMoves(moves))
                 } else {
