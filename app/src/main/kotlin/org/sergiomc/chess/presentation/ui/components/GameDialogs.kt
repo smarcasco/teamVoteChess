@@ -323,14 +323,25 @@ fun GuessOptionsDialog(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Text(
-                        text = UiText.white(uiLanguage) + ": " + (whiteName ?: UiText.unknown(uiLanguage)),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = UiText.black(uiLanguage) + ": " + (blackName ?: UiText.unknown(uiLanguage)),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    val hasRealWhite = whiteName != null && whiteName != "White"
+                    val hasRealBlack = blackName != null && blackName != "Black"
+                    if (hasRealWhite && hasRealBlack) {
+                        Text(
+                            text = "$whiteName vs $blackName",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        Text(
+                            text = UiText.white(uiLanguage) + ": " + (whiteName ?: UiText.unknown(uiLanguage)),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = UiText.black(uiLanguage) + ": " + (blackName ?: UiText.unknown(uiLanguage)),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     Button(
