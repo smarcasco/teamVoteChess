@@ -251,6 +251,7 @@ class UserRepositoryImpl @Inject constructor(
                 "name" to name.trim(),
                 "lastName" to lastName.trim(),
                 "language" to language,
+                "email" to (user.email ?: ""),
                 "updatedAt" to FieldValue.serverTimestamp()
             )).await()
             
