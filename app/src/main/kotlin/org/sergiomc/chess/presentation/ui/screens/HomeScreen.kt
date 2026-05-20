@@ -165,6 +165,8 @@ fun HomeScreen(
     getAllPlayedGameIds: () -> Set<String> = { emptySet() },
     selectedGuessResult: GuessResult? = null,
     onGameTitleSelected: (String) -> Unit = {},
+    allPlayedGuessGameIds: Set<String> = emptySet(),
+    onLoadAllGuessResultIds: () -> Unit = {},
     allUsers: List<UserProfile> = emptyList(),
     onUpdateKnowQuestions: (String, Boolean) -> Unit = { _, _ -> },
     onUpdateAnswerQuestions: (String, Boolean) -> Unit = { _, _ -> },
@@ -509,6 +511,7 @@ fun HomeScreen(
                             if (selectedPlayer.isNotEmpty()) {
                                 isLoadingOfflineGames = true
                                 offlineGames = emptyList()
+                                onLoadAllGuessResultIds()
                                 try {
                                     val games = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                         val fileName = "offline_games/$selectedPlayer.pgn"
@@ -712,10 +715,7 @@ fun HomeScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.secondary
                                 )
-                                val playedIds = remember(selectedPlayer, offlineGames.size) { getAllPlayedGameIds() }
-                                val playedCount = remember(playedIds, offlineGames.size) {
-                                    offlineGames.count { it.title in playedIds }
-                                }
+                                val playedCount = offlineGames.count { it.title in allPlayedGuessGameIds }
                                 Text(
                                     text = if (uiLanguage == AppLanguage.Spanish)
                                         "Partidas jugadas: $playedCount"

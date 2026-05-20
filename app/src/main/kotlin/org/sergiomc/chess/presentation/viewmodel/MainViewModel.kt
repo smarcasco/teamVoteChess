@@ -739,6 +739,14 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun loadAllGuessResultIds() {
+        val uid = _uiState.value.currentUser?.uid ?: return
+        viewModelScope.launch {
+            userRepository.getAllGuessResultIds(uid)
+                .onSuccess { ids -> _uiState.update { it.copy(allPlayedGuessGameIds = ids) } }
+        }
+    }
+
     fun purchaseCoins(activity: android.app.Activity, pack: String) {
         val productId = when(pack) {
             "1000" -> "coins_1000"
@@ -799,6 +807,7 @@ data class MainUiState(
     val passwordResetEmail: String? = null,
     val allUsers: List<UserProfile> = emptyList(),
     val selectedGuessResult: GuessResult? = null,
+    val allPlayedGuessGameIds: Set<String> = emptySet(),
     val positions: List<ChessPosition> = emptyList(),
     val isLoadingPositions: Boolean = true,
     val positionResults: Map<String, PositionResult> = emptyMap(),

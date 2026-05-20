@@ -231,6 +231,8 @@ fun MainContent(
                 getAllPlayedGameIds = { viewModel.getAllPlayedGameIds() },
                 selectedGuessResult = uiState.selectedGuessResult,
                 onGameTitleSelected = { title -> viewModel.loadGuessResult(title) },
+                allPlayedGuessGameIds = uiState.allPlayedGuessGameIds,
+                onLoadAllGuessResultIds = { viewModel.loadAllGuessResultIds() },
                 allUsers = uiState.allUsers,
                 onUpdateKnowQuestions = { uid, checked -> viewModel.updateKnowQuestions(uid, checked) },
                 onUpdateAnswerQuestions = { uid, checked -> viewModel.updateAnswerQuestions(uid, checked) },

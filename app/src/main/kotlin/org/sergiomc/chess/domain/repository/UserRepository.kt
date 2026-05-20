@@ -29,6 +29,7 @@ interface UserRepository {
     fun getAllUsers(): Flow<List<UserProfile>>
     suspend fun saveGuessResult(uid: String, gameId: String, guessModeOption: String, correctCount: Int, totalMoves: Int): Result<Unit>
     suspend fun getGuessResult(uid: String, gameId: String): Result<GuessResult?>
+    suspend fun getAllGuessResultIds(uid: String): Result<Set<String>>
     suspend fun savePositionResult(uid: String, result: PositionResult): Result<Unit>
     fun getPositionResults(uid: String): Flow<List<PositionResult>>
 }

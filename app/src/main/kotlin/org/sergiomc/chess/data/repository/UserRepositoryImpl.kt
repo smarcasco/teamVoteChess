@@ -442,6 +442,12 @@ class UserRepositoryImpl @Inject constructor(
             .await()
     }
 
+    override suspend fun getAllGuessResultIds(uid: String): Result<Set<String>> = runCatching {
+        val snaps = firestore.collection("users").document(uid)
+            .collection("guessResults").get().await()
+        snaps.documents.mapNotNull { it.getString("gameId") }.toSet()
+    }
+
     override suspend fun getGuessResult(uid: String, gameId: String): Result<GuessResult?> = runCatching {
         val docId = gameId.replace("/", "_").take(500)
         val snap = firestore.collection("users").document(uid)
