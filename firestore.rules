@@ -61,17 +61,14 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.lastName is string;
 
+      // Usamos affectedKeys() en lugar de keys().hasOnly() sobre el documento completo,
+      // para que campos extra en documentos antiguos no bloqueen actualizaciones legítimas.
       allow update: if (isSelf(uid)
-        && request.resource.data.keys().hasAll(['email', 'name', 'lastName'])
-        && request.resource.data.keys().hasOnly([
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'email', 'name', 'lastName', 'language', 'coins', 'updatedAt', 'boardSettings',
-          'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions', 'appVersion',
+          'lastLogin', 'creationDate', 'isEloVisible', 'knowQuestions', 'answerQuestions', 'appVersion',
           'coinMovements', 'verified'
-        ])
-        && request.resource.data.email is string
-        && request.resource.data.name is string
-        && request.resource.data.lastName is string)
-        || (isSelf(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLogin', 'appVersion', 'verified', 'updatedAt']))
+        ]))
         || (isCreator() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['knowQuestions', 'answerQuestions', 'coins', 'coinMovements']));
 
       allow delete: if false;
