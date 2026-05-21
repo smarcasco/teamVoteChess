@@ -21,6 +21,10 @@ interface SettingsRepository {
     fun getAllSavedGuessGames(): List<SavedGuessGame>
     fun addPlayedGame(gameId: String)
     fun getAllPlayedGameIds(): Set<String>
+
+    fun saveGuessFailedMove(gameId: String, entry: GuessFailedMoveEntry)
+    fun getGuessFailedMoves(gameId: String): List<GuessFailedMoveEntry>
+    fun clearGuessFailedMoves(gameId: String)
 }
 
 data class SavedGuessGame(
@@ -30,3 +34,11 @@ data class SavedGuessGame(
     val wrongCount: Int,
     val guessModeOption: String
 )
+
+data class GuessFailedMoveEntry(
+    val moveIndex: Int,
+    val actualSan: String,   // move the user played
+    val expectedSan: String, // correct move
+    val evalText: String     // formatted evaluation (e.g. "♔ 1.50", "♚ M3")
+)
+

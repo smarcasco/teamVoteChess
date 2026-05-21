@@ -78,6 +78,11 @@ import kotlinx.coroutines.delay
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.*
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import org.sergiomc.chess.domain.repository.GuessFailedMoveEntry
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
 import org.sergiomc.chess.presentation.ui.components.GuessFinishedDialog
@@ -135,6 +140,7 @@ fun ChessScreen(
     var showVotesDialog by remember { mutableStateOf(false) }
     var showPlayAgainstBotDialog by remember { mutableStateOf(false) }
     var isActionPanelExpanded by remember { mutableStateOf(true) }
+    var showFailedMovesDialog by remember { mutableStateOf(false) }
 
     // Position Edit Mode local state
     var editName by remember { mutableStateOf("") }
@@ -280,6 +286,16 @@ fun ChessScreen(
                                 Icons.Default.Save,
                                 contentDescription = if (uiLanguage == AppLanguage.Spanish) "Guardar progreso" else "Save progress"
                             )
+                        }
+                        // Failed moves button — only when there are saved failures
+                        if (uiState.guessFailedMoves.isNotEmpty()) {
+                            IconButton(onClick = { showFailedMovesDialog = true }) {
+                                Icon(
+                                    Icons.Default.Warning,
+                                    contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver errores" else "View mistakes",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
                         if (uiState.viewingMoveIndex == uiState.totalMoves - 1 && uiState.totalMoves > 0) {
                             IconButton(onClick = { viewModel.showGuessFinishedDialog() }) {
@@ -1519,10 +1535,18 @@ fun ChessScreen(
             )
         }
 
+        // ── Failed Moves Dialog (Guess Mode) ────────────────────────────────────
+        if (showFailedMovesDialog && uiState.guessFailedMoves.isNotEmpty()) {
+            GuessFailedMovesDialog(
+                uiLanguage = uiLanguage,
+                failedMoves = uiState.guessFailedMoves,
+                onDismiss = { showFailedMovesDialog = false }
+            )
+        }
+
         uiState.variationToShow?.let { variation ->
             AlertDialog(
-                onDismissRequest = { viewModel.closeVariationPopup() },
-                title = { Text("Variation") },
+                onDismissRequest = { viewModel.closeVariationPopup() },                title = { Text("Variation") },
                 text = {
                     Column {
                         Text("You played a move that is part of a variation:")
@@ -1688,6 +1712,86 @@ fun ChessScreen(
             }
         }
     }
+}
+
+@Composable
+private fun GuessFailedMovesDialog(
+    uiLanguage: AppLanguage,
+    failedMoves: List<GuessFailedMoveEntry>,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = if (uiLanguage == AppLanguage.Spanish) "Movimientos fallados" else "Failed moves",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+                items(failedMoves) { entry ->
+                    val moveNumber = entry.moveIndex / 2 + 1
+                    val isWhite = entry.moveIndex % 2 == 0
+                    val turnLabel = if (isWhite)
+                        if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"
+                    else
+                        if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "$moveNumber. $turnLabel",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                val playedLabel = if (uiLanguage == AppLanguage.Spanish) "Jugaste:" else "Played:"
+                                val correctLabel = if (uiLanguage == AppLanguage.Spanish) "Correcto:" else "Correct:"
+                                Text(
+                                    text = "$playedLabel ${entry.actualSan}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                Text(
+                                    text = "$correctLabel ${entry.expectedSan}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                            if (entry.evalText.isNotEmpty()) {
+                                Text(
+                                    text = entry.evalText,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = when {
+                                        entry.evalText.startsWith("♔") -> MaterialTheme.colorScheme.primary
+                                        entry.evalText.startsWith("♚") -> MaterialTheme.colorScheme.error
+                                        else -> MaterialTheme.colorScheme.outline
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(if (uiLanguage == AppLanguage.Spanish) "Cerrar" else "Close")
+            }
+        }
+    )
 }
 
 @Composable

@@ -11,6 +11,8 @@ import org.json.JSONObject
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.domain.model.BoardUiSettings
 import org.sergiomc.chess.domain.repository.SettingsRepository
+import org.json.JSONArray
+import org.sergiomc.chess.domain.repository.GuessFailedMoveEntry
 import org.sergiomc.chess.domain.repository.SavedGuessGame
 
 @Singleton
@@ -236,5 +238,44 @@ class SettingsRepositoryImpl @Inject constructor(
     override fun getAllPlayedGameIds(): Set<String> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getStringSet(KEY_PLAYED_GAME_IDS, emptySet()) ?: emptySet()
+    }
+
+    override fun saveGuessFailedMove(gameId: String, entry: GuessFailedMoveEntry) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val key = "failed_moves_$gameId"
+        val existing = prefs.getString(key, null)
+        val arr = if (existing != null) JSONArray(existing) else JSONArray()
+        arr.put(JSONObject().apply {
+            put("moveIndex", entry.moveIndex)
+            put("actualSan", entry.actualSan)
+            put("expectedSan", entry.expectedSan)
+            put("evalText", entry.evalText)
+        })
+        prefs.edit().putString(key, arr.toString()).apply()
+    }
+
+    override fun getGuessFailedMoves(gameId: String): List<GuessFailedMoveEntry> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val key = "failed_moves_$gameId"
+        val json = prefs.getString(key, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(json)
+            (0 until arr.length()).map { i ->
+                val obj = arr.getJSONObject(i)
+                GuessFailedMoveEntry(
+                    moveIndex = obj.optInt("moveIndex", 0),
+                    actualSan = obj.optString("actualSan", "?"),
+                    expectedSan = obj.optString("expectedSan", "?"),
+                    evalText = obj.optString("evalText", "")
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    override fun clearGuessFailedMoves(gameId: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().remove("failed_moves_$gameId").apply()
     }
 }

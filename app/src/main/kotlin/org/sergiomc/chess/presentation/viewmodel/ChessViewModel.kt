@@ -25,6 +25,7 @@ import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
 import org.sergiomc.chess.domain.repository.GameSnapshot
+import org.sergiomc.chess.domain.repository.GuessFailedMoveEntry
 import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.PositionRepository
 
@@ -144,7 +145,9 @@ class ChessViewModel @Inject constructor(
             val sanMoves = moves.map { it.san }
             val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)
             val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
-            
+            // Load saved failed moves for this game
+            val failedMoves = if (gameId != null) settingsRepository.getGuessFailedMoves(gameId) else emptyList()
+
             _uiState.update { it.copy(
                 board = board,
                 turn = turn,
@@ -159,7 +162,8 @@ class ChessViewModel @Inject constructor(
                 guessCorrectCount = saved.correctCount,
                 guessWrongCount = saved.wrongCount,
                 hasAttemptedCurrentMove = false,
-                guessModeOption = guessModeOption
+                guessModeOption = guessModeOption,
+                guessFailedMoves = failedMoves
             ) }
             updateHint(viewingMoveIndex, board)
             checkAutoPlayNextMove(viewingMoveIndex)
@@ -168,7 +172,9 @@ class ChessViewModel @Inject constructor(
             val sanMoves = moves.map { it.san }
             val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)
             val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
-            
+            // Starting fresh: clear any previous failed moves for this game
+            if (gameId != null) settingsRepository.clearGuessFailedMoves(gameId)
+
             _uiState.update { it.copy(
                 board = board,
                 turn = turn,
@@ -183,7 +189,8 @@ class ChessViewModel @Inject constructor(
                 guessCorrectCount = 0,
                 guessWrongCount = 0,
                 hasAttemptedCurrentMove = false,
-                guessModeOption = guessModeOption
+                guessModeOption = guessModeOption,
+                guessFailedMoves = emptyList()
             ) }
             updateHint(0, board)
             checkAutoPlayNextMove(0)
@@ -763,18 +770,49 @@ class ChessViewModel @Inject constructor(
                 )
             }
             
-            // Actualizar el mensaje de error una vez recibida la evaluación (asíncrono)
+            // Actualizar el mensaje de error con la evaluación y guardar el fallo localmente
             viewModelScope.launch {
                 // Pequeña espera para asegurar que la evaluación se actualizó en el estado
                 delay(600)
                 val currentEval = _uiState.value.stockfishEval
-                if (currentEval != null) {
-                    val value = when {
-                        currentEval.mateIn != null -> "M${currentEval.mateIn}"
-                        currentEval.centipawns != null -> "%.2f".format(currentEval.centipawns / 100.0)
+                // Format eval using same ♔/♚/= convention as the main eval display
+                val evalText = if (currentEval != null) {
+                    when {
+                        currentEval.mateIn != null -> {
+                            val m = currentEval.mateIn
+                            if (m >= 0) "♔ M$m" else "♚ M${-m}"
+                        }
+                        currentEval.centipawns != null -> {
+                            val cp = currentEval.centipawns
+                            val abs = "%.2f".format(kotlin.math.abs(cp / 100.0))
+                            when {
+                                cp > 30  -> "♔ $abs"
+                                cp < -30 -> "♚ $abs"
+                                else     -> "= $abs"
+                            }
+                        }
                         else -> ""
                     }
-                    _uiState.update { it.copy(voteErrorMessage = UiText.guessWrong(language, moveSan) + " (Evaluación: $value)") }
+                } else ""
+
+                if (evalText.isNotEmpty()) {
+                    _uiState.update { it.copy(voteErrorMessage = UiText.guessWrong(language, moveSan) + " ($evalText)") }
+                }
+
+                // Save failed move locally (only on first attempt to avoid duplicates)
+                if (isFirstAttempt) {
+                    val id = gameId
+                    if (id != null) {
+                        val entry = GuessFailedMoveEntry(
+                            moveIndex = currentIdx,
+                            actualSan = moveSan,
+                            expectedSan = expectedMoveSan,
+                            evalText = evalText
+                        )
+                        settingsRepository.saveGuessFailedMove(id, entry)
+                        val updatedFailed = settingsRepository.getGuessFailedMoves(id)
+                        _uiState.update { it.copy(guessFailedMoves = updatedFailed) }
+                    }
                 }
             }
         }
@@ -1500,6 +1538,7 @@ data class ChessUiState(
     val guessGameResult: String? = null,
     val stockfishEval: StockfishEngine.StockfishEval? = null,
     val guessModeOption: String? = null,
+    val guessFailedMoves: List<GuessFailedMoveEntry> = emptyList(),
     val isSubmittingResignVote: Boolean = false,
     val isPositionMode: Boolean = false,
     val positionIsChess960: Boolean = false,
