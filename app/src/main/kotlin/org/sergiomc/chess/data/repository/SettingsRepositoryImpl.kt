@@ -14,6 +14,7 @@ import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.json.JSONArray
 import org.sergiomc.chess.domain.repository.GuessFailedMoveEntry
 import org.sergiomc.chess.domain.repository.SavedGuessGame
+import androidx.core.content.edit
 
 @Singleton
 class SettingsRepositoryImpl @Inject constructor(
@@ -252,7 +253,7 @@ class SettingsRepositoryImpl @Inject constructor(
             put("evalText", entry.evalText)
             put("correctEvalText", entry.correctEvalText)
         })
-        prefs.edit().putString(key, arr.toString()).apply()
+        prefs.edit { putString(key, arr.toString()) }
     }
 
     override fun getGuessFailedMoves(gameId: String): List<GuessFailedMoveEntry> {

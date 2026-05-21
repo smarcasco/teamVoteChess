@@ -66,6 +66,8 @@ class ChessViewModel @Inject constructor(
     private var evalJob: Job? = null
     private var lastLoginUpdated = false
     private val moveEvaluations = mutableMapOf<Int, StockfishEngine.StockfishEval?>()
+    /** Cache of correctEvalText per moveIndex – computed only the first time a wrong move is made. */
+    private val correctEvalCache = mutableMapOf<Int, String>()
 
     /** Castling rights parsed from the initial position FEN (Chess960 or standard). */
     private var positionCastlingRights: ChessLogic.CastlingRights? = null
@@ -708,9 +710,13 @@ class ChessViewModel @Inject constructor(
                     showGuessFinishedDialog = isFinished,
                     guessGameResult = if (isFinished) {
                         if (nextIndex % 2 != 0) "1-0" else "0-1"
-                    } else null
+                    } else null,
+                    guessFailedMoves = emptyList() // Clear errors on correct move
                 )
             }
+
+            // Clear persisted errors for this position when the user guesses correctly
+            gameId?.let { settingsRepository.clearGuessFailedMoves(it) }
 
             // Side effects OUTSIDE the update lambda (so they run exactly once)
             if (isFinished) {
@@ -786,35 +792,39 @@ class ChessViewModel @Inject constructor(
                     _uiState.update { it.copy(voteErrorMessage = UiText.guessWrong(language, moveSan) + " ($evalText)") }
                 }
 
-                // Compute eval for the correct game move (sequential, after mutex is released)
-                val rawCorrectEval = try {
-                    stockfishEngine.getEvaluation(correctMoveFen, 600)
-                } catch (_: Exception) { null }
+                // Compute eval for the correct game move only the first time for this position
+                val correctEvalText = if (correctEvalCache.containsKey(currentIdx)) {
+                    correctEvalCache[currentIdx]!!
+                } else {
+                    val rawCorrectEval = try {
+                        stockfishEngine.getEvaluation(correctMoveFen, 600)
+                    } catch (_: Exception) { null }
 
-                val isBlackToMove = correctMoveFen.split(" ").getOrNull(1) == "b"
-                val correctEvalNorm = if (isBlackToMove && rawCorrectEval != null) {
-                    StockfishEngine.StockfishEval(
-                        centipawns = rawCorrectEval.centipawns?.let { -it },
-                        mateIn = rawCorrectEval.mateIn?.let { -it }
-                    )
-                } else rawCorrectEval
-                val correctEvalText = formatEvalWhitePerspective(correctEvalNorm)
-
-                // Save failed move locally (only on first attempt to avoid duplicates)
-                if (isFirstAttempt) {
-                    val id = gameId
-                    if (id != null) {
-                        val entry = GuessFailedMoveEntry(
-                            moveIndex = currentIdx,
-                            actualSan = moveSan,
-                            expectedSan = expectedMoveSan,
-                            evalText = evalText,
-                            correctEvalText = correctEvalText
+                    val isBlackToMove = correctMoveFen.split(" ").getOrNull(1) == "b"
+                    val correctEvalNorm = if (isBlackToMove && rawCorrectEval != null) {
+                        StockfishEngine.StockfishEval(
+                            centipawns = rawCorrectEval.centipawns?.let { -it },
+                            mateIn = rawCorrectEval.mateIn?.let { -it }
                         )
-                        settingsRepository.saveGuessFailedMove(id, entry)
-                        val updatedFailed = settingsRepository.getGuessFailedMoves(id)
-                        _uiState.update { it.copy(guessFailedMoves = updatedFailed) }
-                    }
+                    } else rawCorrectEval
+                    val text = formatEvalWhitePerspective(correctEvalNorm)
+                    correctEvalCache[currentIdx] = text
+                    text
+                }
+
+                // Save every failed move for the current position
+                val id = gameId
+                if (id != null) {
+                    val entry = GuessFailedMoveEntry(
+                        moveIndex = currentIdx,
+                        actualSan = moveSan,
+                        expectedSan = expectedMoveSan,
+                        evalText = evalText,
+                        correctEvalText = correctEvalText
+                    )
+                    settingsRepository.saveGuessFailedMove(id, entry)
+                    val updatedFailed = settingsRepository.getGuessFailedMoves(id)
+                    _uiState.update { it.copy(guessFailedMoves = updatedFailed) }
                 }
             }
         }
