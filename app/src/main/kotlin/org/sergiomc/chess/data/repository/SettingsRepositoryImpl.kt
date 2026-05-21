@@ -53,7 +53,7 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override fun saveLanguageForUser(email: String, language: AppLanguage) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString("user_lang_$email", language.code).apply()
+        prefs.edit { putString("user_lang_$email", language.code) }
     }
 
     override fun getBoardSettings(): BoardUiSettings {

@@ -269,11 +269,11 @@ object HelpContent {
         ),
         HelpSection(
             "❌ Movimiento incorrecto",
-            "Se muestra la evaluación de Stockfish sobre tu error. Puedes ver la solución o intentarlo de nuevo."
+            "Se muestra la evaluación de Stockfish tras tu error. Puedes ver la solución o intentarlo de nuevo. Cada intento fallido se acumula en la lista de errores de esa posición."
         ),
         HelpSection(
-            "💡 Pista",
-            "Pulsa el botón de pista para revelar la casilla de destino del movimiento correcto."
+            "⚠️ Botón de errores",
+            "Aparece en la barra superior cuando has cometido algún error en la posición actual. Pulsa para ver la lista de movimientos fallados con dos evaluaciones: la de tu jugada y la del movimiento real de la partida. Al acertar el movimiento, la lista se borra automáticamente."
         ),
         HelpSection(
             "💾 Guardar progreso",
@@ -302,11 +302,11 @@ object HelpContent {
         ),
         HelpSection(
             "❌ Wrong move",
-            "Stockfish's evaluation of your error is shown. You can see the solution or try again."
+            "Stockfish's evaluation of your error is shown. You can see the solution or try again. Every failed attempt is accumulated in the error list for that position."
         ),
         HelpSection(
-            "💡 Hint",
-            "Tap the hint button to reveal the target square of the correct move."
+            "⚠️ Errors button",
+            "Appears in the top bar when you have made mistakes on the current position. Tap it to see the list of failed moves with two evaluations each: your move's eval and the actual game move's eval. When you guess correctly, the list is automatically cleared."
         ),
         HelpSection(
             "💾 Save progress",
