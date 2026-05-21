@@ -250,6 +250,7 @@ class SettingsRepositoryImpl @Inject constructor(
             put("actualSan", entry.actualSan)
             put("expectedSan", entry.expectedSan)
             put("evalText", entry.evalText)
+            put("correctEvalText", entry.correctEvalText)
         })
         prefs.edit().putString(key, arr.toString()).apply()
     }
@@ -266,7 +267,8 @@ class SettingsRepositoryImpl @Inject constructor(
                     moveIndex = obj.optInt("moveIndex", 0),
                     actualSan = obj.optString("actualSan", "?"),
                     expectedSan = obj.optString("expectedSan", "?"),
-                    evalText = obj.optString("evalText", "")
+                    evalText = obj.optString("evalText", ""),
+                    correctEvalText = obj.optString("correctEvalText", "")
                 )
             }
         } catch (e: Exception) {

@@ -1730,7 +1730,7 @@ private fun GuessFailedMovesDialog(
             )
         },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                 items(failedMoves) { entry ->
                     val moveNumber = entry.moveIndex / 2 + 1
                     val isWhite = entry.moveIndex % 2 == 0
@@ -1738,6 +1738,10 @@ private fun GuessFailedMovesDialog(
                         if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"
                     else
                         if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"
+
+                    val playedLabel   = if (uiLanguage == AppLanguage.Spanish) "Jugaste" else "Played"
+                    val correctLabel  = if (uiLanguage == AppLanguage.Spanish) "Correcto" else "Correct"
+
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1749,25 +1753,20 @@ private fun GuessFailedMovesDialog(
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Wrong move row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                val playedLabel = if (uiLanguage == AppLanguage.Spanish) "Jugaste:" else "Played:"
-                                val correctLabel = if (uiLanguage == AppLanguage.Spanish) "Correcto:" else "Correct:"
-                                Text(
-                                    text = "$playedLabel ${entry.actualSan}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                                Text(
-                                    text = "$correctLabel ${entry.expectedSan}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.secondary
-                                )
-                            }
+                            Text(
+                                text = "$playedLabel: ${entry.actualSan}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.weight(1f)
+                            )
                             if (entry.evalText.isNotEmpty()) {
                                 Text(
                                     text = entry.evalText,
@@ -1781,8 +1780,34 @@ private fun GuessFailedMovesDialog(
                                 )
                             }
                         }
+
+                        // Correct game move row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "$correctLabel: ${entry.expectedSan}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (entry.correctEvalText.isNotEmpty()) {
+                                Text(
+                                    text = entry.correctEvalText,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = when {
+                                        entry.correctEvalText.startsWith("♔") -> MaterialTheme.colorScheme.primary
+                                        entry.correctEvalText.startsWith("♚") -> MaterialTheme.colorScheme.error
+                                        else -> MaterialTheme.colorScheme.outline
+                                    }
+                                )
+                            }
+                        }
                     }
-                    HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
+                    HorizontalDivider(modifier = Modifier.padding(top = 2.dp))
                 }
             }
         },

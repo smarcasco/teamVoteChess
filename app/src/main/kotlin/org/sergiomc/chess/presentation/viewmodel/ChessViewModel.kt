@@ -741,25 +741,30 @@ class ChessViewModel @Inject constructor(
         } else {
             val isFirstAttempt = !_uiState.value.hasAttemptedCurrentMove
             val moveSan = ChessLogic.lanToSan(currentBoard, move, moveHistory)
-            
-            // Request Stockfish evaluation for the wrong move position
+
             val turnColor = if (currentIdx % 2 == 0) PieceColor.White else PieceColor.Black
             val historyForEval = ChessLogic.replayBoardWithHistory(sanMoves)
-            
-            // Realizar el movimiento fallido en la memoria para obtener el nuevo FEN
+            val afterWrongTurn = if (turnColor == PieceColor.White) PieceColor.Black else PieceColor.White
+
+            // FEN after the wrong move (for the top-panel eval display)
             val fromSq = move.substring(0, 2)
             val toSq = move.substring(2, 4)
             val from = ChessLogic.squareToRowCol(fromSq)
             val to = ChessLogic.squareToRowCol(toSq)
-            
-            if (from != null && to != null) {
+            val wrongMoveFen = if (from != null && to != null) {
                 val boardAfterWrongMove = ChessLogic.movePiece(currentBoard, from, to)
-                val fen = ChessLogic.boardToRepetitionState(boardAfterWrongMove, if (turnColor == PieceColor.White) PieceColor.Black else PieceColor.White, historyForEval)
-                requestEvaluation(fen)
+                ChessLogic.boardToRepetitionState(boardAfterWrongMove, afterWrongTurn, historyForEval)
             } else {
-                val fen = ChessLogic.boardToRepetitionState(currentBoard, turnColor, historyForEval)
-                requestEvaluation(fen)
+                ChessLogic.boardToRepetitionState(currentBoard, turnColor, historyForEval)
             }
+
+            // FEN after the correct game move (to compare)
+            val correctBoard = ChessLogic.replayBoardAtMove(moves.map { it.san }, currentIdx + 1)
+            val correctMoveHistory = ChessLogic.replayBoardWithHistory(moves.take(currentIdx + 1).map { it.san })
+            val correctMoveFen = ChessLogic.boardToRepetitionState(correctBoard, afterWrongTurn, correctMoveHistory)
+
+            // Show wrong-move eval in the top panel
+            requestEvaluation(wrongMoveFen)
 
             _uiState.update { state ->
                 state.copy(
@@ -769,35 +774,31 @@ class ChessViewModel @Inject constructor(
                     hasAttemptedCurrentMove = true
                 )
             }
-            
-            // Actualizar el mensaje de error con la evaluación y guardar el fallo localmente
+
+            // After the wrong-move eval finishes, also compute the correct-move eval and save the entry
             viewModelScope.launch {
-                // Pequeña espera para asegurar que la evaluación se actualizó en el estado
-                delay(600)
-                val currentEval = _uiState.value.stockfishEval
-                // Format eval using same ♔/♚/= convention as the main eval display
-                val evalText = if (currentEval != null) {
-                    when {
-                        currentEval.mateIn != null -> {
-                            val m = currentEval.mateIn
-                            if (m >= 0) "♔ M$m" else "♚ M${-m}"
-                        }
-                        currentEval.centipawns != null -> {
-                            val cp = currentEval.centipawns
-                            val abs = "%.2f".format(kotlin.math.abs(cp / 100.0))
-                            when {
-                                cp > 30  -> "♔ $abs"
-                                cp < -30 -> "♚ $abs"
-                                else     -> "= $abs"
-                            }
-                        }
-                        else -> ""
-                    }
-                } else ""
+                // Wait for requestEvaluation (600 ms search + overhead) to finish
+                delay(800)
+                val wrongEval = _uiState.value.stockfishEval
+                val evalText = formatEvalWhitePerspective(wrongEval)
 
                 if (evalText.isNotEmpty()) {
                     _uiState.update { it.copy(voteErrorMessage = UiText.guessWrong(language, moveSan) + " ($evalText)") }
                 }
+
+                // Compute eval for the correct game move (sequential, after mutex is released)
+                val rawCorrectEval = try {
+                    stockfishEngine.getEvaluation(correctMoveFen, 600)
+                } catch (_: Exception) { null }
+
+                val isBlackToMove = correctMoveFen.split(" ").getOrNull(1) == "b"
+                val correctEvalNorm = if (isBlackToMove && rawCorrectEval != null) {
+                    StockfishEngine.StockfishEval(
+                        centipawns = rawCorrectEval.centipawns?.let { -it },
+                        mateIn = rawCorrectEval.mateIn?.let { -it }
+                    )
+                } else rawCorrectEval
+                val correctEvalText = formatEvalWhitePerspective(correctEvalNorm)
 
                 // Save failed move locally (only on first attempt to avoid duplicates)
                 if (isFirstAttempt) {
@@ -807,7 +808,8 @@ class ChessViewModel @Inject constructor(
                             moveIndex = currentIdx,
                             actualSan = moveSan,
                             expectedSan = expectedMoveSan,
-                            evalText = evalText
+                            evalText = evalText,
+                            correctEvalText = correctEvalText
                         )
                         settingsRepository.saveGuessFailedMove(id, entry)
                         val updatedFailed = settingsRepository.getGuessFailedMoves(id)
@@ -816,6 +818,22 @@ class ChessViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** Format a Stockfish eval (already normalised to white's perspective) as ♔/♚/= string. */
+    private fun formatEvalWhitePerspective(eval: StockfishEngine.StockfishEval?): String = when {
+        eval == null -> ""
+        eval.mateIn != null -> if (eval.mateIn >= 0) "♔ M${eval.mateIn}" else "♚ M${-eval.mateIn}"
+        eval.centipawns != null -> {
+            val cp = eval.centipawns
+            val abs = "%.2f".format(kotlin.math.abs(cp / 100.0))
+            when {
+                cp > 30  -> "♔ $abs"
+                cp < -30 -> "♚ $abs"
+                else     -> "= $abs"
+            }
+        }
+        else -> ""
     }
 
     fun closeVariationPopup() {

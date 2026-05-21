@@ -37,8 +37,9 @@ data class SavedGuessGame(
 
 data class GuessFailedMoveEntry(
     val moveIndex: Int,
-    val actualSan: String,   // move the user played
-    val expectedSan: String, // correct move
-    val evalText: String     // formatted evaluation (e.g. "♔ 1.50", "♚ M3")
+    val actualSan: String,       // move the user played
+    val expectedSan: String,     // correct move
+    val evalText: String,        // eval after the wrong move (formatted: "♔ 1.50", "♚ M3")
+    val correctEvalText: String  // eval after the correct game move
 )
 
