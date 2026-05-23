@@ -157,20 +157,23 @@ fun ChessBoard(
                             val piece = board[r][c]
                             if (piece != null) {
                                 val isWhite = piece.color == PieceColor.White
-                                val maxFontSize = squareSize.value * 0.85f
-                                val requestedFontSize = squareSize.value * pieceSize
-                                val effectiveFontSize = requestedFontSize.coerceAtMost(maxFontSize)
+                                // compute font in Sp using the Dp squareSize and current density to avoid glyph overflow
+                                val requestedDp = squareSize * pieceSize
+                                val maxDp = squareSize * 0.85f
+                                val requestedSp = with(density) { requestedDp.toSp() }
+                                val maxSp = with(density) { maxDp.toSp() }
+                                val effectiveFontSize = if (requestedSp.value <= maxSp.value) requestedSp else maxSp
                                 Text(
                                     text = pieceSymbol(piece),
                                     color = if (isWhite) whitePieceColor else blackPieceColor,
-                                    fontSize = effectiveFontSize.sp,
+                                    fontSize = effectiveFontSize,
                                     style = TextStyle(
                                         shadow = Shadow(
                                             color = if (isWhite) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f),
                                             offset = Offset(1f, 1f),
                                             blurRadius = 2f
                                         ),
-                                        lineHeight = effectiveFontSize.sp,
+                                        lineHeight = effectiveFontSize,
                                         platformStyle = PlatformTextStyle(includeFontPadding = false)
                                     )
                                 )
@@ -247,20 +250,22 @@ fun ChessBoard(
                     contentAlignment = Alignment.Center
                 ) {
                     val isWhite = piece.color == PieceColor.White
-                    val maxFontSize = squareSize.value * 0.85f
-                    val requestedFontSize = squareSize.value * pieceSize
-                    val effectiveFontSize = requestedFontSize.coerceAtMost(maxFontSize)
+                    val requestedDp = squareSize * pieceSize
+                    val maxDp = squareSize * 0.85f
+                    val requestedSp = with(density) { requestedDp.toSp() }
+                    val maxSp = with(density) { maxDp.toSp() }
+                    val effectiveFontSize = if (requestedSp.value <= maxSp.value) requestedSp else maxSp
                     Text(
                         text = pieceSymbol(piece),
                         color = if (isWhite) whitePieceColor else blackPieceColor,
-                        fontSize = effectiveFontSize.sp,
+                        fontSize = effectiveFontSize,
                         style = TextStyle(
                             shadow = Shadow(
                                 color = if (isWhite) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f),
                                 offset = Offset(1f, 1f),
                                 blurRadius = 2f
                             ),
-                            lineHeight = effectiveFontSize.sp,
+                            lineHeight = effectiveFontSize,
                             platformStyle = PlatformTextStyle(includeFontPadding = false)
                         )
                     )
