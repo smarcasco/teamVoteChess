@@ -412,7 +412,8 @@ object UiText {
         "coin_history_balance" to "Balance",
         "coin_history_concept" to "Concept",
         "coin_history_date" to "Date",
-        "no_time_limit" to "No time limit"
+        "no_time_limit" to "No time limit",
+        "disable_drag" to "Disable drag"
     )
 
     @Suppress("unused")
@@ -738,6 +739,9 @@ object UiText {
 
     fun showCoordinates(uiLanguage: AppLanguage): String =
         t(uiLanguage, "show_coordinates")
+
+    fun disableDrag(uiLanguage: AppLanguage): String =
+        t(uiLanguage, "disable_drag")
 
     fun close(uiLanguage: AppLanguage): String =
         t(uiLanguage, "close")

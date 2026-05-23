@@ -55,32 +55,39 @@ fun ChessBoard(
         val squareSize = this.maxWidth / 8
         val density = LocalDensity.current
         val squarePx = with(density) { squareSize.toPx() }
+
+        // Draw the board squares, highlights and coordinates
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // local drawing continues
             for (displayR in 0 until 8) {
                 for (displayC in 0 until 8) {
                     val r = if (isFlipped) 7 - displayR else displayR
                     val c = if (isFlipped) 7 - displayC else displayC
 
+                    val topLeft = Offset(displayC * squareSize.toPx(), displayR * squareSize.toPx())
+                    val size = Size(squareSize.toPx(), squareSize.toPx())
+
                     drawRect(
                         color = if ((r + c) % 2 == 0) lightSquareColor else darkSquareColor,
-                        topLeft = Offset(displayC * squareSize.toPx(), displayR * squareSize.toPx()),
-                        size = Size(squareSize.toPx(), squareSize.toPx())
+                        topLeft = topLeft,
+                        size = size
                     )
+
                     if (lastMove?.first == (r to c) || lastMove?.second == (r to c)) {
                         drawRect(
                             color = Color.Blue.copy(alpha = 0.2f),
-                            topLeft = Offset(displayC * squareSize.toPx(), displayR * squareSize.toPx()),
-                            size = Size(squareSize.toPx(), squareSize.toPx())
+                            topLeft = topLeft,
+                            size = size
                         )
                     }
+
                     if (selectedSquare == (r to c)) {
                         drawRect(
                             color = Color.Yellow.copy(alpha = 0.4f),
-                            topLeft = Offset(displayC * squareSize.toPx(), displayR * squareSize.toPx()),
-                            size = Size(squareSize.toPx(), squareSize.toPx())
+                            topLeft = topLeft,
+                            size = size
                         )
                     }
+
                     if ((r to c) in validMoves) {
                         drawCircle(
                             color = Color.Black.copy(alpha = 0.2f),
@@ -91,7 +98,6 @@ fun ChessBoard(
                 }
             }
 
-            // Draw board coordinates
             if (showCoordinates) {
                 val coordPaint = android.graphics.Paint().apply {
                     textSize = squareSize.toPx() * 0.26f
@@ -103,12 +109,10 @@ fun ChessBoard(
                         for (displayC in 0 until 8) {
                             val r = if (isFlipped) 7 - displayR else displayR
                             val c = if (isFlipped) 7 - displayC else displayC
-                            // Contrast color: opposite square color
                             val squareIsLight = (r + c) % 2 == 0
                             coordPaint.color = if (squareIsLight) darkSquareColor.copy(alpha = 0.85f).toArgb()
-                                               else lightSquareColor.copy(alpha = 0.85f).toArgb()
+                            else lightSquareColor.copy(alpha = 0.85f).toArgb()
 
-                            // File letter (a-h) at bottom-right of bottom row
                             if (displayR == 7) {
                                 val fileChar = ('a' + c).toString()
                                 val textWidth = coordPaint.measureText(fileChar)
@@ -120,7 +124,6 @@ fun ChessBoard(
                                 )
                             }
 
-                            // Rank number (1-8) at top-left of leftmost column
                             if (displayC == 0) {
                                 val rankChar = (8 - r).toString()
                                 canvas.nativeCanvas.drawText(
@@ -135,31 +138,27 @@ fun ChessBoard(
                 }
             }
         }
-        // Instead of trying to manage mutable state from inside the Canvas block above,
-        // set up a pointerInput that calculates start/end squares using the known squarePx.
-        // We create a separate pointerInput modifier applied to an invisible Box that sits
-        // on top of the board area (covers the same space). This avoids interfering with
-        // the clickable modifiers on individual squares for taps.
-        Column {
+
+        // Piece overlay: clickable boxes showing pieces
+        Column(modifier = Modifier.matchParentSize()) {
             for (displayR in 0 until 8) {
-                Row {
+                Row(modifier = Modifier.weight(1f)) {
                     for (displayC in 0 until 8) {
                         val r = if (isFlipped) 7 - displayR else displayR
                         val c = if (isFlipped) 7 - displayC else displayC
                         Box(
                             modifier = Modifier
-                                .size(squareSize)
+                                .weight(1f)
+                                .fillMaxHeight()
                                 .clipToBounds()
                                 .clickable { onSquareClick(r, c) },
                             contentAlignment = Alignment.Center
-                                        Box(
-                                            modifier = Modifier
-                                                .matchParentSize()
-                                                .then(
-                                                    if (!disableDrag) Modifier.pointerInput(squarePx, isFlipped) {
-                                                        val threshold = 10f
-                                                        detectDragGestures(
-                                                            onDragStart = { offset ->
+                        ) {
+                            val piece = board[r][c]
+                            if (piece != null) {
+                                val isWhite = piece.color == PieceColor.White
+                                val maxFontSize = squareSize.value * 0.85f
+                                val requestedFontSize = squareSize.value * pieceSize
                                 val effectiveFontSize = requestedFontSize.coerceAtMost(maxFontSize)
                                 Text(
                                     text = pieceSymbol(piece),
@@ -181,6 +180,7 @@ fun ChessBoard(
                 }
             }
         }
+
         // Drag overlay: detect drags and show a floating piece while dragging
         val isDragging = remember { mutableStateOf(false) }
         val dragOffset = remember { mutableStateOf(Offset.Zero) }
@@ -194,7 +194,6 @@ fun ChessBoard(
                     val threshold = 10f
                     detectDragGestures(
                         onDragStart = { offset ->
-                            // compute starting square (display coords)
                             val startC = (offset.x / squarePx).toInt().coerceIn(0, 7)
                             val startR = (offset.y / squarePx).toInt().coerceIn(0, 7)
                             val displayR = startR
@@ -203,14 +202,15 @@ fun ChessBoard(
                             val logicalC = if (isFlipped) 7 - displayC else displayC
                             dragFrom.value = logicalR to logicalC
                             draggedPiece.value = board[logicalR][logicalC]
-                            // center piece under finger
                             dragOffset.value = offset - Offset(squarePx / 2f, squarePx / 2f)
                             isDragging.value = true
                         },
-                        onDrag = { change, _ ->
-                                                        )
-                                                    } else Modifier
-                                                )
+                        onDrag = { change, dragAmount ->
+                            // update floating piece position
+                            dragOffset.value = dragOffset.value + dragAmount
+                            // no-op: not consuming pointer change here
+                        },
+                        onDragEnd = {
                             val s = dragFrom.value
                             val e = dragOffset.value + Offset(squarePx / 2f, squarePx / 2f)
                             isDragging.value = false
@@ -218,19 +218,12 @@ fun ChessBoard(
                             val dx = e.x - (s?.second ?: 0) * squarePx
                             val dy = e.y - (s?.first ?: 0) * squarePx
                             val moved = kotlin.math.hypot(dx, dy) > threshold
-                            // compute end square
                             val endC = (e.x / squarePx).toInt().coerceIn(0, 7)
                             val endR = (e.y / squarePx).toInt().coerceIn(0, 7)
-                            val displayStartR = s?.first ?: 0
-                            val displayStartC = s?.second ?: 0
-                            val startLogicalR = displayStartR
-                            val startLogicalC = displayStartC
-                            val endDisplayR = endR
-                            val endDisplayC = endC
-                            val endLogicalR = if (isFlipped) 7 - endDisplayR else endDisplayR
-                            val endLogicalC = if (isFlipped) 7 - endDisplayC else endDisplayC
-                            if (moved && s != null && (startLogicalR != endLogicalR || startLogicalC != endLogicalC)) {
-                                onSquareClick(startLogicalR, startLogicalC)
+                            val endLogicalR = if (isFlipped) 7 - endR else endR
+                            val endLogicalC = if (isFlipped) 7 - endC else endC
+                            if (moved && s != null && (s.first != endLogicalR || s.second != endLogicalC)) {
+                                onSquareClick(s.first, s.second)
                                 onSquareClick(endLogicalR, endLogicalC)
                             }
                             dragFrom.value = null
@@ -245,7 +238,6 @@ fun ChessBoard(
                     )
                 }
         ) {
-            // Floating piece visual while dragging
             if (isDragging.value && draggedPiece.value != null) {
                 val piece = draggedPiece.value!!
                 Box(
@@ -279,7 +271,16 @@ fun ChessBoard(
 }
 
 fun pieceSymbol(piece: Piece): String {
-    return when (piece.type) {
+    // Use white-piece glyphs for white, black-piece glyphs for black
+    val white = when (piece.type) {
+        PieceType.King -> "\u2654"
+        PieceType.Queen -> "\u2655"
+        PieceType.Rook -> "\u2656"
+        PieceType.Bishop -> "\u2657"
+        PieceType.Knight -> "\u2658"
+        PieceType.Pawn -> "\u2659"
+    }
+    val black = when (piece.type) {
         PieceType.King -> "\u265A"
         PieceType.Queen -> "\u265B"
         PieceType.Rook -> "\u265C"
@@ -287,4 +288,5 @@ fun pieceSymbol(piece: Piece): String {
         PieceType.Knight -> "\u265E"
         PieceType.Pawn -> "\u265F"
     }
+    return if (piece.color == PieceColor.White) white else black
 }
