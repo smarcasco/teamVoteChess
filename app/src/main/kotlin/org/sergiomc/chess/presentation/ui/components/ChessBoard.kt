@@ -236,15 +236,10 @@ fun ChessBoard(
 }
 
 fun pieceSymbol(piece: Piece): String {
-    val white = when (piece.type) {
-        PieceType.King -> "\u2654"
-        PieceType.Queen -> "\u2655"
-        PieceType.Rook -> "\u2656"
-        PieceType.Bishop -> "\u2657"
-        PieceType.Knight -> "\u2658"
-        PieceType.Pawn -> "\u2659"
-    }
-    val black = when (piece.type) {
+    // Use the filled glyphs (black-piece glyphs) for all pieces and rely on Text color
+    // to show white pieces as filled white glyphs. This avoids the hollow/outline
+    // appearance of the Unicode white-piece glyphs.
+    return when (piece.type) {
         PieceType.King -> "\u265A"
         PieceType.Queen -> "\u265B"
         PieceType.Rook -> "\u265C"
@@ -252,6 +247,5 @@ fun pieceSymbol(piece: Piece): String {
         PieceType.Knight -> "\u265E"
         PieceType.Pawn -> "\u265F"
     }
-    return if (piece.color == PieceColor.White) white else black
 }
 

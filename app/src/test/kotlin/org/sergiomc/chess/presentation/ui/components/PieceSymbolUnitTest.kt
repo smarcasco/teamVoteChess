@@ -16,12 +16,13 @@ class PieceSymbolUnitTest {
         val knight = Piece(PieceColor.White, PieceType.Knight)
         val pawn = Piece(PieceColor.White, PieceType.Pawn)
 
-        assertEquals("\u2654", pieceSymbol(king))
-        assertEquals("\u2655", pieceSymbol(queen))
-        assertEquals("\u2656", pieceSymbol(rook))
-        assertEquals("\u2657", pieceSymbol(bishop))
-        assertEquals("\u2658", pieceSymbol(knight))
-        assertEquals("\u2659", pieceSymbol(pawn))
+        // White pieces use filled glyphs (black-piece glyphs) but are colored via Text color
+        assertEquals("\u265A", pieceSymbol(king))
+        assertEquals("\u265B", pieceSymbol(queen))
+        assertEquals("\u265C", pieceSymbol(rook))
+        assertEquals("\u265D", pieceSymbol(bishop))
+        assertEquals("\u265E", pieceSymbol(knight))
+        assertEquals("\u265F", pieceSymbol(pawn))
     }
 
     @Test
