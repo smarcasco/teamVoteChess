@@ -154,6 +154,7 @@ fun ChessScreen(
     var editSubcategoryExpanded by remember { mutableStateOf(false) }
     var editPlayerExpanded by remember { mutableStateOf(false) }
     var showSavePositionSheet by remember { mutableStateOf(false) }
+    var disableDrag by remember { mutableStateOf(uiState.boardSettings.disableDrag) }
 
     LaunchedEffect(uiState.boardSettings) {
         pieceSize = uiState.boardSettings.pieceSize
@@ -170,6 +171,7 @@ fun ChessScreen(
             ColorOptions.DarkSquare.find { it.key == uiState.boardSettings.darkSquareKey }?.color
                 ?: Color(0xFF779556)
         showCoordinates = uiState.boardSettings.showCoordinates
+        disableDrag = uiState.boardSettings.disableDrag
     }
 
     fun saveCurrentBoardSettings(
@@ -178,13 +180,14 @@ fun ChessScreen(
         bColor: Color = blackPieceColor,
         lColor: Color = lightSquareColor,
         dColor: Color = darkSquareColor,
-        coordsVisible: Boolean = showCoordinates
+        coordsVisible: Boolean = showCoordinates,
+        disableDragValue: Boolean = disableDrag
     ) {
         val whiteKey = ColorOptions.WhitePiece.find { it.color == wColor }?.key ?: "classic_white"
         val blackKey = ColorOptions.BlackPiece.find { it.color == bColor }?.key ?: "classic_black"
         val lightKey = ColorOptions.LightSquare.find { it.color == lColor }?.key ?: "classic_light"
         val darkKey = ColorOptions.DarkSquare.find { it.color == dColor }?.key ?: "classic_dark"
-        viewModel.saveBoardSettings(pSize, whiteKey, blackKey, lightKey, darkKey, coordsVisible)
+        viewModel.saveBoardSettings(pSize, whiteKey, blackKey, lightKey, darkKey, coordsVisible, disableDragValue)
     }
 
     LaunchedEffect(uiState.lastMoveResult) {
@@ -1069,6 +1072,7 @@ fun ChessScreen(
                                 darkSquareColor = darkSquareColor,
                                 isFlipped = isFlipped,
                                 showCoordinates = showCoordinates,
+                                disableDrag = uiState.boardSettings.disableDrag,
                                 onSquareClick = { r, c ->
                                     if (uiState.isPositionEditMode) {
                                         when {
@@ -1427,22 +1431,25 @@ fun ChessScreen(
                 lightSquareOptions = ColorOptions.LightSquare,
                 darkSquareOptions = ColorOptions.DarkSquare,
                 onUpgrade = { /* TODO */ },
-                onSave = { newPieceSize, newWhite, newBlack, newLight, newDark, newCoords ->
+                onSave = { newPieceSize, newWhite, newBlack, newLight, newDark, newCoords, newDisableDrag ->
                     pieceSize = newPieceSize
                     whitePieceColor = newWhite
                     blackPieceColor = newBlack
                     lightSquareColor = newLight
                     darkSquareColor = newDark
                     showCoordinates = newCoords
+                    disableDrag = newDisableDrag
                     saveCurrentBoardSettings(
                         newPieceSize,
                         newWhite,
                         newBlack,
                         newLight,
                         newDark,
-                        newCoords
+                        newCoords,
+                        newDisableDrag
                     )
                 },
+                disableDrag = disableDrag,
                 onDismiss = { showSettingsDialog = false }
             )
         }

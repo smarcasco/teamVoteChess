@@ -1548,6 +1548,7 @@ fun HomeScreen(
                                 darkSquareColor = Color(0xFF779556),
                                 isFlipped = selectedPosition!!.player == "black",
                                 showCoordinates = false,
+                                disableDrag = false,
                                 onSquareClick = { _, _ -> }
                             )
                         }
@@ -1957,6 +1958,7 @@ fun HomeScreen(
             blackPieceColor = Color.Black,
             lightSquareColor = Color.LightGray,
             darkSquareColor = Color.DarkGray,
+                disableDrag = false,
             uiLanguage = uiLanguage,
             isPremium = isTempPremiumActive || isCreatorUser,
             isTempPremiumActive = isTempPremiumActive,

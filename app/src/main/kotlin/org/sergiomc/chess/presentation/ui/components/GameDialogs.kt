@@ -80,6 +80,7 @@ fun SettingsDialog(
     lightSquareColor: Color,
     darkSquareColor: Color,
     showCoordinates: Boolean = false,
+    disableDrag: Boolean = false,
     uiLanguage: AppLanguage,
     isPremium: Boolean,
     isTempPremiumActive: Boolean = false,
@@ -90,7 +91,7 @@ fun SettingsDialog(
     darkSquareOptions: List<ColorOption>,
     onUpgrade: () -> Unit,
     onActivateTempPremium: () -> Unit = {},
-    onSave: (pieceSize: Float, whitePieceColor: Color, blackPieceColor: Color, lightSquareColor: Color, darkSquareColor: Color, showCoordinates: Boolean) -> Unit = { _, _, _, _, _, _ -> },
+    onSave: (pieceSize: Float, whitePieceColor: Color, blackPieceColor: Color, lightSquareColor: Color, darkSquareColor: Color, showCoordinates: Boolean, disableDrag: Boolean) -> Unit = { _, _, _, _, _, _, _ -> },
     onDismiss: () -> Unit
 ) {
     // Todo el estado se gestiona localmente para evitar problemas de captura en lambdas
@@ -100,6 +101,7 @@ fun SettingsDialog(
     var localLightSquareColor by remember { mutableStateOf(lightSquareColor) }
     var localDarkSquareColor by remember { mutableStateOf(darkSquareColor) }
     var localShowCoordinates by remember { mutableStateOf(showCoordinates) }
+    var localDisableDrag by remember { mutableStateOf(disableDrag) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -135,6 +137,20 @@ fun SettingsDialog(
                     )
                 }
 
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // No UiText entry for this label yet; use a simple literal
+                    Text(if (uiLanguage == AppLanguage.Spanish) "Desactivar arrastrar" else "Disable drag", style = MaterialTheme.typography.bodyMedium)
+                    Switch(
+                        checked = localDisableDrag,
+                        onCheckedChange = { localDisableDrag = it }
+                    )
+                }
+
                 if (!isPremium) {
                     Spacer(modifier = Modifier.height(16.dp))
                     if (isTempPremiumActive) {
@@ -161,7 +177,7 @@ fun SettingsDialog(
         },
         confirmButton = {
             Button(onClick = {
-                onSave(localPieceSize, localWhitePieceColor, localBlackPieceColor, localLightSquareColor, localDarkSquareColor, localShowCoordinates)
+                onSave(localPieceSize, localWhitePieceColor, localBlackPieceColor, localLightSquareColor, localDarkSquareColor, localShowCoordinates, localDisableDrag)
                 onDismiss()
             }) {
                 Text(UiText.saveChanges(uiLanguage))

@@ -1415,14 +1415,23 @@ class ChessViewModel @Inject constructor(
 
     fun getBoardSettings() = settingsRepository.getBoardSettings()
     
-    fun saveBoardSettings(pieceSize: Float, white: String, black: String, light: String, dark: String, showCoordinates: Boolean = false) {
+    fun saveBoardSettings(
+        pieceSize: Float,
+        white: String,
+        black: String,
+        light: String,
+        dark: String,
+        showCoordinates: Boolean = false,
+        disableDrag: Boolean = false
+    ) {
         val settings = org.sergiomc.chess.domain.model.BoardUiSettings(
             pieceSize = pieceSize,
             whitePieceKey = white,
             blackPieceKey = black,
             lightSquareKey = light,
             darkSquareKey = dark,
-            showCoordinates = showCoordinates
+            showCoordinates = showCoordinates,
+            disableDrag = disableDrag
         )
         settingsRepository.saveBoardSettings(settings)
         _uiState.update { it.copy(boardSettings = settings) }
@@ -1547,7 +1556,8 @@ data class ChessUiState(
         blackPieceKey = "classic_black",
         lightSquareKey = "classic_light",
         darkSquareKey = "classic_dark",
-        showCoordinates = false
+        showCoordinates = false,
+        disableDrag = false
     ),
     val isWaitingBot: Boolean = false,
     val isLocalBotPlay: Boolean = false,
