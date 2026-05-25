@@ -49,6 +49,8 @@ class MainViewModelTest {
         whenever(chessRepository.getOpenGames(any())).thenReturn(flowOf(emptyList()))
         whenever(teamRepository.getMyTeams(any())).thenReturn(flowOf(emptyList()))
         whenever(teamRepository.getPublicTeams()).thenReturn(flowOf(emptyList()))
+        // Ensure sent invitations is stubbed to avoid NPE in MainViewModel init collectors
+        whenever(teamRepository.getSentInvitations(any())).thenReturn(flowOf(emptyList()))
         whenever(teamRepository.getTeamInvitations(any())).thenReturn(flowOf(emptyList()))
         whenever(positionRepository.getPositions()).thenReturn(flowOf(emptyList()))
         whenever(userRepository.getPositionResults(any())).thenReturn(flowOf(emptyList()))
