@@ -1359,6 +1359,190 @@ class ChessViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Heuristic analysis: produce a short, verifiable textual explanation of who is better and why.
+     * This is intentionally lightweight and deterministic (no LLM) so it can run on-device.
+     */
+    fun requestHeuristicAnalysis() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAnalyzingHeuristic = true, heuristicAnalysis = null) }
+
+            // Capture snapshot of board and eval
+            val state = _uiState.value
+            val board = state.board
+            val eval = state.stockfishEval
+
+            // Compute facts in background
+            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                buildString {
+                    // Who is better from eval (centered on white perspective)
+                    if (eval == null) {
+                        append(if (language == AppLanguage.Spanish) "Evaluación: no disponible." else "Evaluation: not available.")
+                    } else if (eval.mateIn != null) {
+                        val m = eval.mateIn
+                        val winner = if (m >= 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else (if (language == AppLanguage.Spanish) "negras" else "black")
+                        append(if (language == AppLanguage.Spanish) "Evaluación: mate en ${kotlin.math.abs(m)} a favor de $winner." else "Evaluation: mate in ${kotlin.math.abs(m)} for $winner.")
+                    } else if (eval.centipawns != null) {
+                        val cp = eval.centipawns
+                        val pawns = "%.2f".format(kotlin.math.abs(cp / 100.0))
+                        val side = if (cp > 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else if (cp < 0) (if (language == AppLanguage.Spanish) "negras" else "black") else (if (language == AppLanguage.Spanish) "igualadas" else "even")
+                        append(if (language == AppLanguage.Spanish) "Evaluación: ${if (cp>0) "+" else ""}$cp centipawns (~$pawns peones) — ventaja para $side." else "Eval: ${if (cp>0) "+" else ""}$cp centipawns (~$pawns pawns) — advantage for $side.")
+                    } else {
+                        append(if (language == AppLanguage.Spanish) "Evaluación: no concluyente." else "Evaluation: inconclusive.")
+                    }
+
+                    append("\n")
+
+                    // Material balance
+                    val mat = computeMaterialBalance(board)
+                    append(if (language == AppLanguage.Spanish) "Balance material aproximado: $mat (positivo favorece a las blancas)." else "Approx. material balance: $mat (positive favors white).")
+                    append("\n")
+
+                    // Vulnerable pieces
+                    val vulnerable = findVulnerablePieces(board)
+                    if (vulnerable.isNotEmpty()) {
+                        append(if (language == AppLanguage.Spanish) "Piezas vulnerables sin defensa: " else "Vulnerable undefended pieces: ")
+                        append(vulnerable.joinToString("; ") { (sq, sym, attackers) ->
+                            val sqName = boardSquareName(sq)
+                            val atk = attackers.joinToString(", ") { boardSquareName(it) }
+                            "${sym}@${sqName} (ataques desde $atk)"
+                        })
+                        append("\n")
+                    }
+
+                    // Passed pawns simple count
+                    val passed = countPassedPawns(board)
+                    if (passed.first + passed.second > 0) {
+                        append(if (language == AppLanguage.Spanish) "Peones pasados: blancas=${passed.first}, negras=${passed.second}." else "Passed pawns: white=${passed.first}, black=${passed.second}.")
+                        append("\n")
+                    }
+
+                    // King safety heuristic (very simple)
+                    val ks = evaluateKingSafety(board)
+                    append(if (language == AppLanguage.Spanish) "Seguridad de rey: $ks." else "King safety: $ks.")
+                }
+            }
+
+            _uiState.update { it.copy(isAnalyzingHeuristic = false, heuristicAnalysis = text) }
+        }
+    }
+
+    fun dismissHeuristicAnalysis() {
+        _uiState.update { it.copy(heuristicAnalysis = null, isAnalyzingHeuristic = false) }
+    }
+
+    // Helper: compute a simple material balance (positive = white advantage)
+    private fun computeMaterialBalance(board: Array<Array<org.sergiomc.chess.domain.model.Piece?>>): Int {
+        val vals = mapOf(
+            org.sergiomc.chess.domain.model.PieceType.Pawn to 1,
+            org.sergiomc.chess.domain.model.PieceType.Knight to 3,
+            org.sergiomc.chess.domain.model.PieceType.Bishop to 3,
+            org.sergiomc.chess.domain.model.PieceType.Rook to 5,
+            org.sergiomc.chess.domain.model.PieceType.Queen to 9
+        )
+        var score = 0
+        for (r in 0..7) for (c in 0..7) {
+            val p = board[r][c] ?: continue
+            val v = vals[p.type] ?: 0
+            score += if (p.color == org.sergiomc.chess.domain.model.PieceColor.White) v else -v
+        }
+        return score
+    }
+
+    // Helper: find pieces attacked but not defended (very simple)
+    private fun findVulnerablePieces(board: Array<Array<org.sergiomc.chess.domain.model.Piece?>>): List<Triple<Pair<Int,Int>, String, List<Pair<Int,Int>>>> {
+        val results = mutableListOf<Triple<Pair<Int,Int>, String, List<Pair<Int,Int>>>>()
+        for (r in 0..7) for (c in 0..7) {
+            val p = board[r][c] ?: continue
+            val attackers = mutableListOf<Pair<Int,Int>>()
+            val defenders = mutableListOf<Pair<Int,Int>>()
+            for (ar in 0..7) for (ac in 0..7) {
+                val q = board[ar][ac] ?: continue
+                if (q.color != p.color) {
+                    val moves = ChessLogic.legalMovesForPiece(board, ar, ac, emptyList())
+                    if (moves.contains(Pair(r, c))) attackers.add(ar to ac)
+                } else if (q.color == p.color && !(ar == r && ac == c)) {
+                    val moves = ChessLogic.legalMovesForPiece(board, ar, ac, emptyList())
+                    if (moves.contains(Pair(r, c))) defenders.add(ar to ac)
+                }
+            }
+            if (attackers.isNotEmpty() && defenders.isEmpty()) {
+                results.add(Triple(r to c, pieceSymbol(p), attackers))
+            }
+        }
+        return results
+    }
+
+    // Helper: count passed pawns for both sides (very simple)
+    private fun countPassedPawns(board: Array<Array<org.sergiomc.chess.domain.model.Piece?>>): Pair<Int,Int> {
+        var white = 0; var black = 0
+        for (r in 0..7) for (c in 0..7) {
+            val p = board[r][c] ?: continue
+            if (p.type != org.sergiomc.chess.domain.model.PieceType.Pawn) continue
+            val file = c
+            if (p.color == org.sergiomc.chess.domain.model.PieceColor.White) {
+                var isPassed = true
+                for (rr in r-1 downTo 0) {
+                    val q = board[rr][file]
+                    if (q != null && q.type == org.sergiomc.chess.domain.model.PieceType.Pawn && q.color == org.sergiomc.chess.domain.model.PieceColor.Black) { isPassed = false; break }
+                }
+                if (isPassed) white++
+            } else {
+                var isPassed = true
+                for (rr in r+1..7) {
+                    val q = board[rr][file]
+                    if (q != null && q.type == org.sergiomc.chess.domain.model.PieceType.Pawn && q.color == org.sergiomc.chess.domain.model.PieceColor.White) { isPassed = false; break }
+                }
+                if (isPassed) black++
+            }
+        }
+        return white to black
+    }
+
+    // Simple king safety heuristic
+    private fun evaluateKingSafety(board: Array<Array<org.sergiomc.chess.domain.model.Piece?>>): String {
+        // Find kings
+        var wking: Pair<Int,Int>? = null
+        var bking: Pair<Int,Int>? = null
+        for (r in 0..7) for (c in 0..7) {
+            val p = board[r][c] ?: continue
+            if (p.type == org.sergiomc.chess.domain.model.PieceType.King) {
+                if (p.color == org.sergiomc.chess.domain.model.PieceColor.White) wking = r to c else bking = r to c
+            }
+        }
+        fun attacksNear(k: Pair<Int,Int>?): Int {
+            if (k == null) return 0
+            val (kr,kc) = k
+            var cnt = 0
+            for (dr in -2..2) for (dc in -2..2) {
+                val rr = kr + dr; val cc = kc + dc
+                if (rr in 0..7 && cc in 0..7) {
+                    val q = board[rr][cc]
+                    if (q != null && q.color == org.sergiomc.chess.domain.model.PieceColor.Black) cnt++
+                }
+            }
+            return cnt
+        }
+        val wAtt = attacksNear(wking)
+        val bAtt = attacksNear(bking)
+        return when {
+            wAtt > bAtt + 2 -> if (language == AppLanguage.Spanish) "rey blanco en peligro relativo" else "white king relatively unsafe"
+            bAtt > wAtt + 2 -> if (language == AppLanguage.Spanish) "rey negro en peligro relativo" else "black king relatively unsafe"
+            else -> if (language == AppLanguage.Spanish) "seguridad similar para ambos reyes" else "similar king safety for both"
+        }
+    }
+
+    private fun pieceSymbol(p: org.sergiomc.chess.domain.model.Piece): String = when (p.type) {
+        org.sergiomc.chess.domain.model.PieceType.King -> "K"
+        org.sergiomc.chess.domain.model.PieceType.Queen -> "Q"
+        org.sergiomc.chess.domain.model.PieceType.Rook -> "R"
+        org.sergiomc.chess.domain.model.PieceType.Bishop -> "B"
+        org.sergiomc.chess.domain.model.PieceType.Knight -> "N"
+        org.sergiomc.chess.domain.model.PieceType.Pawn -> "P"
+    }
+
+    private fun boardSquareName(sq: Pair<Int,Int>): String = "${'a' + sq.second}${8 - sq.first}"
+
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
@@ -1577,6 +1761,8 @@ data class ChessUiState(
     val stockfishEval: StockfishEngine.StockfishEval? = null,
     val guessModeOption: String? = null,
     val guessFailedMoves: List<GuessFailedMoveEntry> = emptyList(),
+    val heuristicAnalysis: String? = null,
+    val isAnalyzingHeuristic: Boolean = false,
     val isSubmittingResignVote: Boolean = false,
     val isPositionMode: Boolean = false,
     val positionIsChess960: Boolean = false,

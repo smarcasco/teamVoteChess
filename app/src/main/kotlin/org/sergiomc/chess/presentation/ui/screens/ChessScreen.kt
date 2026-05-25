@@ -1213,6 +1213,13 @@ fun ChessScreen(
                                         contentDescription = "Next"
                                     )
                                 }
+                                // Heuristic analysis button (Guess mode)
+                                Button(
+                                    onClick = { viewModel.requestHeuristicAnalysis() },
+                                    modifier = Modifier.height(36.dp)
+                                ) {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Analizar" else "Analyze")
+                                }
                             }
                         } else if (!uiState.isGuessMode && uiState.currentMoveIndex > 0 && !uiState.isLocalBotPlay) {
                             // Online game history navigation
@@ -1548,6 +1555,33 @@ fun ChessScreen(
                 uiLanguage = uiLanguage,
                 failedMoves = uiState.guessFailedMoves,
                 onDismiss = { showFailedMovesDialog = false }
+            )
+        }
+
+        // Heuristic analysis dialog / progress (triggered by Guess mode Analyze button)
+        if (uiState.isAnalyzingHeuristic) {
+            AlertDialog(
+                onDismissRequest = { /* non-dismissable while analyzing */ },
+                title = { Text(if (uiLanguage == AppLanguage.Spanish) "Analizando…" else "Analyzing…") },
+                text = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(if (uiLanguage == AppLanguage.Spanish) "Calculando análisis heurístico..." else "Computing heuristic analysis...")
+                    }
+                },
+                confirmButton = {}
+            )
+        } else if (uiState.heuristicAnalysis != null) {
+            AlertDialog(
+                onDismissRequest = { viewModel.dismissHeuristicAnalysis() },
+                title = { Text(if (uiLanguage == AppLanguage.Spanish) "Análisis heurístico" else "Heuristic analysis") },
+                text = { Text(uiState.heuristicAnalysis ?: "") },
+                confirmButton = {
+                    Button(onClick = { viewModel.dismissHeuristicAnalysis() }) {
+                        Text(if (uiLanguage == AppLanguage.Spanish) "Cerrar" else "Close")
+                    }
+                }
             )
         }
 
