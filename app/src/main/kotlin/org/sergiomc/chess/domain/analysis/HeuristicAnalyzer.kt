@@ -38,61 +38,62 @@ object HeuristicAnalyzer {
         val kingSafetySummary: String?
     )
 
-    fun HeuristicResult.toHumanReadable(language: AppLanguage): String {
+    // Public renderer: convert a structured HeuristicResult into a human-readable string
+    fun toHumanReadable(result: HeuristicResult, language: AppLanguage): String {
         val sb = StringBuilder()
-        if (!evalSummary.isNullOrBlank()) sb.append(
+        if (!result.evalSummary.isNullOrBlank()) sb.append(
             if (language == AppLanguage.Spanish) {
                 // Attempt a Spanish short translation when evalSummary is of the form produced below
                 when {
-                    evalSummary.startsWith("mate in") -> {
-                        val parts = evalSummary.split(" ")
+                    result.evalSummary.startsWith("mate in") -> {
+                        val parts = result.evalSummary.split(" ")
                         val m = parts.getOrNull(2) ?: "?"
-                        val who = if (evalSummary.contains("white")) "blancas" else "negras"
+                        val who = if (result.evalSummary.contains("white")) "blancas" else "negras"
                         "Evaluación: mate en $m a favor de $who."
                     }
-                    evalSummary.contains("centipawns") -> "Evaluación: $evalSummary"
-                    else -> evalSummary
+                    result.evalSummary.contains("centipawns") -> "Evaluación: ${result.evalSummary}"
+                    else -> result.evalSummary
                 }
-            } else evalSummary
+            } else result.evalSummary
         )
         sb.append("\n")
-        sb.append(if (language == AppLanguage.Spanish) "Balance material: $materialBalance (positivo favorece a blancas)." else "Material balance: $materialBalance (positive favors white).")
+        sb.append(if (language == AppLanguage.Spanish) "Balance material: ${result.materialBalance} (positivo favorece a blancas)." else "Material balance: ${result.materialBalance} (positive favors white).")
         sb.append("\n")
-        val mobDiff = whiteMobility - blackMobility
+        val mobDiff = result.whiteMobility - result.blackMobility
         if (kotlin.math.abs(mobDiff) > 5) {
             val who = if (mobDiff > 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else (if (language == AppLanguage.Spanish) "negras" else "black")
-            sb.append(if (language == AppLanguage.Spanish) "Movilidad: $who tiene una mayor movilidad ($whiteMobility vs $blackMobility)." else "Mobility: $who has greater mobility ($whiteMobility vs $blackMobility).")
+            sb.append(if (language == AppLanguage.Spanish) "Movilidad: $who tiene una mayor movilidad (${result.whiteMobility} vs ${result.blackMobility})." else "Mobility: $who has greater mobility (${result.whiteMobility} vs ${result.blackMobility}).")
             sb.append("\n")
         }
-        if (centerControlDiff != 0) {
-            val who = if (centerControlDiff > 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else (if (language == AppLanguage.Spanish) "negras" else "black")
+        if (result.centerControlDiff != 0) {
+            val who = if (result.centerControlDiff > 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else (if (language == AppLanguage.Spanish) "negras" else "black")
             sb.append(if (language == AppLanguage.Spanish) "Control del centro: $who controla más casillas centrales." else "Center control: $who controls more central squares.")
             sb.append("\n")
         }
-        if (pawnStructureIssues.isNotEmpty()) {
+        if (result.pawnStructureIssues.isNotEmpty()) {
             sb.append(if (language == AppLanguage.Spanish) "Estructura de peones: " else "Pawn structure: ")
-            sb.append(pawnStructureIssues.joinToString("; "))
+            sb.append(result.pawnStructureIssues.joinToString("; "))
             sb.append("\n")
         }
-        if (passedWhite + passedBlack > 0) {
-            sb.append(if (language == AppLanguage.Spanish) "Peones pasados: blancas=$passedWhite (maxRank=$maxWhitePassedRank), negras=$passedBlack (maxRank=$maxBlackPassedRank)." else "Passed pawns: white=$passedWhite (maxRank=$maxWhitePassedRank), black=$passedBlack (maxRank=$maxBlackPassedRank).")
+        if (result.passedWhite + result.passedBlack > 0) {
+            sb.append(if (language == AppLanguage.Spanish) "Peones pasados: blancas=${result.passedWhite} (maxRank=${result.maxWhitePassedRank}), negras=${result.passedBlack} (maxRank=${result.maxBlackPassedRank})." else "Passed pawns: white=${result.passedWhite} (maxRank=${result.maxWhitePassedRank}), black=${result.passedBlack} (maxRank=${result.maxBlackPassedRank}).")
             sb.append("\n")
         }
-        if (bishopPairPresent) {
+        if (result.bishopPairPresent) {
             sb.append(if (language == AppLanguage.Spanish) "Ventaja: pareja de alfiles presente para alguna de las fuerzas." else "Advantage: bishop pair present for one side.")
             sb.append("\n")
         }
-        if (rooksOnOpenFiles.isNotEmpty()) {
+        if (result.rooksOnOpenFiles.isNotEmpty()) {
             sb.append(if (language == AppLanguage.Spanish) "Torres en columnas abiertas: " else "Rooks on open files: ")
-            sb.append(rooksOnOpenFiles.joinToString(", "))
+            sb.append(result.rooksOnOpenFiles.joinToString(", "))
             sb.append("\n")
         }
-        if (tacticalThreats.isNotEmpty()) {
+        if (result.tacticalThreats.isNotEmpty()) {
             sb.append(if (language == AppLanguage.Spanish) "Amenazas tácticas: " else "Tactical threats: ")
-            sb.append(tacticalThreats.joinToString("; "))
+            sb.append(result.tacticalThreats.joinToString("; "))
             sb.append("\n")
         }
-        if (!kingSafetySummary.isNullOrBlank()) sb.append(kingSafetySummary)
+        if (!result.kingSafetySummary.isNullOrBlank()) sb.append(result.kingSafetySummary)
         return sb.toString().trim()
     }
 

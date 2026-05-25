@@ -1376,7 +1376,7 @@ class ChessViewModel @Inject constructor(
             // Compute analysis using the centralized HeuristicAnalyzer on background
             val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                 val result = HeuristicAnalyzer.analyze(board, eval)
-                result.toHumanReadable(language)
+                HeuristicAnalyzer.toHumanReadable(result, language)
             }
 
             _uiState.update { it.copy(isAnalyzingHeuristic = false, heuristicAnalysis = text) }
