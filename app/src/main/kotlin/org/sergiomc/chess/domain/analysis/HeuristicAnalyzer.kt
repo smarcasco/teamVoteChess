@@ -21,98 +21,122 @@ object HeuristicAnalyzer {
         PieceType.King to 0
     )
 
-    fun analyze(
-        board: Array<Array<Piece?>>,
-        stockfishEval: StockfishEngine.StockfishEval?,
-        language: AppLanguage
-    ): String {
+    data class HeuristicResult(
+        val evalSummary: String?,
+        val materialBalance: Int,
+        val whiteMobility: Int,
+        val blackMobility: Int,
+        val centerControlDiff: Int,
+        val pawnStructureIssues: List<String>,
+        val passedWhite: Int,
+        val passedBlack: Int,
+        val maxWhitePassedRank: Int,
+        val maxBlackPassedRank: Int,
+        val bishopPairPresent: Boolean,
+        val rooksOnOpenFiles: List<String>,
+        val tacticalThreats: List<String>,
+        val kingSafetySummary: String?
+    )
+
+    fun HeuristicResult.toHumanReadable(language: AppLanguage): String {
         val sb = StringBuilder()
-
-        // 1) Eval summary (if available)
-        if (stockfishEval == null) {
-            sb.append(if (language == AppLanguage.Spanish) "Evaluación: no disponible." else "Evaluation: not available.")
-        } else if (stockfishEval.mateIn != null) {
-            val m = stockfishEval.mateIn
-            val winner = if (m >= 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else (if (language == AppLanguage.Spanish) "negras" else "black")
-            sb.append(if (language == AppLanguage.Spanish) "Evaluación: mate en ${kotlin.math.abs(m)} a favor de $winner." else "Evaluation: mate in ${kotlin.math.abs(m)} for $winner.")
-        } else if (stockfishEval.centipawns != null) {
-            val cp = stockfishEval.centipawns
-            val pawns = "%.2f".format(kotlin.math.abs(cp / 100.0))
-            val side = if (cp > 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else if (cp < 0) (if (language == AppLanguage.Spanish) "negras" else "black") else (if (language == AppLanguage.Spanish) "igualadas" else "even")
-            sb.append(if (language == AppLanguage.Spanish) "Evaluación: ${if (cp>0) "+" else ""}$cp centipawns (~$pawns peones) — ventaja para $side." else "Eval: ${if (cp>0) "+" else ""}$cp centipawns (~$pawns pawns) — advantage for $side.")
-        } else {
-            sb.append(if (language == AppLanguage.Spanish) "Evaluación: inconclusa." else "Evaluation: inconclusive.")
-        }
-
+        if (!evalSummary.isNullOrBlank()) sb.append(
+            if (language == AppLanguage.Spanish) {
+                // Attempt a Spanish short translation when evalSummary is of the form produced below
+                when {
+                    evalSummary.startsWith("mate in") -> {
+                        val parts = evalSummary.split(" ")
+                        val m = parts.getOrNull(2) ?: "?"
+                        val who = if (evalSummary.contains("white")) "blancas" else "negras"
+                        "Evaluación: mate en $m a favor de $who."
+                    }
+                    evalSummary.contains("centipawns") -> "Evaluación: $evalSummary"
+                    else -> evalSummary
+                }
+            } else evalSummary
+        )
         sb.append("\n")
-
-        // Material
-        val material = materialBalance(board)
-        sb.append(if (language == AppLanguage.Spanish) "Balance material: $material (positivo favorece a blancas)." else "Material balance: $material (positive favors white).")
+        sb.append(if (language == AppLanguage.Spanish) "Balance material: $materialBalance (positivo favorece a blancas)." else "Material balance: $materialBalance (positive favors white).")
         sb.append("\n")
-
-        // Mobility
-        val (whiteMob, blackMob) = mobility(board)
-        val mobDiff = whiteMob - blackMob
+        val mobDiff = whiteMobility - blackMobility
         if (kotlin.math.abs(mobDiff) > 5) {
             val who = if (mobDiff > 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else (if (language == AppLanguage.Spanish) "negras" else "black")
-            sb.append(if (language == AppLanguage.Spanish) "Movilidad: $who tiene una mayor movilidad ($whiteMob vs $blackMob)." else "Mobility: $who has greater mobility ($whiteMob vs $blackMob).")
+            sb.append(if (language == AppLanguage.Spanish) "Movilidad: $who tiene una mayor movilidad ($whiteMobility vs $blackMobility)." else "Mobility: $who has greater mobility ($whiteMobility vs $blackMobility).")
             sb.append("\n")
         }
-
-        // Center control (4 central squares + extended)
-        val center = centerControl(board)
-        if (center != 0) {
-            val who = if (center > 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else (if (language == AppLanguage.Spanish) "negras" else "black")
+        if (centerControlDiff != 0) {
+            val who = if (centerControlDiff > 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else (if (language == AppLanguage.Spanish) "negras" else "black")
             sb.append(if (language == AppLanguage.Spanish) "Control del centro: $who controla más casillas centrales." else "Center control: $who controls more central squares.")
             sb.append("\n")
         }
-
-        // Pawn structure: doubled/isolated
-        val pawnIssues = pawnStructureIssues(board)
-        if (pawnIssues.isNotEmpty()) {
+        if (pawnStructureIssues.isNotEmpty()) {
             sb.append(if (language == AppLanguage.Spanish) "Estructura de peones: " else "Pawn structure: ")
-            sb.append(pawnIssues.joinToString("; ") { it })
+            sb.append(pawnStructureIssues.joinToString("; "))
             sb.append("\n")
         }
-
-        // Passed pawns (and their ranks)
-        val passed = passedPawns(board)
-        if (passed.white + passed.black > 0) {
-            sb.append(if (language == AppLanguage.Spanish) "Peones pasados: blancas=${passed.white} (maxRank=${passed.maxWhiteRank}), negras=${passed.black} (maxRank=${passed.maxBlackRank})." else "Passed pawns: white=${passed.white} (maxRank=${passed.maxWhiteRank}), black=${passed.black} (maxRank=${passed.maxBlackRank}).")
+        if (passedWhite + passedBlack > 0) {
+            sb.append(if (language == AppLanguage.Spanish) "Peones pasados: blancas=$passedWhite (maxRank=$maxWhitePassedRank), negras=$passedBlack (maxRank=$maxBlackPassedRank)." else "Passed pawns: white=$passedWhite (maxRank=$maxWhitePassedRank), black=$passedBlack (maxRank=$maxBlackPassedRank).")
             sb.append("\n")
         }
-
-        // Bishop pair
-        val bp = bishopPair(board)
-        if (bp) {
+        if (bishopPairPresent) {
             sb.append(if (language == AppLanguage.Spanish) "Ventaja: pareja de alfiles presente para alguna de las fuerzas." else "Advantage: bishop pair present for one side.")
             sb.append("\n")
         }
-
-        // Rooks on open files
-        val rooks = rooksOnOpenFiles(board)
-        if (rooks.isNotEmpty()) {
+        if (rooksOnOpenFiles.isNotEmpty()) {
             sb.append(if (language == AppLanguage.Spanish) "Torres en columnas abiertas: " else "Rooks on open files: ")
-            sb.append(rooks.joinToString(", ") { it })
+            sb.append(rooksOnOpenFiles.joinToString(", "))
             sb.append("\n")
         }
-
-        // Threats: high-value attacked pieces
-        val threats = findTacticalThreats(board)
-        if (threats.isNotEmpty()) {
+        if (tacticalThreats.isNotEmpty()) {
             sb.append(if (language == AppLanguage.Spanish) "Amenazas tácticas: " else "Tactical threats: ")
-            sb.append(threats.joinToString("; ") { it })
+            sb.append(tacticalThreats.joinToString("; "))
             sb.append("\n")
         }
-
-        // King safety summary
-        val ks = kingSafety(board, language)
-        if (ks.isNotBlank()) {
-            sb.append(ks)
-        }
-
+        if (!kingSafetySummary.isNullOrBlank()) sb.append(kingSafetySummary)
         return sb.toString().trim()
+    }
+
+    fun analyze(
+        board: Array<Array<Piece?>>,
+        stockfishEval: StockfishEngine.StockfishEval?
+    ): HeuristicResult {
+        // Build structured result; language-specific rendering is delegated to toHumanReadable
+        // Eval summary (string in English; translation handled when rendering)
+        val evalSummary = if (stockfishEval == null) null else if (stockfishEval.mateIn != null) {
+            val m = stockfishEval.mateIn
+            if (m >= 0) "mate in ${kotlin.math.abs(m)} for white" else "mate in ${kotlin.math.abs(m)} for black"
+        } else if (stockfishEval.centipawns != null) {
+            val cp = stockfishEval.centipawns
+            val pawns = "%.2f".format(kotlin.math.abs(cp / 100.0))
+            "${if (cp>0) "+" else ""}$cp centipawns (~$pawns pawns)"
+        } else null
+
+        val material = materialBalance(board)
+        val (whiteMob, blackMob) = mobility(board)
+        val center = centerControl(board)
+        val pawnIssues = pawnStructureIssues(board)
+        val passed = passedPawns(board)
+        val bp = bishopPair(board)
+        val rooks = rooksOnOpenFiles(board)
+        val threats = findTacticalThreats(board)
+        val ks = kingSafety(board, AppLanguage.English)
+
+        return HeuristicResult(
+            evalSummary = evalSummary,
+            materialBalance = material,
+            whiteMobility = whiteMob,
+            blackMobility = blackMob,
+            centerControlDiff = center,
+            pawnStructureIssues = pawnIssues,
+            passedWhite = passed.white,
+            passedBlack = passed.black,
+            maxWhitePassedRank = passed.maxWhiteRank,
+            maxBlackPassedRank = passed.maxBlackRank,
+            bishopPairPresent = bp,
+            rooksOnOpenFiles = rooks,
+            tacticalThreats = threats,
+            kingSafetySummary = ks
+        )
     }
 
     private fun materialBalance(board: Array<Array<Piece?>>): Int {
