@@ -89,8 +89,9 @@ object HeuristicAnalyzer {
             sb.append("\n")
         }
         if (result.tacticalThreats.isNotEmpty()) {
+            val localized = result.tacticalThreats.map { localizeThreat(it, language) }
             sb.append(if (language == AppLanguage.Spanish) "Amenazas tácticas: " else "Tactical threats: ")
-            sb.append(result.tacticalThreats.joinToString("; "))
+            sb.append(localized.joinToString("; "))
             sb.append("\n")
         }
         if (!result.kingSafetySummary.isNullOrBlank()) sb.append(result.kingSafetySummary)
@@ -350,6 +351,43 @@ object HeuristicAnalyzer {
         PieceType.Bishop -> "B"
         PieceType.Knight -> "N"
         PieceType.Pawn -> "P"
+    }
+
+    // Localize a single tactical threat string produced by findTacticalThreats
+    private fun localizeThreat(threat: String, language: AppLanguage): String {
+        // Expected english patterns like: "P@f7 attacked by 2 (undefended)" or
+        // "Q@e4 can be captured by higher-value piece"
+        val re = Regex("^([A-Z])@([a-h][1-8]) (.*)")
+        val m = re.find(threat)
+        if (m != null) {
+            val code = m.groupValues[1]
+            val square = m.groupValues[2]
+            val rest = m.groupValues[3]
+            val name = when (code) {
+                "P" -> if (language == AppLanguage.Spanish) "Peon" else "Pawn"
+                "N" -> if (language == AppLanguage.Spanish) "Caballo" else "Knight"
+                "B" -> if (language == AppLanguage.Spanish) "Alfil" else "Bishop"
+                "R" -> if (language == AppLanguage.Spanish) "Torre" else "Rook"
+                "Q" -> if (language == AppLanguage.Spanish) "Dama" else "Queen"
+                "K" -> if (language == AppLanguage.Spanish) "Rey" else "King"
+                else -> code
+            }
+            // Translate common fragments
+            var details = rest
+            if (language == AppLanguage.Spanish) {
+                details = details.replace("attacked by", "atacado por")
+                details = details.replace("undefended", "sin defender")
+                details = details.replace("can be captured by higher-value piece", "puede ser capturado por pieza de mayor valor")
+                // Build Spanish: "Peon en f7 atacado por 2 (sin defender)"
+                return "$name en $square $details"
+            } else {
+                // English: "Pawn on f7 attacked by 2 (undefended)"
+                details = details.replace("attacked by", "attacked by") // no-op, keep
+                return "$name on $square $details"
+            }
+        }
+        // Fallback: do a minimal replacement
+        return if (language == AppLanguage.Spanish) threat.replace("undefended", "sin defender") else threat
     }
 }
 
