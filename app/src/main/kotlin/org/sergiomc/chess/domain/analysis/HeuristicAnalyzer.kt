@@ -167,7 +167,7 @@ object HeuristicAnalyzer {
         if (whiteDoubled > 0) issues.add("white doubled pawns=$whiteDoubled")
         if (blackDoubled > 0) issues.add("black doubled pawns=$blackDoubled")
         // isolated pawns
-        fun isolated(files: IntArray, colorName: String): Int {
+        fun isolated(files: IntArray): Int {
             var cnt = 0
             for (f in 0..7) {
                 if (files[f] == 0) continue
@@ -176,8 +176,8 @@ object HeuristicAnalyzer {
             }
             return cnt
         }
-        val wIso = isolated(whiteFiles, "white")
-        val bIso = isolated(blackFiles, "black")
+        val wIso = isolated(whiteFiles)
+        val bIso = isolated(blackFiles)
         if (wIso > 0) issues.add("white isolated pawns=$wIso")
         if (bIso > 0) issues.add("black isolated pawns=$bIso")
         return issues
