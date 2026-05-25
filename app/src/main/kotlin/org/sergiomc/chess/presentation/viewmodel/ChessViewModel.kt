@@ -21,6 +21,7 @@ import org.sergiomc.chess.*
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.domain.usecase.StockfishEngine
+import org.sergiomc.chess.domain.analysis.HeuristicAnalyzer
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
@@ -1372,55 +1373,9 @@ class ChessViewModel @Inject constructor(
             val board = state.board
             val eval = state.stockfishEval
 
-            // Compute facts in background
+            // Compute analysis using the centralized HeuristicAnalyzer on background
             val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                buildString {
-                    // Who is better from eval (centered on white perspective)
-                    if (eval == null) {
-                        append(if (language == AppLanguage.Spanish) "Evaluación: no disponible." else "Evaluation: not available.")
-                    } else if (eval.mateIn != null) {
-                        val m = eval.mateIn
-                        val winner = if (m >= 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else (if (language == AppLanguage.Spanish) "negras" else "black")
-                        append(if (language == AppLanguage.Spanish) "Evaluación: mate en ${kotlin.math.abs(m)} a favor de $winner." else "Evaluation: mate in ${kotlin.math.abs(m)} for $winner.")
-                    } else if (eval.centipawns != null) {
-                        val cp = eval.centipawns
-                        val pawns = "%.2f".format(kotlin.math.abs(cp / 100.0))
-                        val side = if (cp > 0) (if (language == AppLanguage.Spanish) "blancas" else "white") else if (cp < 0) (if (language == AppLanguage.Spanish) "negras" else "black") else (if (language == AppLanguage.Spanish) "igualadas" else "even")
-                        append(if (language == AppLanguage.Spanish) "Evaluación: ${if (cp>0) "+" else ""}$cp centipawns (~$pawns peones) — ventaja para $side." else "Eval: ${if (cp>0) "+" else ""}$cp centipawns (~$pawns pawns) — advantage for $side.")
-                    } else {
-                        append(if (language == AppLanguage.Spanish) "Evaluación: no concluyente." else "Evaluation: inconclusive.")
-                    }
-
-                    append("\n")
-
-                    // Material balance
-                    val mat = computeMaterialBalance(board)
-                    append(if (language == AppLanguage.Spanish) "Balance material aproximado: $mat (positivo favorece a las blancas)." else "Approx. material balance: $mat (positive favors white).")
-                    append("\n")
-
-                    // Vulnerable pieces
-                    val vulnerable = findVulnerablePieces(board)
-                    if (vulnerable.isNotEmpty()) {
-                        append(if (language == AppLanguage.Spanish) "Piezas vulnerables sin defensa: " else "Vulnerable undefended pieces: ")
-                        append(vulnerable.joinToString("; ") { (sq, sym, attackers) ->
-                            val sqName = boardSquareName(sq)
-                            val atk = attackers.joinToString(", ") { boardSquareName(it) }
-                            "${sym}@${sqName} (ataques desde $atk)"
-                        })
-                        append("\n")
-                    }
-
-                    // Passed pawns simple count
-                    val passed = countPassedPawns(board)
-                    if (passed.first + passed.second > 0) {
-                        append(if (language == AppLanguage.Spanish) "Peones pasados: blancas=${passed.first}, negras=${passed.second}." else "Passed pawns: white=${passed.first}, black=${passed.second}.")
-                        append("\n")
-                    }
-
-                    // King safety heuristic (very simple)
-                    val ks = evaluateKingSafety(board)
-                    append(if (language == AppLanguage.Spanish) "Seguridad de rey: $ks." else "King safety: $ks.")
-                }
+                HeuristicAnalyzer.analyze(board, eval, language)
             }
 
             _uiState.update { it.copy(isAnalyzingHeuristic = false, heuristicAnalysis = text) }
