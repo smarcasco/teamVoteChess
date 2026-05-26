@@ -67,14 +67,21 @@ object OpeningDetector {
         if (loaded.get()) return
         synchronized(loaded) {
             if (loaded.get()) return
-            val path = "/org/sergiomc/chess/domain/analysis/openings.json"
-            val stream: InputStream? = OpeningDetector::class.java.getResourceAsStream(path)
-            if (stream != null) {
-                try {
-                    val text = stream.bufferedReader().use { it.readText() }
-                    parseJson(text)
-                } catch (_: Exception) {
-                    // ignore
+            // Try multiple bundled resources: the curated `openings.json` and any
+            // generated `openings_wikipedia.json` produced by the scraper.
+            val candidatePaths = listOf(
+                "/org/sergiomc/chess/domain/analysis/openings.json",
+                "/org/sergiomc/chess/domain/analysis/openings_wikipedia.json"
+            )
+            for (path in candidatePaths) {
+                val stream: InputStream? = OpeningDetector::class.java.getResourceAsStream(path)
+                if (stream != null) {
+                    try {
+                        val text = stream.bufferedReader().use { it.readText() }
+                        parseJson(text)
+                    } catch (_: Exception) {
+                        // ignore parse errors for this resource and continue
+                    }
                 }
             }
             loaded.set(true)
