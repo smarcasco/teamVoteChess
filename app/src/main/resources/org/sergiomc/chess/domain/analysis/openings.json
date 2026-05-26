@@ -1,0 +1,39 @@
+[
+  {
+    "name_en": "Ruy Lopez",
+    "name_es": "Apertura Española / Ruy López",
+    "eco": "C60",
+    "moves": ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+  },
+  {
+    "name_en": "Sicilian Defense",
+    "name_es": "Defensa Siciliana",
+    "eco": "B20",
+    "moves": ["e4", "c5"]
+  },
+  {
+    "name_en": "French Defense",
+    "name_es": "Defensa Francesa",
+    "eco": "C00",
+    "moves": ["e4", "e6"]
+  },
+  {
+    "name_en": "Caro-Kann Defense",
+    "name_es": "Defensa Caro-Kann",
+    "eco": "B10",
+    "moves": ["e4", "c6"]
+  },
+  {
+    "name_en": "Queen's Gambit",
+    "name_es": "Gambito de Dama",
+    "eco": "D06",
+    "moves": ["d4", "d5", "c4"]
+  },
+  {
+    "name_en": "English Opening",
+    "name_es": "Inglesa",
+    "eco": "A10",
+    "moves": ["c4"]
+  }
+]
+
