@@ -354,7 +354,7 @@ object HeuristicAnalyzer {
     }
 
     // Localize a single tactical threat string produced by findTacticalThreats
-    private fun localizeThreat(threat: String, language: AppLanguage): String {
+    fun localizeThreat(threat: String, language: AppLanguage): String {
         // Expected english patterns like: "P@f7 attacked by 2 (undefended)" or
         // "Q@e4 can be captured by higher-value piece"
         val re = Regex("^([A-Z])@([a-h][1-8]) (.*)")

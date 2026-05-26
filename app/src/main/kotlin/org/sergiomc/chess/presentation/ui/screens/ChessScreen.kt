@@ -44,6 +44,8 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -1571,6 +1573,110 @@ fun ChessScreen(
                     }
                 },
                 confirmButton = {}
+            )
+        } else if (uiState.heuristicResult != null) {
+            // Tabbed dialog showing structured sections
+            val result = uiState.heuristicResult!!
+            var selectedTab by remember(result) { mutableStateOf(0) }
+            val tabs = listOf(
+                if (uiLanguage == AppLanguage.Spanish) "General" else "General",
+                if (uiLanguage == AppLanguage.Spanish) "Material" else "Material",
+                if (uiLanguage == AppLanguage.Spanish) "Movilidad" else "Mobility",
+                if (uiLanguage == AppLanguage.Spanish) "Estructura" else "Pawn structure",
+                if (uiLanguage == AppLanguage.Spanish) "Peones pasados" else "Passed pawns",
+                if (uiLanguage == AppLanguage.Spanish) "Torres" else "Rooks",
+                if (uiLanguage == AppLanguage.Spanish) "Amenazas" else "Threats",
+                if (uiLanguage == AppLanguage.Spanish) "Seguridad rey" else "King safety"
+            )
+
+            AlertDialog(
+                onDismissRequest = { viewModel.dismissHeuristicAnalysis() },
+                title = { Text(if (uiLanguage == AppLanguage.Spanish) "Análisis heurístico" else "Heuristic analysis") },
+                text = {
+                    Column(modifier = Modifier.widthIn(max = 520.dp)) {
+                        TabRow(selectedTabIndex = selectedTab) {
+                            tabs.forEachIndexed { index, title ->
+                                Tab(selected = selectedTab == index, onClick = { selectedTab = index }) {
+                                    Text(title, modifier = Modifier.padding(12.dp))
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        when (selectedTab) {
+                            0 -> {
+                                // General: who is winning and short summary
+                                Column {
+                                    val evalSummary = result.evalSummary ?: run {
+                                        // fallback to material balance
+                                        when {
+                                            result.materialBalance > 0 -> if (uiLanguage == AppLanguage.Spanish) "Blancas mejor por ${result.materialBalance} puntos" else "White better by ${result.materialBalance}"
+                                            result.materialBalance < 0 -> if (uiLanguage == AppLanguage.Spanish) "Negras mejor por ${-result.materialBalance} puntos" else "Black better by ${-result.materialBalance}"
+                                            else -> if (uiLanguage == AppLanguage.Spanish) "Posición igualada" else "Balanced position"
+                                        }
+                                    }
+                                    Text(text = if (uiLanguage == AppLanguage.Spanish) "Resumen: " + (result.evalSummary ?: evalSummary) else "Summary: " + (result.evalSummary ?: evalSummary), fontWeight = FontWeight.SemiBold)
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(text = if (uiLanguage == AppLanguage.Spanish) "Material: ${result.materialBalance}" else "Material: ${result.materialBalance}")
+                                    Text(text = if (uiLanguage == AppLanguage.Spanish) "Movilidad: Blancas ${result.whiteMobility}, Negras ${result.blackMobility}" else "Mobility: White ${result.whiteMobility}, Black ${result.blackMobility}")
+                                }
+                            }
+                            1 -> {
+                                Column {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Balance material: ${result.materialBalance}" else "Material balance: ${result.materialBalance}")
+                                    if (result.bishopPairPresent) Text(if (uiLanguage == AppLanguage.Spanish) "Pareja de alfiles presente" else "Bishop pair present")
+                                }
+                            }
+                            2 -> {
+                                Column {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Movilidad" else "Mobility", fontWeight = FontWeight.SemiBold)
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Blancas: ${result.whiteMobility}" else "White: ${result.whiteMobility}")
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Negras: ${result.blackMobility}" else "Black: ${result.blackMobility}")
+                                }
+                            }
+                            3 -> {
+                                Column {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Estructura de peones" else "Pawn structure", fontWeight = FontWeight.SemiBold)
+                                    if (result.pawnStructureIssues.isEmpty()) {
+                                        Text(if (uiLanguage == AppLanguage.Spanish) "Sin problemas detectados" else "No issues detected")
+                                    } else {
+                                        result.pawnStructureIssues.forEach { Text(it) }
+                                    }
+                                }
+                            }
+                            4 -> {
+                                Column {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Peones pasados" else "Passed pawns", fontWeight = FontWeight.SemiBold)
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Blancas: ${result.passedWhite} (maxRank=${result.maxWhitePassedRank})" else "White: ${result.passedWhite} (maxRank=${result.maxWhitePassedRank})")
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Negras: ${result.passedBlack} (maxRank=${result.maxBlackPassedRank})" else "Black: ${result.passedBlack} (maxRank=${result.maxBlackPassedRank})")
+                                }
+                            }
+                            5 -> {
+                                Column {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Torres en columnas abiertas" else "Rooks on open files", fontWeight = FontWeight.SemiBold)
+                                    if (result.rooksOnOpenFiles.isEmpty()) Text(if (uiLanguage == AppLanguage.Spanish) "Ninguna" else "None") else result.rooksOnOpenFiles.forEach { Text(it) }
+                                }
+                            }
+                            6 -> {
+                                Column {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Amenazas tácticas" else "Tactical threats", fontWeight = FontWeight.SemiBold)
+                                    val localized = result.tacticalThreats.map { org.sergiomc.chess.domain.analysis.HeuristicAnalyzer.localizeThreat(it, uiLanguage) }
+                                    if (localized.isEmpty()) Text(if (uiLanguage == AppLanguage.Spanish) "Ninguna" else "None") else localized.forEach { Text(it) }
+                                }
+                            }
+                            7 -> {
+                                Column {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Seguridad de los reyes" else "King safety", fontWeight = FontWeight.SemiBold)
+                                    Text(result.kingSafetySummary ?: if (uiLanguage == AppLanguage.Spanish) "Seguridad similar para ambos" else "Similar king safety for both")
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = { viewModel.dismissHeuristicAnalysis() }) {
+                        Text(if (uiLanguage == AppLanguage.Spanish) "Cerrar" else "Close")
+                    }
+                }
             )
         } else if (uiState.heuristicAnalysis != null) {
             AlertDialog(

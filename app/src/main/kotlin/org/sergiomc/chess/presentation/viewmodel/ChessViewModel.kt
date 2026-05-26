@@ -1374,17 +1374,17 @@ class ChessViewModel @Inject constructor(
             val eval = state.stockfishEval
 
             // Compute analysis using the centralized HeuristicAnalyzer on background
-            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                val result = HeuristicAnalyzer.analyze(board, eval)
-                HeuristicAnalyzer.toHumanReadable(result, language)
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                HeuristicAnalyzer.analyze(board, eval)
             }
+            val text = HeuristicAnalyzer.toHumanReadable(result, language)
 
-            _uiState.update { it.copy(isAnalyzingHeuristic = false, heuristicAnalysis = text) }
+            _uiState.update { it.copy(isAnalyzingHeuristic = false, heuristicAnalysis = text, heuristicResult = result) }
         }
     }
 
     fun dismissHeuristicAnalysis() {
-        _uiState.update { it.copy(heuristicAnalysis = null, isAnalyzingHeuristic = false) }
+        _uiState.update { it.copy(heuristicAnalysis = null, heuristicResult = null, isAnalyzingHeuristic = false) }
     }
 
     // Helper: compute a simple material balance (positive = white advantage)
@@ -1719,6 +1719,7 @@ data class ChessUiState(
     val guessFailedMoves: List<GuessFailedMoveEntry> = emptyList(),
     val heuristicAnalysis: String? = null,
     val isAnalyzingHeuristic: Boolean = false,
+    val heuristicResult: org.sergiomc.chess.domain.analysis.HeuristicAnalyzer.HeuristicResult? = null,
     val isSubmittingResignVote: Boolean = false,
     val isPositionMode: Boolean = false,
     val positionIsChess960: Boolean = false,
