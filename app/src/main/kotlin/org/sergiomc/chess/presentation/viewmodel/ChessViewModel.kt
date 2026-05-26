@@ -604,7 +604,7 @@ class ChessViewModel @Inject constructor(
     fun onSquareClick(row: Int, col: Int) {
         val currentBoard = _uiState.value.board
         val turn = when {
-            isGuessMode || isPositionMode -> _uiState.value.turn
+            isGuessMode || isPositionMode || _uiState.value.isFreeMode -> _uiState.value.turn
             else -> _uiState.value.gameSnapshot?.turn
         }
 
