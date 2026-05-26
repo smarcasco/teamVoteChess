@@ -81,6 +81,7 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.*
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
@@ -1593,7 +1594,7 @@ fun ChessScreen(
                 onDismissRequest = { viewModel.dismissHeuristicAnalysis() },
                 title = { Text(if (uiLanguage == AppLanguage.Spanish) "Análisis heurístico" else "Heuristic analysis") },
                 text = {
-                    Column(modifier = Modifier.widthIn(max = 520.dp)) {
+                    Column(modifier = Modifier.widthIn(min=80.dp, max = 520.dp)) {
                         TabRow(selectedTabIndex = selectedTab) {
                             tabs.forEachIndexed { index, title ->
                                 Tab(selected = selectedTab == index, onClick = { selectedTab = index }) {
