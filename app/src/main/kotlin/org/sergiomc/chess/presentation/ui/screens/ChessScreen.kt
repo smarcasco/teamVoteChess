@@ -1637,6 +1637,11 @@ fun ChessScreen(
                             0 -> {
                                 // General: who is winning and short summary
                                 Column {
+                                    // Opening detection delegated to a dedicated class so it can grow independently
+                                    val openingInfo = uiState.gameSnapshot?.pgnMoves?.let {
+                                        org.sergiomc.chess.domain.analysis.OpeningDetector.detectOpening(it, uiLanguage)
+                                    }
+
                                     val evalSummary = result.evalSummary ?: run {
                                         // fallback to material balance
                                         when {
@@ -1645,6 +1650,13 @@ fun ChessScreen(
                                             else -> if (uiLanguage == AppLanguage.Spanish) "Posición igualada" else "Balanced position"
                                         }
                                     }
+
+                                    // Show opening info if available
+                                    openingInfo?.let { info ->
+                                        Text(text = info, fontWeight = FontWeight.Medium)
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                    }
+
                                     Text(text = if (uiLanguage == AppLanguage.Spanish) "Resumen: " + (result.evalSummary ?: evalSummary) else "Summary: " + (result.evalSummary ?: evalSummary), fontWeight = FontWeight.SemiBold)
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(text = if (uiLanguage == AppLanguage.Spanish) "Material: ${result.materialBalance}" else "Material: ${result.materialBalance}")
