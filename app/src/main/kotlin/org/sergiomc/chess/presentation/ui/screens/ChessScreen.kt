@@ -1595,10 +1595,40 @@ fun ChessScreen(
                 title = { Text(if (uiLanguage == AppLanguage.Spanish) "Análisis heurístico" else "Heuristic analysis") },
                 text = {
                     Column(modifier = Modifier.widthIn(min=80.dp, max = 520.dp)) {
+                        // Dropdown combo to quickly jump to a tab (helpful when tab labels are hard to read)
+                        var dropdownExpanded by remember { mutableStateOf(false) }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(modifier = Modifier.weight(1f))
+                            Button(onClick = { dropdownExpanded = true }, modifier = Modifier.padding(end = 8.dp)) {
+                                Text(tabs.getOrNull(selectedTab) ?: tabs.first())
+                            }
+                            androidx.compose.material3.DropdownMenu(expanded = dropdownExpanded, onDismissRequest = { dropdownExpanded = false }) {
+                                tabs.forEachIndexed { index, title ->
+                                    DropdownMenuItem(text = { Text(title) }, onClick = { selectedTab = index; dropdownExpanded = false })
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
                         TabRow(selectedTabIndex = selectedTab) {
                             tabs.forEachIndexed { index, title ->
                                 Tab(selected = selectedTab == index, onClick = { selectedTab = index }) {
-                                    Text(title, modifier = Modifier.padding(12.dp))
+                                    // Small representative icons instead of textual titles
+                                    val icon = when (index) {
+                                        0 -> Icons.Default.MoreVert          // General
+                                        1 -> Icons.Default.CheckCircle       // Material
+                                        2 -> Icons.AutoMirrored.Filled.AltRoute // Mobility
+                                        3 -> Icons.Filled.Settings           // Pawn structure
+                                        4 -> Icons.Filled.EmojiEvents       // Passed pawns
+                                        5 -> Icons.Filled.History           // Rooks / files
+                                        6 -> Icons.Filled.Warning           // Threats
+                                        7 -> Icons.Filled.Group             // King safety
+                                        else -> Icons.Default.MoreVert
+                                    }
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = title,
+                                        modifier = Modifier.size(14.dp)
+                                    )
                                 }
                             }
                         }
