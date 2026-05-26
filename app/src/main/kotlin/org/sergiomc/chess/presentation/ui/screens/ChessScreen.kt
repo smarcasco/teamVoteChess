@@ -215,7 +215,13 @@ fun ChessScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { },
+                title = {
+                    if (uiState.isFreeMode) {
+                        Text(if (uiLanguage == AppLanguage.Spanish) "Juego - Modo libre" else "Game - Free play")
+                    } else {
+                        Text(uiState.gameTitle ?: "")
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onExit) {
                         Icon(
@@ -231,7 +237,7 @@ fun ChessScreen(
                             contentDescription = if (uiLanguage == AppLanguage.Spanish) "Mostrar/ocultar info" else "Show/hide info"
                         )
                     }
-                    if (!uiState.isGuessMode && !uiState.isPositionMode) {
+                    if (!uiState.isGuessMode && !uiState.isPositionMode && !uiState.isFreeMode) {
                         val context = androidx.compose.ui.platform.LocalContext.current
                         IconButton(onClick = {
                             val intent = android.content.Intent(
@@ -341,13 +347,15 @@ fun ChessScreen(
                     HelpIconButton(onClick = { showHelpDialog = true }, uiLanguage = uiLanguage)
                     if (showHelpDialog) {
                         val helpTitle = when {
+                            uiState.isFreeMode -> HelpContent.chessFreeTitle(uiLanguage)
                             uiState.isGuessMode  -> HelpContent.chessGuessTitle(uiLanguage)
-                            uiState.isLocalBotPlay || uiState.isPositionMode || uiState.isFreeMode -> HelpContent.chessBotTitle(uiLanguage)
+                            uiState.isLocalBotPlay || uiState.isPositionMode -> HelpContent.chessBotTitle(uiLanguage)
                             else -> HelpContent.chessOnlineTitle(uiLanguage)
                         }
                         val helpSections = when {
+                            uiState.isFreeMode -> HelpContent.chessFreeSections(uiLanguage)
                             uiState.isGuessMode  -> HelpContent.chessGuessSections(uiLanguage)
-                            uiState.isLocalBotPlay || uiState.isPositionMode || uiState.isFreeMode -> HelpContent.chessBotSections(uiLanguage)
+                            uiState.isLocalBotPlay || uiState.isPositionMode -> HelpContent.chessBotSections(uiLanguage)
                             else -> HelpContent.chessOnlineSections(uiLanguage)
                         }
                         HelpDialog(
@@ -370,8 +378,8 @@ fun ChessScreen(
                 } else {
                     val snapshot = uiState.gameSnapshot
                     val turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white"
-                    val isViewingHistory =
-                        !uiState.isGuessMode && uiState.viewingMoveIndex < uiState.currentMoveIndex
+                        val isViewingHistory =
+                        !uiState.isGuessMode && !uiState.isFreeMode && uiState.viewingMoveIndex < uiState.currentMoveIndex
                     val isGameFinished = snapshot?.status == "finished"
                     val isAtEnd = uiState.viewingMoveIndex == uiState.currentMoveIndex
 
@@ -380,7 +388,7 @@ fun ChessScreen(
                         modifier = Modifier.fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) {
-                        if (!uiState.isGuessMode && snapshot != null) {
+                        if (!uiState.isGuessMode && !uiState.isFreeMode && snapshot != null) {
                             AnimatedVisibility(visible = isActionPanelExpanded) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
@@ -607,7 +615,7 @@ fun ChessScreen(
                                 }
 
                                 // Current round votes (only when at live position and game not finished)
-                                if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && !isGameFinished && snapshot.votes.isNotEmpty()) {
+                                if (!uiState.isGuessMode && !uiState.isFreeMode && snapshot != null && !isViewingHistory && !isGameFinished && snapshot.votes.isNotEmpty()) {
                                     val votesText =
                                         snapshot.votes.entries.sortedByDescending { it.value }
                                             .joinToString(", ") { "${it.key} (${it.value})" }
@@ -629,7 +637,7 @@ fun ChessScreen(
                             }
                         }
 
-                        if (!uiState.isGuessMode && snapshot?.status == "selection" && !isViewingHistory) {
+                        if (!uiState.isGuessMode && !uiState.isFreeMode && snapshot?.status == "selection" && !isViewingHistory) {
                             val myTeam = snapshot.playerTeams[viewModel.currentUserUid]?.lowercase()
                             val isMyTurnToSelect = myTeam == snapshot.turn
 
@@ -739,7 +747,7 @@ fun ChessScreen(
                                     }
                                 }
 
-                                if (!uiState.isGuessMode && snapshot != null && !isViewingHistory && snapshot.voteRound > 0) {
+                                if (!uiState.isGuessMode && !uiState.isFreeMode && snapshot != null && !isViewingHistory && snapshot.voteRound > 0) {
                                     snapshot.pgnMoves.lastOrNull()?.let { lastMove ->
                                         Text(
                                             text = UiText.lastMove(uiLanguage, lastMove),
@@ -752,7 +760,7 @@ fun ChessScreen(
                             }
                         }
 
-                        if (!uiState.isGuessMode && snapshot != null && snapshot.voteRound == 0 && uiState.isCreator) {
+                        if (!uiState.isGuessMode && !uiState.isFreeMode && snapshot != null && snapshot.voteRound == 0 && uiState.isCreator) {
                             Button(
                                 onClick = { viewModel.closeVoteRound() },
                                 modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
@@ -771,7 +779,7 @@ fun ChessScreen(
                         }
 
                         // Creator "Close round" button for no-time-limit games (round >= 1, at least 1 vote)
-                        if (!uiState.isGuessMode && snapshot != null
+                        if (!uiState.isGuessMode && !uiState.isFreeMode && snapshot != null
                             && snapshot.noTimeLimit
                             && snapshot.status == "active"
                             && snapshot.voteRound >= 1
@@ -796,7 +804,7 @@ fun ChessScreen(
                         }
 
                         // Resign vote button (only in active online games, round >= 1)
-                        if (!uiState.isGuessMode && !uiState.isLocalBotPlay && snapshot != null
+                        if (!uiState.isGuessMode && !uiState.isFreeMode && !uiState.isLocalBotPlay && snapshot != null
                             && snapshot.status == "active" && snapshot.voteRound >= 1
                         ) {
                             val myUid = viewModel.currentUserUid
@@ -1224,7 +1232,7 @@ fun ChessScreen(
                                     Text(if (uiLanguage == AppLanguage.Spanish) "Analizar" else "Analyze")
                                 }
                             }
-                        } else if (!uiState.isGuessMode && uiState.currentMoveIndex > 0 && !uiState.isLocalBotPlay) {
+                        } else if (!uiState.isGuessMode && !uiState.isFreeMode && uiState.currentMoveIndex > 0 && !uiState.isLocalBotPlay) {
                             // Online game history navigation
                             Row(
                                 modifier = Modifier

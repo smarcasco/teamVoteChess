@@ -331,39 +331,93 @@ object HelpContent {
     fun chessBotTitle(lang: AppLanguage) =
         if (lang == AppLanguage.Spanish) "Ayuda — Jugar contra Stockfish" else "Help — Play against Stockfish"
 
-    fun chessBotSections(lang: AppLanguage): List<HelpSection> = if (lang == AppLanguage.Spanish) listOf(
+    fun chessBotSections(lang: AppLanguage): List<HelpSection> {
+        return if (lang == AppLanguage.Spanish) {
+            listOf(
+                HelpSection(
+                    "🤖 Modo bot",
+                    "Jugas contra Stockfish. Haz tu movimiento tocando una pieza y eligiendo la casilla de destino."
+                ),
+                HelpSection(
+                    "📊 Nivel de dificultad",
+                    "El nivel 1 es el más fácil (Principiante) y el nivel 5 el más difícil (Experto)."
+                ),
+                HelpSection(
+                    "♔/♚ Evaluación",
+                    "Muestra la ventaja en tiempo real. ♔ = blancas mejor, ♚ = negras mejor."
+                ),
+                HelpSection(
+                    "◀ ▶ Navegación",
+                    "Puedes revisar movimientos anteriores durante la partida."
+                )
+            )
+        } else {
+            listOf(
+                HelpSection(
+                    "🤖 Bot mode",
+                    "You play against Stockfish. Make your move by tapping a piece and choosing the destination square."
+                ),
+                HelpSection(
+                    "📊 Difficulty level",
+                    "Level 1 is the easiest (Beginner) and level 5 the hardest (Expert)."
+                ),
+                HelpSection(
+                    "♔/♚ Evaluation",
+                    "Shows the advantage in real time. ♔ = White is better, ♚ = Black is better."
+                ),
+                HelpSection(
+                    "◀ ▶ Navigation",
+                    "You can review previous moves during the game."
+                )
+            )
+        }
+    }
+    // ── ChessScreen — Free play (local sandbox) ─────────────────────────────────
+
+    fun chessFreeTitle(lang: AppLanguage) =
+        if (lang == AppLanguage.Spanish) "Ayuda — Modo libre" else "Help — Free play"
+
+    fun chessFreeSections(lang: AppLanguage): List<HelpSection> = if (lang == AppLanguage.Spanish) listOf(
         HelpSection(
-            "🤖 Modo bot",
-            "Jugas contra Stockfish. Haz tu movimiento tocando una pieza y eligiendo la casilla de destino."
+            "¿Qué es Modo libre?",
+            "Modo local donde juegas solo: los movimientos no se guardan en la nube, nadie puede unirse y no hay votaciones."
         ),
         HelpSection(
-            "📊 Nivel de dificultad",
-            "El nivel 1 es el más fácil (Principiante) y el nivel 5 el más difícil (Experto)."
+            "Mover libremente",
+            "Puedes mover cualquier pieza de ambos bandos en cualquier momento. No hay límite de tiempo; el usuario decide cuándo mover."
         ),
         HelpSection(
-            "♔/♚ Evaluación",
-            "Muestra la ventaja en tiempo real. ♔ = blancas mejor, ♚ = negras mejor."
+            "Evaluar posición",
+            "Pulsa 'Analizar' para obtener la evaluación de Stockfish de la posición actual."
         ),
         HelpSection(
-            "◀ ▶ Navegación",
-            "Puedes revisar movimientos anteriores durante la partida."
+            "Jugar contra la máquina",
+            "Puedes iniciar una partida local contra Stockfish desde la posición actual. Esto también es local y no se guarda en Firestore."
+        ),
+        HelpSection(
+            "Sin chat ni votos",
+            "Los botones de chat y votos están deshabilitados en este modo porque no hay jugadores remotos ni rondas de votación."
         )
     ) else listOf(
         HelpSection(
-            "🤖 Bot mode",
-            "You play against Stockfish. Make your move by tapping a piece and choosing the destination square."
+            "What is Free play?",
+            "Local sandbox where you play alone: moves are not saved to the cloud, nobody can join and there are no votes."
         ),
         HelpSection(
-            "📊 Difficulty level",
-            "Level 1 is the easiest (Beginner) and level 5 the hardest (Expert)."
+            "Move freely",
+            "You can move any piece for both sides at any time. There is no time limit; you move when you want."
         ),
         HelpSection(
-            "♔/♚ Evaluation",
-            "Shows the advantage in real time. ♔ = White is better, ♚ = Black is better."
+            "Evaluate position",
+            "Tap 'Analyze' to get Stockfish evaluation for the current position."
         ),
         HelpSection(
-            "◀ ▶ Navigation",
-            "You can review previous moves during the game."
+            "Play vs engine",
+            "You can start a local game against Stockfish from the current position. This is local and not saved to Firestore."
+        ),
+        HelpSection(
+            "No chat or votes",
+            "Chat and votes buttons are disabled in this mode because there are no remote players or voting rounds."
         )
     )
 
