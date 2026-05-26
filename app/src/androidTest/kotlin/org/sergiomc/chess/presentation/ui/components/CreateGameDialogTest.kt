@@ -1,6 +1,7 @@
 package org.sergiomc.chess.presentation.ui.components
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,25 +15,28 @@ import org.junit.runner.RunWith
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.Team
+import org.sergiomc.chess.MainActivity
 
 @RunWith(AndroidJUnit4::class)
 class CreateGameDialogTest {
 
     @get:Rule
-    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+    val composeTestRule = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun freePlay_hides_online_fields_and_shows_play_button() {
         val uiLanguage = AppLanguage.Spanish
-        composeTestRule.setContent {
-            CreateGameDialog(
-                uiLanguage = uiLanguage,
-                userCoins = 100,
-                myTeams = listOf(Team("team1", "Equipo 1")),
-                onDismiss = {},
-                onConfirm = { _, _, _, _, _, _, _, _, _ -> },
-                onFreePlay = {}
-            )
+        composeTestRule.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                CreateGameDialog(
+                    uiLanguage = uiLanguage,
+                    userCoins = 100,
+                    myTeams = listOf(Team("team1", "Equipo 1")),
+                    onDismiss = {},
+                    onConfirm = { _, _, _, _, _, _, _, _, _ -> },
+                    onFreePlay = {}
+                )
+            }
         }
 
         // Select the "Juego libre" option
@@ -51,15 +55,17 @@ class CreateGameDialogTest {
     @Test
     fun selecting_other_mode_shows_online_fields_again() {
         val uiLanguage = AppLanguage.Spanish
-        composeTestRule.setContent {
-            CreateGameDialog(
-                uiLanguage = uiLanguage,
-                userCoins = 100,
-                myTeams = listOf(Team("team1", "Equipo 1")),
-                onDismiss = {},
-                onConfirm = { _, _, _, _, _, _, _, _, _ -> },
-                onFreePlay = {}
-            )
+        composeTestRule.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                CreateGameDialog(
+                    uiLanguage = uiLanguage,
+                    userCoins = 100,
+                    myTeams = listOf(Team("team1", "Equipo 1")),
+                    onDismiss = {},
+                    onConfirm = { _, _, _, _, _, _, _, _, _ -> },
+                    onFreePlay = {}
+                )
+            }
         }
 
         // Select free then select another mode to ensure fields reappear
