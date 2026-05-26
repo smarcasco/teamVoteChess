@@ -797,23 +797,25 @@ fun CollapsibleSection(
                         }
                     }
 
-                    item {
-                        CollapsibleSection(
-                            title = UiText.maxMovesPerPlayer(uiLanguage),
-                            isExpanded = movesExpanded,
-                            onToggle = { movesExpanded = !movesExpanded }
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    if (gameMode != "free") {
+                        item {
+                            CollapsibleSection(
+                                title = UiText.maxMovesPerPlayer(uiLanguage),
+                                isExpanded = movesExpanded,
+                                onToggle = { movesExpanded = !movesExpanded }
                             ) {
-                                listOf(1, 2, 3).forEach { count ->
-                                    val isSelected = maxMovesPerPlayer == count
-                                    FilterChip(
-                                        selected = isSelected,
-                                        onClick = { maxMovesPerPlayer = count },
-                                        label = { Text(count.toString()) }
-                                    )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(1, 2, 3).forEach { count ->
+                                        val isSelected = maxMovesPerPlayer == count
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = { maxMovesPerPlayer = count },
+                                            label = { Text(count.toString()) }
+                                        )
+                                    }
                                 }
                             }
                         }
