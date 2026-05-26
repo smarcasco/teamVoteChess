@@ -456,14 +456,15 @@ fun CollapsibleSection(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateGameDialog(
+ fun CreateGameDialog(
     uiLanguage: AppLanguage,
     userCoins: Int = 0,
     onWatchAd: () -> Unit = {},
     onBuyCoins: () -> Unit = {},
     myTeams: List<Team> = emptyList(),
     onDismiss: () -> Unit,
-    onConfirm: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int, Boolean) -> Unit
+    onConfirm: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int, Boolean) -> Unit,
+    onFreePlay: () -> Unit = {}
 ) {
     var gameName by remember { mutableStateOf("") }
     var duration by remember { mutableStateOf("60") }
@@ -609,6 +610,23 @@ fun CreateGameDialog(
                                     )
                                     Text(
                                         text = UiText.modeVsBot(uiLanguage),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+
+                                // Free Play mode — local sandbox where the user can move freely, analyze and play vs engine
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { gameMode = "free" }
+                                ) {
+                                    RadioButton(
+                                        selected = gameMode == "free",
+                                        onClick = { gameMode = "free" }
+                                    )
+                                    Text(
+                                        text = if (uiLanguage == AppLanguage.Spanish) "Juego libre" else "Free play",
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
@@ -798,14 +816,19 @@ fun CreateGameDialog(
             }
         },
         confirmButton = {
-            if (showConfirmation) {
-                    if (hasEnoughCoins) {
-                        Button(onClick = {
-                            val botTeam = if (isBotGame) {
-                                if (selectedSide == "white") "black" else "white"
-                            } else null
-                            onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer, noTimeLimit)
-                        }) {
+            // If Free Play selected, bypass the create-game flow and call onFreePlay (no cost)
+            if (!showConfirmation && gameMode == "free") {
+                Button(onClick = {
+                    onFreePlay()
+                }) { Text(if (uiLanguage == AppLanguage.Spanish) "Jugar" else "Play") }
+            } else if (showConfirmation) {
+                if (hasEnoughCoins) {
+                    Button(onClick = {
+                        val botTeam = if (isBotGame) {
+                            if (selectedSide == "white") "black" else "white"
+                        } else null
+                        onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer, noTimeLimit)
+                    }) {
                         Text(UiText.confirm(uiLanguage))
                     }
                 }

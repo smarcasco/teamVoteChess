@@ -318,8 +318,8 @@ fun ChessScreen(
                             )
                         }
                     }
-                    // Edit position button for creators in position mode
-                    if (uiState.isPositionMode && uiState.isCreator) {
+                    // Edit position button for creators in position mode or for free-play (local sandbox)
+                    if ((uiState.isPositionMode && uiState.isCreator) || uiState.isFreeMode) {
                         IconButton(onClick = {
                             if (uiState.isPositionEditMode) viewModel.exitPositionEditMode()
                             else viewModel.enterPositionEditMode()
@@ -342,12 +342,12 @@ fun ChessScreen(
                     if (showHelpDialog) {
                         val helpTitle = when {
                             uiState.isGuessMode  -> HelpContent.chessGuessTitle(uiLanguage)
-                            uiState.isLocalBotPlay || uiState.isPositionMode -> HelpContent.chessBotTitle(uiLanguage)
+                            uiState.isLocalBotPlay || uiState.isPositionMode || uiState.isFreeMode -> HelpContent.chessBotTitle(uiLanguage)
                             else -> HelpContent.chessOnlineTitle(uiLanguage)
                         }
                         val helpSections = when {
                             uiState.isGuessMode  -> HelpContent.chessGuessSections(uiLanguage)
-                            uiState.isLocalBotPlay || uiState.isPositionMode -> HelpContent.chessBotSections(uiLanguage)
+                            uiState.isLocalBotPlay || uiState.isPositionMode || uiState.isFreeMode -> HelpContent.chessBotSections(uiLanguage)
                             else -> HelpContent.chessOnlineSections(uiLanguage)
                         }
                         HelpDialog(

@@ -1115,6 +1115,17 @@ fun HomeScreen(
             onConfirm = { name, dur, botTeam, side, level, teamId, mode, maxMoves, ntl ->
                 onCreateGameClick(name, dur, botTeam, side, level, teamId, mode, maxMoves, ntl)
                 showCreateGameDialog = false
+            },
+            onFreePlay = {
+                // Open ChessActivity in Free Play mode (local sandbox)
+                showCreateGameDialog = false
+                onUpdateLastLogin()
+                val intent = Intent(context, ChessActivity::class.java).apply {
+                    putExtra(ChessActivity.EXTRA_IS_FREE_MODE, true)
+                    putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
+                }
+                context.startActivity(intent)
             }
         )
     }
