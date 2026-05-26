@@ -47,6 +47,12 @@ class ChessActivity : ComponentActivity() {
         val isPremium = intent.getBooleanExtra(EXTRA_IS_PREMIUM, false)
         val uiLanguage = AppLanguage.fromCode(langCode)
 
+        // If the Activity was started with Free Play extra, ensure the ViewModel
+        // initializes Free Play mode even if SavedStateHandle didn't contain the extra.
+        if (intent.getBooleanExtra(EXTRA_IS_FREE_MODE, false)) {
+            viewModel.startFreeMode()
+        }
+
         setContent {
             MaterialTheme {
                 Surface(color = MaterialTheme.colorScheme.background) {

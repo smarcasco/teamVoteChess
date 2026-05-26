@@ -132,7 +132,7 @@ class ChessViewModel @Inject constructor(
         } else if (isGuessMode && pgnMoves != null) {
             setupGuessMode()
         } else if (isFreeMode) {
-            setupFreeMode()
+            startFreeMode()
         } else if (gameId != null) {
             observeGame()
         } else {
@@ -141,7 +141,9 @@ class ChessViewModel @Inject constructor(
         }
     }
 
-    private fun setupFreeMode() {
+    // Public entry so callers (e.g. ChessActivity) can enable Free Play when
+    // the SavedStateHandle extras are not populated by the Activity factory.
+    fun startFreeMode() {
         // Initialize a local sandbox board for free play
         val board = initialBoard()
         _uiState.update { it.copy(
