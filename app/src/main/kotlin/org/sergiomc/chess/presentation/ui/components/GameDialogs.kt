@@ -551,19 +551,21 @@ fun CollapsibleSection(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    item {
-                        CollapsibleSection(
-                            title = UiText.gameNameLabel(uiLanguage),
-                            isExpanded = nameExpanded,
-                            onToggle = { nameExpanded = !nameExpanded }
-                        ) {
-                            OutlinedTextField(
-                                value = gameName,
-                                onValueChange = { gameName = it },
-                                placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true
-                            )
+                    if (gameMode != "free") {
+                        item {
+                            CollapsibleSection(
+                                title = UiText.gameNameLabel(uiLanguage),
+                                isExpanded = nameExpanded,
+                                onToggle = { nameExpanded = !nameExpanded }
+                            ) {
+                                OutlinedTextField(
+                                    value = gameName,
+                                    onValueChange = { gameName = it },
+                                    placeholder = { Text(UiText.gameNamePlaceholder(uiLanguage)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                            }
                         }
                     }
 
@@ -653,7 +655,7 @@ fun CollapsibleSection(
                         }
                     }
 
-                    if (!isBotGame) {
+                    if (!isBotGame && gameMode != "free") {
                         item {
                             var visibilityMenuExpanded by remember { mutableStateOf(false) }
                             val visibilityLabel = if (uiLanguage == AppLanguage.Spanish) "Visibilidad" else "Visibility"
@@ -706,86 +708,90 @@ fun CollapsibleSection(
                         }
                     }
 
-                    item {
-                        CollapsibleSection(
-                            title = UiText.voteDuration(uiLanguage),
-                            isExpanded = durationExpanded,
-                            onToggle = { durationExpanded = !durationExpanded }
-                        ) {
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { noTimeLimit = !noTimeLimit }
-                                ) {
-                                    androidx.compose.material3.Checkbox(
-                                        checked = noTimeLimit,
-                                        onCheckedChange = { noTimeLimit = it }
-                                    )
-                                    Text(UiText.noTimeLimit(uiLanguage))
-                                }
-                                if (!noTimeLimit) {
-                                    Text(
-                                        text = "$duration s",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.padding(bottom = 4.dp)
-                                    )
+                    if (gameMode != "free") {
+                        item {
+                            CollapsibleSection(
+                                title = UiText.voteDuration(uiLanguage),
+                                isExpanded = durationExpanded,
+                                onToggle = { durationExpanded = !durationExpanded }
+                            ) {
+                                Column {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { noTimeLimit = !noTimeLimit }
                                     ) {
-                                        listOf(10, 30, 60, 200).forEach { time ->
-                                            val isSelected = duration == time.toString()
-                                            FilterChip(
-                                                selected = isSelected,
-                                                onClick = { duration = time.toString() },
-                                                label = { Text("${time}s") }
-                                            )
-                                        }
+                                        androidx.compose.material3.Checkbox(
+                                            checked = noTimeLimit,
+                                            onCheckedChange = { noTimeLimit = it }
+                                        )
+                                        Text(UiText.noTimeLimit(uiLanguage))
                                     }
+                                    if (!noTimeLimit) {
+                                        Text(
+                                            text = "$duration s",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.padding(bottom = 4.dp)
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            listOf(10, 30, 60, 200).forEach { time ->
+                                                val isSelected = duration == time.toString()
+                                                FilterChip(
+                                                    selected = isSelected,
+                                                    onClick = { duration = time.toString() },
+                                                    label = { Text("${time}s") }
+                                                )
+                                            }
+                                        }
 
-                                    Slider(
-                                        value = duration.toFloat(),
-                                        onValueChange = { duration = it.toInt().toString() },
-                                        valueRange = 10f..300f,
-                                        steps = 29
-                                    )
+                                        Slider(
+                                            value = duration.toFloat(),
+                                            onValueChange = { duration = it.toInt().toString() },
+                                            valueRange = 10f..300f,
+                                            steps = 29
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
-                    item {
-                        CollapsibleSection(
-                            title = UiText.selectTeam(uiLanguage),
-                            isExpanded = teamExpanded,
-                            onToggle = { teamExpanded = !teamExpanded }
-                        ) {
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { selectedSide = "white" }
-                                ) {
-                                    RadioButton(
-                                        selected = selectedSide == "white",
-                                        onClick = { selectedSide = "white" }
-                                    )
-                                    Text(UiText.teamWhite(uiLanguage))
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { selectedSide = "black" }
-                                ) {
-                                    RadioButton(
-                                        selected = selectedSide == "black",
-                                        onClick = { selectedSide = "black" }
-                                    )
-                                    Text(UiText.teamBlack(uiLanguage))
+                    if (gameMode != "free") {
+                        item {
+                            CollapsibleSection(
+                                title = UiText.selectTeam(uiLanguage),
+                                isExpanded = teamExpanded,
+                                onToggle = { teamExpanded = !teamExpanded }
+                            ) {
+                                Column {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { selectedSide = "white" }
+                                    ) {
+                                        RadioButton(
+                                            selected = selectedSide == "white",
+                                            onClick = { selectedSide = "white" }
+                                        )
+                                        Text(UiText.teamWhite(uiLanguage))
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { selectedSide = "black" }
+                                    ) {
+                                        RadioButton(
+                                            selected = selectedSide == "black",
+                                            onClick = { selectedSide = "black" }
+                                        )
+                                        Text(UiText.teamBlack(uiLanguage))
+                                    }
                                 }
                             }
                         }
