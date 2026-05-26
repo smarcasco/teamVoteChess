@@ -648,7 +648,10 @@ class ChessViewModel @Inject constructor(
                     _uiState.update { it.copy(showPromotionDialog = true, pendingPromotionMove = from to to) }
                 } else {
                     val moveStr = ChessLogic.encodeVoteMove(from, to)
-                    if (_uiState.value.isLocalBotPlay) {
+                    // In Free Play and Position modes moves are local (handled by handleLocalMove).
+                    // Also treat local bot-play as local. Only in online (non-free, non-position) games
+                    // we submit votes to the backend.
+                    if (_uiState.value.isLocalBotPlay || _uiState.value.isFreeMode || isPositionMode) {
                         handleLocalMove(moveStr)
                     } else if (isGuessMode) {
                         handleGuessMove(moveStr)
@@ -1707,6 +1710,45 @@ class ChessViewModel @Inject constructor(
         if (!_uiState.value.isPositionEditMode) return
         val emptyBoard = Array(8) { arrayOfNulls<Piece>(8) }
         _uiState.update { it.copy(board = emptyBoard) }
+    }
+
+    /**
+     * Apply the currently edited board as the active Free Play game position.
+     * This is used when the user edits a position while in Free Play: instead of
+     * saving the position to the server, we accept it locally, clear any
+     * existing local history and allow the user to play from that position.
+     */
+    fun applyEditedPositionAsFreeGame(player: String) {
+        if (!_uiState.value.isPositionEditMode) return
+        val board = _uiState.value.board.map { it.clone() }.toTypedArray()
+        // Compute FEN and castling rights for the edited board if possible
+        val fen = try {
+            ChessLogic.boardToFen(board, player)
+        } catch (_: Exception) { null }
+        positionCastlingRights = fen?.let { ChessLogic.parseCastlingRightsFromFen(it) }
+
+        val initialTurn = if (_uiState.value.positionIsChess960) "white" else player
+
+        _uiState.update { state ->
+            state.copy(
+                board = board,
+                turn = initialTurn,
+                isFreeMode = true,
+                isPositionMode = false,
+                isPositionEditMode = false,
+                isLocalBotPlay = false,
+                localPositionMoveHistory = emptyList(),
+                currentMoveIndex = 0,
+                viewingMoveIndex = 0,
+                lastMove = null,
+                previousMoveSan = null,
+                canGoBack = false,
+                canGoForward = false,
+                showPositionGameOverDialog = false,
+                positionGameResult = null,
+                gameTitle = state.gameTitle ?: "Free Play"
+            )
+        }
     }
 
     fun savePositionEdit(name: String, category: String, subcategory: String, description: String, player: String) {

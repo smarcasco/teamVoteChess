@@ -1888,21 +1888,38 @@ fun ChessScreen(
                         }
                     }
 
-                    // Save button
-                    Button(
-                        onClick = {
-                            viewModel.savePositionEdit(editName, editCategory, editSubcategory, editDescription, editPlayer)
-                            showSavePositionSheet = false
-                        },
-                        enabled = editName.isNotBlank() && !uiState.isSavingPosition,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (uiState.isSavingPosition) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary)
-                        } else {
-                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                    // Save / Apply button
+                    if (uiState.isFreeMode) {
+                        // In Free Play, applying the edited position should NOT save to the server.
+                        // Show an OK button that accepts the position locally and lets the user play.
+                        Button(
+                            onClick = {
+                                viewModel.applyEditedPositionAsFreeGame(editPlayer)
+                                showSavePositionSheet = false
+                            },
+                            enabled = !uiState.isSavingPosition,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(if (uiLanguage == AppLanguage.Spanish) "Guardar posición" else "Save position")
+                            Text(if (uiLanguage == AppLanguage.Spanish) "OK" else "OK")
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                viewModel.savePositionEdit(editName, editCategory, editSubcategory, editDescription, editPlayer)
+                                showSavePositionSheet = false
+                            },
+                            enabled = editName.isNotBlank() && !uiState.isSavingPosition,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (uiState.isSavingPosition) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary)
+                            } else {
+                                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (uiLanguage == AppLanguage.Spanish) "Guardar posición" else "Save position")
+                            }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
