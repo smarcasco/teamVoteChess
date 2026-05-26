@@ -80,6 +80,7 @@ import kotlinx.coroutines.delay
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.*
+import org.sergiomc.chess.domain.usecase.ChessLogic
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -575,8 +576,8 @@ fun ChessScreen(
                                     }
                                 }
 
-                                // Stockfish evaluation (guess mode & local bot play)
-                                if (uiState.isGuessMode || uiState.isLocalBotPlay) {
+                                // Stockfish evaluation (guess mode, local bot play & free play)
+                                if (uiState.isGuessMode || uiState.isLocalBotPlay || uiState.isFreeMode) {
                                     val eval = uiState.stockfishEval
                                     // eval siempre en perspectiva de blancas:
                                     // centipawns > 0 → blancas mejor; < 0 → negras mejor
@@ -1276,6 +1277,59 @@ fun ChessScreen(
                                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                         contentDescription = "Next move"
                                     )
+                                }
+                            }
+                        }
+                        else if (uiState.isFreeMode && !uiState.isLocalBotPlay && uiState.localPositionMoveHistory.isNotEmpty()) {
+                            // Free Play: show local history navigation + analyze button
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FilledTonalIconButton(
+                                    onClick = { viewModel.previousMove() },
+                                    enabled = uiState.viewingMoveIndex > 0
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                        contentDescription = "Previous move"
+                                    )
+                                }
+
+                                TextButton(onClick = { viewModel.updateBoardForViewingIndex() }) {
+                                    Icon(
+                                        imageVector = Icons.Default.History,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/${uiState.localPositionMoveHistory.size}" else "History ${uiState.viewingMoveIndex}/${uiState.localPositionMoveHistory.size}")
+                                }
+
+                                FilledTonalIconButton(
+                                    onClick = { viewModel.nextMove() },
+                                    enabled = uiState.viewingMoveIndex < uiState.localPositionMoveHistory.size
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = "Next move"
+                                    )
+                                }
+
+                                // Analyze button: request Stockfish eval for current board
+                                Button(
+                                    onClick = {
+                                        val history = uiState.localPositionMoveHistory
+                                        val turnColor = if (uiState.turn == "white") PieceColor.White else PieceColor.Black
+                                        val fen = ChessLogic.boardToRepetitionState(uiState.board, turnColor, history)
+                                        viewModel.requestEvaluation(fen)
+                                    },
+                                    modifier = Modifier.height(36.dp)
+                                ) {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Analizar" else "Analyze")
                                 }
                             }
                         }
