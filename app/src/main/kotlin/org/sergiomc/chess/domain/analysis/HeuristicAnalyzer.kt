@@ -21,13 +21,19 @@ object HeuristicAnalyzer {
         PieceType.King to 0
     )
 
+    // Typed representation of pawn-structure issues to avoid string parsing when rendering
+    sealed class PawnIssue {
+        data class Doubled(val color: PieceColor, val count: Int) : PawnIssue()
+        data class Isolated(val color: PieceColor, val count: Int) : PawnIssue()
+    }
+
     data class HeuristicResult(
         val evalSummary: String?,
         val materialBalance: Int,
         val whiteMobility: Int,
         val blackMobility: Int,
         val centerControlDiff: Int,
-        val pawnStructureIssues: List<String>,
+        val pawnStructureIssues: List<PawnIssue>,
         val passedWhite: Int,
         val passedBlack: Int,
         val maxWhitePassedRank: Int,
@@ -72,7 +78,8 @@ object HeuristicAnalyzer {
         }
         if (result.pawnStructureIssues.isNotEmpty()) {
             sb.append(if (language == AppLanguage.Spanish) "Estructura de peones: " else "Pawn structure: ")
-            sb.append(result.pawnStructureIssues.joinToString("; "))
+            val localizedIssues = result.pawnStructureIssues.map { localizePawnIssue(it, language) }
+            sb.append(localizedIssues.joinToString("; "))
             sb.append("\n")
         }
         if (result.passedWhite + result.passedBlack > 0) {
@@ -177,8 +184,8 @@ object HeuristicAnalyzer {
         return white - black
     }
 
-    private fun pawnStructureIssues(board: Array<Array<Piece?>>): List<String> {
-        val issues = mutableListOf<String>()
+    private fun pawnStructureIssues(board: Array<Array<Piece?>>): List<PawnIssue> {
+        val issues = mutableListOf<PawnIssue>()
         // per-file counts
         val whiteFiles = IntArray(8)
         val blackFiles = IntArray(8)
@@ -190,8 +197,8 @@ object HeuristicAnalyzer {
         // doubled pawns
         val whiteDoubled = whiteFiles.count { it > 1 }
         val blackDoubled = blackFiles.count { it > 1 }
-        if (whiteDoubled > 0) issues.add("white doubled pawns=$whiteDoubled")
-        if (blackDoubled > 0) issues.add("black doubled pawns=$blackDoubled")
+        if (whiteDoubled > 0) issues.add(PawnIssue.Doubled(PieceColor.White, whiteDoubled))
+        if (blackDoubled > 0) issues.add(PawnIssue.Doubled(PieceColor.Black, blackDoubled))
         // isolated pawns
         fun isolated(files: IntArray): Int {
             var cnt = 0
@@ -204,8 +211,8 @@ object HeuristicAnalyzer {
         }
         val wIso = isolated(whiteFiles)
         val bIso = isolated(blackFiles)
-        if (wIso > 0) issues.add("white isolated pawns=$wIso")
-        if (bIso > 0) issues.add("black isolated pawns=$bIso")
+        if (wIso > 0) issues.add(PawnIssue.Isolated(PieceColor.White, wIso))
+        if (bIso > 0) issues.add(PawnIssue.Isolated(PieceColor.Black, bIso))
         return issues
     }
 
@@ -388,6 +395,29 @@ object HeuristicAnalyzer {
         }
         // Fallback: do a minimal replacement
         return if (language == AppLanguage.Spanish) threat.replace("undefended", "sin defender") else threat
+    }
+
+    // Localize a typed PawnIssue into a user-friendly string
+    fun localizePawnIssue(issue: PawnIssue, language: AppLanguage): String {
+        if (language != AppLanguage.Spanish) {
+            return when (issue) {
+                is PawnIssue.Doubled -> "${if (issue.color==PieceColor.White) "White" else "Black"} doubled pawns=${issue.count}"
+                is PawnIssue.Isolated -> "${if (issue.color==PieceColor.White) "White" else "Black"} isolated pawns=${issue.count}"
+            }
+        }
+        val colorPart = when (issue) {
+            is PawnIssue.Doubled -> if (issue.color == PieceColor.White) "del blanco" else "del negro"
+            is PawnIssue.Isolated -> if (issue.color == PieceColor.White) "del blanco" else "del negro"
+        }
+        val kind = when (issue) {
+            is PawnIssue.Doubled -> "peones doblados"
+            is PawnIssue.Isolated -> "peones aislados"
+        }
+        val count = when (issue) {
+            is PawnIssue.Doubled -> issue.count
+            is PawnIssue.Isolated -> issue.count
+        }
+        return "$kind $colorPart=$count"
     }
 }
 

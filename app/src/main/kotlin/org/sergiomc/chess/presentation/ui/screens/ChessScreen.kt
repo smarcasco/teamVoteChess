@@ -1682,7 +1682,7 @@ fun ChessScreen(
                                     if (result.pawnStructureIssues.isEmpty()) {
                                         Text(if (uiLanguage == AppLanguage.Spanish) "Sin problemas detectados" else "No issues detected")
                                     } else {
-                                        result.pawnStructureIssues.forEach { Text(it) }
+                                        result.pawnStructureIssues.forEach { Text(org.sergiomc.chess.domain.analysis.HeuristicAnalyzer.localizePawnIssue(it, uiLanguage)) }
                                     }
                                 }
                             }
