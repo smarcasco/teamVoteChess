@@ -67,11 +67,11 @@ object OpeningDetector {
         if (loaded.get()) return
         synchronized(loaded) {
             if (loaded.get()) return
-            // Try multiple bundled resources: the curated `openings.json` and any
-            // generated `openings_wikipedia.json` produced by the scraper.
+            // Only use the curated `openings.json` as the single source of truth for
+            // opening identification. The scraper/merge scripts should update this
+            // file before building/running the app.
             val candidatePaths = listOf(
-                "/org/sergiomc/chess/domain/analysis/openings.json",
-                "/org/sergiomc/chess/domain/analysis/openings_wikipedia.json"
+                "/org/sergiomc/chess/domain/analysis/openings.json"
             )
             for (path in candidatePaths) {
                 val stream: InputStream? = OpeningDetector::class.java.getResourceAsStream(path)

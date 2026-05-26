@@ -3,37 +3,1177 @@
     "name_en": "Ruy Lopez",
     "name_es": "Apertura Española / Ruy López",
     "eco": "C60",
-    "moves": ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+    "moves": [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bb5"
+    ]
   },
   {
     "name_en": "Sicilian Defense",
     "name_es": "Defensa Siciliana",
     "eco": "B20",
-    "moves": ["e4", "c5"]
+    "moves": [
+      "e4",
+      "c5"
+    ]
   },
   {
     "name_en": "French Defense",
     "name_es": "Defensa Francesa",
     "eco": "C00",
-    "moves": ["e4", "e6"]
+    "moves": [
+      "e4",
+      "e6"
+    ]
   },
   {
     "name_en": "Caro-Kann Defense",
     "name_es": "Defensa Caro-Kann",
     "eco": "B10",
-    "moves": ["e4", "c6"]
+    "moves": [
+      "e4",
+      "c6"
+    ]
   },
   {
     "name_en": "Queen's Gambit",
     "name_es": "Gambito de Dama",
     "eco": "D06",
-    "moves": ["d4", "d5", "c4"]
+    "moves": [
+      "d4",
+      "d5",
+      "c4"
+    ]
   },
   {
     "name_en": "English Opening",
     "name_es": "Inglesa",
     "eco": "A10",
-    "moves": ["c4"]
+    "moves": [
+      "c4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Ajedrez",
+    "eco": null,
+    "moves": [
+      "e1",
+      "e8",
+      "d5",
+      "c6",
+      "e4",
+      "d5",
+      "b5",
+      "dxe6"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Alapín",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "e4",
+      "e5",
+      "e2",
+      "d4",
+      "f4",
+      "f1"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Amar",
+    "eco": null,
+    "moves": [
+      "d5",
+      "g3",
+      "d4",
+      "e5",
+      "g3",
+      "f1",
+      "d5",
+      "g3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Anderssen",
+    "eco": null,
+    "moves": [
+      "a3",
+      "h3",
+      "a3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Benko",
+    "eco": null,
+    "moves": [
+      "g2",
+      "g3",
+      "g3",
+      "g3",
+      "e5",
+      "g3",
+      "e5",
+      "g3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Bird",
+    "eco": null,
+    "moves": [
+      "f4",
+      "d5",
+      "e5",
+      "c5",
+      "f5",
+      "g5",
+      "d5",
+      "e5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Clemenz",
+    "eco": null,
+    "moves": [
+      "h3",
+      "h3",
+      "e5",
+      "g3",
+      "c4",
+      "e4",
+      "d4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Dunst",
+    "eco": null,
+    "moves": [
+      "d4",
+      "e4",
+      "e5",
+      "e5",
+      "a3",
+      "c5",
+      "d4",
+      "cxd4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Konstantinopolsky",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "cf3",
+      "g3",
+      "d3",
+      "d5",
+      "e4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Larsen",
+    "eco": null,
+    "moves": [
+      "b2",
+      "e5",
+      "b2",
+      "f3",
+      "d4",
+      "e3",
+      "b2",
+      "a1"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Mieses",
+    "eco": null,
+    "moves": [
+      "d3",
+      "d3",
+      "d3",
+      "d3",
+      "e5",
+      "d3",
+      "e5",
+      "d3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Napoleón",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Ponziani",
+    "eco": null,
+    "moves": [
+      "c3",
+      "e4",
+      "e4",
+      "e5",
+      "c3",
+      "e4",
+      "e5",
+      "c3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Sokolsky",
+    "eco": null,
+    "moves": [
+      "b4",
+      "b4",
+      "e5",
+      "d5",
+      "b4",
+      "b4",
+      "c6",
+      "b4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Veresov",
+    "eco": null,
+    "moves": [
+      "d4",
+      "d5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Ware",
+    "eco": null,
+    "moves": [
+      "a4",
+      "h4",
+      "a4",
+      "a4",
+      "e5",
+      "h4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura Zaragoza",
+    "eco": null,
+    "moves": [
+      "c4",
+      "e4",
+      "c3",
+      "d4",
+      "e3",
+      "e4",
+      "c5",
+      "c3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura abierta",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "e4",
+      "e5",
+      "e5",
+      "e6",
+      "c5",
+      "e4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura cerrada",
+    "eco": null,
+    "moves": [
+      "d4",
+      "d5",
+      "d4",
+      "d5",
+      "d4",
+      "e4",
+      "e4",
+      "d4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura de alfil",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "f7",
+      "e4",
+      "e5",
+      "e4",
+      "e5",
+      "e4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura de caballo",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "e4",
+      "e5",
+      "d5",
+      "e4",
+      "e5",
+      "d5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura de los cuatro caballos",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "e4",
+      "e5",
+      "e4",
+      "e5",
+      "a6",
+      "e4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura de los tres caballos",
+    "eco": null,
+    "moves": [
+      "e5",
+      "e4",
+      "e5",
+      "e4",
+      "e5",
+      "e4",
+      "e5",
+      "e4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura de peón de dama",
+    "eco": null,
+    "moves": [
+      "c4",
+      "d5",
+      "d5",
+      "d4",
+      "d5",
+      "d4",
+      "d5",
+      "d4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura de peón de rey",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e4",
+      "b6",
+      "e4",
+      "b6",
+      "d4",
+      "e4",
+      "f5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura del centro",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "d4",
+      "e4",
+      "e5",
+      "d4",
+      "exd4",
+      "c3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura escocesa",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "d4",
+      "d4",
+      "e4",
+      "e5",
+      "d4",
+      "e4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura española",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "e3",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bb5",
+      "e4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura inglesa",
+    "eco": null,
+    "moves": [
+      "c4",
+      "c4",
+      "c4",
+      "e4",
+      "d4",
+      "c4",
+      "d4",
+      "c4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura irregular",
+    "eco": null,
+    "moves": [
+      "e4",
+      "d4",
+      "a3",
+      "a4",
+      "b3",
+      "b4",
+      "c3",
+      "c4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura semiabierta",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "e5",
+      "e4",
+      "e5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura semicerrada",
+    "eco": null,
+    "moves": [
+      "d4",
+      "d4",
+      "d5",
+      "d4",
+      "d4",
+      "d4",
+      "c4",
+      "c5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Apertura vienesa",
+    "eco": null,
+    "moves": [
+      "d5",
+      "f4",
+      "f4",
+      "d5",
+      "e4",
+      "e5",
+      "e4",
+      "e5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Ataque Grob",
+    "eco": null,
+    "moves": [
+      "g2",
+      "g4",
+      "g4",
+      "d5",
+      "c6",
+      "g5",
+      "g4",
+      "d5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Ataque Parham",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "e4",
+      "e5",
+      "e4",
+      "c5",
+      "f3",
+      "e5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Ataque Torre",
+    "eco": null,
+    "moves": [
+      "d4",
+      "d5",
+      "e3",
+      "c3",
+      "f4",
+      "g3",
+      "h3",
+      "c4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Ataque Trompowsky",
+    "eco": null,
+    "moves": [
+      "d4",
+      "f6",
+      "e6",
+      "d4",
+      "d4",
+      "d4",
+      "g5",
+      "f3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Ataque indio de rey",
+    "eco": null,
+    "moves": [
+      "g3",
+      "d3",
+      "e4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Celada Lasker",
+    "eco": null,
+    "moves": [
+      "dxe3",
+      "d4",
+      "d5",
+      "c4",
+      "e5",
+      "dxe5",
+      "d4",
+      "e3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Contragambito Albin",
+    "eco": null,
+    "moves": [
+      "e5",
+      "d4",
+      "d5",
+      "c4",
+      "e5",
+      "d4",
+      "d5",
+      "c4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Alekhine",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e4",
+      "e5",
+      "c4",
+      "d4",
+      "e4",
+      "e4",
+      "e5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Benoni",
+    "eco": null,
+    "moves": [
+      "d4",
+      "d4",
+      "c5",
+      "d4",
+      "c5",
+      "d4",
+      "c4",
+      "c5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Cambridge Springs",
+    "eco": null,
+    "moves": [
+      "g5",
+      "d4",
+      "d5",
+      "c4",
+      "e6",
+      "e3",
+      "c6",
+      "d4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Caro-Kann",
+    "eco": null,
+    "moves": [
+      "e4",
+      "c6",
+      "c8",
+      "e6",
+      "d5",
+      "c5",
+      "g4",
+      "h4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Damiano",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "f6",
+      "e4",
+      "e5",
+      "Nf3",
+      "f6",
+      "e4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Erizo",
+    "eco": null,
+    "moves": [
+      "c5",
+      "d4",
+      "a6",
+      "b6",
+      "d6",
+      "e6",
+      "b7",
+      "e7"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Grünfeld",
+    "eco": null,
+    "moves": [
+      "d4",
+      "c5",
+      "d5",
+      "d5",
+      "d4",
+      "c4",
+      "g6",
+      "d5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Nimzo-India",
+    "eco": null,
+    "moves": [
+      "d4",
+      "d4",
+      "c4",
+      "e6",
+      "b6",
+      "e4",
+      "b4",
+      "c3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Nimzowitsch",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e4",
+      "e4",
+      "e4",
+      "d4",
+      "e4",
+      "d4",
+      "e6"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Owen",
+    "eco": null,
+    "moves": [
+      "e4",
+      "b6",
+      "e4",
+      "b6",
+      "b6",
+      "b6",
+      "g6",
+      "f5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Petrov",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "d6",
+      "d3",
+      "c4",
+      "d4",
+      "d5",
+      "c4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Philidor",
+    "eco": null,
+    "moves": [
+      "e4",
+      "d6",
+      "e5",
+      "f3",
+      "e4",
+      "e5",
+      "d6",
+      "f5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Pirc",
+    "eco": null,
+    "moves": [
+      "e4",
+      "d6",
+      "d4",
+      "g6",
+      "e4",
+      "g6",
+      "g6",
+      "c5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Robatsch",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e4",
+      "g6",
+      "d4",
+      "d6",
+      "c4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa St. George",
+    "eco": null,
+    "moves": [
+      "e4",
+      "a6",
+      "e4",
+      "a6",
+      "e5",
+      "e6",
+      "c5",
+      "c6"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa Tarrasch",
+    "eco": null,
+    "moves": [
+      "d4",
+      "d5",
+      "c4",
+      "e6",
+      "c5",
+      "d4",
+      "d5",
+      "c4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa de los dos caballos",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "e4",
+      "e5",
+      "d3",
+      "d4",
+      "exd4",
+      "e5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa francesa",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e6",
+      "e4",
+      "e6",
+      "e4",
+      "e6",
+      "d4",
+      "d5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa hipopótamo",
+    "eco": null,
+    "moves": [
+      "b7",
+      "g7",
+      "d7",
+      "e7",
+      "e4",
+      "g6",
+      "d4",
+      "a6"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa holandesa",
+    "eco": null,
+    "moves": [
+      "d4",
+      "f5",
+      "d4",
+      "f5",
+      "e4",
+      "f5",
+      "e5",
+      "d4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa india antigua",
+    "eco": null,
+    "moves": [
+      "d7",
+      "g7",
+      "d4",
+      "c4",
+      "d6",
+      "d4",
+      "c4",
+      "d6"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa india de dama",
+    "eco": null,
+    "moves": [
+      "d4",
+      "b7",
+      "e4",
+      "b6",
+      "d5",
+      "c5",
+      "e4",
+      "d4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa moderna",
+    "eco": null,
+    "moves": [
+      "d4",
+      "g6",
+      "d6",
+      "d6",
+      "d6",
+      "d4",
+      "d6",
+      "d4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Defensa siciliana",
+    "eco": null,
+    "moves": [
+      "e4",
+      "c5",
+      "e4",
+      "c5",
+      "e4",
+      "c5",
+      "d4",
+      "d4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Enciclopedia de aperturas de ajedrez",
+    "eco": null,
+    "moves": [
+      "e4",
+      "d4",
+      "d4",
+      "e4",
+      "e5",
+      "c3",
+      "e4",
+      "e5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Gambito Blackmar-Diemer",
+    "eco": null,
+    "moves": [
+      "d4",
+      "d5",
+      "e4",
+      "f2",
+      "f3",
+      "d4",
+      "d4",
+      "d5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Gambito Englund",
+    "eco": null,
+    "moves": [
+      "d4",
+      "e5",
+      "dxe5",
+      "d6",
+      "exd6",
+      "a3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Gambito Evans",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "b4",
+      "b4",
+      "b4",
+      "c3",
+      "d4",
+      "a3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Gambito Rousseau",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "f5",
+      "d4",
+      "e4",
+      "e5",
+      "f5",
+      "d3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Gambito danés",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "d4",
+      "exd4",
+      "c3",
+      "c3",
+      "b2",
+      "e4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Gambito de dama",
+    "eco": null,
+    "moves": [
+      "d4",
+      "d5",
+      "c4",
+      "c4",
+      "e2",
+      "e4",
+      "d4",
+      "d5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Gambito de dama declinado",
+    "eco": null,
+    "moves": [
+      "c4",
+      "e6",
+      "e6",
+      "e6",
+      "d4",
+      "d5",
+      "c4",
+      "e6"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Gambito de rey",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "f4",
+      "exf4",
+      "e4",
+      "e5",
+      "f4",
+      "exf4"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Gambito elefante",
+    "eco": null,
+    "moves": [
+      "e4",
+      "e5",
+      "d5",
+      "exd5",
+      "exd5",
+      "cxe5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Gambito letón",
+    "eco": null,
+    "moves": [
+      "h5",
+      "f5",
+      "d4",
+      "d6",
+      "fxe4",
+      "e4",
+      "e5",
+      "Nf3"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Giuoco Piano",
+    "eco": null,
+    "moves": [
+      "f7",
+      "a2",
+      "g8",
+      "f2",
+      "d5",
+      "c4",
+      "e4",
+      "e5"
+    ]
+  },
+  {
+    "name_en": null,
+    "name_es": "Sistema Colle",
+    "eco": null,
+    "moves": [
+      "d4",
+      "e3",
+      "c3",
+      "e4",
+      "e5",
+      "d4",
+      "d5",
+      "e3"
+    ]
   }
 ]
-
