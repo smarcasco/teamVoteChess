@@ -1,6 +1,15 @@
 # Changelog
 
-## v0.2.5 — 2026-05-24 (In Development)
+## v0.2.6 — 2026-05-27 (In Development)
+
+### Android App
+- **Localización Completa del Sistema de Ayuda**: Se ha finalizado la migración de todos los diálogos de ayuda al sistema de localización estándar (`i18n`). Ahora todos los textos de ayuda son bilingües (ES/EN) y se gestionan mediante archivos `.properties`.
+- **Refactorización de `UiText`**: Mejora en la arquitectura de traducción para soportar claves dinámicas y fallbacks de ayuda, eliminando la lógica de idioma manual en la UI.
+- **Preparación para v0.2.6**: Actualización de la versión del proyecto y limpieza de componentes de UI obsoletos.
+
+---
+
+## v0.2.5 — 2026-05-24 (Closed Testing) ✅
 
 ### Android App
 - **Centralización del sistema de ayuda**: Migración de todos los textos de ayuda (más de 50 entradas) desde `HelpDialog.kt` a archivos de recursos `.properties`. Esto permite una gestión bilingüe centralizada y facilita la escalabilidad del contenido de ayuda.
