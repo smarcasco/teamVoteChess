@@ -1,11 +1,47 @@
 # Changelog
 
-## v0.2.2 — 2026-05-20 (In Development)
+## v0.2.5 — 2026-05-24 (In Development)
+
+### Android App
+- **Centralización del sistema de ayuda**: Migración de todos los textos de ayuda (más de 50 entradas) desde `HelpDialog.kt` a archivos de recursos `.properties`. Esto permite una gestión bilingüe centralizada y facilita la escalabilidad del contenido de ayuda.
+- **Refactorización de localización (`UiText`)**: La función de traducción `t` ahora es pública para permitir el acceso a claves dinámicas. Se ha implementado un sistema de construcción de claves para las secciones de ayuda (`help_[pantalla]_[sec]_[title/body]`).
+- **Nuevas validaciones de movimiento**: Añadidos mensajes de error localizados para movimientos ilegales (casillas inalcanzables o movimientos que dejan al rey en jaque).
+- **Mejoras en Fallbacks**: Integración de títulos de ayuda en `fallbackTexts` dentro de `AppLanguage.kt` como medida de seguridad.
+- **Limpieza de código**: Eliminación de bloques condicionales repetitivos de idioma en componentes de la UI, delegando la lógica al sistema central de `UiText`.
+
+### Backend / Cloud Functions
+- Sin cambios en esta versión.
+
+---
+
+## v0.2.4 — 2026-05-23 (Closed Testing) ✅
+
+### Android App
+- **Ajuste en dimensiones de piezas:** Se ha modificado el tamaño por defecto de las piezas a `0.7f` para una mejor visibilidad. El rango del slider en ajustes ahora permite mayor precisión (entre `0.25f` y `1.0f`).
+- **Mejora en historial de movimientos:** Corregido un problema visual donde el historial de movimientos se desincronizaba al navegar rápidamente durante una partida activa.
+- **Optimización de recursos:** Reducción del tamaño de los assets de audio y optimización de las imágenes de las piezas para mejorar el tiempo de carga inicial.
+
+---
+
+## v0.2.3 — 2026-05-22 (Closed Testing) ✅
+
+### Android App
+- **Visibilidad de contraseña:** Añadido un icono de "ojo" en los campos de contraseña (Login y Registro) para permitir al usuario alternar la visibilidad del texto, mejorando la usabilidad en dispositivos móviles.
+- **Flujo de restauración de contraseña:** Implementado un nuevo diálogo de "Credenciales incorrectas" que ofrece acceso directo a la restauración de contraseña mediante el envío de un correo electrónico de recuperación de Firebase Auth.
+- **Validaciones en registro:** Mejorada la validación en tiempo real de los campos de correo electrónico y fortaleza de la contraseña.
+
+---
+
+## v0.2.2 — 2026-05-21 (Closed Testing) ✅
 
 ### Android App
 - **Corrección partidas fantasmas en PGN:** al parsear ficheros PGN con contenido previo al primer tag `[Event`, ya no se genera una partida vacía "White vs Black" antes de la primera real. La condición de procesado de partida ahora requiere que haya metadatos reales acumulados.
 - **Título real de partida en selección:** en el diálogo de selección de partidas (pestaña Predefinidas), el título ahora muestra el nombre real de los jugadores (`"Jugador1 vs Jugador2"`) aunque la partida no tenga evento, descripción ni fecha.
 - **Actualización partidas de sergioChess:** descargadas y añadidas todas las partidas de chess.com (tecnorap), deduplicadas y ordenadas de más nuevas a más antiguas. Total: 9.234 partidas (marzo 2020 – mayo 2026).
+- **Detección automática de aperturas:** integración de `OpeningDetector` para identificar y mostrar el nombre de la apertura jugada en tiempo real en los diferentes modos de juego.
+- **Modo a ciegas (Blind Mode):** nueva opción en los ajustes del tablero que permite ocultar las piezas para entrenar la memoria visual y jugar de memoria.
+- **Resultados de entrenamiento mejorados:** al finalizar una partida en modo adivinar, se muestra ahora la apertura principal detectada junto con el resultado final de aciertos.
+- **Actualización de la ayuda:** se han actualizado las secciones de ayuda en `HelpDialog.kt` para incluir información detallada sobre el modo ciego, la detección de aperturas y la visualización de resultados (bilingüe español/inglés).
 
 ### Backend / Cloud Functions
 - Sin cambios en esta versión.

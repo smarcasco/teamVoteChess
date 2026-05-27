@@ -416,7 +416,14 @@ object UiText {
         "disable_drag" to "Disable drag",
         "move_illegal_unreachable" to "Illegal move (unreachable square)",
         "move_illegal_would_check" to "Illegal move (would leave king in check)",
-        "blind_game" to "Blind game"
+        "blind_game" to "Blind game",
+        "help_title_login" to "Help — Login",
+        "help_title_home" to "Help — Home screen",
+        "help_title_online" to "Help — Online game",
+        "help_title_guess" to "Help — Guess moves",
+        "help_title_bot" to "Help — Play against Stockfish",
+        "help_title_free" to "Help — Free play",
+        "help_title_elo" to "Help — ELO screen"
     )
 
     @Suppress("unused")
@@ -437,7 +444,7 @@ object UiText {
         }
     }
 
-    private fun t(uiLanguage: AppLanguage, key: String, vararg args: Any): String {
+    fun t(uiLanguage: AppLanguage, key: String, vararg args: Any): String {
         val value = when (uiLanguage) {
             AppLanguage.Spanish -> esTexts[key] ?: fallbackTexts[key] ?: key
             AppLanguage.English -> enTexts[key] ?: fallbackTexts[key] ?: key
