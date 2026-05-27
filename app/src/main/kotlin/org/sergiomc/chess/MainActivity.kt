@@ -31,6 +31,7 @@ import org.sergiomc.chess.presentation.ui.screens.LoginScreen
 import org.sergiomc.chess.presentation.ui.theme.TeamVoteChessTheme
 import org.sergiomc.chess.presentation.viewmodel.MainEvent
 import org.sergiomc.chess.presentation.viewmodel.MainViewModel
+import org.sergiomc.chess.domain.model.MoveSelectionMode
 import java.util.Date
 
 enum class AppScreen {
@@ -158,7 +159,13 @@ fun MainContent(
                 onClearError = { viewModel.clearError() }
             )
 
-            AppScreen.Home -> HomeScreen(
+            AppScreen.Home -> {
+                // Explicit handler typed to match HomeScreen's expected onCreateGameClick signature
+                val createGameHandler: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int, Boolean, Boolean) -> Unit = { name, duration, bot, team, botLevel, restrictedTeamId, mode, maxMoves, noTimeLimit, blindMode ->
+                    viewModel.createGame(name = name, team = team, voteDurationSec = duration, botTeam = bot, botLevel = botLevel, restrictedTeamId = restrictedTeamId, selectionMode = mode, maxMovesPerPlayer = maxMoves, noTimeLimit = noTimeLimit, blindMode = blindMode)
+                }
+
+                HomeScreen(
                 uiLanguage = appLanguage,
                 username = uiState.currentUser?.displayName ?: "",
                 userEmail = uiState.currentUser?.email ?: "",
@@ -193,9 +200,7 @@ fun MainContent(
                     }
                 },
                 onLoadGames = { /* ViewModel loads automatically */ },
-                onCreateGameClick = { name: String, duration: Int, bot: String?, team: String, botLevel: Int?, restrictedTeamId: String?, mode: MoveSelectionMode, maxMoves: Int, noTimeLimit: Boolean, blindMode: Boolean ->
-                    viewModel.createGame(name = name, team = team, voteDurationSec = duration, botTeam = bot, botLevel = botLevel, restrictedTeamId = restrictedTeamId, selectionMode = mode, maxMovesPerPlayer = maxMoves, noTimeLimit = noTimeLimit, blindMode = blindMode)
-                },
+                onCreateGameClick = createGameHandler,
                 onFindGameClick = { code, team -> viewModel.joinGame(code, team) },
                 onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },
                 onChangePasswordClick = { old, new, _ -> viewModel.changePassword(old, new) },
@@ -248,6 +253,7 @@ fun MainContent(
                 onSetSelectedPositionSubcategory = { viewModel.setSelectedPositionSubcategory(it) },
                 onSetSelectedPositionId = { viewModel.setSelectedPositionId(it) }
             )
+            // Close the `when (currentScreen)` branches
         }
 
         // Dialog bloqueador para actualización obligatoria
@@ -269,7 +275,7 @@ fun MainContent(
             )
         }
 
-        uiState.error?.let { msg ->
+        uiStatebl.error?.let { msg ->
             AlertDialog(
                 onDismissRequest = { viewModel.clearError() },
                 title = { Text(UiText.attention(appLanguage)) },

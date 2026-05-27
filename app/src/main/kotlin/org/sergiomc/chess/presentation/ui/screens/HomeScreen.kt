@@ -1199,8 +1199,9 @@ fun HomeScreen(
             onBuyCoins = { onBuyCoinsClick("coins_pack_small") }, // Example pack ID
             myTeams = myTeams,
             onDismiss = { showCreateGameDialog = false },
-            onConfirm = { name, dur, botTeam, side, level, teamId, mode, maxMoves, ntl ->
-                onCreateGameClick(name, dur, botTeam, side, level, teamId, mode, maxMoves, ntl)
+            onConfirm = { name, dur, botTeam, side, level, teamId, mode, maxMoves, ntl, blindMode ->
+                // Forward blindMode to the HomeScreen callback so it reaches the ViewModel/repository
+                onCreateGameClick(name, dur, botTeam, side, level, teamId, mode, maxMoves, ntl, blindMode)
                 showCreateGameDialog = false
             },
             onFreePlay = {

@@ -55,6 +55,7 @@ interface GameDoc {
   botTeam: "white" | "black" | null;
   botLevel: number | null;
   restrictedTeamId: string | null;
+  blindMode?: boolean;
   roundVotesHistory?: RoundVoteHistoryItem[];
   moveSelectionMode?: MoveSelectionMode;
   selectionCandidates?: string[];
@@ -284,6 +285,7 @@ export const createGame = onCall(async (request) => {
   const moveSelectionMode = normalizeMoveSelectionMode(request.data?.moveSelectionMode);
   const maxMovesPerPlayer = normalizeMaxMovesPerPlayer(request.data?.maxMovesPerPlayer);
   const restrictedTeamId = typeof request.data?.restrictedTeamId === "string" ? request.data.restrictedTeamId : null;
+  const blindMode = request.data?.blindMode === true;
 
   if (requestedTeam === "spectator") {
     throw new HttpsError("invalid-argument", "Creator cannot be spectator.");
@@ -337,6 +339,7 @@ export const createGame = onCall(async (request) => {
     botTeam,
     botLevel,
     restrictedTeamId,
+    blindMode,
     moveSelectionMode,
     maxMovesPerPlayer,
   };

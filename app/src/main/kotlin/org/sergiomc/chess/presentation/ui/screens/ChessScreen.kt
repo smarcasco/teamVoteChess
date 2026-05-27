@@ -1099,6 +1099,8 @@ fun ChessScreen(
                                 isFlipped = isFlipped,
                                 showCoordinates = showCoordinates,
                                 disableDrag = uiState.boardSettings.disableDrag,
+                                // If the game snapshot has blindMode=true, hide piece glyphs and show dots instead
+                                showPieces = !(uiState.gameSnapshot?.blindMode ?: false),
                                 onSquareClick = { r, c ->
                                     if (uiState.isPositionEditMode) {
                                         when {
