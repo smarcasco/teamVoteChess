@@ -1280,7 +1280,7 @@ fun ChessScreen(
                                 }
                             }
                         }
-                        else if (uiState.isFreeMode && !uiState.isLocalBotPlay && uiState.localPositionMoveHistory.isNotEmpty()) {
+                        else if (uiState.isFreeMode && !uiState.isLocalBotPlay) {
                             // Free Play: show local history navigation + analyze button
                             Row(
                                 modifier = Modifier
@@ -1322,7 +1322,8 @@ fun ChessScreen(
                                 // Analyze button: request Stockfish eval for current board
                                 Button(
                                     onClick = {
-                                        val history = uiState.localPositionMoveHistory
+                                        // Use only the moves that have been applied for the current viewing index
+                                        val history = uiState.localPositionMoveHistory.take(uiState.viewingMoveIndex)
                                         val turnColor = if (uiState.turn == "white") PieceColor.White else PieceColor.Black
                                         val fen = ChessLogic.boardToRepetitionState(uiState.board, turnColor, history)
                                         viewModel.requestEvaluation(fen)
