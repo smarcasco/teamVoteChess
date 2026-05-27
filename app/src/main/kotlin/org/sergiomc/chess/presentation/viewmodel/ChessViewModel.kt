@@ -769,10 +769,10 @@ class ChessViewModel @Inject constructor(
                     stockfishEngine.getEvaluation(afterFen, 600)
                 } catch (_: Exception) { null }
 
-                if (afterEval != null && afterEval.centipawns != null) {
+                if (afterEval != null) {
                     val classification = HeuristicAnalyzer.getMoveClassification(
-                        userMoveEval = afterEval.centipawns,
-                        bestMoveEval = afterEval.centipawns, // In guess mode, the game move IS the best move by definition
+                        userEval = afterEval,
+                        bestEval = afterEval, // In guess mode, the game move IS the best move by definition
                         isWhiteTurn = turnColor == PieceColor.White
                     )
                     moveClassifications[currentIdx] = classification
