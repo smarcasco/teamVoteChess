@@ -45,20 +45,20 @@ object HeuristicAnalyzer {
     )
 
     fun getMoveClassification(
-        userMoveEval: Int,
-        bestMoveEval: Int,
+        userEval: StockfishEngine.StockfishEval,
+        bestEval: StockfishEngine.StockfishEval,
         isWhiteTurn: Boolean
     ): String {
+        val userCp = evalToCp(userEval)
+        val bestCp = evalToCp(bestEval)
+
         // Normalize evaluation loss: positive is bad for the player whose turn it is
-        // If it's White's turn, and they play a worse move, userMoveEval < bestMoveEval
-        // loss = bestMoveEval - userMoveEval
-        // If it's Black's turn, bestMoveEval is more negative than userMoveEval
-        // loss = userMoveEval - bestMoveEval
-        val loss = if (isWhiteTurn) bestMoveEval - userMoveEval else userMoveEval - bestMoveEval
+        val loss = if (isWhiteTurn) bestCp - userCp else userCp - bestCp
         
         return when {
             // Brilliant/Great usually require more context (sacrifices, etc.), 
             // but we'll use small thresholds for now as placeholders for better heuristics
+            loss <= -50 -> "brilliant" // Gain of >0.5 pawns over engine's expected (e.g. deeper search)
             loss <= 0 -> "best"
             loss < 15 -> "excellent"
             loss < 40 -> "good"
@@ -66,6 +66,13 @@ object HeuristicAnalyzer {
             loss < 250 -> "mistake"
             else -> "blunder"
         }
+    }
+
+    private fun evalToCp(eval: StockfishEngine.StockfishEval): Int {
+        if (eval.centipawns != null) return eval.centipawns
+        val m = eval.mateIn ?: return 0
+        // White perspective: positive is good for white
+        return if (m > 0) 20000 - m else -20000 - m
     }
 
     fun getClassificationText(classification: String, language: AppLanguage): String {

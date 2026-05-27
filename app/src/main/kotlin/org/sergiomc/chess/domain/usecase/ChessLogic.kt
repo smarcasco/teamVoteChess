@@ -3,8 +3,10 @@ package org.sergiomc.chess.domain.usecase
 import org.sergiomc.chess.domain.model.*
 
 object ChessLogic {
+    const val INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
     fun initialBoard(): Array<Array<Piece?>> {
-        return boardFromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR")!!
+        return boardFromFen(INITIAL_FEN)!!
     }
 
     fun boardFromFen(fen: String): Array<Array<Piece?>>? {
