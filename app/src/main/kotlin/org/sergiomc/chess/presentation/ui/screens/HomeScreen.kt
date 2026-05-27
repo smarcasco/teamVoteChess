@@ -772,17 +772,36 @@ fun HomeScreen(
                                         UiText.guessModeResult(uiLanguage, res)
                                     }
 
-                                    if (!resultLabel.isNullOrBlank() || !openingInfo.isNullOrBlank()) {
+                                    // Show result on the first line (if any) and opening on the second.
+                                    // If opening detection fails, show a localized "unknown opening" message on the second line.
+                                    if (!resultLabel.isNullOrBlank() || game.moves.isNotEmpty()) {
                                         Spacer(modifier = Modifier.height(6.dp))
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Spacer(modifier = Modifier.width(6.dp))
+                                        Column(modifier = Modifier.fillMaxWidth()) {
+                                            // First line: result (if any)
+                                            resultLabel?.let { rl ->
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = rl,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+
+                                            // Second line: opening or fallback text
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            val openingText = openingInfo ?: if (uiLanguage == AppLanguage.Spanish) "Apertura desconocida" else "Unknown opening"
                                             Text(
-                                                text = listOfNotNull(resultLabel, openingInfo).joinToString("  ·  "),
+                                                text = openingText,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(start = if (resultLabel != null) 20.dp else 0.dp)
                                             )
                                         }
                                     }
@@ -921,17 +940,36 @@ fun HomeScreen(
                                                 else null
                                             }
                                             val resultLabel = game.result?.let { res -> UiText.guessModeResult(uiLanguage, res) }
-                                            if (!resultLabel.isNullOrBlank() || !openingInfo.isNullOrBlank()) {
+                                            // Show result on the first line (if any) and opening on the second.
+                                            // If opening detection fails, show a localized "unknown opening" message on the second line.
+                                            if (!resultLabel.isNullOrBlank() || game.moves.isNotEmpty()) {
                                                 Spacer(modifier = Modifier.height(6.dp))
-                                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp)) {
-                                                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                Column(modifier = Modifier.fillMaxWidth()) {
+                                                    // First line: result (if any)
+                                                    resultLabel?.let { rl ->
+                                                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp)) {
+                                                            Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                            Spacer(modifier = Modifier.width(6.dp))
+                                                            Text(
+                                                                text = rl,
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+
+                                                    // Second line: opening or fallback text
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    val openingText = openingInfo ?: if (uiLanguage == AppLanguage.Spanish) "Apertura desconocida" else "Unknown opening"
                                                     Text(
-                                                        text = listOfNotNull(resultLabel, openingInfo).joinToString("  ·  "),
+                                                        text = openingText,
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.padding(start = if (resultLabel != null) 36.dp else 16.dp)
                                                     )
                                                 }
                                             }
