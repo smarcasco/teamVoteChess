@@ -1399,13 +1399,17 @@ class ChessViewModel @Inject constructor(
         checkLocalBotMove()
     }
 
-    fun requestEvaluation(fen: String, index: Int? = null) {
+    fun requestEvaluation(fen: String, index: Int? = null, runHeuristic: Boolean = false) {
         evalJob?.cancel()
         evalJob = viewModelScope.launch {
+            // Indicate we're waiting for an evaluation so the UI can show an immediate spinner/text
+            _uiState.update { it.copy(isWaitingEval = true) }
             val rawEval = try {
                 stockfishEngine.getEvaluation(fen, 600)
             } catch (_: kotlinx.coroutines.CancellationException) {
-                return@launch  // cancelled – don't update state
+                // Cancelled – clear waiting flag and exit
+                _uiState.update { it.copy(isWaitingEval = false) }
+                return@launch
             } catch (_: Exception) { null }
 
             // Stockfish devuelve score desde la perspectiva del lado que mueve.
@@ -1423,7 +1427,13 @@ class ChessViewModel @Inject constructor(
                 moveEvaluations[index] = eval
             }
 
-            _uiState.update { it.copy(stockfishEval = eval) }
+            // Update state with result and clear waiting flag
+            _uiState.update { it.copy(stockfishEval = eval, isWaitingEval = false) }
+
+            // Optionally trigger a lightweight heuristic analysis after evaluation
+            if (runHeuristic) {
+                requestHeuristicAnalysis()
+            }
         }
     }
 
@@ -1806,6 +1816,7 @@ data class ChessUiState(
         disableDrag = false
     ),
     val isWaitingBot: Boolean = false,
+    val isWaitingEval: Boolean = false,
     val isLocalBotPlay: Boolean = false,
     val isOnlineHistoryBotPlay: Boolean = false,
     val localBotLevel: Int = 1,

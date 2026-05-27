@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
@@ -578,40 +579,53 @@ fun ChessScreen(
 
                                 // Stockfish evaluation (guess mode, local bot play & free play)
                                 if (uiState.isGuessMode || uiState.isLocalBotPlay || uiState.isFreeMode) {
-                                    val eval = uiState.stockfishEval
-                                    // eval siempre en perspectiva de blancas:
-                                    // centipawns > 0 → blancas mejor; < 0 → negras mejor
-                                    val evalText = when {
-                                        eval == null -> if (uiState.isWaitingBot) "" else "…"
-                                        eval.mateIn != null -> {
-                                            val m = eval.mateIn
-                                            if (m >= 0) "♔ M$m" else "♚ M${-m}"
+                                    // If an evaluation request is in-flight, show immediate spinner + text
+                                    if (uiState.isWaitingEval) {
+                                        Row(modifier = Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = if (uiLanguage == AppLanguage.Spanish) "Analizando…" else "Analyzing…",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.outline
+                                            )
                                         }
-                                        eval.centipawns != null -> {
-                                            val cp = eval.centipawns
-                                            val abs = "%.2f".format(kotlin.math.abs(cp / 100.0))
-                                            when {
-                                                cp > 30  -> "♔ $abs"
-                                                cp < -30 -> "♚ $abs"
-                                                else     -> "= $abs"
+                                    } else {
+                                        val eval = uiState.stockfishEval
+                                        // eval siempre en perspectiva de blancas:
+                                        // centipawns > 0 → blancas mejor; < 0 → negras mejor
+                                        val evalText = when {
+                                            eval == null -> if (uiState.isWaitingBot) "" else "…"
+                                            eval.mateIn != null -> {
+                                                val m = eval.mateIn
+                                                if (m >= 0) "♔ M$m" else "♚ M${-m}"
                                             }
+                                            eval.centipawns != null -> {
+                                                val cp = eval.centipawns
+                                                val abs = "%.2f".format(kotlin.math.abs(cp / 100.0))
+                                                when {
+                                                    cp > 30  -> "♔ $abs"
+                                                    cp < -30 -> "♚ $abs"
+                                                    else     -> "= $abs"
+                                                }
+                                            }
+                                            else -> ""
                                         }
-                                        else -> ""
-                                    }
-                                    if (evalText.isNotEmpty()) {
-                                        val evalColor = when {
-                                            eval?.mateIn != null -> if ((eval.mateIn ?: 0) >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                                            (eval?.centipawns ?: 0) > 30  -> MaterialTheme.colorScheme.primary
-                                            (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
-                                            else -> MaterialTheme.colorScheme.outline
+                                        if (evalText.isNotEmpty()) {
+                                            val evalColor = when {
+                                                eval?.mateIn != null -> if ((eval.mateIn ?: 0) >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                                                (eval?.centipawns ?: 0) > 30  -> MaterialTheme.colorScheme.primary
+                                                (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
+                                                else -> MaterialTheme.colorScheme.outline
+                                            }
+                                            Text(
+                                                text = evalText,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = evalColor,
+                                                modifier = Modifier.padding(top = 4.dp)
+                                            )
                                         }
-                                        Text(
-                                            text = evalText,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = evalColor,
-                                            modifier = Modifier.padding(top = 4.dp)
-                                        )
                                     }
                                 }
 
@@ -1184,12 +1198,26 @@ fun ChessScreen(
                                         OutlinedButton(onClick = { viewModel.clearEditBoard(); editSelectedPalettePiece = null; editIsEraser = false }, modifier = Modifier.weight(1f)) {
                                             Text(if (uiLanguage == AppLanguage.Spanish) "Vaciar" else "Clear", style = MaterialTheme.typography.labelSmall)
                                         }
-                                        // Save → opens BottomSheet
-                                        Button(
-                                            onClick = { showSavePositionSheet = true },
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Text(if (uiLanguage == AppLanguage.Spanish) "Guardar" else "Save", style = MaterialTheme.typography.labelSmall)
+                                        // Save / Play → in Free mode we apply locally (Jugar), otherwise open BottomSheet to save
+                                        if (uiState.isFreeMode) {
+                                            Button(
+                                                onClick = {
+                                                    viewModel.applyEditedPositionAsFreeGame(editPlayer)
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Spacer(Modifier.width(4.dp))
+                                                Text(if (uiLanguage == AppLanguage.Spanish) "Jugar" else "Play", style = MaterialTheme.typography.labelSmall)
+                                            }
+                                        } else {
+                                            // Save → opens BottomSheet
+                                            Button(
+                                                onClick = { showSavePositionSheet = true },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text(if (uiLanguage == AppLanguage.Spanish) "Guardar" else "Save", style = MaterialTheme.typography.labelSmall)
+                                            }
                                         }
                                     }
                                 }
@@ -1319,14 +1347,15 @@ fun ChessScreen(
                                     )
                                 }
 
-                                // Analyze button: request Stockfish eval for current board
+                                // Analyze button: request Stockfish eval for current board and then heuristic analysis
                                 Button(
                                     onClick = {
                                         // Use only the moves that have been applied for the current viewing index
                                         val history = uiState.localPositionMoveHistory.take(uiState.viewingMoveIndex)
                                         val turnColor = if (uiState.turn == "white") PieceColor.White else PieceColor.Black
                                         val fen = ChessLogic.boardToRepetitionState(uiState.board, turnColor, history)
-                                        viewModel.requestEvaluation(fen)
+                                        // Request eval and then run heuristic analysis when eval completes
+                                        viewModel.requestEvaluation(fen, runHeuristic = true)
                                     },
                                     modifier = Modifier.height(36.dp)
                                 ) {
