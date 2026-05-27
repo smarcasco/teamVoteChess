@@ -435,7 +435,7 @@ fun ChessScreen(
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
                                                     text = if (isViewingHistory)
-                                                        (if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}" else "History ${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}")
+                                                        "${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}"
                                                     else if (isGameFinished)
                                                         (if (uiLanguage == AppLanguage.Spanish) "Finalizada" else "Finished")
                                                     else
