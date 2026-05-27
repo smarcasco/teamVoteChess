@@ -560,8 +560,8 @@ fun TeamDetailsDialog(
 }
 
 
-private enum class UserSortMode {
-    NAME_ASC, EMAIL_ASC, LAST_LOGIN_DESC
+private enum class UserSortField {
+    NAME, EMAIL, COINS, LAST_LOGIN
 }
 
 @Composable
@@ -575,17 +575,20 @@ fun ManageUsersDialog(
 ) {
     var selectedUser by remember { mutableStateOf<UserProfile?>(null) }
     var searchQuery by remember { mutableStateOf("") }
-    var sortMode by remember { mutableStateOf(UserSortMode.NAME_ASC) }
+    // Sort field + direction (ascending if true)
+    var sortField by remember { mutableStateOf(UserSortField.NAME) }
+    var sortAscending by remember { mutableStateOf(true) }
 
-    val filteredUsers = remember(users, searchQuery, sortMode) {
+    val filteredUsers = remember(users, searchQuery, sortField, sortAscending) {
         users.filter { user ->
             user.displayName.contains(searchQuery, ignoreCase = true) ||
                     user.email.contains(searchQuery, ignoreCase = true)
         }.let { list: List<UserProfile> ->
-            when (sortMode) {
-                UserSortMode.NAME_ASC -> list.sortedBy { it.displayName.lowercase() }
-                UserSortMode.EMAIL_ASC -> list.sortedBy { it.email.lowercase() }
-                UserSortMode.LAST_LOGIN_DESC -> list.sortedByDescending { it.lastLogin?.time ?: 0L }
+            when (sortField) {
+                UserSortField.NAME -> if (sortAscending) list.sortedBy { ("${it.name} ${it.lastName}".trim()).lowercase() } else list.sortedByDescending { ("${it.name} ${it.lastName}".trim()).lowercase() }
+                UserSortField.EMAIL -> if (sortAscending) list.sortedBy { it.email.lowercase() } else list.sortedByDescending { it.email.lowercase() }
+                UserSortField.COINS -> if (sortAscending) list.sortedBy { it.coins } else list.sortedByDescending { it.coins }
+                UserSortField.LAST_LOGIN -> if (sortAscending) list.sortedBy { it.lastLogin?.time ?: 0L } else list.sortedByDescending { it.lastLogin?.time ?: 0L }
             }
         }
     }
@@ -764,18 +767,44 @@ fun ManageUsersDialog(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = { sortMode = UserSortMode.EMAIL_ASC }) {
+                    // Sort by Email (toggle asc/desc)
+                    IconButton(onClick = {
+                        if (sortField == UserSortField.EMAIL) sortAscending = !sortAscending else { sortField = UserSortField.EMAIL; sortAscending = true }
+                    }) {
                         Icon(
                             Icons.Default.Email,
-                            contentDescription = "Sort by Email",
-                            tint = if (sortMode == UserSortMode.EMAIL_ASC) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            contentDescription = if (sortField == UserSortField.EMAIL) "Sort by Email (${if (sortAscending) "asc" else "desc"})" else "Sort by Email",
+                            tint = if (sortField == UserSortField.EMAIL) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    IconButton(onClick = { sortMode = UserSortMode.LAST_LOGIN_DESC }) {
+                    // Sort by Coins (toggle asc/desc)
+                    IconButton(onClick = {
+                        if (sortField == UserSortField.COINS) sortAscending = !sortAscending else { sortField = UserSortField.COINS; sortAscending = true }
+                    }) {
+                        Icon(
+                            Icons.Default.MonetizationOn,
+                            contentDescription = if (sortField == UserSortField.COINS) "Sort by Coins (${if (sortAscending) "asc" else "desc"})" else "Sort by Coins",
+                            tint = if (sortField == UserSortField.COINS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    // Sort by Last Login (toggle asc/desc)
+                    IconButton(onClick = {
+                        if (sortField == UserSortField.LAST_LOGIN) sortAscending = !sortAscending else { sortField = UserSortField.LAST_LOGIN; sortAscending = false }
+                    }) {
                         Icon(
                             Icons.Default.History,
-                            contentDescription = "Sort by Last Login",
-                            tint = if (sortMode == UserSortMode.LAST_LOGIN_DESC) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            contentDescription = if (sortField == UserSortField.LAST_LOGIN) "Sort by Last Login (${if (sortAscending) "asc" else "desc"})" else "Sort by Last Login",
+                            tint = if (sortField == UserSortField.LAST_LOGIN) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    // Sort by Full Name (toggle asc/desc)
+                    IconButton(onClick = {
+                        if (sortField == UserSortField.NAME) sortAscending = !sortAscending else { sortField = UserSortField.NAME; sortAscending = true }
+                    }) {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = if (sortField == UserSortField.NAME) "Sort by Name (${if (sortAscending) "asc" else "desc"})" else "Sort by Name",
+                            tint = if (sortField == UserSortField.NAME) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
