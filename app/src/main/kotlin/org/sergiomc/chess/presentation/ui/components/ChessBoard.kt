@@ -45,6 +45,8 @@ fun ChessBoard(
     showCoordinates: Boolean = false,
     disableDrag: Boolean = false,
     showPieces: Boolean = true,
+    // When false, do not draw the small valid-move hints (used by blind mode)
+    showValidMoves: Boolean = true,
     onSquareClick: (Int, Int) -> Unit
 ) {
     BoxWithConstraints(
@@ -72,7 +74,7 @@ fun ChessBoard(
                     if (selectedSquare == (r to c)) {
                         drawRect(color = Color.Yellow.copy(alpha = 0.4f), topLeft = topLeft, size = size)
                     }
-                    if ((r to c) in validMoves) {
+                    if (showValidMoves && (r to c) in validMoves) {
                         drawCircle(color = Color.Black.copy(alpha = 0.2f), radius = squareSize.toPx() / 6, center = Offset((displayC + 0.5f) * squareSize.toPx(), (displayR + 0.5f) * squareSize.toPx()))
                     }
                 }

@@ -662,6 +662,24 @@ class ChessViewModel @Inject constructor(
                 selectedSquare = null
                 validMoves = emptySet()
                 return
+            } else {
+                // Attempted move is not in validMoves — provide a helpful error.
+                val from = selectedSquare!!
+                val moveHistory = when {
+                    isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory
+                    isGuessMode -> ChessLogic.replayBoardWithHistory(
+                        pgnMoves?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
+                    )
+                    else -> ChessLogic.replayBoardWithHistory(
+                        _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
+                    )
+                }
+                val pseudo = ChessLogic.pseudoLegalMovesForPiece(currentBoard, from.first, from.second, moveHistory, if (isPositionMode) positionCastlingRights else null)
+                val reason = if ((row to col) in pseudo) UiText.moveIllegalWouldLeaveCheck(language) else UiText.moveIllegalUnreachable(language)
+                _uiState.update { it.copy(voteErrorMessage = reason) }
+                selectedSquare = null
+                validMoves = emptySet()
+                return
             }
         }
 

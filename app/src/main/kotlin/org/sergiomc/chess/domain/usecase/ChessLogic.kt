@@ -252,6 +252,31 @@ object ChessLogic {
         }
     }
 
+    /**
+     * Return pseudo-legal moves for a piece (movement/capture rules only), without
+     * filtering out moves that would leave the king in check. Useful to distinguish
+     * "casilla inalcanzable" from "movimiento ilegal porque deja en jaque".
+     */
+    fun pseudoLegalMovesForPiece(
+        board: Array<Array<Piece?>>,
+        row: Int,
+        col: Int,
+        moveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList(),
+        castlingRights: CastlingRights? = null
+    ): List<Pair<Int, Int>> {
+        val piece = board[row][col] ?: return emptyList()
+        val color = piece.color
+        val candidates = when (piece.type) {
+            PieceType.Pawn -> pawnMoves(board, row, col, color, moveHistory)
+            PieceType.Knight -> knightMoves(board, row, col, color)
+            PieceType.Bishop -> slidingMoves(board, row, col, color, listOf(Pair(1, 1), Pair(1, -1), Pair(-1, 1), Pair(-1, -1)))
+            PieceType.Rook -> slidingMoves(board, row, col, color, listOf(Pair(1, 0), Pair(-1, 0), Pair(0, 1), Pair(0, -1)))
+            PieceType.Queen -> slidingMoves(board, row, col, color, listOf(Pair(1, 1), Pair(1, -1), Pair(-1, 1), Pair(-1, -1), Pair(1, 0), Pair(-1, 0), Pair(0, 1), Pair(0, -1)))
+            PieceType.King -> kingMoves(board, row, col, color, moveHistory, true, castlingRights ?: CastlingRights.STANDARD)
+        }
+        return candidates.filter { it != Pair(row, col) }
+    }
+
     private fun pawnMoves(
         board: Array<Array<Piece?>>,
         row: Int,

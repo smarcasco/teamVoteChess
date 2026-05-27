@@ -1101,6 +1101,8 @@ fun ChessScreen(
                                 disableDrag = uiState.boardSettings.disableDrag,
                                 // If the game snapshot has blindMode=true, hide piece glyphs and show dots instead
                                 showPieces = !(uiState.gameSnapshot?.blindMode ?: false),
+                                // Hide valid-move hints in blind mode
+                                showValidMoves = !(uiState.gameSnapshot?.blindMode ?: false),
                                 onSquareClick = { r, c ->
                                     if (uiState.isPositionEditMode) {
                                         when {

@@ -413,7 +413,9 @@ object UiText {
         "coin_history_concept" to "Concept",
         "coin_history_date" to "Date",
         "no_time_limit" to "No time limit",
-        "disable_drag" to "Disable drag"
+        "disable_drag" to "Disable drag",
+        "move_illegal_unreachable" to "Illegal move (unreachable square)",
+        "move_illegal_would_check" to "Illegal move (would leave king in check)"
     )
 
     @Suppress("unused")
@@ -1419,4 +1421,7 @@ object UiText {
     fun coinHistoryDate(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_date")
 
     fun noTimeLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "no_time_limit")
+
+    fun moveIllegalUnreachable(uiLanguage: AppLanguage): String = t(uiLanguage, "move_illegal_unreachable")
+    fun moveIllegalWouldLeaveCheck(uiLanguage: AppLanguage): String = t(uiLanguage, "move_illegal_would_check")
 }
