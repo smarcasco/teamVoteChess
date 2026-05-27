@@ -11,6 +11,7 @@ import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.repository.*
 import javax.inject.Inject
+import android.util.Log
 import javax.inject.Singleton
 
 @Singleton
@@ -165,6 +166,7 @@ class ChessRepositoryImpl @Inject constructor(
             "noTimeLimit" to noTimeLimit
         )
         params["blindMode"] = blindMode
+        Log.d("ChessRepositoryImpl", "createGame(): params=$params")
         if (botTeam != null) params["botTeam"] = botTeam
         if (botLevel != null) params["botLevel"] = botLevel
         if (name.isNotBlank()) params["gameName"] = name

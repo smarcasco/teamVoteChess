@@ -650,6 +650,7 @@ class MainViewModel @Inject constructor(
 
     fun createGame(name: String, team: String, voteDurationSec: Int, botTeam: String?, botLevel: Int? = null, restrictedTeamId: String? = null, selectionMode: MoveSelectionMode = MoveSelectionMode.RANDOM, maxMovesPerPlayer: Int = 1, noTimeLimit: Boolean = false, blindMode: Boolean = false) {
         val user = _uiState.value.currentUser ?: return
+        Log.d(TAG, "createGame(): name=$name team=$team voteDurationSec=$voteDurationSec botTeam=$botTeam botLevel=$botLevel restrictedTeamId=$restrictedTeamId selectionMode=$selectionMode maxMovesPerPlayer=$maxMovesPerPlayer noTimeLimit=$noTimeLimit blindMode=$blindMode")
         val isBotGame = botTeam != null
         val cost = if (isBotGame) 50 else 20
 

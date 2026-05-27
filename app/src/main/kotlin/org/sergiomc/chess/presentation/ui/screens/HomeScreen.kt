@@ -1200,6 +1200,8 @@ fun HomeScreen(
             myTeams = myTeams,
             onDismiss = { showCreateGameDialog = false },
             onConfirm = { name, dur, botTeam, side, level, teamId, mode, maxMoves, ntl, blindMode ->
+                // Log the chosen blindMode immediately to help debugging
+                android.util.Log.d("HomeScreen", "CreateGame dialog confirmed: name=$name blindMode=$blindMode")
                 // Forward blindMode to the HomeScreen callback so it reaches the ViewModel/repository
                 onCreateGameClick(name, dur, botTeam, side, level, teamId, mode, maxMoves, ntl, blindMode)
                 showCreateGameDialog = false

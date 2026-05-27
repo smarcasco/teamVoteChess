@@ -68,13 +68,16 @@ fun ChessBoard(
                     val topLeft = Offset(displayC * squareSize.toPx(), displayR * squareSize.toPx())
                     val size = Size(squareSize.toPx(), squareSize.toPx())
                     drawRect(color = if ((r + c) % 2 == 0) lightSquareColor else darkSquareColor, topLeft = topLeft, size = size)
-                    if (lastMove?.first == (r to c) || lastMove?.second == (r to c)) {
+                    // Only show last-move highlight when pieces are visible (avoid leaking info in blind mode)
+                    if (showPieces && (lastMove?.first == (r to c) || lastMove?.second == (r to c))) {
                         drawRect(color = Color.Blue.copy(alpha = 0.2f), topLeft = topLeft, size = size)
                     }
-                    if (selectedSquare == (r to c)) {
+                    // Do not reveal selection highlight when pieces are hidden (blind mode)
+                    if (showPieces && selectedSquare == (r to c)) {
                         drawRect(color = Color.Yellow.copy(alpha = 0.4f), topLeft = topLeft, size = size)
                     }
-                    if (showValidMoves && (r to c) in validMoves) {
+                    // Only draw small valid-move hints when pieces are visible and showValidMoves allowed
+                    if (showPieces && showValidMoves && (r to c) in validMoves) {
                         drawCircle(color = Color.Black.copy(alpha = 0.2f), radius = squareSize.toPx() / 6, center = Offset((displayC + 0.5f) * squareSize.toPx(), (displayR + 0.5f) * squareSize.toPx()))
                     }
                 }

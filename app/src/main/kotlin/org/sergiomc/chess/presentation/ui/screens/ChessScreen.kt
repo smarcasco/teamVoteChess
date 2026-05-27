@@ -99,6 +99,7 @@ import org.sergiomc.chess.presentation.ui.components.SettingsDialog
 import org.sergiomc.chess.presentation.ui.components.VotesDialog
 import org.sergiomc.chess.presentation.ui.components.pieceSymbol
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
+import android.util.Log
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1085,6 +1086,9 @@ fun ChessScreen(
 
                                 else -> myTeam == "black"
                             }
+
+                            // Temporary debug log: show whether the current snapshot is in blind mode
+                            Log.d("ChessScreen", "Game=${snapshot?.gameId ?: "-"} blindMode=${snapshot?.blindMode ?: false}")
 
                             ChessBoard(
                                 board = uiState.board,
