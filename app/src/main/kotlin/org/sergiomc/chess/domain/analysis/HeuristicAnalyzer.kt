@@ -44,6 +44,44 @@ object HeuristicAnalyzer {
         val kingSafetySummary: String?
     )
 
+    fun getMoveClassification(
+        userMoveEval: Int,
+        bestMoveEval: Int,
+        isWhiteTurn: Boolean
+    ): String {
+        // Normalize evaluation loss: positive is bad for the player whose turn it is
+        // If it's White's turn, and they play a worse move, userMoveEval < bestMoveEval
+        // loss = bestMoveEval - userMoveEval
+        // If it's Black's turn, bestMoveEval is more negative than userMoveEval
+        // loss = userMoveEval - bestMoveEval
+        val loss = if (isWhiteTurn) bestMoveEval - userMoveEval else userMoveEval - bestMoveEval
+        
+        return when {
+            // Brilliant/Great usually require more context (sacrifices, etc.), 
+            // but we'll use small thresholds for now as placeholders for better heuristics
+            loss <= 0 -> "best"
+            loss < 15 -> "excellent"
+            loss < 40 -> "good"
+            loss < 100 -> "inaccuracy"
+            loss < 250 -> "mistake"
+            else -> "blunder"
+        }
+    }
+
+    fun getClassificationText(classification: String, language: AppLanguage): String {
+        return when (classification) {
+            "brilliant" -> org.sergiomc.chess.UiText.moveBrilliant(language)
+            "great" -> org.sergiomc.chess.UiText.moveGreat(language)
+            "best" -> org.sergiomc.chess.UiText.moveBest(language)
+            "excellent" -> org.sergiomc.chess.UiText.moveExcellent(language)
+            "good" -> org.sergiomc.chess.UiText.moveGood(language)
+            "inaccuracy" -> org.sergiomc.chess.UiText.moveInaccuracy(language)
+            "mistake" -> org.sergiomc.chess.UiText.moveMistake(language)
+            "blunder" -> org.sergiomc.chess.UiText.moveBlunder(language)
+            else -> ""
+        }
+    }
+
     // Public renderer: convert a structured HeuristicResult into a human-readable string
     fun toHumanReadable(result: HeuristicResult, language: AppLanguage): String {
         val sb = StringBuilder()

@@ -1431,6 +1431,15 @@ object UiText {
 
     fun noTimeLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "no_time_limit")
 
+    fun moveBrilliant(uiLanguage: AppLanguage): String = t(uiLanguage, "move_brilliant")
+    fun moveGreat(uiLanguage: AppLanguage): String = t(uiLanguage, "move_great")
+    fun moveBest(uiLanguage: AppLanguage): String = t(uiLanguage, "move_best")
+    fun moveExcellent(uiLanguage: AppLanguage): String = t(uiLanguage, "move_excellent")
+    fun moveGood(uiLanguage: AppLanguage): String = t(uiLanguage, "move_good")
+    fun moveInaccuracy(uiLanguage: AppLanguage): String = t(uiLanguage, "move_inaccuracy")
+    fun moveMistake(uiLanguage: AppLanguage): String = t(uiLanguage, "move_mistake")
+    fun moveBlunder(uiLanguage: AppLanguage): String = t(uiLanguage, "move_blunder")
+
     fun moveIllegalUnreachable(uiLanguage: AppLanguage): String = t(uiLanguage, "move_illegal_unreachable")
     fun moveIllegalWouldLeaveCheck(uiLanguage: AppLanguage): String = t(uiLanguage, "move_illegal_would_check")
 }

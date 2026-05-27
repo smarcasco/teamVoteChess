@@ -30,19 +30,24 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Tab
@@ -628,13 +633,49 @@ fun ChessScreen(
                                                 (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
                                                 else -> MaterialTheme.colorScheme.outline
                                             }
-                                            Text(
-                                                text = evalText,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = evalColor,
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
                                                 modifier = Modifier.padding(top = 4.dp)
-                                            )
+                                            ) {
+                                                Text(
+                                                    text = evalText,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = evalColor
+                                                )
+
+                                                // Move classification adjective
+                                                val classification = uiState.moveClassifications[uiState.viewingMoveIndex - 1]
+                                                if (classification != null) {
+                                                    val (label, color, icon) = when (classification) {
+                                                        "brilliant" -> Triple(UiText.moveBrilliant(uiLanguage), Color(0xFF15abcd), Icons.Default.AutoAwesome)
+                                                        "great" -> Triple(UiText.moveGreat(uiLanguage), Color(0xFF5b8bb1), Icons.Default.Star)
+                                                        "best" -> Triple(UiText.moveBest(uiLanguage), Color(0xFF96bc4b), Icons.Default.CheckCircle)
+                                                        "excellent" -> Triple(UiText.moveExcellent(uiLanguage), Color(0xFF96bc4b), Icons.Default.CheckCircle)
+                                                        "good" -> Triple(UiText.moveGood(uiLanguage), Color(0xFF96bc4b), Icons.Default.CheckCircle)
+                                                        "inaccuracy" -> Triple(UiText.moveInaccuracy(uiLanguage), Color(0xFFf0d141), Icons.Default.Info)
+                                                        "mistake" -> Triple(UiText.moveMistake(uiLanguage), Color(0xFFe6912c), Icons.Default.Warning)
+                                                        "blunder" -> Triple(UiText.moveBlunder(uiLanguage), Color(0xFFb33430), Icons.Default.Error)
+                                                        else -> Triple("", MaterialTheme.colorScheme.outline, Icons.Default.RadioButtonChecked)
+                                                    }
+                                                    if (label.isNotEmpty()) {
+                                                        Spacer(modifier = Modifier.width(12.dp))
+                                                        Icon(
+                                                            imageVector = icon,
+                                                            contentDescription = null,
+                                                            tint = color,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text(
+                                                            text = label,
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = color
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }

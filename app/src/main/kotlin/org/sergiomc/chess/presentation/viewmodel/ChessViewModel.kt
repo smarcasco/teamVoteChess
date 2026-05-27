@@ -69,6 +69,7 @@ class ChessViewModel @Inject constructor(
     private var evalJob: Job? = null
     private var lastLoginUpdated = false
     private val moveEvaluations = mutableMapOf<Int, StockfishEngine.StockfishEval?>()
+    private val moveClassifications = mutableMapOf<Int, String>()
     /** Cache of correctEvalText per moveIndex – computed only the first time a wrong move is made. */
     private val correctEvalCache = mutableMapOf<Int, String>()
 
@@ -745,6 +746,31 @@ class ChessViewModel @Inject constructor(
 
         val expectedMove = ChessLogic.findMoveFromSan(currentBoard, expectedMoveSan, turnColor, moveHistory)
         
+        // Before handling the move, check for evaluation loss if we have a previous evaluation
+        val currentEval = _uiState.value.stockfishEval
+        if (currentEval != null && currentEval.centipawns != null) {
+            viewModelScope.launch {
+                val afterMoveBoard = ChessLogic.movePiece(currentBoard, expectedMove?.first ?: (0 to 0), expectedMove?.second ?: (0 to 0))
+                val afterTurnColor = if (turnColor == PieceColor.White) PieceColor.Black else PieceColor.White
+                val afterHistory = moveHistory + (expectedMove!!.first to expectedMove.second)
+                val afterFen = ChessLogic.boardToRepetitionState(afterMoveBoard, afterTurnColor, afterHistory)
+                
+                val afterEval = try {
+                    stockfishEngine.getEvaluation(afterFen, 600)
+                } catch (_: Exception) { null }
+
+                if (afterEval != null && afterEval.centipawns != null) {
+                    val classification = HeuristicAnalyzer.getMoveClassification(
+                        userMoveEval = afterEval.centipawns,
+                        bestMoveEval = afterEval.centipawns, // In guess mode, the game move IS the best move by definition
+                        isWhiteTurn = turnColor == PieceColor.White
+                    )
+                    moveClassifications[currentIdx] = classification
+                    _uiState.update { it.copy(moveClassifications = moveClassifications.toMap()) }
+                }
+            }
+        }
+
         val expectedMoveStr = if (expectedMove != null) {
             ChessLogic.boardSquare(expectedMove.first.first, expectedMove.first.second) +
             ChessLogic.boardSquare(expectedMove.second.first, expectedMove.second.second)
@@ -1334,13 +1360,44 @@ class ChessViewModel @Inject constructor(
         val nextBoard = ChessLogic.movePiece(currentBoard, from, to, promotionType, cr)
         val nextTurn = if (_uiState.value.turn == "white") "black" else "white"
         val nextIndex = _uiState.value.currentMoveIndex + 1
-        viewingMoveIndex = nextIndex
 
         // Detect game-over for position mode and online history bot play
         val nextTurnColor = if (nextTurn == "white") PieceColor.White else PieceColor.Black
         val canDetectGameOver = isPositionMode || isOnlineHistoryPlay || _uiState.value.isFreeMode
         // Pass full history including this move so en-passant moves are generated correctly
         val updatedMoveHistory = if (canDetectGameOver) moveHistory + (from to to) else moveHistory
+
+        // EVALUATION LOSS CLASSIFICATION
+        val currentEval = _uiState.value.stockfishEval
+        if (currentEval != null && currentEval.centipawns != null) {
+            viewModelScope.launch {
+                val bestMoveEval = currentEval.centipawns
+                val afterTurnColor = if (_uiState.value.turn == "white") PieceColor.Black else PieceColor.White
+                val afterFen = ChessLogic.boardToRepetitionState(nextBoard, afterTurnColor, updatedMoveHistory, cr)
+                val userMoveEvalRaw = try {
+                    stockfishEngine.getEvaluation(afterFen, 600)
+                } catch (_: Exception) { null }
+
+                val userMoveEval = if (afterTurnColor == PieceColor.Black && userMoveEvalRaw != null) {
+                    StockfishEngine.StockfishEval(
+                        centipawns = userMoveEvalRaw.centipawns?.let { -it },
+                        mateIn = userMoveEvalRaw.mateIn?.let { -it }
+                    )
+                } else userMoveEvalRaw
+
+                if (userMoveEval?.centipawns != null) {
+                    val classification = HeuristicAnalyzer.getMoveClassification(
+                        userMoveEval = userMoveEval.centipawns,
+                        bestMoveEval = bestMoveEval,
+                        isWhiteTurn = _uiState.value.turn == "white"
+                    )
+                    moveClassifications[nextIndex - 1] = classification
+                    _uiState.update { it.copy(moveClassifications = moveClassifications.toMap()) }
+                }
+            }
+        }
+
+        viewingMoveIndex = nextIndex
         val isCheckmate = canDetectGameOver && ChessLogic.isCheckmate(nextBoard, nextTurnColor, updatedMoveHistory, cr)
         val isStalemate = canDetectGameOver && ChessLogic.isStalemate(nextBoard, nextTurnColor, updatedMoveHistory, cr)
         val isInsufficient = canDetectGameOver && ChessLogic.isInsufficientMaterial(nextBoard)
@@ -1852,6 +1909,7 @@ data class ChessUiState(
     val stockfishEval: StockfishEngine.StockfishEval? = null,
     val guessModeOption: String? = null,
     val guessFailedMoves: List<GuessFailedMoveEntry> = emptyList(),
+    val moveClassifications: Map<Int, String> = emptyMap(),
     val heuristicAnalysis: String? = null,
     val isAnalyzingHeuristic: Boolean = false,
     val heuristicResult: org.sergiomc.chess.domain.analysis.HeuristicAnalyzer.HeuristicResult? = null,
