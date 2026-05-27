@@ -398,11 +398,20 @@ fun ChessScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = UiText.gameCode(uiLanguage, snapshot.gameCode),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    Column {
+                                        Text(
+                                            text = UiText.gameCode(uiLanguage, snapshot.gameCode),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        if (snapshot.blindMode) {
+                                            Text(
+                                                text = UiText.blindGame(uiLanguage),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
+                                    }
                                     // History / Live indicator
                                     if (uiState.currentMoveIndex > 0) {
                                         Surface(
@@ -1103,10 +1112,11 @@ fun ChessScreen(
                                 isFlipped = isFlipped,
                                 showCoordinates = showCoordinates,
                                 disableDrag = uiState.boardSettings.disableDrag,
-                                // If the game snapshot has blindMode=true, hide piece glyphs and show dots instead
-                                showPieces = !(uiState.gameSnapshot?.blindMode ?: false),
-                                // Hide valid-move hints in blind mode
-                                showValidMoves = !(uiState.gameSnapshot?.blindMode ?: false),
+                                // If the game snapshot has blindMode=true, hide piece glyphs and show dots instead.
+                                // If the game is finished, we show the pieces anyway.
+                                showPieces = if (isGameFinished) true else !(uiState.gameSnapshot?.blindMode ?: false),
+                                // Hide valid-move hints in blind mode unless finished
+                                showValidMoves = if (isGameFinished) true else !(uiState.gameSnapshot?.blindMode ?: false),
                                 onSquareClick = { r, c ->
                                     if (uiState.isPositionEditMode) {
                                         when {

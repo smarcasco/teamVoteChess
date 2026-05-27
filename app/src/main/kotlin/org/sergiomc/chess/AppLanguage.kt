@@ -415,7 +415,8 @@ object UiText {
         "no_time_limit" to "No time limit",
         "disable_drag" to "Disable drag",
         "move_illegal_unreachable" to "Illegal move (unreachable square)",
-        "move_illegal_would_check" to "Illegal move (would leave king in check)"
+        "move_illegal_would_check" to "Illegal move (would leave king in check)",
+        "blind_game" to "Blind game"
     )
 
     @Suppress("unused")
@@ -460,6 +461,7 @@ object UiText {
     fun chessGame(uiLanguage: AppLanguage): String = t(uiLanguage, "chess_game")
     fun gameCodeShort(uiLanguage: AppLanguage, code: String): String = t(uiLanguage, "game_code_short", code)
     fun goToLive(uiLanguage: AppLanguage): String = t(uiLanguage, "go_to_live")
+    fun blindGame(uiLanguage: AppLanguage): String = t(uiLanguage, "blind_game")
 
     fun languageName(language: AppLanguage, uiLanguage: AppLanguage): String {
         val key = if (language == AppLanguage.English) "language_name.en" else "language_name.es"
