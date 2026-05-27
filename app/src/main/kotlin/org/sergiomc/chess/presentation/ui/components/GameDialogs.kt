@@ -463,7 +463,7 @@ fun CollapsibleSection(
     onBuyCoins: () -> Unit = {},
     myTeams: List<Team> = emptyList(),
     onDismiss: () -> Unit,
-    onConfirm: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int, Boolean) -> Unit,
+    onConfirm: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int, Boolean, Boolean) -> Unit,
     onFreePlay: () -> Unit = {}
 ) {
     var gameName by remember { mutableStateOf("") }
@@ -479,7 +479,9 @@ fun CollapsibleSection(
     var durationExpanded by remember { mutableStateOf(false) }
     var teamExpanded by remember { mutableStateOf(false) }
     var movesExpanded by remember { mutableStateOf(false) }
-    
+    var advancedExpanded by remember { mutableStateOf(false) }
+    var blindMode by remember { mutableStateOf(false) }
+
     // Combined selection: Bot, Humans (Random), Humans (Opponent Select)
     var gameMode by remember { mutableStateOf("humans_random") }
     var botLevel by remember { mutableIntStateOf(1) }
@@ -820,6 +822,22 @@ fun CollapsibleSection(
                             }
                         }
                     }
+
+                    // Advanced options section (contains 'Jugar a ciegas')
+                    if (gameMode != "free") {
+                        item {
+                            CollapsibleSection(
+                                title = if (uiLanguage == AppLanguage.Spanish) "Opciones avanzadas" else "Advanced options",
+                                isExpanded = advancedExpanded,
+                                onToggle = { advancedExpanded = !advancedExpanded }
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Jugar a ciegas" else "Blind play", modifier = Modifier.weight(1f))
+                                    androidx.compose.material3.Switch(checked = blindMode, onCheckedChange = { blindMode = it })
+                                }
+                            }
+                        }
+                    }
                 }
             }
         },
@@ -835,7 +853,7 @@ fun CollapsibleSection(
                         val botTeam = if (isBotGame) {
                             if (selectedSide == "white") "black" else "white"
                         } else null
-                        onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer, noTimeLimit)
+                        onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer, noTimeLimit, blindMode)
                     }) {
                         Text(UiText.confirm(uiLanguage))
                     }

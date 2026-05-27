@@ -136,7 +136,7 @@ fun HomeScreen(
     openGames: List<OpenGameItem>,
     isLoadingOpenGames: Boolean,
     onLoadGames: () -> Unit,
-    onCreateGameClick: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int, Boolean) -> Unit,
+    onCreateGameClick: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int, Boolean, Boolean) -> Unit,
     onFindGameClick: (String, String) -> Unit,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,

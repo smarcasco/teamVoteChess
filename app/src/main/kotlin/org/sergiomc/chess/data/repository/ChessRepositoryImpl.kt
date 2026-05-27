@@ -154,7 +154,8 @@ class ChessRepositoryImpl @Inject constructor(
         restrictedTeamId: String?,
         moveSelectionMode: MoveSelectionMode,
         maxMovesPerPlayer: Int,
-        noTimeLimit: Boolean
+        noTimeLimit: Boolean,
+        blindMode: Boolean
     ): Result<CreateGameResponse> = runCatching {
         val params = mutableMapOf<String, Any>(
             "team" to team,
@@ -163,6 +164,7 @@ class ChessRepositoryImpl @Inject constructor(
             "maxMovesPerPlayer" to maxMovesPerPlayer,
             "noTimeLimit" to noTimeLimit
         )
+        params["blindMode"] = blindMode
         if (botTeam != null) params["botTeam"] = botTeam
         if (botLevel != null) params["botLevel"] = botLevel
         if (name.isNotBlank()) params["gameName"] = name
@@ -376,7 +378,8 @@ class ChessRepositoryImpl @Inject constructor(
                     maxMovesPerPlayer = (snapshot.getLong("maxMovesPerPlayer") ?: 1L).toInt(),
                     resignVotesWhite = resignVotesWhite,
                     resignVotesBlack = resignVotesBlack,
-                    noTimeLimit = noTimeLimit
+                    noTimeLimit = noTimeLimit,
+                    blindMode = (snapshot.getBoolean("blindMode") ?: false)
                 )))
             } catch (e: Exception) {
                 trySend(Result.failure(e))

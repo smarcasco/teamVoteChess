@@ -44,6 +44,7 @@ fun ChessBoard(
     isFlipped: Boolean = false,
     showCoordinates: Boolean = false,
     disableDrag: Boolean = false,
+    showPieces: Boolean = true,
     onSquareClick: (Int, Int) -> Unit
 ) {
     BoxWithConstraints(
@@ -175,25 +176,33 @@ fun ChessBoard(
                             val piece = board[r][c]
                             if (piece != null) {
                                 val isWhite = piece.color == PieceColor.White
-                                val requestedDp = squareSize * pieceSize
-                                val maxDp = squareSize * 0.85f
-                                val requestedSp = with(density) { requestedDp.toSp() }
-                                val maxSp = with(density) { maxDp.toSp() }
-                                val effectiveFontSize = if (requestedSp.value <= maxSp.value) requestedSp else maxSp
-                                Text(
-                                    text = pieceSymbol(piece),
-                                    color = if (isWhite) whitePieceColor else blackPieceColor,
-                                    fontSize = effectiveFontSize,
-                                    style = TextStyle(
-                                        shadow = Shadow(
-                                            color = if (isWhite) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f),
-                                            offset = Offset(1f, 1f),
-                                            blurRadius = 2f
-                                        ),
-                                        lineHeight = effectiveFontSize,
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                if (showPieces) {
+                                    val requestedDp = squareSize * pieceSize
+                                    val maxDp = squareSize * 0.85f
+                                    val requestedSp = with(density) { requestedDp.toSp() }
+                                    val maxSp = with(density) { maxDp.toSp() }
+                                    val effectiveFontSize = if (requestedSp.value <= maxSp.value) requestedSp else maxSp
+                                    Text(
+                                        text = pieceSymbol(piece),
+                                        color = if (isWhite) whitePieceColor else blackPieceColor,
+                                        fontSize = effectiveFontSize,
+                                        style = TextStyle(
+                                            shadow = Shadow(
+                                                color = if (isWhite) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f),
+                                                offset = Offset(1f, 1f),
+                                                blurRadius = 2f
+                                            ),
+                                            lineHeight = effectiveFontSize,
+                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                        )
                                     )
-                                )
+                                } else {
+                                    // Draw simple dot for blind mode: white dot for white pieces, black dot for black pieces
+                                    Spacer(modifier = Modifier.size(squareSize * 0.4f))
+                                    Canvas(modifier = Modifier.size(squareSize * 0.4f)) {
+                                        drawCircle(color = if (isWhite) Color.White else Color.Black, radius = size.minDimension / 2f)
+                                    }
+                                }
                             }
                         }
                     }
@@ -211,25 +220,31 @@ fun ChessBoard(
                 contentAlignment = Alignment.Center
             ) {
                 val isWhite = piece.color == PieceColor.White
-                val requestedDp = squareSize * pieceSize
-                val maxDp = squareSize * 0.85f
-                val requestedSp = with(density) { requestedDp.toSp() }
-                val maxSp = with(density) { maxDp.toSp() }
-                val effectiveFontSize = if (requestedSp.value <= maxSp.value) requestedSp else maxSp
-                Text(
-                    text = pieceSymbol(piece),
-                    color = if (isWhite) whitePieceColor else blackPieceColor,
-                    fontSize = effectiveFontSize,
-                    style = TextStyle(
-                        shadow = Shadow(
-                            color = if (isWhite) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f),
-                            offset = Offset(1f, 1f),
-                            blurRadius = 2f
-                        ),
-                        lineHeight = effectiveFontSize,
-                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                if (showPieces) {
+                    val requestedDp = squareSize * pieceSize
+                    val maxDp = squareSize * 0.85f
+                    val requestedSp = with(density) { requestedDp.toSp() }
+                    val maxSp = with(density) { maxDp.toSp() }
+                    val effectiveFontSize = if (requestedSp.value <= maxSp.value) requestedSp else maxSp
+                    Text(
+                        text = pieceSymbol(piece),
+                        color = if (isWhite) whitePieceColor else blackPieceColor,
+                        fontSize = effectiveFontSize,
+                        style = TextStyle(
+                            shadow = Shadow(
+                                color = if (isWhite) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f),
+                                offset = Offset(1f, 1f),
+                                blurRadius = 2f
+                            ),
+                            lineHeight = effectiveFontSize,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        )
                     )
-                )
+                } else {
+                    Canvas(modifier = Modifier.size(squareSize * 0.6f)) {
+                        drawCircle(color = if (isWhite) Color.White else Color.Black, radius = size.minDimension / 2f)
+                    }
+                }
             }
         }
     }

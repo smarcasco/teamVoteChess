@@ -648,7 +648,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun createGame(name: String, team: String, voteDurationSec: Int, botTeam: String?, botLevel: Int? = null, restrictedTeamId: String? = null, selectionMode: MoveSelectionMode = MoveSelectionMode.RANDOM, maxMovesPerPlayer: Int = 1, noTimeLimit: Boolean = false) {
+    fun createGame(name: String, team: String, voteDurationSec: Int, botTeam: String?, botLevel: Int? = null, restrictedTeamId: String? = null, selectionMode: MoveSelectionMode = MoveSelectionMode.RANDOM, maxMovesPerPlayer: Int = 1, noTimeLimit: Boolean = false, blindMode: Boolean = false) {
         val user = _uiState.value.currentUser ?: return
         val isBotGame = botTeam != null
         val cost = if (isBotGame) 50 else 20
@@ -659,7 +659,7 @@ class MainViewModel @Inject constructor(
 
         _uiState.update { it.copy(isCreatingGame = true, error = null) }
         viewModelScope.launch {
-            chessRepository.createGame(name, team, voteDurationSec, botTeam, botLevel, restrictedTeamId, selectionMode, maxMovesPerPlayer, noTimeLimit)
+            chessRepository.createGame(name, team, voteDurationSec, botTeam, botLevel, restrictedTeamId, selectionMode, maxMovesPerPlayer, noTimeLimit, blindMode)
                 .onSuccess { response ->
                     userRepository.addCoins(user.uid, -cost, "Create Game: $name")
                     _uiState.update { it.copy(isCreatingGame = false) }

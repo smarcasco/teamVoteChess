@@ -193,8 +193,8 @@ fun MainContent(
                     }
                 },
                 onLoadGames = { /* ViewModel loads automatically */ },
-                onCreateGameClick = { name, duration, bot, team, botLevel, restrictedTeamId, mode, maxMoves, noTimeLimit ->
-                    viewModel.createGame(name, team, duration, bot, botLevel, restrictedTeamId, mode, maxMoves, noTimeLimit)
+                onCreateGameClick = { name: String, duration: Int, bot: String?, team: String, botLevel: Int?, restrictedTeamId: String?, mode: MoveSelectionMode, maxMoves: Int, noTimeLimit: Boolean, blindMode: Boolean ->
+                    viewModel.createGame(name = name, team = team, voteDurationSec = duration, botTeam = bot, botLevel = botLevel, restrictedTeamId = restrictedTeamId, selectionMode = mode, maxMovesPerPlayer = maxMoves, noTimeLimit = noTimeLimit, blindMode = blindMode)
                 },
                 onFindGameClick = { code, team -> viewModel.joinGame(code, team) },
                 onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },
