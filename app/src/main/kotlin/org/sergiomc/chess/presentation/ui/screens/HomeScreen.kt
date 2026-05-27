@@ -529,7 +529,8 @@ fun HomeScreen(
                                         val fileName = "offline_games/$selectedPlayer.pgn"
                                         context.assets.open(fileName).use { inputStream ->
                                             val reader = inputStream.bufferedReader()
-                                            PgnParser().parse(reader, skipMoves = true)
+                                            // Parse only a few moves (e.g., 8) to detect openings and show result quickly
+                                            PgnParser().parse(reader, skipMoves = false, maxMovesToParse = 8)
                                         }
                                     }
                                     offlineGames = games
@@ -760,6 +761,32 @@ fun HomeScreen(
                                     color = if (selectedAssetGame != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                     minLines = 2
                                  )
+
+                                // Show game result and opening (if available) under the title
+                                selectedAssetGame?.let { game ->
+                                    val openingInfo = remember(game.moves) {
+                                        if (game.moves.isNotEmpty()) org.sergiomc.chess.domain.analysis.OpeningDetector.detectOpening(game.moves.map { it.san }, uiLanguage)
+                                        else null
+                                    }
+                                    val resultLabel = game.result?.let { res ->
+                                        UiText.guessModeResult(uiLanguage, res)
+                                    }
+
+                                    if (!resultLabel.isNullOrBlank() || !openingInfo.isNullOrBlank()) {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = listOfNotNull(resultLabel, openingInfo).joinToString("  ·  "),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
                              }
 
                              if (selectedAssetGame != null && (savedGameForAsset != null || selectedGuessResult != null)) {
@@ -887,6 +914,28 @@ fun HomeScreen(
                                             text = selectedPgnGame?.title ?: UiText.selectGame(uiLanguage),
                                             modifier = Modifier.padding(16.dp)
                                         )
+                                        // Show result and opening for the selected PGN file entry
+                                        selectedPgnGame?.let { game ->
+                                            val openingInfo = remember(game.moves) {
+                                                if (game.moves.isNotEmpty()) org.sergiomc.chess.domain.analysis.OpeningDetector.detectOpening(game.moves.map { it.san }, uiLanguage)
+                                                else null
+                                            }
+                                            val resultLabel = game.result?.let { res -> UiText.guessModeResult(uiLanguage, res) }
+                                            if (!resultLabel.isNullOrBlank() || !openingInfo.isNullOrBlank()) {
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp)) {
+                                                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = listOfNotNull(resultLabel, openingInfo).joinToString("  ·  "),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                     DropdownMenu(
                                         expanded = isListExpanded,

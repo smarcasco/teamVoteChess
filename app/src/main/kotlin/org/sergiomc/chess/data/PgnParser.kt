@@ -6,7 +6,8 @@ import java.io.BufferedReader
 
 class PgnParser {
 
-    fun parse(reader: BufferedReader, skipMoves: Boolean = false): List<PgnGame> {
+    // maxMovesToParse: if >0, stop parsing moves after this many SAN moves (useful for opening detection)
+    fun parse(reader: BufferedReader, skipMoves: Boolean = false, maxMovesToParse: Int = -1): List<PgnGame> {
         val games = mutableListOf<PgnGame>()
         var line: String? = reader.readLine()
         var currentMetadata = mutableMapOf<String, String>()
@@ -17,7 +18,7 @@ class PgnParser {
             val trimmedLine = line.trim()
             if (trimmedLine.startsWith("[")) {
                 if (!inMetadata && currentMetadata.isNotEmpty()) {
-                    processGame(currentMetadata, currentMovesText.toString(), skipMoves)?.let { games.add(it) }
+                    processGame(currentMetadata, currentMovesText.toString(), skipMoves, maxMovesToParse)?.let { games.add(it) }
                     currentMetadata = mutableMapOf()
                     currentMovesText.setLength(0)
                 }
@@ -34,15 +35,16 @@ class PgnParser {
         }
 
         if (currentMetadata.isNotEmpty() || currentMovesText.isNotEmpty()) {
-            processGame(currentMetadata, currentMovesText.toString(), skipMoves)?.let { games.add(it) }
+            processGame(currentMetadata, currentMovesText.toString(), skipMoves, maxMovesToParse)?.let { games.add(it) }
         }
 
         return games
     }
 
-    private fun processGame(metadata: Map<String, String>, movesText: String, skipMoves: Boolean): PgnGame? {
+    private fun processGame(metadata: Map<String, String>, movesText: String, skipMoves: Boolean, maxMovesToParse: Int): PgnGame? {
         val white = metadata["White"] ?: "White"
         val black = metadata["Black"] ?: "Black"
+        val result = metadata["Result"] ?: ""
         val date = metadata["Date"] ?: ""
         val event = metadata["Event"] ?: ""
         
@@ -54,14 +56,14 @@ class PgnParser {
         }
 
         if (skipMoves) {
-            return PgnGame(title, white, black,emptyList())
+            return PgnGame(title, white, black, emptyList(), if (result.isNotBlank()) result else null)
         }
 
         val tokens = tokenize(movesText)
-        val moves = parseMoves(tokens)
-        
+        val moves = parseMoves(tokens, maxMovesToParse)
+
         return if (moves.isNotEmpty()) {
-            PgnGame(title, white, black, moves)
+            PgnGame(title, white, black, moves, if (result.isNotBlank()) result else null)
         } else {
             null
         }
@@ -113,7 +115,7 @@ class PgnParser {
         return tokens
     }
 
-    private fun parseMoves(tokens: List<String>): List<PgnMove> {
+    private fun parseMoves(tokens: List<String>, maxMoves: Int = -1): List<PgnMove> {
         val moves = mutableListOf<PgnMove>()
         var i = 0
         while (i < tokens.size) {
@@ -160,15 +162,16 @@ class PgnParser {
                         }
                     }
                     
-                    if (san.isNotEmpty() && san !in results) {
+                            if (san.isNotEmpty() && san !in results) {
                         // Remove annotations
                         if (san.contains('!') || san.contains('?')) {
                             san = san.filter { it != '!' && it != '?' }
                         }
                         
                         // Basic SAN validation
-                        if (san.isNotEmpty() && san.all { it.isLetterOrDigit() || it == '+' || it == '#' || it == '-' || it == '=' }) {
-                            moves.add(PgnMove(san = san))
+                            if (san.isNotEmpty() && san.all { it.isLetterOrDigit() || it == '+' || it == '#' || it == '-' || it == '=' }) {
+                                moves.add(PgnMove(san = san))
+                                if (maxMoves > 0 && moves.size >= maxMoves) return moves
                         }
                     }
                 }

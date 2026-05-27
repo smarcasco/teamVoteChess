@@ -92,4 +92,11 @@ data class PgnMove(
     val variations: List<List<PgnMove>> = emptyList()
 ) : Parcelable
 
-data class PgnGame(val title: String, val whitePlayer: String, val blackPlayer: String, val moves: List<PgnMove>)
+// Added `result` (PGN Result tag) so callers can show who won/draw when selecting games
+data class PgnGame(
+    val title: String,
+    val whitePlayer: String,
+    val blackPlayer: String,
+    val moves: List<PgnMove>,
+    val result: String? = null
+)
