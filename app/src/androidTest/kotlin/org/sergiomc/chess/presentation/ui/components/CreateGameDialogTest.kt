@@ -33,7 +33,7 @@ class CreateGameDialogTest {
                     userCoins = 100,
                     myTeams = listOf(Team("team1", "Equipo 1")),
                     onDismiss = {},
-                    onConfirm = { _, _, _, _, _, _, _, _, _ -> },
+                    onConfirm = { _, _, _, _, _, _, _, _, _, _ -> },
                     onFreePlay = {}
                 )
             }
@@ -62,7 +62,7 @@ class CreateGameDialogTest {
                     userCoins = 100,
                     myTeams = listOf(Team("team1", "Equipo 1")),
                     onDismiss = {},
-                    onConfirm = { _, _, _, _, _, _, _, _, _ -> },
+                    onConfirm = { _, _, _, _, _, _, _, _, _, _ -> },
                     onFreePlay = {}
                 )
             }

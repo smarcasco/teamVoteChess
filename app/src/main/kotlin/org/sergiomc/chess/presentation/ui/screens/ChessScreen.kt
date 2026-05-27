@@ -429,13 +429,7 @@ fun ChessScreen(
                                                 MaterialTheme.colorScheme.primaryContainer,
                                             tonalElevation = 2.dp
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(
-                                                    horizontal = 8.dp,
-                                                    vertical = 4.dp
-                                                ),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
+                                            Column {
                                                 Icon(
                                                     imageVector = if (isViewingHistory) Icons.Default.History else if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
                                                     contentDescription = null,
@@ -447,7 +441,7 @@ fun ChessScreen(
                                                     else
                                                         MaterialTheme.colorScheme.onPrimaryContainer
                                                 )
-                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Spacer(modifier = Modifier.height(2.dp))
                                                 Text(
                                                     text = if (isViewingHistory)
                                                         "${uiState.viewingMoveIndex}/${uiState.currentMoveIndex}"
@@ -1312,13 +1306,13 @@ fun ChessScreen(
                                         contentDescription = "Next"
                                     )
                                 }
-                                // Heuristic analysis button (Guess mode)
-                                Button(
-                                    onClick = { viewModel.requestHeuristicAnalysis() },
-                                    modifier = Modifier.height(36.dp)
-                                ) {
-                                    Text(if (uiLanguage == AppLanguage.Spanish) "Analizar" else "Analyze")
-                                }
+                            }
+                            // Heuristic analysis button (Guess mode)
+                            Button(
+                                onClick = { viewModel.requestHeuristicAnalysis() },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                Text(if (uiLanguage == AppLanguage.Spanish) "Analizar" else "Analyze")
                             }
                         } else if (!uiState.isGuessMode && !uiState.isFreeMode && uiState.currentMoveIndex > 0 && !uiState.isLocalBotPlay) {
                             // Online game history navigation
@@ -1416,7 +1410,7 @@ fun ChessScreen(
                                         // Request eval and then run heuristic analysis when eval completes
                                         viewModel.requestEvaluation(fen, runHeuristic = true)
                                     },
-                                    modifier = Modifier.height(36.dp)
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                                 ) {
                                     Text(if (uiLanguage == AppLanguage.Spanish) "Analizar" else "Analyze")
                                 }
