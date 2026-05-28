@@ -15,6 +15,7 @@ import org.junit.Test
 import org.junit.rules.Timeout
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.any
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.domain.model.BoardUiSettings
 import org.sergiomc.chess.domain.model.Piece
@@ -168,5 +169,29 @@ class ChessViewModelTest {
         assertFalse(s.isPositionEditMode)
         assertEquals("white", s.turn)
         assertEquals(piece, s.board[1][1])
+    }
+
+    @Test
+    fun `guess wrong move increases wrong count and sets voteErrorMessage`() = runTest {
+        val pgnMoves = listOf(PgnMove("e4"))
+        whenever(settingsRepository.getSavedGuessGame()).thenReturn(null)
+        whenever(settingsRepository.getGuessFailedMoves(any())).thenReturn(emptyList())
+
+        val savedStateHandle = SavedStateHandle(mapOf(
+            "extra_is_guess_mode" to true,
+            "extra_pgn_moves" to pgnMoves
+        ))
+
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+
+        // Attempt a wrong move: e2 to e3 (6,4 -> 5,4)
+        viewModel.onSquareClick(6, 4)
+        viewModel.onSquareClick(5, 4)
+
+        val state = viewModel.uiState.value
+        // Immediate reaction: hasAttemptedCurrentMove true and guessWrongCount incremented
+        assertTrue(state.hasAttemptedCurrentMove)
+        assertEquals(1, state.guessWrongCount)
+        assertNotNull(state.voteErrorMessage)
     }
 }

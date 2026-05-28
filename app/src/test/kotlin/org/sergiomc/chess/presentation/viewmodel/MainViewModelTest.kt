@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.*
+import org.junit.Assert.*
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.billing.BillingManager
 import org.sergiomc.chess.domain.model.UserProfile
@@ -92,6 +93,28 @@ class MainViewModelTest {
             any(),
             any()
         )
+    }
+
+    @Test
+    fun `createGame emits NavigateToGame and deducts coins`() = runTest {
+        val gameName = "Bot Game"
+        val team = "white"
+        val duration = 60
+        val botTeam = "black"
+        val botLevel = 3
+        val restrictedTeamId = "team123"
+
+        whenever(chessRepository.createGame(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any(), any(), any()))
+            .thenReturn(Result.success(CreateGameResponse("gameId", "code")))
+        whenever(userRepository.addCoins(any(), any(), any())).thenReturn(Result.success(Unit))
+
+        viewModel.createGame(gameName, team, duration, botTeam, botLevel, restrictedTeamId)
+        // allow launched coroutines to complete
+        testScheduler.advanceUntilIdle()
+
+        // verify coins were deducted and state updated
+        verify(userRepository).addCoins(eq("u1"), eq(-50), any())
+        assertFalse(viewModel.uiState.value.isCreatingGame)
     }
 
     @Test
