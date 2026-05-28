@@ -89,18 +89,8 @@ object HeuristicAnalyzer {
     }
 
     // Public renderer: convert a structured HeuristicResult into a human-readable string
-    fun toHumanReadable(result: HeuristicResult, language: AppLanguage, classification: String? = null): String {
+    fun toHumanReadable(result: HeuristicResult, language: AppLanguage): String {
         val sb = StringBuilder()
-        
-        // Add move classification if available
-        if (classification != null) {
-            val text = getClassificationText(classification, language)
-            if (text.isNotEmpty()) {
-                sb.append(if (language == AppLanguage.Spanish) "Calificación: $text" else "Classification: $text")
-                sb.append("\n\n")
-            }
-        }
-
         if (!result.evalSummary.isNullOrBlank()) sb.append(
             if (language == AppLanguage.Spanish) {
                 // Attempt a Spanish short translation when evalSummary is of the form produced below

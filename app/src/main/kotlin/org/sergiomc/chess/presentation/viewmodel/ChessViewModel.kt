@@ -1562,8 +1562,7 @@ class ChessViewModel @Inject constructor(
             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
                 HeuristicAnalyzer.analyze(board, eval)
             }
-            val classification = moveClassifications[viewingMoveIndex - 1]
-            val text = HeuristicAnalyzer.toHumanReadable(result, language, classification)
+            val text = HeuristicAnalyzer.toHumanReadable(result, language)
 
             _uiState.update { it.copy(isAnalyzingHeuristic = false, heuristicAnalysis = text, heuristicResult = result) }
         }

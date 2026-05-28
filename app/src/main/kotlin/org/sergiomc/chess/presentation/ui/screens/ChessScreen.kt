@@ -650,7 +650,9 @@ fun ChessScreen(
                                                         "inaccuracy" -> Triple(UiText.moveInaccuracy(uiLanguage), Color(0xFFf0d141), Icons.Default.Info)
                                                         "mistake" -> Triple(UiText.moveMistake(uiLanguage), Color(0xFFe6912c), Icons.Default.Warning)
                                                         "blunder" -> Triple(UiText.moveBlunder(uiLanguage), Color(0xFFb33430), Icons.Default.Error)
-                                                        "book" -> Triple("Libro", Color(0xFF8e44ad), Icons.Default.History)
+                                                        "mistake" -> Triple(UiText.moveMistake(uiLanguage), Color(0xFFe6912c), Icons.Default.Warning)
+                                                        "blunder" -> Triple(UiText.moveBlunder(uiLanguage), Color(0xFFb33430), Icons.Default.Error)
+                                                        "book" -> Triple("Book", Color(0xFF8e44ad), Icons.Default.LibraryBooks)
                                                         else -> Triple("", MaterialTheme.colorScheme.outline, Icons.Default.RadioButtonChecked)
                                                     }
                                                     if (label.isNotEmpty()) {
