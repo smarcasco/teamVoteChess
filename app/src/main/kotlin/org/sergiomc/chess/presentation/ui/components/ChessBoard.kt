@@ -6,7 +6,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Text
+// Text is replaced by Canvas drawing for precise glyph centering
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntOffset
@@ -17,15 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import kotlin.math.min
 import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
@@ -182,27 +179,31 @@ fun ChessBoard(
                             if (piece != null) {
                                 val isWhite = piece.color == PieceColor.White
                                 if (showPieces) {
-                                    val requestedDp = squareSize * pieceSize
-                                    val maxDp = squareSize * 0.85f
-                                    val requestedSp = with(density) { requestedDp.toSp() }
-                                    val maxSp = with(density) { maxDp.toSp() }
-                                    val effectiveFontSize = if (requestedSp.value <= maxSp.value) requestedSp else maxSp
-                                    Text(
-                                        text = pieceSymbol(piece),
-                                        color = if (isWhite) whitePieceColor else blackPieceColor,
-                                        fontSize = effectiveFontSize,
-                                        style = TextStyle(
-                                            shadow = Shadow(
-                                                color = if (isWhite) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f),
-                                                offset = Offset(1f, 1f),
-                                                blurRadius = 2f
-                                            ),
-                                            // Avoid forcing lineHeight which can shift glyph vertical centering
-                                            // across different rows; rely on Box(contentAlignment = Center) and
-                                            // includeFontPadding=false to vertically center glyphs consistently.
-                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                        )
-                                    )
+                                            // Draw the piece glyph using Canvas + Paint and font metrics to ensure
+                                            // pixel-accurate vertical centering across rows/devices.
+                                            val requestedDp = squareSize * pieceSize
+                                            val maxDp = squareSize * 0.85f
+                                            val requestedPx = with(density) { requestedDp.toPx() }
+                                            val maxPx = with(density) { maxDp.toPx() }
+                                            val effectivePx = min(requestedPx, maxPx)
+                                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                                val paint = android.graphics.Paint().apply {
+                                                    isAntiAlias = true
+                                                    textSize = effectivePx
+                                                    textAlign = android.graphics.Paint.Align.CENTER
+                                                    color = (if (isWhite) whitePieceColor else blackPieceColor).toArgb()
+                                                    // Shadow similar to previous Text shadow
+                                                    setShadowLayer(2f, 1f, 1f, if (isWhite) Color.Black.copy(alpha = 0.6f).toArgb() else Color.White.copy(alpha = 0.3f).toArgb())
+                                                }
+                                                val text = pieceSymbol(piece)
+                                                val fm = paint.fontMetrics
+                                                val x = size.width / 2f
+                                                // baseline y so text is vertically centered
+                                                val y = size.height / 2f - (fm.ascent + fm.descent) / 2f
+                                                drawIntoCanvas { canvas ->
+                                                    canvas.nativeCanvas.drawText(text, x, y, paint)
+                                                }
+                                            }
                                 } else {
                                     // Draw simple dot for blind mode: white dot for white pieces, black dot for black pieces
                                     Spacer(modifier = Modifier.size(squareSize * 0.4f))
@@ -230,25 +231,25 @@ fun ChessBoard(
                 if (showPieces) {
                     val requestedDp = squareSize * pieceSize
                     val maxDp = squareSize * 0.85f
-                    val requestedSp = with(density) { requestedDp.toSp() }
-                    val maxSp = with(density) { maxDp.toSp() }
-                    val effectiveFontSize = if (requestedSp.value <= maxSp.value) requestedSp else maxSp
-                    Text(
-                        text = pieceSymbol(piece),
-                        color = if (isWhite) whitePieceColor else blackPieceColor,
-                        fontSize = effectiveFontSize,
-                        style = TextStyle(
-                            shadow = Shadow(
-                                color = if (isWhite) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.3f),
-                                offset = Offset(1f, 1f),
-                                blurRadius = 2f
-                            ),
-                            // Do not set explicit lineHeight here; it may introduce uneven vertical
-                            // offsets between top and bottom rows on some devices. Use includeFontPadding=false
-                            // to remove default font padding and rely on Box centering.
-                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                        )
-                    )
+                    val requestedPx = with(density) { requestedDp.toPx() }
+                    val maxPx = with(density) { maxDp.toPx() }
+                    val effectivePx = min(requestedPx, maxPx)
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val paint = android.graphics.Paint().apply {
+                            isAntiAlias = true
+                            textSize = effectivePx
+                            textAlign = android.graphics.Paint.Align.CENTER
+                            color = (if (isWhite) whitePieceColor else blackPieceColor).toArgb()
+                            setShadowLayer(2f, 1f, 1f, if (isWhite) Color.Black.copy(alpha = 0.6f).toArgb() else Color.White.copy(alpha = 0.3f).toArgb())
+                        }
+                        val text = pieceSymbol(piece)
+                        val fm = paint.fontMetrics
+                        val x = size.width / 2f
+                        val y = size.height / 2f - (fm.ascent + fm.descent) / 2f
+                        drawIntoCanvas { canvas ->
+                            canvas.nativeCanvas.drawText(text, x, y, paint)
+                        }
+                    }
                 } else {
                     Canvas(modifier = Modifier.size(squareSize * 0.6f)) {
                         drawCircle(color = if (isWhite) Color.White else Color.Black, radius = size.minDimension / 2f)
