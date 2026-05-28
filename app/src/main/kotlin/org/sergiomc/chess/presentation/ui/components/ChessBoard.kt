@@ -197,7 +197,9 @@ fun ChessBoard(
                                                 offset = Offset(1f, 1f),
                                                 blurRadius = 2f
                                             ),
-                                            lineHeight = effectiveFontSize,
+                                            // Avoid forcing lineHeight which can shift glyph vertical centering
+                                            // across different rows; rely on Box(contentAlignment = Center) and
+                                            // includeFontPadding=false to vertically center glyphs consistently.
                                             platformStyle = PlatformTextStyle(includeFontPadding = false)
                                         )
                                     )
@@ -241,7 +243,9 @@ fun ChessBoard(
                                 offset = Offset(1f, 1f),
                                 blurRadius = 2f
                             ),
-                            lineHeight = effectiveFontSize,
+                            // Do not set explicit lineHeight here; it may introduce uneven vertical
+                            // offsets between top and bottom rows on some devices. Use includeFontPadding=false
+                            // to remove default font padding and rely on Box centering.
                             platformStyle = PlatformTextStyle(includeFontPadding = false)
                         )
                     )
