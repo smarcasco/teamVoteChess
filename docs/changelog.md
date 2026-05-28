@@ -1,11 +1,15 @@
 # Changelog
 
-## v0.2.6 — 2026-05-27 (In Development)
+## v0.2.6 — 2026-05-28 (Release)
+
+### Engine / Análisis
+- **Mejora en el analizador heurístico**: se han aplicado optimizaciones y correcciones en el analizador heurístico para mejorar la calidad de las valoraciones y la selección de jugadas (commit e81d93e).
+- **Libro de aperturas integrado en la evaluación**: se añadió soporte para usar un libro de aperturas como factor en la evaluación de la jugada, enriqueciéndose la decisión cuando la posición coincide con entradas del libro (commit c122354).
 
 ### Android App
-- **Localización Completa del Sistema de Ayuda**: Se ha finalizado la migración de todos los diálogos de ayuda al sistema de localización estándar (`i18n`). Ahora todos los textos de ayuda son bilingües (ES/EN) y se gestionan mediante archivos `.properties`.
-- **Refactorización de `UiText`**: Mejora en la arquitectura de traducción para soportar claves dinámicas y fallbacks de ayuda, eliminando la lógica de idioma manual en la UI.
-- **Preparación para v0.2.6**: Actualización de la versión del proyecto y limpieza de componentes de UI obsoletos.
+- (Sin cambios específicos en esta versión)
+
+---
 
 ---
 
