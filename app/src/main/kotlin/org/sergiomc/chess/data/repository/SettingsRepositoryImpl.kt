@@ -251,13 +251,39 @@ class SettingsRepositoryImpl @Inject constructor(
         val key = "failed_moves_$gameId"
         val existing = prefs.getString(key, null)
         val arr = if (existing != null) JSONArray(existing) else JSONArray()
-        arr.put(JSONObject().apply {
-            put("moveIndex", entry.moveIndex)
-            put("actualSan", entry.actualSan)
-            put("expectedSan", entry.expectedSan)
-            put("evalText", entry.evalText)
-            put("correctEvalText", entry.correctEvalText)
-        })
+        // Try to find an existing entry for the same moveIndex + actualSan and update it
+        var updated = false
+        for (i in 0 until arr.length()) {
+            try {
+                val obj = arr.getJSONObject(i)
+                val mIndex = obj.optInt("moveIndex", -1)
+                val aSan = obj.optString("actualSan", "")
+                if (mIndex == entry.moveIndex && aSan == entry.actualSan) {
+                    // Update evaluation fields (overwrite with the newer values).
+                    // This avoids duplicating the same failed move; callers expect
+                    // the stored entry to reflect the latest/correct evaluation.
+                    obj.put("expectedSan", entry.expectedSan)
+                    obj.put("evalText", entry.evalText)
+                    obj.put("correctEvalText", entry.correctEvalText)
+                    arr.put(i, obj)
+                    updated = true
+                    break
+                }
+            } catch (e: Exception) {
+                // Ignore malformed entries and continue
+            }
+        }
+
+        if (!updated) {
+            arr.put(JSONObject().apply {
+                put("moveIndex", entry.moveIndex)
+                put("actualSan", entry.actualSan)
+                put("expectedSan", entry.expectedSan)
+                put("evalText", entry.evalText)
+                put("correctEvalText", entry.correctEvalText)
+            })
+        }
+
         prefs.edit { putString(key, arr.toString()) }
     }
 
