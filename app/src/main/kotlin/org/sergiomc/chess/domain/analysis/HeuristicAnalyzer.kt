@@ -56,15 +56,14 @@ object HeuristicAnalyzer {
         val loss = if (isWhiteTurn) bestCp - userCp else userCp - bestCp
         
         return when {
-            // Brilliant/Great usually require more context (sacrifices, etc.), 
-            // but we'll use small thresholds for now as placeholders for better heuristics
-            loss <= -50 -> "brilliant" // Gain of >0.5 pawns over engine's expected (e.g. deeper search)
-            loss <= 0 -> "best"
-            loss < 15 -> "excellent"
-            loss < 40 -> "good"
-            loss < 100 -> "inaccuracy"
-            loss < 250 -> "mistake"
-            else -> "blunder"
+            // Un blunder es una pérdida masiva (ej. una pieza entera o peor)
+            loss >= 300 -> "blunder"
+            loss >= 150 -> "mistake"
+            loss >= 70 -> "inaccuracy"
+            loss >= 30 -> "good"
+            loss >= 15 -> "excellent"
+            loss >= 0 -> "best"
+            else -> "brilliant" // Si loss es negativa, la posición mejoró sustancialmente
         }
     }
 

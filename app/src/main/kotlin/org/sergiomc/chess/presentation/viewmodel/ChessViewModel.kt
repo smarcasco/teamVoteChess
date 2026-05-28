@@ -22,6 +22,7 @@ import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.domain.usecase.StockfishEngine
 import org.sergiomc.chess.domain.analysis.HeuristicAnalyzer
+import org.sergiomc.chess.domain.analysis.OpeningDetector
 import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
 import org.sergiomc.chess.domain.repository.UserRepository
@@ -756,14 +757,24 @@ class ChessViewModel @Inject constructor(
 
         val expectedMove = ChessLogic.findMoveFromSan(currentBoard, expectedMoveSan, turnColor, moveHistory)
         
+        val cr = if (isPositionMode) positionCastlingRights else null
+
         // Before handling the move, check for evaluation loss if we have a previous evaluation
+        // Check if opening book move
+        val historySan = moveHistory.map { ChessLogic.lanToSan(currentBoard, "${ChessLogic.boardSquare(it.first.first, it.first.second)}${ChessLogic.boardSquare(it.second.first, it.second.second)}", moveHistory, cr) }
+        val openingName = OpeningDetector.detectOpening(historySan, language)
+        val isOpening = openingName != null && historySan.size < 15
+        
         val currentEval = _uiState.value.stockfishEval
-        if (currentEval != null && currentEval.centipawns != null) {
+        if (isOpening) {
+            moveClassifications[currentIdx] = "book"
+            _uiState.update { it.copy(moveClassifications = moveClassifications.toMap()) }
+        } else if (currentEval != null) {
             viewModelScope.launch {
                 val afterMoveBoard = ChessLogic.movePiece(currentBoard, expectedMove?.first ?: (0 to 0), expectedMove?.second ?: (0 to 0))
                 val afterTurnColor = if (turnColor == PieceColor.White) PieceColor.Black else PieceColor.White
                 val afterHistory = moveHistory + (expectedMove!!.first to expectedMove.second)
-                val afterFen = ChessLogic.boardToRepetitionState(afterMoveBoard, afterTurnColor, afterHistory)
+                val afterFen = ChessLogic.boardToRepetitionState(afterMoveBoard, afterTurnColor, afterHistory, cr)
                 
                 val afterEval = try {
                     stockfishEngine.getEvaluation(afterFen, 600)
@@ -1378,34 +1389,43 @@ class ChessViewModel @Inject constructor(
         val updatedMoveHistory = if (canDetectGameOver) moveHistory + (from to to) else moveHistory
 
         // EVALUATION LOSS CLASSIFICATION
-        val currentEval = _uiState.value.stockfishEval ?: moveEvaluations[_uiState.value.viewingMoveIndex]
-        if (currentEval != null) {
-            viewModelScope.launch {
-                val bestMoveEval = currentEval
-                val afterTurnColor = if (_uiState.value.turn == "white") PieceColor.Black else PieceColor.White
-                val afterFen = ChessLogic.boardToRepetitionState(nextBoard, afterTurnColor, updatedMoveHistory, cr)
-                
-                // Use a slightly longer search for classification to increase accuracy
-                val userMoveEvalRaw = try {
-                    stockfishEngine.getEvaluation(afterFen, 1000)
-                } catch (_: Exception) { null }
+        val historySan = updatedMoveHistory.map { ChessLogic.lanToSan(currentBoard, "${ChessLogic.boardSquare(it.first.first, it.first.second)}${ChessLogic.boardSquare(it.second.first, it.second.second)}", updatedMoveHistory, cr) }
+        val openingName = OpeningDetector.detectOpening(historySan, language)
+        val isOpening = openingName != null && historySan.size < 15
 
-                val userMoveEval = if (afterTurnColor == PieceColor.Black && userMoveEvalRaw != null) {
-                    StockfishEngine.StockfishEval(
-                        centipawns = userMoveEvalRaw.centipawns?.let { -it },
-                        mateIn = userMoveEvalRaw.mateIn?.let { -it }
-                    )
-                } else userMoveEvalRaw
+        if (isOpening) {
+            moveClassifications[nextIndex - 1] = "book"
+            _uiState.update { it.copy(moveClassifications = moveClassifications.toMap()) }
+        } else {
+            val currentEval = _uiState.value.stockfishEval ?: moveEvaluations[_uiState.value.viewingMoveIndex]
+            if (currentEval != null) {
+                viewModelScope.launch {
+                    val bestMoveEval = currentEval
+                    val afterTurnColor = if (_uiState.value.turn == "white") PieceColor.Black else PieceColor.White
+                    val afterFen = ChessLogic.boardToRepetitionState(nextBoard, afterTurnColor, updatedMoveHistory, cr)
+                    
+                    // Use a longer search for classification to increase accuracy (2 seconds)
+                    val userMoveEvalRaw = try {
+                        stockfishEngine.getEvaluation(afterFen, 2000)
+                    } catch (_: Exception) { null }
 
-                if (userMoveEval != null) {
-                    val classification = HeuristicAnalyzer.getMoveClassification(
-                        userEval = userMoveEval,
-                        bestEval = bestMoveEval,
-                        isWhiteTurn = _uiState.value.turn == "white"
-                    )
-                    Log.d("ChessViewModel", "Classification: $classification (Best: $bestMoveEval, User: $userMoveEval)")
-                    moveClassifications[nextIndex - 1] = classification
-                    _uiState.update { it.copy(moveClassifications = moveClassifications.toMap()) }
+                    val userMoveEval = if (afterTurnColor == PieceColor.Black && userMoveEvalRaw != null) {
+                        StockfishEngine.StockfishEval(
+                            centipawns = userMoveEvalRaw.centipawns?.let { -it },
+                            mateIn = userMoveEvalRaw.mateIn?.let { -it }
+                        )
+                    } else userMoveEvalRaw
+
+                    if (userMoveEval != null) {
+                        val classification = HeuristicAnalyzer.getMoveClassification(
+                            userEval = userMoveEval,
+                            bestEval = bestMoveEval,
+                            isWhiteTurn = _uiState.value.turn == "white"
+                        )
+                        Log.d("ChessViewModel", "Classification: $classification (Best: $bestMoveEval, User: $userMoveEval)")
+                        moveClassifications[nextIndex - 1] = classification
+                        _uiState.update { it.copy(moveClassifications = moveClassifications.toMap()) }
+                    }
                 }
             }
         }
@@ -1493,7 +1513,7 @@ class ChessViewModel @Inject constructor(
             // Indicate we're waiting for an evaluation so the UI can show an immediate spinner/text
             _uiState.update { it.copy(isWaitingEval = true) }
             val rawEval = try {
-                stockfishEngine.getEvaluation(fen, 800)
+                stockfishEngine.getEvaluation(fen, 2000)
             } catch (_: kotlinx.coroutines.CancellationException) {
                 // Cancelled – clear waiting flag and exit
                 _uiState.update { it.copy(isWaitingEval = false) }
