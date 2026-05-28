@@ -118,4 +118,55 @@ class ChessViewModelTest {
         assertEquals(1, viewModel.uiState.value.viewingMoveIndex)
         assertEquals(Piece(PieceColor.White, PieceType.Pawn), viewModel.uiState.value.board[4][4])
     }
+
+    @Test
+    fun `startFreeMode should initialize free board state`() = runTest {
+        val savedStateHandle = SavedStateHandle()
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+
+        viewModel.startFreeMode()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isFreeMode)
+        assertEquals("Free Play", state.gameTitle)
+        assertEquals(0, state.currentMoveIndex)
+        assertEquals(0, state.viewingMoveIndex)
+        // starting position: white king at row 7 col 4
+        assertEquals(PieceType.King, state.board[7][4]?.type)
+        assertEquals(PieceColor.White, state.board[7][4]?.color)
+    }
+
+    @Test
+    fun `enterPositionEditMode place clear and applyEditedPositionAsFreeGame`() = runTest {
+        // Make positionRepository return a known position
+        whenever(positionRepository.getPositions()).thenReturn(kotlinx.coroutines.flow.flowOf(listOf(org.sergiomc.chess.domain.model.ChessPosition(id = "p1", name = "pos1", description = "d", fen = "8/8/8/8/8/8/8/8", player = "white", category = "c", subcategory = "s"))))
+
+        val savedStateHandle = SavedStateHandle()
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+
+        viewModel.enterPositionEditMode()
+        // small yield for collectors
+        kotlinx.coroutines.yield()
+
+        assertTrue(viewModel.uiState.value.isPositionEditMode)
+        assertEquals(1, viewModel.uiState.value.positionEditAllPositions.size)
+
+        val piece = Piece(PieceColor.White, PieceType.King)
+        viewModel.placeEditPiece(0, 0, piece)
+        assertEquals(piece, viewModel.uiState.value.board[0][0])
+
+        viewModel.clearEditBoard()
+        assertNull(viewModel.uiState.value.board[0][0])
+
+        viewModel.placeEditPiece(1, 1, piece)
+        viewModel.applyEditedPositionAsFreeGame(player = "white")
+        // yield to let state update
+        kotlinx.coroutines.yield()
+
+        val s = viewModel.uiState.value
+        assertTrue(s.isFreeMode)
+        assertFalse(s.isPositionEditMode)
+        assertEquals("white", s.turn)
+        assertEquals(piece, s.board[1][1])
+    }
 }
