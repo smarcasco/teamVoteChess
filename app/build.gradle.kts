@@ -104,3 +104,31 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
+
+// JaCoCo coverage report for unit tests
+apply(plugin = "jacoco")
+
+// Configure Jacoco tool version via extension
+extensions.configure<org.gradle.testing.jacoco.plugins.JacocoPluginExtension> {
+    // Use a recent jacoco version that supports newer Java class versions
+    toolVersion = "0.8.12"
+}
+
+tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {
+    dependsOn("testDebugUnitTest")
+
+    val debugTree = fileTree("${buildDir}/intermediates/javac/debug/classes")
+    val kotlinDebugTree = fileTree("${buildDir}/tmp/kotlin-classes/debug")
+
+    classDirectories.setFrom(files(listOf(debugTree, kotlinDebugTree)))
+    sourceDirectories.setFrom(files(listOf("src/main/kotlin", "src/main/java")))
+    executionData.setFrom(fileTree(buildDir).include("**/jacoco/*.exec", "**/jacoco/*.ec", "**/testDebugUnitTest.exec", "**/testDebugUnitTest.exec.exec"))
+
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+        csv.required.set(false)
+        html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco"))
+    }
+}
+
