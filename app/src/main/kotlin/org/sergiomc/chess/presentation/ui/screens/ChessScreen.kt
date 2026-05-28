@@ -1316,88 +1316,92 @@ fun ChessScreen(
                             }
                         } else if (!uiState.isGuessMode && !uiState.isFreeMode && uiState.currentMoveIndex > 0 && !uiState.isLocalBotPlay) {
                             // Online game history navigation
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                FilledTonalIconButton(
-                                    onClick = { viewModel.navigateBack() },
-                                    enabled = uiState.canGoBack
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                        contentDescription = "Previous move"
-                                    )
-                                }
-
-                                if (isViewingHistory || (isGameFinished && isAtEnd)) {
-                                    TextButton(onClick = { viewModel.updateBoardForViewingIndex() }) {
+                                    FilledTonalIconButton(
+                                        onClick = { viewModel.navigateBack() },
+                                        enabled = uiState.canGoBack
+                                    ) {
                                         Icon(
-                                            imageVector = if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
+                                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                            contentDescription = "Previous move"
                                         )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        val label = if (isGameFinished) {
-                                            if (uiLanguage == AppLanguage.Spanish) "Resultado" else "Result"
-                                        } else {
-                                            if (uiLanguage == AppLanguage.Spanish) "Ir al final" else "Go to live"
-                                        }
-                                        Text(label)
                                     }
-                                }
 
-                                FilledTonalIconButton(
-                                    onClick = { viewModel.navigateForward() },
-                                    enabled = uiState.canGoForward
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = "Next move"
-                                    )
+                                    if (isViewingHistory || (isGameFinished && isAtEnd)) {
+                                        TextButton(onClick = { viewModel.updateBoardForViewingIndex() }) {
+                                            Icon(
+                                                imageVector = if (isGameFinished) Icons.Default.EmojiEvents else Icons.Default.LiveTv,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            val label = if (isGameFinished) {
+                                                if (uiLanguage == AppLanguage.Spanish) "Resultado" else "Result"
+                                            } else {
+                                                if (uiLanguage == AppLanguage.Spanish) "Ir al final" else "Go to live"
+                                            }
+                                            Text(label)
+                                        }
+                                    }
+
+                                    FilledTonalIconButton(
+                                        onClick = { viewModel.navigateForward() },
+                                        enabled = uiState.canGoForward
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = "Next move"
+                                        )
+                                    }
                                 }
                             }
                         }
                         else if (uiState.isFreeMode && !uiState.isLocalBotPlay) {
                             // Free Play: show local history navigation + analyze button
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                FilledTonalIconButton(
-                                    onClick = { viewModel.previousMove() },
-                                    enabled = uiState.viewingMoveIndex > 0
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                        contentDescription = "Previous move"
-                                    )
-                                }
+                                    FilledTonalIconButton(
+                                        onClick = { viewModel.previousMove() },
+                                        enabled = uiState.viewingMoveIndex > 0
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                            contentDescription = "Previous move"
+                                        )
+                                    }
 
-                                TextButton(onClick = { viewModel.updateBoardForViewingIndex() }) {
-                                    Icon(
-                                        imageVector = Icons.Default.History,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/${uiState.localPositionMoveHistory.size}" else "History ${uiState.viewingMoveIndex}/${uiState.localPositionMoveHistory.size}")
-                                }
+                                    TextButton(onClick = { viewModel.updateBoardForViewingIndex() }) {
+                                        Icon(
+                                            imageVector = Icons.Default.History,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/${uiState.localPositionMoveHistory.size}" else "History ${uiState.viewingMoveIndex}/${uiState.localPositionMoveHistory.size}")
+                                    }
 
-                                FilledTonalIconButton(
-                                    onClick = { viewModel.nextMove() },
-                                    enabled = uiState.viewingMoveIndex < uiState.localPositionMoveHistory.size
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = "Next move"
-                                    )
+                                    FilledTonalIconButton(
+                                        onClick = { viewModel.nextMove() },
+                                        enabled = uiState.viewingMoveIndex < uiState.localPositionMoveHistory.size
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = "Next move"
+                                        )
+                                    }
                                 }
 
                                 // Analyze button: request Stockfish eval for current board and then heuristic analysis
