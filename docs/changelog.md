@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.2.7 — 2026-05-29 (Release)
+
+### Android App
+- **Notificaciones mejoradas**: la app ahora construye las notificaciones de FCM en el cliente (data-only) y crea un PendingIntent que abre la partida directamente al pulsar la notificación.
+  - `MyFirebaseMessagingService` ahora acepta varias claves en el payload para el id de partida (`gameId`, `game_id`, `game`, `id`) y usa `TaskStackBuilder` para abrir `ChessActivity` con un back-stack correcto (MainActivity → ChessActivity).
+  - La notificación utiliza `BigTextStyle`, `DEFAULT_ALL` y el icono de la app como small/large icon para mejorar visibilidad y sonido/vibración.
+  - `MainActivity` detecta el `extra` `"gameId"` en `onCreate` y en `onNewIntent` para abrir directamente `ChessActivity` cuando la app se lanza desde una notificación.
+- **Compatibilidad**: se han añadido flags y ajustes para compatibilidad con Android 12+ (PendingIntent con FLAG_IMMUTABLE y prioridad alta en notificaciones).
+
+---
+
 ## v0.2.6 — 2026-05-28 (Release)
 
 ### Engine / Análisis
