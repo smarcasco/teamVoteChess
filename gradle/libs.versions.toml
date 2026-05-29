@@ -17,7 +17,8 @@ hilt = "2.57.1"
 ksp = "2.1.0-1.0.29"
 kotlinx-coroutines-test = "1.10.2"
 playServicesAds = "23.6.0"
-playServicesAuth = "21.3.0"
+playServicesAuth = "21.6.0"
+firebaseUi = "8.0.2"
 jacoco = "0.8.13"
 
 [libraries]
@@ -50,6 +51,7 @@ mockito-kotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", versio
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinx-coroutines-test" }
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
 play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playServicesAuth" }
+firebase-ui-auth = { group = "com.firebaseui", name = "firebase-ui-auth", version.ref = "firebaseUi" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
