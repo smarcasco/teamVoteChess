@@ -7,7 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.graphics.BitmapFactory
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.core.app.TaskStackBuilder
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -42,13 +44,18 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         val channelId = "game_moves"
         createNotificationChannel(channelId)
 
+        // Use app launcher icon as small icon (ensure you have a proper white silhouette icon for notifications)
+        val largeIcon = BitmapFactory.decodeResource(resources, org.sergiomc.chess.R.mipmap.ic_launcher)
         val notification = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(org.sergiomc.chess.R.mipmap.ic_launcher)
+            .setLargeIcon(largeIcon)
             .setContentTitle(title)
             .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .build()
 
         NotificationManagerCompat.from(this).notify((gameId ?: "").hashCode(), notification)
