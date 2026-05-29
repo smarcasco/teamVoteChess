@@ -108,10 +108,10 @@ dependencies {
 // JaCoCo coverage report for unit tests
 apply(plugin = "jacoco")
 
-// Configure Jacoco tool version via extension
+// Configure Jacoco tool version via extension (centralized in version catalog)
 extensions.configure<org.gradle.testing.jacoco.plugins.JacocoPluginExtension> {
-    // Use a recent jacoco version that supports newer Java class versions
-    toolVersion = "0.8.12"
+    // Use the version from the version catalog to keep it centralized
+    toolVersion = libs.versions.jacoco.get()
 }
 
 tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {

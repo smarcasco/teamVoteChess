@@ -18,6 +18,7 @@ ksp = "2.1.0-1.0.29"
 kotlinx-coroutines-test = "1.10.2"
 playServicesAds = "23.6.0"
 playServicesAuth = "21.3.0"
+jacoco = "0.8.13"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
