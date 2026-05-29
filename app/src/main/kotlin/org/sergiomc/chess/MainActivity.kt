@@ -2,6 +2,10 @@ package org.sergiomc.chess
 
 import android.content.Intent
 import android.os.Bundle
+import android.Manifest
+import android.os.Build
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,6 +30,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.google.firebase.FirebaseApp
 import dagger.hilt.android.AndroidEntryPoint
+import org.sergiomc.chess.notifications.DeviceTokenRegistrar
 import org.sergiomc.chess.presentation.ui.screens.HomeScreen
 import org.sergiomc.chess.presentation.ui.screens.LoginScreen
 import org.sergiomc.chess.presentation.ui.theme.TeamVoteChessTheme
@@ -100,6 +105,16 @@ fun MainContent(
         }
     }
 
+    // Runtime permission request for Android 13+ (POST_NOTIFICATIONS)
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            // Register device token now that notifications are allowed
+            DeviceTokenRegistrar.register(context)
+        }
+    }
+
     fun launchGoogleSignIn() {
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestIdToken(context.getString(R.string.default_web_client_id))
@@ -127,6 +142,29 @@ fun MainContent(
                     )
                 }
             }
+        }
+    }
+
+    // Request notification permission and/or register token when user signs in
+    LaunchedEffect(uiState.currentUser) {
+        val userPresent = uiState.currentUser != null
+        if (!userPresent) return@LaunchedEffect
+
+        // On Android 13+ request POST_NOTIFICATIONS runtime permission
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val already = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (already) {
+                DeviceTokenRegistrar.register(context)
+            } else {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        } else {
+            // Older Android versions don't require runtime permission for notifications
+            DeviceTokenRegistrar.register(context)
         }
     }
 
