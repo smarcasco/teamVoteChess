@@ -15,10 +15,13 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import android.util.Log
 
 class MyFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
+        Log.d("MyFMS", "onMessageReceived: messageId=${remoteMessage.messageId}, from=${remoteMessage.from}")
         val data = remoteMessage.data
+        Log.d("MyFMS", "onMessageReceived: data=$data, notification=${remoteMessage.notification}")
         val title = remoteMessage.notification?.title ?: "Tu equipo tiene el turno"
         val body = remoteMessage.notification?.body ?: "El equipo contrario ha movido. Es tu turno."
         val gameId = data["gameId"]
@@ -52,9 +55,11 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
+        Log.d("MyFMS", "onNewToken: token=$token")
         // If user is signed in, persist token immediately
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         val deviceId = Settings.Secure.getString(applicationContext.contentResolver, Settings.Secure.ANDROID_ID)
+        Log.d("MyFMS", "onNewToken: saving token for uid=$uid deviceId=$deviceId")
         val deviceDoc = mapOf(
             "token" to token,
             "platform" to "android",

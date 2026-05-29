@@ -2,6 +2,7 @@ package org.sergiomc.chess.notifications
 
 import android.content.Context
 import android.provider.Settings
+import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -15,7 +16,9 @@ object DeviceTokenRegistrar {
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             if (!task.isSuccessful) return@addOnCompleteListener
             val token = task.result ?: return@addOnCompleteListener
+            Log.d("DeviceTokenRegistrar", "Obtained FCM token=$token for uid=$uid")
             val deviceId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+            Log.d("DeviceTokenRegistrar", "Registering deviceId=$deviceId for uid=$uid")
             val deviceDoc = mapOf(
                 "token" to token,
                 "platform" to "android",
@@ -29,6 +32,12 @@ object DeviceTokenRegistrar {
                 .collection("devices")
                 .document(deviceId)
                 .set(deviceDoc)
+                .addOnSuccessListener {
+                    Log.d("DeviceTokenRegistrar", "Device token saved to Firestore for uid=$uid deviceId=$deviceId")
+                }
+                .addOnFailureListener { e ->
+                    Log.e("DeviceTokenRegistrar", "Failed to save device token for uid=$uid deviceId=$deviceId", e)
+                }
         }
     }
 }

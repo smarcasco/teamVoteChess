@@ -1,9 +1,9 @@
-// Version 1.0.1 - Updated voteDurationSec limit and restrictedTeamId support
+// Version 1.0.2 - Updated minimumAppVersion to 0.2.6
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { initializeApp } from "firebase-admin/app";
-import { getMessaging, type MulticastMessage } from "firebase-admin/messaging";
+import { getMessaging } from "firebase-admin/messaging";
 import * as functionsV1 from 'firebase-functions';
 import {
   getFirestore,
@@ -1262,9 +1262,9 @@ export const voteResign = onCall(async (request) => {
 // that now must play. It runs as a Firestore onUpdate trigger (v1 API) to get
 // convenient `change.before` / `change.after` semantics.
 // ---------------------------------------------------------------------------
-export const onGameUpdatedSendTurnNotification = functionsV1.firestore
+export const onGameUpdatedSendTurnNotification = (functionsV1 as any).region("europe-west1").firestore
   .document('games/{gameId}')
-  .onUpdate(async (change, context) => {
+  .onUpdate(async (change: any, context: any) => {
     try {
       const before = change.before.data() as GameDoc | undefined;
       const after = change.after.data() as GameDoc | undefined;
@@ -1312,16 +1312,16 @@ export const onGameUpdatedSendTurnNotification = functionsV1.firestore
       const BATCH = 450;
       for (let i = 0; i < allTokens.length; i += BATCH) {
         const batchTokens = allTokens.slice(i, i + BATCH);
-        const message: MulticastMessage = {
+        const message: any = {
           tokens: batchTokens,
           notification: { title, body },
           data: { type: 'game_move', gameId: context.params.gameId },
         };
 
-        const resp = await getMessaging().sendMulticast(message);
+        const resp = await (getMessaging() as any).sendEachForMulticast(message);
 
         // Clean up invalid tokens
-        resp.responses.forEach((r, idx) => {
+        resp.responses.forEach((r: any, idx: number) => {
           if (r.success) return;
           const error = r.error;
           const token = batchTokens[idx];
