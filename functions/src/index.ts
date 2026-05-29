@@ -3,6 +3,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { initializeApp } from "firebase-admin/app";
+import { getMessaging, type MulticastMessage } from "firebase-admin/messaging";
+import * as functionsV1 from 'firebase-functions';
 import {
   getFirestore,
   FieldValue,
@@ -1252,4 +1254,96 @@ export const voteResign = onCall(async (request) => {
 
   return { ok: true, ...result };
 });
+
+// ---------------------------------------------------------------------------
+// Firestore trigger: when a game document is updated we may need to notify the
+// team that now has the turn. This targets "no-time-limit" games (noTimeLimit=true)
+// and sends an FCM message to all enabled device tokens for members of the team
+// that now must play. It runs as a Firestore onUpdate trigger (v1 API) to get
+// convenient `change.before` / `change.after` semantics.
+// ---------------------------------------------------------------------------
+export const onGameUpdatedSendTurnNotification = functionsV1.firestore
+  .document('games/{gameId}')
+  .onUpdate(async (change, context) => {
+    try {
+      const before = change.before.data() as GameDoc | undefined;
+      const after = change.after.data() as GameDoc | undefined;
+      if (!after) return null;
+
+      // Only notify for no-time-limit games (the user asked for this use-case)
+      if (!after.noTimeLimit) return null;
+
+      // If no meaningful move change (lastMove / fen) then skip
+      const moved = (!before) || (before.lastMove !== after.lastMove) || (before.fen !== after.fen);
+      if (!moved) return null;
+
+      // Only when game is active
+      if (after.status !== 'active') return null;
+
+      const targetTeam = after.turn; // team who now must play
+      if (!targetTeam) return null;
+
+      // Collect members of the target team
+      const membersSnap = await db.collection('games').doc(context.params.gameId).collection('members').where('team', '==', targetTeam).get();
+      if (membersSnap.empty) return null;
+
+      // Collect tokens (token -> array of device doc refs)
+      const tokenToDocRefs = new Map<string, FirebaseFirestore.DocumentReference[]>();
+      for (const m of membersSnap.docs) {
+        const uid = m.id;
+        const devicesSnap = await db.collection('users').doc(uid).collection('devices').where('enabled', '==', true).get();
+        for (const d of devicesSnap.docs) {
+          const token = d.get('token');
+          if (typeof token !== 'string' || !token) continue;
+          const existing = tokenToDocRefs.get(token) || [];
+          existing.push(d.ref);
+          tokenToDocRefs.set(token, existing);
+        }
+      }
+
+      const allTokens = Array.from(tokenToDocRefs.keys());
+      if (allTokens.length === 0) return null;
+
+      // Prepare notification payload
+      const title = after.gameName && after.gameName.length > 0 ? `${after.gameName}` : 'Tu equipo tiene el turno';
+      const body = `${after.gameName ? after.gameName + ': ' : ''}El equipo contrario ha movido. Es tu turno.`;
+
+      // sendMulticast accepts at most 500 tokens per call; split into chunks
+      const BATCH = 450;
+      for (let i = 0; i < allTokens.length; i += BATCH) {
+        const batchTokens = allTokens.slice(i, i + BATCH);
+        const message: MulticastMessage = {
+          tokens: batchTokens,
+          notification: { title, body },
+          data: { type: 'game_move', gameId: context.params.gameId },
+        };
+
+        const resp = await getMessaging().sendMulticast(message);
+
+        // Clean up invalid tokens
+        resp.responses.forEach((r, idx) => {
+          if (r.success) return;
+          const error = r.error;
+          const token = batchTokens[idx];
+          // Common token errors: registration-token-not-registered, invalid-registration-token
+          const shouldRemove = error && (
+            (error as any).code === 'messaging/registration-token-not-registered' ||
+            (error as any).code === 'messaging/invalid-registration-token' ||
+            (error as any).code === 'messaging/invalid-argument'
+          );
+          if (!shouldRemove) return;
+          const refs = tokenToDocRefs.get(token) || [];
+          for (const rref of refs) {
+            // Best-effort: delete the device doc so it won't be used again
+            rref.delete().catch(() => { /* ignore */ });
+          }
+        });
+      }
+
+      return null;
+    } catch (err) {
+      console.error('onGameUpdatedSendTurnNotification error', err);
+      return null;
+    }
+  });
 

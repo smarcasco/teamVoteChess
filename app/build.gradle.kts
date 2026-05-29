@@ -88,6 +88,8 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.auth)
+    // Firebase Cloud Messaging for push notifications
+    implementation("com.google.firebase:firebase-messaging-ktx")
     implementation(libs.firebase.functions)
     implementation(libs.firebase.firestore)
     implementation(libs.hilt.android)
