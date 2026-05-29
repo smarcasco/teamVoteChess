@@ -1,14 +1,16 @@
 package org.sergiomc.chess
 
-import android.content.Intent
-import android.os.Bundle
 import android.Manifest
-import android.os.Build
+import android.content.Intent
 import android.content.pm.PackageManager
-import androidx.core.content.ContextCompat
+import android.os.Build
+import android.os.Bundle
 import android.util.Log
+import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,18 +27,23 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.auth.api.identity.BeginSignInRequest
+import com.google.android.gms.auth.api.identity.SignInCredential
+import androidx.activity.result.IntentSenderRequest
 import com.google.firebase.FirebaseApp
 import dagger.hilt.android.AndroidEntryPoint
+import org.sergiomc.chess.domain.model.MoveSelectionMode
 import org.sergiomc.chess.notifications.DeviceTokenRegistrar
 import org.sergiomc.chess.presentation.ui.screens.HomeScreen
 import org.sergiomc.chess.presentation.ui.screens.LoginScreen
 import org.sergiomc.chess.presentation.ui.theme.TeamVoteChessTheme
 import org.sergiomc.chess.presentation.viewmodel.MainEvent
 import org.sergiomc.chess.presentation.viewmodel.MainViewModel
-import org.sergiomc.chess.domain.model.MoveSelectionMode
 import java.util.Date
 
 enum class AppScreen {
@@ -87,23 +94,48 @@ fun MainContent(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
-    // ── Google Sign-In ──────────────────────────────────────────────────────
+    // ── Google Sign-In (Google Identity Services One Tap) ────────────────────
     val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        try {
+            val credential: SignInCredential = Identity.getSignInClient(context as Activity)
+                .getSignInCredentialFromIntent(result.data)
+            val idToken = credential.googleIdToken
+            if (idToken != null) {
+                viewModel.loginWithGoogle(idToken)
+            } else {
+                Log.e(tag, "Google Identity: idToken is null")
+            }
+        } catch (e: ApiException) {
+            Log.e(tag, "Google Identity sign-in failed: ${e.statusCode}", e)
+        } catch (e: Exception) {
+            Log.e(tag, "Google Identity sign-in unexpected error", e)
+        }
+    }
+
+    // Legacy Google Sign-In launcher (fallback)
+    val legacyGoogleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
         try {
+            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
             val account = task.getResult(ApiException::class.java)
             val idToken = account?.idToken
             if (idToken != null) {
                 viewModel.loginWithGoogle(idToken)
             } else {
-                Log.e(tag, "Google Sign-In: idToken is null")
+                Log.e(tag, "Legacy Google Sign-In: idToken is null")
             }
         } catch (e: ApiException) {
-            Log.e(tag, "Google Sign-In failed: ${e.statusCode}", e)
+            Log.e(tag, "Legacy Google Sign-In failed: ${e.statusCode}", e)
+        } catch (e: Exception) {
+            Log.e(tag, "Legacy Google Sign-In unexpected error", e)
         }
     }
+
+    // State to show dialog when One Tap fails and offer fallback/retry
+    val showSignInError = remember { mutableStateOf(false) }
 
     // Runtime permission request for Android 13+ (POST_NOTIFICATIONS)
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -116,15 +148,54 @@ fun MainContent(
     }
 
     fun launchGoogleSignIn() {
+        val activity = context as? Activity ?: run {
+            Log.e(tag, "Context is not an Activity, cannot start Google Identity sign-in")
+            return
+        }
+
+        val signInClient = Identity.getSignInClient(activity)
+        val signInRequest = BeginSignInRequest.builder()
+            .setGoogleIdTokenRequestOptions(
+                BeginSignInRequest.GoogleIdTokenRequestOptions.builder()
+                    .setSupported(true)
+                    .setServerClientId(context.getString(R.string.default_web_client_id))
+                    .setFilterByAuthorizedAccounts(false)
+                    .build()
+            )
+            .setAutoSelectEnabled(false)
+            .build()
+
+        signInClient.beginSignIn(signInRequest)
+            .addOnSuccessListener { result ->
+                try {
+                    val intentSenderRequest = IntentSenderRequest.Builder(result.pendingIntent.intentSender).build()
+                    googleSignInLauncher.launch(intentSenderRequest)
+                } catch (e: Exception) {
+                    Log.e(tag, "Failed to launch Google Identity intent sender", e)
+                }
+            }
+            .addOnFailureListener { e ->
+                Log.e(tag, "Google Identity One Tap beginSignIn failed", e)
+                // Show dialog offering retry or fallback to legacy sign-in
+                showSignInError.value = true
+            }
+    }
+
+
+    fun launchLegacyGoogleSignIn() {
+        val activity = context as? Activity ?: run {
+            Log.e(tag, "Context is not an Activity, cannot start legacy Google sign-in")
+            return
+        }
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestIdToken(context.getString(R.string.default_web_client_id))
             .requestEmail()
             .requestProfile()
             .build()
-        val client = GoogleSignIn.getClient(context, gso)
+        val client = GoogleSignIn.getClient(activity, gso)
         // Force account chooser on each sign-in
         client.signOut().addOnCompleteListener {
-            googleSignInLauncher.launch(client.signInIntent)
+            legacyGoogleLauncher.launch(client.signInIntent)
         }
     }
     // ───────────────────────────────────────────────────────────────────────
@@ -175,6 +246,27 @@ fun MainContent(
                 "Forced update dialog visible: user=${uiState.currentUser?.uid ?: "unknown"}, installedVersion=${BuildConfig.VERSION_NAME}, minimumVersion=${uiState.minimumRequiredVersion ?: "unknown"}"
             )
         }
+    }
+
+    // Show an AlertDialog offering retry or legacy sign-in if One Tap failed
+    if (showSignInError.value) {
+        AlertDialog(
+            onDismissRequest = { showSignInError.value = false },
+            title = { Text(text = "Inicio de sesión con Google" ) },
+            text = { Text(text = "No se pudo iniciar sesión con Google One Tap. ¿Quieres reintentar o usar el flujo clásico de Google Sign-In?" ) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSignInError.value = false
+                    launchGoogleSignIn()
+                }) { Text(text = "Reintentar") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showSignInError.value = false
+                    launchLegacyGoogleSignIn()
+                }) { Text(text = "Usar clásico") }
+            }
+        )
     }
 
     Surface(
