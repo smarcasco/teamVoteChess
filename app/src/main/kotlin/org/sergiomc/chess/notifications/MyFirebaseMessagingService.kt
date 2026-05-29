@@ -24,10 +24,13 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         Log.d("MyFMS", "onMessageReceived: data=$data, notification=${remoteMessage.notification}")
         val title = remoteMessage.notification?.title ?: "Tu equipo tiene el turno"
         val body = remoteMessage.notification?.body ?: "El equipo contrario ha movido. Es tu turno."
-        val gameId = data["gameId"]
+        // Accept several possible keys that the server might send
+        val gameId = data["gameId"] ?: data["game_id"] ?: data["game"] ?: data["id"]
 
         val intent = Intent(this, org.sergiomc.chess.MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            // Use NEW_TASK so the activity can be started from the service context.
+            // Avoid clearing the whole task to let Android restore normal back stack when possible.
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("gameId", gameId)
         }
 
