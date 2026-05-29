@@ -80,6 +80,20 @@ service cloud.firestore {
         // El usuario puede eliminar su propia entrada del indice de partidas
         allow delete: if isSelf(uid);
       }
+
+      // Devices subcollection to store FCM tokens per user device.
+      // Allow the authenticated user to create/update/delete their own device documents
+      // with a strict schema to avoid token spoofing.
+      match /devices/{deviceId} {
+        allow read: if isSelf(uid);
+        allow create, update: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'deviceId', 'enabled', 'lastSeen'])
+          && request.resource.data.token is string
+          && request.resource.data.platform is string
+          && request.resource.data.deviceId is string
+          && request.resource.data.deviceId == deviceId;
+        allow delete: if isSelf(uid);
+      }
     }
 
     // --- GAMES ---
