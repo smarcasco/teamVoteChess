@@ -8,10 +8,11 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import androidx.core.app.TaskStackBuilder
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.google.firebase.messaging.FirebaseMessaging
+// ...existing code...
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -27,19 +28,16 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         // Accept several possible keys that the server might send
         val gameId = data["gameId"] ?: data["game_id"] ?: data["game"] ?: data["id"]
 
-        val intent = Intent(this, org.sergiomc.chess.MainActivity::class.java).apply {
-            // Use NEW_TASK so the activity can be started from the service context.
-            // Avoid clearing the whole task to let Android restore normal back stack when possible.
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("gameId", gameId)
+        // Build a back stack so the user can press back to return to MainActivity
+        val chessIntent = Intent(this, org.sergiomc.chess.ChessActivity::class.java).apply {
+            putExtra(org.sergiomc.chess.ChessActivity.EXTRA_GAME_ID, gameId)
         }
 
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            (gameId ?: "").hashCode(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pendingIntent = TaskStackBuilder.create(this).run {
+            // Add the activity with its parent stack (falls back to adding MainActivity)
+            addNextIntentWithParentStack(chessIntent)
+            getPendingIntent((gameId ?: "").hashCode(), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
 
         val channelId = "game_moves"
         createNotificationChannel(channelId)

@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         FirebaseApp.initializeApp(this)
         // If the activity was opened from a notification with a gameId, open the ChessActivity directly
         intent?.getStringExtra("gameId")?.let { incomingGameId ->
-            if (!incomingGameId.isNullOrBlank()) {
+            if (incomingGameId.isNotBlank()) {
                 Log.d("MainActivity", "Launched from notification, opening game=$incomingGameId")
                 val launchIntent = Intent(this@MainActivity, ChessActivity::class.java).apply {
                     putExtra(ChessActivity.EXTRA_GAME_ID, incomingGameId)
@@ -90,13 +90,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent?) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Update stored intent
-        if (intent == null) return
         setIntent(intent)
         intent.getStringExtra("gameId")?.let { incomingGameId ->
-            if (!incomingGameId.isNullOrBlank()) {
+            if (incomingGameId.isNotBlank()) {
                 Log.d("MainActivity", "onNewIntent: opening game=$incomingGameId")
                 val launchIntent = Intent(this@MainActivity, ChessActivity::class.java).apply {
                     putExtra(ChessActivity.EXTRA_GAME_ID, incomingGameId)
