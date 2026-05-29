@@ -96,30 +96,36 @@ fun MainContent(
     val firebaseUiLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val response = IdpResponse.fromResultIntent(result.data)
-        if (result.resultCode == Activity.RESULT_OK) {
-            // FirebaseUI has already signed in the user with FirebaseAuth
-            val auth = FirebaseAuth.getInstance()
-            // Try to obtain the ID token from the provider response first
-            val idToken = response?.idpToken
-            if (idToken != null) {
-                viewModel.loginWithGoogle(idToken)
-            } else {
-                // Fallback: request a fresh Firebase ID token from the signed-in user
-                auth.currentUser?.getIdToken(false)?.addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        val token = task.result?.token
-                        if (token != null) viewModel.loginWithGoogle(token)
-                    } else {
-                        Log.e(tag, "Failed to get Firebase ID token", task.exception)
+        try {
+            val response = IdpResponse.fromResultIntent(result.data)
+            if (result.resultCode == Activity.RESULT_OK) {
+                // FirebaseUI has already signed in the user with FirebaseAuth
+                val auth = FirebaseAuth.getInstance()
+                // Try to obtain the ID token from the provider response first
+                val idToken = response?.idpToken
+                if (idToken != null) {
+                    viewModel.loginWithGoogle(idToken)
+                } else {
+                    // Fallback: request a fresh Firebase ID token from the signed-in user
+                    auth.currentUser?.getIdToken(false)?.addOnCompleteListener { task ->
+                        if (task.isSuccessful) {
+                            val token = task.result?.token
+                            if (token != null) viewModel.loginWithGoogle(token)
+                        } else {
+                            Log.e(tag, "Failed to get Firebase ID token", task.exception)
+                        }
                     }
                 }
-            }
 
-            // Register device token for FCM if needed
-            DeviceTokenRegistrar.register(context)
-        } else {
-            Log.e(tag, "FirebaseUI sign-in failed: ${response?.error}")
+                // Register device token for FCM if needed
+                DeviceTokenRegistrar.register(context)
+            } else {
+                Log.e(tag, "FirebaseUI sign-in failed: ${response?.error}")
+                showSignInError.value = true
+            }
+        } catch (e: Exception) {
+            Log.e(tag, "Error handling FirebaseUI result", e)
+            // Ensure UI doesn't crash; show sign-in error dialog so user can retry
             showSignInError.value = true
         }
     }
