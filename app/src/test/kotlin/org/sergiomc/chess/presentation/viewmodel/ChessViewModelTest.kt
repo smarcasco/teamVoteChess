@@ -252,4 +252,28 @@ class ChessViewModelTest {
         // It should restore eval0, NOT evalWrong
         assertEquals("Evaluation for index 0 should be restored when navigating back", eval0.centipawns, viewModel.uiState.value.stockfishEval?.centipawns)
     }
+
+    @Test
+    fun `startLocalBotPlay in guess mode allows making moves freely`() = runTest {
+        val pgnMoves = listOf(PgnMove("e4"), PgnMove("e5"))
+        val savedStateHandle = SavedStateHandle(mapOf(
+            "extra_is_guess_mode" to true,
+            "extra_pgn_moves" to pgnMoves
+        ))
+
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+
+        // Start local bot play as White
+        viewModel.startLocalBotPlay(level = 1, playerColor = "white")
+
+        // Try to play e2 -> e4 (6,4 -> 4,4)
+        viewModel.onSquareClick(6, 4)
+        viewModel.onSquareClick(4, 4)
+
+        // Let any coroutines settle
+        advanceUntilIdle()
+
+        // The pawn should have moved to e4
+        assertEquals(Piece(PieceColor.White, PieceType.Pawn), viewModel.uiState.value.board[4][4])
+    }
 }

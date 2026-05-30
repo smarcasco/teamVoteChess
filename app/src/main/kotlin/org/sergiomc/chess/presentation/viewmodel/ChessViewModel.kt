@@ -92,6 +92,8 @@ class ChessViewModel @Inject constructor(
     private var savedGuessProgressIndex = 0
     /** Saved currentMoveIndex before entering online-history bot play mode (to restore the real total). */
     private var savedOnlineCurrentMoveIndex = 0
+    /** If we start a local bot play from Guess Mode, remember it so we can restore state on stop */
+    private var startedBotFromGuessMode = false
 
     // Internal UI-only state (selections, etc.)
     var selectedSquare by mutableStateOf<Pair<Int, Int>?>(null)
@@ -1328,16 +1330,28 @@ class ChessViewModel @Inject constructor(
                 previousMoveSan = null
             ) }
         } else {
-            // Guess mode / other: existing behaviour
+            // Guess mode / other: start local bot play from the current position.
+            // If we start from Guess Mode, convert to a temporary Free Play (sandbox)
+            // so the user plays against Stockfish from the current board without being
+            // constrained by Guess Mode navigation rules.
             savedGuessProgressIndex = currentState.currentMoveIndex
             viewingMoveIndex = currentState.currentMoveIndex
 
-            Log.d("ChessViewModel", "startLocalBotPlay: level=$level, playerColor=$playerColor, currentTurn=${currentState.turn}")
+            // Remember origin so we can restore on stop
+            startedBotFromGuessMode = isGuessMode
+
+            Log.d("ChessViewModel", "startLocalBotPlay: level=$level, playerColor=$playerColor, currentTurn=${currentState.turn}, startedFromGuess=$startedBotFromGuessMode")
             _uiState.update { it.copy(
                 isLocalBotPlay = true,
                 localBotLevel = level,
                 localPlayerColor = playerColor,
-                viewingMoveIndex = viewingMoveIndex
+                viewingMoveIndex = viewingMoveIndex,
+                // Switch UI to Free Mode so input and local history behave as sandbox
+                isFreeMode = true,
+                // Keep board as-is but clear local history for sandbox play
+                localPositionMoveHistory = emptyList(),
+                // Also set isGuessMode flag off in UI so Guess Mode specific UI is hidden
+                isGuessMode = false
             ) }
         }
 
@@ -1348,13 +1362,28 @@ class ChessViewModel @Inject constructor(
         val wasOnlineHistory = _uiState.value.isOnlineHistoryBotPlay
         val restoreCurrentMoveIndex = if (wasOnlineHistory) savedOnlineCurrentMoveIndex else savedGuessProgressIndex
         viewingMoveIndex = savedGuessProgressIndex
-        _uiState.update { it.copy(
-            isLocalBotPlay = false,
-            isOnlineHistoryBotPlay = false,
-            currentMoveIndex = restoreCurrentMoveIndex,
-            viewingMoveIndex = viewingMoveIndex,
-            localPositionMoveHistory = if (wasOnlineHistory) emptyList() else it.localPositionMoveHistory
-        ) }
+        if (startedBotFromGuessMode) {
+            // We started the bot from Guess Mode and switched to Free Mode for sandbox play.
+            // Restore Guess Mode UI flags and progress.
+            startedBotFromGuessMode = false
+            _uiState.update { it.copy(
+                isLocalBotPlay = false,
+                isOnlineHistoryBotPlay = false,
+                currentMoveIndex = restoreCurrentMoveIndex,
+                viewingMoveIndex = viewingMoveIndex,
+                localPositionMoveHistory = if (wasOnlineHistory) emptyList() else it.localPositionMoveHistory,
+                isFreeMode = false,
+                isGuessMode = true
+            ) }
+        } else {
+            _uiState.update { it.copy(
+                isLocalBotPlay = false,
+                isOnlineHistoryBotPlay = false,
+                currentMoveIndex = restoreCurrentMoveIndex,
+                viewingMoveIndex = viewingMoveIndex,
+                localPositionMoveHistory = if (wasOnlineHistory) emptyList() else it.localPositionMoveHistory
+            ) }
+        }
         updateBoardForViewingIndexInternal()
     }
 
