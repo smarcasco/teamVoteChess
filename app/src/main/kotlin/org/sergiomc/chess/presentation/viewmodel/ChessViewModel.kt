@@ -170,23 +170,28 @@ class ChessViewModel @Inject constructor(
         val saved = settingsRepository.getSavedGuessGame()
         val shouldContinue = saved != null && saved.gameId == gameId && saved.moveIndex < moves.size
 
+        val board: Array<Array<Piece?>>
+        val turn: String
+        val moveIndex: Int
+
         if (shouldContinue) {
-            viewingMoveIndex = saved.moveIndex
+            moveIndex = saved.moveIndex
+            viewingMoveIndex = moveIndex
             val sanMoves = moves.map { it.san }
-            val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)
-            val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
+            board = ChessLogic.replayBoardAtMove(sanMoves, moveIndex)
+            turn = if (moveIndex % 2 == 0) "white" else "black"
             // Load saved failed moves for this game
             val failedMoves = if (gameId != null) settingsRepository.getGuessFailedMoves(gameId) else emptyList()
 
             _uiState.update { it.copy(
                 board = board,
                 turn = turn,
-                currentMoveIndex = viewingMoveIndex,
-                viewingMoveIndex = viewingMoveIndex,
+                currentMoveIndex = moveIndex,
+                viewingMoveIndex = moveIndex,
                 isLoading = false,
-                canGoBack = viewingMoveIndex > 0,
+                canGoBack = moveIndex > 0,
                 canGoForward = false,
-                previousMoveSan = if (viewingMoveIndex > 0) moves[viewingMoveIndex - 1].san else null,
+                previousMoveSan = if (moveIndex > 0) moves[moveIndex - 1].san else null,
                 totalMoves = moves.size,
                 pgnMoves = moves,
                 guessCorrectCount = saved.correctCount,
@@ -195,13 +200,12 @@ class ChessViewModel @Inject constructor(
                 guessModeOption = guessModeOption,
                 guessFailedMoves = failedMoves
             ) }
-            updateHint(viewingMoveIndex, board)
-            checkAutoPlayNextMove(viewingMoveIndex)
         } else {
+            moveIndex = 0
             viewingMoveIndex = 0
             val sanMoves = moves.map { it.san }
-            val board = ChessLogic.replayBoardAtMove(sanMoves, viewingMoveIndex)
-            val turn = if (viewingMoveIndex % 2 == 0) "white" else "black"
+            board = ChessLogic.replayBoardAtMove(sanMoves, 0)
+            turn = if (0 % 2 == 0) "white" else "black"
             // Starting fresh: clear any previous failed moves for this game
             if (gameId != null) settingsRepository.clearGuessFailedMoves(gameId)
 
@@ -222,9 +226,18 @@ class ChessViewModel @Inject constructor(
                 guessModeOption = guessModeOption,
                 guessFailedMoves = emptyList()
             ) }
-            updateHint(0, board)
-            checkAutoPlayNextMove(0)
         }
+
+        updateHint(moveIndex, board)
+        checkAutoPlayNextMove(moveIndex)
+
+        // Request evaluation for the initial Guess Mode position
+        val turnColor = if (moveIndex % 2 == 0) PieceColor.White else PieceColor.Black
+        val history = ChessLogic.replayBoardWithHistory(moves.take(moveIndex).map { it.san })
+        val fen = ChessLogic.boardToRepetitionState(board, turnColor, history)
+        Log.d("ChessViewModel", "setupGuessMode: requesting eval for index $moveIndex, fen=$fen")
+        println("DEBUG: setupGuessMode requesting eval for index $moveIndex")
+        requestEvaluation(fen, index = moveIndex)
     }
 
     private fun setupPositionMode() {
@@ -898,14 +911,21 @@ class ChessViewModel @Inject constructor(
             updateHint(nextIndex, nextBoard)
             checkAutoPlayNextMove(nextIndex)
 
-            // Request eval for the new position in guess mode
-            if (!isFinished) {
-                val nextTurnColor = if (nextIndex % 2 == 0) PieceColor.White else PieceColor.Black
-                val evalMoveHistory = ChessLogic.replayBoardWithHistory(moves.take(nextIndex).map { it.san })
-                val evalFen = ChessLogic.boardToRepetitionState(nextBoard, nextTurnColor, evalMoveHistory)
-                // _uiState.update { it.copy(stockfishEval = null) } // Eliminado para no limpiar inmediatamente
+        // Request eval for the new position in guess mode
+        if (!isFinished) {
+            val nextTurnColor = if (nextIndex % 2 == 0) PieceColor.White else PieceColor.Black
+            val evalMoveHistory = ChessLogic.replayBoardWithHistory(moves.take(nextIndex).map { it.san })
+            val evalFen = ChessLogic.boardToRepetitionState(nextBoard, nextTurnColor, evalMoveHistory)
+            // _uiState.update { it.copy(stockfishEval = null) } // Eliminado para no limpiar inmediatamente
+            
+            // SI ya tenemos evaluación en moveEvaluations, no hace falta pedirla (o la usamos mientras llega)
+            val existingEval = moveEvaluations[nextIndex]
+            if (existingEval != null) {
+                _uiState.update { it.copy(stockfishEval = existingEval) }
+            } else {
                 requestEvaluation(evalFen, index = nextIndex)
             }
+        }
         } else {
             val isFirstAttempt = !_uiState.value.hasAttemptedCurrentMove
             val moveSan = ChessLogic.lanToSan(currentBoard, move, moveHistory)
@@ -991,6 +1011,11 @@ class ChessViewModel @Inject constructor(
                     val updatedFailed = settingsRepository.getGuessFailedMoves(id)
                     _uiState.update { it.copy(guessFailedMoves = updatedFailed) }
                 }
+
+                // RESTORE the original position evaluation for this index,
+                // since the wrong-move eval was just for the temporary error message
+                val originalEval = moveEvaluations[currentIdx]
+                _uiState.update { it.copy(stockfishEval = originalEval) }
             }
         }
     }
@@ -1568,17 +1593,25 @@ class ChessViewModel @Inject constructor(
     }
 
     fun requestEvaluation(fen: String, index: Int? = null, runHeuristic: Boolean = false) {
+        println("DEBUG: requestEvaluation called for index $index, fen=$fen")
         evalJob?.cancel()
         evalJob = viewModelScope.launch {
             // Indicate we're waiting for an evaluation so the UI can show an immediate spinner/text
             _uiState.update { it.copy(isWaitingEval = true) }
             val rawEval = try {
-                stockfishEngine.getEvaluation(fen, 2000)
-            } catch (_: kotlinx.coroutines.CancellationException) {
+                println("DEBUG: calling stockfishEngine.getEvaluation for fen=$fen")
+                val result = stockfishEngine.getEvaluation(fen, 1000)
+                println("DEBUG: stockfishEngine.getEvaluation returned $result")
+                result
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                println("DEBUG: requestEvaluation cancelled")
                 // Cancelled – clear waiting flag and exit
                 _uiState.update { it.copy(isWaitingEval = false) }
                 return@launch
-            } catch (_: Exception) { null }
+            } catch (e: Exception) { 
+                println("DEBUG: requestEvaluation failed: ${e.message}")
+                null 
+            }
 
             // Stockfish devuelve score desde la perspectiva del lado que mueve.
             // Normalizamos siempre a perspectiva de blancas: si mueven negras, negamos.

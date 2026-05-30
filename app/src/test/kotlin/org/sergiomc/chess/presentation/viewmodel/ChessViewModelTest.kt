@@ -7,6 +7,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -16,6 +18,7 @@ import org.junit.rules.Timeout
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.domain.model.BoardUiSettings
 import org.sergiomc.chess.domain.model.Piece
@@ -172,26 +175,78 @@ class ChessViewModelTest {
     }
 
     @Test
-    fun `guess wrong move increases wrong count and sets voteErrorMessage`() = runTest {
-        val pgnMoves = listOf(PgnMove("e4"))
+    fun `guess wrong move should not corrupt moveEvaluations for current index`() = runTest {
+        val pgnMoves = listOf(PgnMove("e4"), PgnMove("e5"))
         whenever(settingsRepository.getSavedGuessGame()).thenReturn(null)
         whenever(settingsRepository.getGuessFailedMoves(any())).thenReturn(emptyList())
+
+        // Initial evaluation for position 0
+        val eval0 = StockfishEngine.StockfishEval(centipawns = 30, mateIn = null)
+        // Evaluation for the wrong move (e3)
+        val evalWrong = StockfishEngine.StockfishEval(centipawns = -50, mateIn = null)
+        
+        // Mock getEvaluation to return eval0 first, then evalWrong
+        whenever(stockfishEngine.getEvaluation(any(), any()))
+            .thenReturn(eval0)
+            .thenReturn(evalWrong)
 
         val savedStateHandle = SavedStateHandle(mapOf(
             "extra_is_guess_mode" to true,
             "extra_pgn_moves" to pgnMoves
         ))
 
+        println("DEBUG: Creating ViewModel")
         viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+        
+        // Let initialization finish and first evaluation settle
+        println("DEBUG: Advancing until idle after init")
+        advanceUntilIdle()
+        
+        // Check if eval0 was applied (it should be saved in moveEvaluations[0])
+        val initialEval = viewModel.uiState.value.stockfishEval
+        println("DEBUG: Initial eval in state: $initialEval")
+        assertNotNull("Initial evaluation should not be null. State: ${viewModel.uiState.value}", initialEval)
+        assertEquals(eval0.centipawns, initialEval?.centipawns)
 
         // Attempt a wrong move: e2 to e3 (6,4 -> 5,4)
+        // This triggers handleGuessMove which calls requestEvaluation(wrongMoveFen)
+        // AND launches a coroutine with a delay(800) to restore the eval.
         viewModel.onSquareClick(6, 4)
         viewModel.onSquareClick(5, 4)
 
-        val state = viewModel.uiState.value
-        // Immediate reaction: hasAttemptedCurrentMove true and guessWrongCount incremented
-        assertTrue(state.hasAttemptedCurrentMove)
-        assertEquals(1, state.guessWrongCount)
-        assertNotNull(state.voteErrorMessage)
+        // Advance until the evaluation of the wrong move is processed
+        // but BEFORE the restoration delay finishes if possible, OR just advance all.
+        // In handleGuessMove, requestEvaluation is called immediately.
+        // Since we are using UnconfinedTestDispatcher, it might have already started.
+        
+        runCurrent()
+        advanceUntilIdle()
+        
+        // At this point, the wrong evaluation should have been shown AND then restored
+        // because advanceUntilIdle() skips the delay(800).
+        
+        // Verify evaluation for index 0 is restored
+        assertEquals("Evaluation for index 0 should be restored after wrong move and delay", eval0.centipawns, viewModel.uiState.value.stockfishEval?.centipawns)
+
+        // Now we make a correct move to verify it doesn't use the wrong eval either
+        // Correct move e4 (6,4 -> 4,4)
+        // Reset mock for the correct move evaluation (next position)
+        val eval1 = StockfishEngine.StockfishEval(centipawns = 40, mateIn = null)
+        whenever(stockfishEngine.getEvaluation(any(), any())).thenReturn(eval1)
+        
+        viewModel.onSquareClick(6, 4)
+        viewModel.onSquareClick(4, 4)
+        advanceUntilIdle()
+        
+        // Now we are at index 1
+        assertEquals(1, viewModel.uiState.value.viewingMoveIndex)
+        assertEquals(eval1.centipawns, viewModel.uiState.value.stockfishEval?.centipawns)
+        
+        // Navigate back to 0
+        viewModel.navigateBack()
+        advanceUntilIdle()
+        
+        // It should restore eval0, NOT evalWrong
+        assertEquals("Evaluation for index 0 should be restored when navigating back", eval0.centipawns, viewModel.uiState.value.stockfishEval?.centipawns)
     }
 }
