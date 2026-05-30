@@ -48,6 +48,9 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Allow Robolectric-based JVM unit tests to access Android resources (required for
+        // Compose UI tests running on the JVM)
+        unitTests.isIncludeAndroidResources = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -100,6 +103,8 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.kotlinx.coroutines.test)
+    // AndroidX test core provides ApplicationProvider and other helpers for Robolectric tests
+    testImplementation("androidx.test:core:1.5.0")
     // Robolectric + Compose UI test on the JVM (allows running Compose tests without device)
     testImplementation("org.robolectric:robolectric:4.10.3")
     testImplementation(platform(libs.androidx.compose.bom))
