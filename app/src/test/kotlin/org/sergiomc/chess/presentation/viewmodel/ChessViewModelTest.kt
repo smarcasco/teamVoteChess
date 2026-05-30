@@ -240,8 +240,11 @@ class ChessViewModelTest {
         
         // Now we are at index 1
         assertEquals(1, viewModel.uiState.value.viewingMoveIndex)
-        assertEquals(eval1.centipawns, viewModel.uiState.value.stockfishEval?.centipawns)
-        
+        // `requestEvaluation` normalizes Stockfish scores to White's perspective by negating
+        // the raw value when it's Black to move. Compute expected accordingly.
+        val expectedEval1 = if (viewModel.uiState.value.viewingMoveIndex % 2 != 0) -(eval1.centipawns ?: 0) else (eval1.centipawns ?: 0)
+        assertEquals(expectedEval1, viewModel.uiState.value.stockfishEval?.centipawns ?: 0)
+
         // Navigate back to 0
         viewModel.navigateBack()
         advanceUntilIdle()
