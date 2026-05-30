@@ -14,6 +14,7 @@ import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,7 @@ import kotlin.math.min
 import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
+import org.sergiomc.chess.domain.usecase.ChessLogic
 
 @Composable
 fun ChessBoard(
@@ -187,12 +189,14 @@ fun ChessBoard(
 
                         // clickable last so taps work when drag isn't initiated
                         modifier = modifier.clickable { onSquareClick(r, c) }
+                        // Add test tags for instrumentation / UI tests so we can query square and piece bounds
+                        modifier = modifier.testTag("square_${'\$'}{ChessLogic.boardSquare(r, c)}")
 
                         Box(modifier = modifier, contentAlignment = Alignment.Center) {
                             val piece = board[r][c]
                             if (piece != null) {
                                 val isWhite = piece.color == PieceColor.White
-                                if (showPieces) {
+                                 if (showPieces) {
                                             // Draw the piece glyph using Canvas + Paint and font metrics to ensure
                                             // pixel-accurate vertical centering across rows/devices.
                                             val requestedDp = squareSize * pieceSize
@@ -200,7 +204,8 @@ fun ChessBoard(
                                             val requestedPx = with(density) { requestedDp.toPx() }
                                             val maxPx = with(density) { maxDp.toPx() }
                                             val effectivePx = min(requestedPx, maxPx)
-                                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                            // expose the piece drawing Canvas with a test tag so tests can obtain its bounds
+                                            Canvas(modifier = Modifier.fillMaxSize().testTag("piece_${'\$'}{ChessLogic.boardSquare(r, c)}")) {
                                                 val paint = android.graphics.Paint().apply {
                                                     isAntiAlias = true
                                                     textSize = effectivePx
@@ -218,13 +223,13 @@ fun ChessBoard(
                                                     canvas.nativeCanvas.drawText(text, x, y, paint)
                                                 }
                                             }
-                                } else {
-                                    // Draw simple dot for blind mode: white dot for white pieces, black dot for black pieces
-                                    Spacer(modifier = Modifier.size(squareSize * 0.4f))
-                                    Canvas(modifier = Modifier.size(squareSize * 0.4f)) {
+                                 } else {
+                                     // Draw simple dot for blind mode: white dot for white pieces, black dot for black pieces
+                                     Spacer(modifier = Modifier.size(squareSize * 0.4f))
+                                     Canvas(modifier = Modifier.size(squareSize * 0.4f).testTag("piece_${'\$'}{ChessLogic.boardSquare(r, c)}")) {
                                         drawCircle(color = if (isWhite) Color.White else Color.Black, radius = size.minDimension / 2f)
-                                    }
-                                }
+                                     }
+                                 }
                             }
                         }
                     }
