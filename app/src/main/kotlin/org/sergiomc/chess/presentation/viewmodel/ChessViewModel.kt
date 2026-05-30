@@ -465,17 +465,22 @@ class ChessViewModel @Inject constructor(
         
         val move = ChessLogic.findMoveFromSan(board, expectedMoveSan, turnColor, moveHistory)
 
+        // Store the expected source square in state but DO NOT show the hint automatically.
+        // The new UX requires the user to choose a piece first; only when they click a wrong
+        // piece the hint is revealed. We put the expected source so the UI can enforce
+        // selection rules.
         if (move != null) {
             val source = move.first
             val piece = board[source.first][source.second]
             if (piece != null) {
                 val squareStr = ChessLogic.boardSquare(source.first, source.second)
+                // Save expected source and the (computed) hint text but keep hint hidden until user asks
                 val hintText = UiText.guessHint(language, piece.type, squareStr)
-                _uiState.update { it.copy(hint = hintText) }
+                _uiState.update { it.copy(hint = null, expectedSource = source, expectedSourceHint = hintText, guessHintShown = false, disabledGuessSquares = emptySet()) }
             }
         } else {
-            // Fallback: if we can't find the move coordinates, at least show the SAN as hint
-            _uiState.update { it.copy(hint = expectedMoveSan) }
+            // Fallback: if we can't find the move coordinates, keep expectedSource null but store SAN as fallback hint
+            _uiState.update { it.copy(hint = null, expectedSource = null, expectedSourceHint = expectedMoveSan, guessHintShown = false, disabledGuessSquares = emptySet()) }
         }
     }
 
@@ -707,6 +712,40 @@ class ChessViewModel @Inject constructor(
                 }
             }
 
+            // Guess Mode custom flow: user must first pick the piece that was actually moved
+            if (isGuessMode) {
+                val state = _uiState.value
+                val clicked = row to col
+                // If this square is explicitly disabled after previous wrong attempts, ignore clicks
+                if (state.disabledGuessSquares.contains(clicked)) {
+                    return
+                }
+
+                val expected = state.expectedSource
+                // If we don't have the expected source computed, compute it now (updateHint will store it)
+                if (expected == null) {
+                    updateHint(state.viewingMoveIndex, currentBoard)
+                }
+
+                val expectedNow = _uiState.value.expectedSource
+                if (expectedNow != null && clicked != expectedNow) {
+                    // Wrong piece selected
+                    if (!state.guessHintShown) {
+                        // First wrong pick -> reveal hint
+                        showHint()
+                    } else {
+                        // Already shown hint -> disable this wrong square and remind the user
+                        val hintText = _uiState.value.expectedSourceHint ?: UiText.guessHint(language, piece.type, ChessLogic.boardSquare(clicked.first, clicked.second))
+                        _uiState.update { it.copy(disabledGuessSquares = it.disabledGuessSquares + clicked, voteErrorMessage = hintText) }
+                    }
+                    // Do not select the wrong piece
+                    selectedSquare = null
+                    validMoves = emptySet()
+                    return
+                }
+                // If clicked is the expected source, proceed to select it normally
+            }
+
             selectedSquare = row to col
             val moveHistory = when {
                 isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory
@@ -829,7 +868,12 @@ class ChessViewModel @Inject constructor(
                     guessGameResult = if (isFinished) {
                         if (nextIndex % 2 != 0) "1-0" else "0-1"
                     } else null,
-                    guessFailedMoves = emptyList() // Clear errors on correct move
+                    guessFailedMoves = emptyList(), // Clear errors on correct move
+                    // Reset guess-selection helpers for the next move
+                    guessHintShown = false,
+                    disabledGuessSquares = emptySet(),
+                    expectedSource = null,
+                    expectedSourceHint = null
                 )
             }
 
@@ -898,6 +942,9 @@ class ChessViewModel @Inject constructor(
                     hasAttemptedCurrentMove = true
                 )
             }
+
+            // Reset guess-selection helpers so the next move starts fresh (hint will be computed on updateHint)
+            _uiState.update { it.copy(guessHintShown = false, disabledGuessSquares = emptySet(), expectedSource = null, expectedSourceHint = null) }
 
             // After the wrong-move eval finishes, also compute the correct-move eval and save the entry
             viewModelScope.launch {
@@ -1114,9 +1161,22 @@ class ChessViewModel @Inject constructor(
     }
 
     fun showHint() {
-        val index = _uiState.value.viewingMoveIndex
-        val board = _uiState.value.board
-        updateHint(index, board)
+        // Reveal the precomputed hint for the expected source square in Guess Mode.
+        val state = _uiState.value
+        val hintText = state.expectedSourceHint
+        if (hintText != null) {
+            _uiState.update { it.copy(hint = hintText, guessHintShown = true) }
+        } else {
+            // Fallback: compute hint from current position
+            val index = state.viewingMoveIndex
+            val board = state.board
+            updateHint(index, board)
+            // updateHint sets expectedSourceHint; reveal it now
+            val revealed = _uiState.value.expectedSourceHint
+            if (revealed != null) {
+                _uiState.update { it.copy(hint = revealed, guessHintShown = true) }
+            }
+        }
     }
 
     fun undoMove() {
@@ -1903,6 +1963,14 @@ data class ChessUiState(
     val lastMoveResult: String? = null,
     val lastMove: Pair<Pair<Int, Int>, Pair<Int, Int>>? = null,
     val hint: String? = null,
+    // In Guess Mode: expected source square for the current move (user must pick this piece to guess)
+    val expectedSource: Pair<Int,Int>? = null,
+    // Precomputed hint text for the expected source (kept hidden until user requests it)
+    val expectedSourceHint: String? = null,
+    // Whether the hint for the current expected piece has been shown to the user
+    val guessHintShown: Boolean = false,
+    // Squares that the user has attempted after the hint and are disabled for further attempts
+    val disabledGuessSquares: Set<Pair<Int,Int>> = emptySet(),
     val canGoBack: Boolean = false,
     val canGoForward: Boolean = false,
     val previousMoveSan: String? = null,

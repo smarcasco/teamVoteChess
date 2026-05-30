@@ -44,6 +44,10 @@ fun ChessBoard(
     showPieces: Boolean = true,
     // When false, do not draw the small valid-move hints (used by blind mode)
     showValidMoves: Boolean = true,
+    // Visual indicator for the expected square when a hint is shown (optional)
+    expectedSquare: Pair<Int, Int>? = null,
+    // Squares that should be visually disabled (e.g. after wrong attempts)
+    disabledSquares: Set<Pair<Int, Int>> = emptySet(),
     onSquareClick: (Int, Int) -> Unit
 ) {
     BoxWithConstraints(
@@ -73,6 +77,16 @@ fun ChessBoard(
                     if (showPieces && selectedSquare == (r to c)) {
                         drawRect(color = Color.Yellow.copy(alpha = 0.4f), topLeft = topLeft, size = size)
                     }
+                    // Expected-square highlight when hint is visible
+                    if (showPieces && expectedSquare == (r to c)) {
+                        drawRect(color = Color(0xFF4CAF50).copy(alpha = 0.22f), topLeft = topLeft, size = size)
+                    }
+
+                    // Disabled squares overlay (after wrong attempts)
+                    if (showPieces && (r to c) in disabledSquares) {
+                        drawRect(color = Color.Black.copy(alpha = 0.28f), topLeft = topLeft, size = size)
+                    }
+
                     // Only draw small valid-move hints when pieces are visible and showValidMoves allowed
                     if (showPieces && showValidMoves && (r to c) in validMoves) {
                         drawCircle(color = Color.Black.copy(alpha = 0.2f), radius = squareSize.toPx() / 6, center = Offset((displayC + 0.5f) * squareSize.toPx(), (displayR + 0.5f) * squareSize.toPx()))

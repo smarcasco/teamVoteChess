@@ -1155,6 +1155,9 @@ fun ChessScreen(
                                 showPieces = if (isGameFinished) true else !(uiState.gameSnapshot?.blindMode ?: false),
                                 // Hide valid-move hints in blind mode unless finished
                                 showValidMoves = if (isGameFinished) true else !(uiState.gameSnapshot?.blindMode ?: false),
+                                // Show expected source highlight only when hint was shown
+                                expectedSquare = if (uiState.guessHintShown) uiState.expectedSource else null,
+                                disabledSquares = uiState.disabledGuessSquares,
                                 onSquareClick = { r, c ->
                                     if (uiState.isPositionEditMode) {
                                         when {
