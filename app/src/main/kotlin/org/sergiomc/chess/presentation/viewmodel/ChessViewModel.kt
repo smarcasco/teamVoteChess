@@ -44,7 +44,7 @@ class ChessViewModel @Inject constructor(
 
     private val gameId: String? = (savedStateHandle.get<String>("extra_game_id") ?: savedStateHandle.get<String>("gameId") ?: savedStateHandle.get<String>("extra_game_title"))
     private val gameTitle: String? = savedStateHandle["extra_game_title"]
-    private val isGuessMode: Boolean = savedStateHandle["extra_is_guess_mode"] ?: false
+    private var isGuessMode: Boolean = savedStateHandle["extra_is_guess_mode"] ?: false
     private val pgnMoves: List<PgnMove>? = savedStateHandle["extra_pgn_moves"]
     private var currentPgnMove: PgnMove? = null
     private val guessModeOption: String? = savedStateHandle["extra_guess_mode_option"]
@@ -1339,6 +1339,8 @@ class ChessViewModel @Inject constructor(
 
             // Remember origin so we can restore on stop
             startedBotFromGuessMode = isGuessMode
+            // At runtime, we are switching out of Guess Mode into a Free Play sandbox
+            isGuessMode = false
 
             Log.d("ChessViewModel", "startLocalBotPlay: level=$level, playerColor=$playerColor, currentTurn=${currentState.turn}, startedFromGuess=$startedBotFromGuessMode")
             _uiState.update { it.copy(
@@ -1366,6 +1368,8 @@ class ChessViewModel @Inject constructor(
             // We started the bot from Guess Mode and switched to Free Mode for sandbox play.
             // Restore Guess Mode UI flags and progress.
             startedBotFromGuessMode = false
+            // Restore internal runtime guess-mode flag
+            isGuessMode = true
             _uiState.update { it.copy(
                 isLocalBotPlay = false,
                 isOnlineHistoryBotPlay = false,
