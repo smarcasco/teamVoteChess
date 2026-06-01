@@ -217,6 +217,8 @@ fun HomeScreen(
 
     // Positions mode state
     var showPositionsDialog by remember { mutableStateOf(false) }
+    // Stories (modo historia) placeholder state
+    var showStoriesDialog by remember { mutableStateOf(false) }
 
     val pgnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
@@ -423,6 +425,14 @@ fun HomeScreen(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Icon(Icons.Default.SportsEsports, contentDescription = UiText.guessMoves(uiLanguage))
+                    }
+                    // New: Stories mode placeholder button
+                    SmallFloatingActionButton(
+                        onClick = { showStoriesDialog = true },
+                        modifier = Modifier.padding(bottom = 8.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Icon(Icons.Default.FileOpen, contentDescription = if (uiLanguage == AppLanguage.Spanish) "Historias" else "Stories")
                     }
                     FloatingActionButton(onClick = { showCreateGameDialog = true }) {
                         Icon(Icons.Default.Add, contentDescription = UiText.createGame(uiLanguage))
@@ -1217,6 +1227,21 @@ fun HomeScreen(
                 }
                 context.startActivity(intent)
             }
+        )
+    }
+
+    // Stories placeholder dialog
+    if (showStoriesDialog) {
+        AlertDialog(
+            onDismissRequest = { showStoriesDialog = false },
+            title = { Text(if (uiLanguage == AppLanguage.Spanish) "Historias" else "Stories") },
+            text = { Text("Pantalla historias en desarrollo") },
+            confirmButton = {
+                Button(onClick = { showStoriesDialog = false }) {
+                    Text(if (uiLanguage == AppLanguage.Spanish) "OK" else "OK")
+                }
+            },
+            dismissButton = {}
         )
     }
 
