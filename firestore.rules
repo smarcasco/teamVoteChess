@@ -260,5 +260,16 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow write: if isCreatorUser();
     }
+
+    // --- STORIES (lectura para usuarios autenticados, escritura solo para creadores) ---
+    match /stories/{storyId} {
+      allow read: if isSignedIn();
+      allow write: if isCreatorUser();
+
+      match /moves/{moveId} {
+        allow read: if isSignedIn();
+        allow write: if isCreatorUser();
+      }
+    }
   }
 }

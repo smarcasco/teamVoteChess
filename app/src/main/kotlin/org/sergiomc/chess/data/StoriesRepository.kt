@@ -6,7 +6,7 @@ import kotlinx.coroutines.tasks.await
 
 data class Story(
     val id: String,
-    val name: String = "",
+    val name: Map<String, String> = emptyMap(),
     // category/subcategory to organize stories
     val category: String = "",
     val subcategory: String = "",
@@ -28,6 +28,12 @@ class StoriesRepository(private val firestore: FirebaseFirestore = FirebaseFires
     suspend fun fetchStories(): List<Story> {
         val snap = firestore.collection("stories").get().await()
         return snap.documents.map { doc ->
+            val rawName = doc.get("name")
+            val nameMap: Map<String, String> = when (rawName) {
+                is Map<*, *> -> rawName.entries.associate { it.key.toString() to (it.value?.toString() ?: "") }
+                is String -> mapOf("es" to rawName)
+                else -> emptyMap()
+            }
             val rawDesc = doc.get("description")
             val descMap: Map<String, String> = when (rawDesc) {
                 is Map<*, *> -> rawDesc.entries.associate { it.key.toString() to (it.value?.toString() ?: "") }
@@ -36,7 +42,7 @@ class StoriesRepository(private val firestore: FirebaseFirestore = FirebaseFires
             }
             Story(
                 id = doc.id,
-                name = doc.getString("name") ?: "",
+                name = nameMap,
                 category = doc.getString("category") ?: "",
                 subcategory = doc.getString("subcategory") ?: "",
                 description = descMap

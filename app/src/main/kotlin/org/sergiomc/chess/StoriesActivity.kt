@@ -153,7 +153,7 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
                     }
                     .padding(12.dp)
                 ) {
-                    Text(text = story.name, style = MaterialTheme.typography.titleMedium)
+                    Text(text = localized(story.name, uiLanguage, story.id), style = MaterialTheme.typography.titleMedium)
                     // Show category / subcategory if present
                     if (story.category.isNotBlank() || story.subcategory.isNotBlank()) {
                         val catLabel = if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category"
@@ -175,7 +175,7 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
         selected?.let { st ->
             val moves by viewModel.selectedStoryMoves.collectAsState()
             Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-                Text(text = st.name, style = MaterialTheme.typography.titleMedium)
+                Text(text = localized(st.name, uiLanguage, st.id), style = MaterialTheme.typography.titleMedium)
                 if (st.category.isNotBlank() || st.subcategory.isNotBlank()) {
                     val catLabel = if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category"
                     val subLabel = if (uiLanguage == AppLanguage.Spanish) "Subcategoría" else "Subcategory"
