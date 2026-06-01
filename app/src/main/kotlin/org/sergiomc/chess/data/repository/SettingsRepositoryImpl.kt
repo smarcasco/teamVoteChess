@@ -279,7 +279,13 @@ class SettingsRepositoryImpl @Inject constructor(
             })
         }
 
-        prefs.edit { putString(key, arr.toString()) }
+        // Debug: log what we will write so unit tests can show why nothing was persisted
+        try {
+            System.err.println("DEBUG: saveGuessFailedMove key=$key arr=${arr.toString().take(200)} exists=$exists")
+        } catch (_: Exception) {}
+
+        // Use the explicit editor call to ensure compatibility with test fakes
+        prefs.edit().putString(key, arr.toString()).apply()
     }
 
     override fun getGuessFailedMoves(gameId: String): List<GuessFailedMoveEntry> {
