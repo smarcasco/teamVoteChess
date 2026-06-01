@@ -1,10 +1,10 @@
 // Version 1.0.2 - Updated minimumAppVersion to 0.2.6
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { initializeApp } from "firebase-admin/app";
 import { getMessaging } from "firebase-admin/messaging";
-import * as functionsV1 from 'firebase-functions';
 import {
   getFirestore,
   FieldValue,
@@ -1263,12 +1263,11 @@ export const voteResign = onCall(async (request) => {
 // that now must play. It runs as a Firestore onUpdate trigger (v1 API) to get
 // convenient `change.before` / `change.after` semantics.
 // ---------------------------------------------------------------------------
-export const onGameUpdatedSendTurnNotification = (functionsV1 as any).region("europe-west1").firestore
-  .document('games/{gameId}')
-  .onUpdate(async (change: any, context: any) => {
+export const onGameUpdatedSendTurnNotification = onDocumentUpdated('games/{gameId}', async (event) => {
     try {
-      const before = change.before.data() as GameDoc | undefined;
-      const after = change.after.data() as GameDoc | undefined;
+      if (!event.data) return null;
+      const before = event.data.before.data() as GameDoc | undefined;
+      const after = event.data.after.data() as GameDoc | undefined;
       if (!after) return null;
 
       // Only notify for no-time-limit games (the user asked for this use-case)
@@ -1285,7 +1284,7 @@ export const onGameUpdatedSendTurnNotification = (functionsV1 as any).region("eu
       if (!targetTeam) return null;
 
       // Collect members of the target team
-      const membersSnap = await db.collection('games').doc(context.params.gameId).collection('members').where('team', '==', targetTeam).get();
+      const membersSnap = await db.collection('games').doc(event.params.gameId).collection('members').where('team', '==', targetTeam).get();
       if (membersSnap.empty) return null;
 
       // Collect tokens (token -> array of device doc refs)
@@ -1316,7 +1315,7 @@ export const onGameUpdatedSendTurnNotification = (functionsV1 as any).region("eu
         const message: any = {
           tokens: batchTokens,
           notification: { title, body },
-          data: { type: 'game_move', gameId: context.params.gameId },
+          data: { type: 'game_move', gameId: event.params.gameId },
         };
 
         const resp = await (getMessaging() as any).sendEachForMulticast(message);
