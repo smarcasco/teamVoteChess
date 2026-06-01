@@ -360,6 +360,8 @@ export const createGame = onCall(async (request) => {
     gameCode,
     team: requestedTeam,
     joinedAt: FieldValue.serverTimestamp(),
+    // leftAt explicitly null for easier querying (leftAt == null means still present)
+    leftAt: null,
   } satisfies UserGameIndexDoc);
   await batch.commit();
 
@@ -428,6 +430,8 @@ export const joinGameByCode = onCall(async (request) => {
       gameCode,
       team,
       joinedAt: FieldValue.serverTimestamp(),
+      // leftAt explicitly null for easier querying (leftAt == null means still present)
+      leftAt: null,
     } satisfies UserGameIndexDoc);
 
     if (team === "white" && !game.whiteCloserUid) {
