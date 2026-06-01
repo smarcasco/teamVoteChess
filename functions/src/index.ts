@@ -1112,48 +1112,22 @@ export const leaveGame = onCall(async (request) => {
     const member = mSnap.data() as { team: Team };
     const leavingTeam = member.team;
 
-    // Remove from user's game index first
-    tx.delete(db.collection("users").doc(uid).collection("games").doc(gameId));
-    // Remove from game's members
-    tx.delete(mRef);
+    // Mark in the user's game index that the user left by setting `leftAt`.
+    // We keep the members/game documents intact; removal/deletion must be
+    // performed explicitly from the "My Games" UI.
+    const userGameRef = db.collection("users").doc(uid).collection("games").doc(gameId);
+    tx.set(userGameRef, { leftAt: FieldValue.serverTimestamp() }, { merge: true });
+    // Also mark the member document with leftAt for auditing when the user left
+    // without removing the member document from the game.
+    tx.set(mRef, { leftAt: FieldValue.serverTimestamp() }, { merge: true });
 
-    // Check if there are ANY members left in the game
-    const allMembersSnap = await tx.get(ref.collection("members"));
-    if (allMembersSnap.size <= 1) {
-      // No one left? Delete the game.
-      tx.delete(ref);
-      return { left: true, deleted: true };
-    }
-
+    // If the game was already finished, report that. Otherwise just return
+    // that the user left; do not change game state or members.
     if (game.status !== "active") {
       return { left: true, gameFinished: true };
     }
 
-    if (leavingTeam === "spectator") {
-      return { left: true, gameFinished: false, winnerTeam: null };
-    }
-
-    // Check if the leaving player's team still has remaining members.
-    // We filter out the current user in memory because query won't reflect the pending delete.
-    const teamMembers = allMembersSnap.docs.filter(doc => doc.id !== uid && doc.data().team === leavingTeam);
-
-    if (teamMembers.length > 0) {
-      return { left: true, gameFinished: false, winnerTeam: null };
-    }
-
-    // No players left in the team → that team forfeits.
-    const winnerTeam: "white" | "black" = leavingTeam === "white" ? "black" : "white";
-
-    tx.update(ref, {
-      status: "finished",
-      winnerTeam,
-      drawReason: null,
-      finishReason: "abandoned" as FinishReason,
-      voteDeadline: null,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-
-    return { left: true, gameFinished: true, winnerTeam };
+    return { left: true, gameFinished: false, winnerTeam: null };
   });
 
   return { ok: true, ...result };
