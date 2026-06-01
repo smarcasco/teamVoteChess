@@ -1,0 +1,218 @@
+package org.sergiomc.chess
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import org.sergiomc.chess.presentation.ui.screens.StoriesViewModel
+import org.sergiomc.chess.data.Story
+
+class StoriesActivity : ComponentActivity() {
+
+    companion object {
+        const val EXTRA_LANGUAGE_CODE = "extra_language_code"
+    }
+
+    private val viewModel: StoriesViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val langCode = intent?.getStringExtra(EXTRA_LANGUAGE_CODE)
+            val uiLanguage = AppLanguage.fromCode(langCode)
+            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                StoriesScreen(
+                    viewModel = viewModel,
+                    uiLanguage = uiLanguage,
+                    onBack = { finish() }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: () -> Unit) {
+    val stories by viewModel.stories.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    var selected by remember { mutableStateOf<Story?>(null) }
+    var categoryExpanded by remember { mutableStateOf(false) }
+    var subcategoryExpanded by remember { mutableStateOf(false) }
+    var selectedCategory by remember { mutableStateOf("") }
+    var selectedSubcategory by remember { mutableStateOf("") }
+
+    fun localized(map: Map<String, String>?, lang: AppLanguage, fallback: String = "") : String {
+        if (map == null || map.isEmpty()) return fallback
+        return map[lang.code] ?: map[AppLanguage.Spanish.code] ?: map[AppLanguage.English.code] ?: map.values.firstOrNull() ?: fallback
+    }
+
+    val categories = remember(stories) {
+        stories.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+    }
+    val subcategories = remember(stories, selectedCategory) {
+        if (selectedCategory.isBlank()) emptyList()
+        else stories.filter { it.category == selectedCategory }.map { it.subcategory }.filter { it.isNotBlank() }.distinct().sorted()
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+        // Category / Subcategory filters
+        OutlinedCard(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                // Category selector
+                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { categoryExpanded = true }) {
+                    androidx.compose.foundation.layout.Row(modifier = Modifier.padding(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(text = if (selectedCategory.isBlank()) (if (uiLanguage == AppLanguage.Spanish) "Todas las categorías" else "All categories") else selectedCategory, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                    }
+                }
+                DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
+                    DropdownMenuItem(text = { Text(if (uiLanguage == AppLanguage.Spanish) "Todas" else "All") }, onClick = {
+                        selectedCategory = ""
+                        selectedSubcategory = ""
+                        categoryExpanded = false
+                    })
+                    categories.forEach { cat ->
+                        DropdownMenuItem(text = { Text(cat) }, onClick = {
+                            selectedCategory = cat
+                            selectedSubcategory = ""
+                            categoryExpanded = false
+                        })
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Subcategory selector
+                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { subcategoryExpanded = true }) {
+                    androidx.compose.foundation.layout.Row(modifier = Modifier.padding(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(text = if (selectedSubcategory.isBlank()) (if (uiLanguage == AppLanguage.Spanish) "Todas las subcategorías" else "All subcategories") else selectedSubcategory, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                    }
+                }
+                DropdownMenu(expanded = subcategoryExpanded, onDismissRequest = { subcategoryExpanded = false }) {
+                    DropdownMenuItem(text = { Text(if (uiLanguage == AppLanguage.Spanish) "Todas" else "All") }, onClick = {
+                        selectedSubcategory = ""
+                        subcategoryExpanded = false
+                    })
+                    subcategories.forEach { sub ->
+                        DropdownMenuItem(text = { Text(sub) }, onClick = {
+                            selectedSubcategory = sub
+                            subcategoryExpanded = false
+                        })
+                    }
+                }
+            }
+        }
+
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+        }
+        Text(text = if (uiLanguage == AppLanguage.Spanish) "Historias" else "Stories", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 8.dp))
+
+        if (isLoading && stories.isEmpty()) {
+            Text(text = if (uiLanguage == AppLanguage.Spanish) "Cargando..." else "Loading...", modifier = Modifier.padding(8.dp))
+        }
+
+        val filtered = remember(stories, selectedCategory, selectedSubcategory) {
+            stories.filter { s ->
+                (selectedCategory.isBlank() || s.category == selectedCategory) &&
+                        (selectedSubcategory.isBlank() || s.subcategory == selectedSubcategory)
+            }
+        }
+
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            items(filtered) { story ->
+                Column(modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        selected = story
+                        viewModel.loadMovesFor(story.id)
+                    }
+                    .padding(12.dp)
+                ) {
+                    Text(text = story.name, style = MaterialTheme.typography.titleMedium)
+                    // Show category / subcategory if present
+                    if (story.category.isNotBlank() || story.subcategory.isNotBlank()) {
+                        val catLabel = if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category"
+                        val subLabel = if (uiLanguage == AppLanguage.Spanish) "Subcategoría" else "Subcategory"
+                        val cs = buildList {
+                            if (story.category.isNotBlank()) add("$catLabel: ${story.category}")
+                            if (story.subcategory.isNotBlank()) add("$subLabel: ${story.subcategory}")
+                        }.joinToString("  •  ")
+                        Text(text = cs, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (story.description.isNotEmpty()) {
+                        Text(text = localized(story.description, uiLanguage), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+
+        // Selected story details
+        selected?.let { st ->
+            val moves by viewModel.selectedStoryMoves.collectAsState()
+            Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                Text(text = st.name, style = MaterialTheme.typography.titleMedium)
+                if (st.category.isNotBlank() || st.subcategory.isNotBlank()) {
+                    val catLabel = if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category"
+                    val subLabel = if (uiLanguage == AppLanguage.Spanish) "Subcategoría" else "Subcategory"
+                    val cs = buildList {
+                        if (st.category.isNotBlank()) add("$catLabel: ${st.category}")
+                        if (st.subcategory.isNotBlank()) add("$subLabel: ${st.subcategory}")
+                    }.joinToString("  •  ")
+                    Text(text = cs, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (st.description.isNotEmpty()) Text(text = localized(st.description, uiLanguage), style = MaterialTheme.typography.bodySmall)
+                androidx.compose.foundation.layout.Spacer(modifier = Modifier.padding(6.dp))
+                if (moves.isEmpty()) {
+                    Text(text = if (uiLanguage == AppLanguage.Spanish) "Sin movimientos cargados" else "No moves loaded", style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    moves.forEach { mv ->
+                        androidx.compose.foundation.layout.Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                            Text(text = "${if (uiLanguage == AppLanguage.Spanish) "Movimiento" else "Move"} ${mv.moveIndex}", style = MaterialTheme.typography.labelLarge)
+                            // initial move description (shown before the user plays)
+                            if (mv.description.isNotEmpty()) {
+                                Text(text = localized(mv.description, uiLanguage), style = MaterialTheme.typography.bodyMedium)
+                            }
+                            Text(text = "${if (uiLanguage == AppLanguage.Spanish) "Correcta" else "Correct"}: ${mv.correctMove ?: "-"}", style = MaterialTheme.typography.bodySmall)
+
+                            // show specific SAN descriptions and default (localized)
+                            val defaultMap = mv.moves["default"]
+                            mv.moves.filterKeys { it != "default" }.forEach { (san, descMap) ->
+                                val d = localized(descMap, uiLanguage)
+                                Text(text = "$san: $d", style = MaterialTheme.typography.bodySmall)
+                            }
+                            val defaultText = defaultMap?.let { localized(it, uiLanguage) }
+                                ?: if (uiLanguage == AppLanguage.Spanish) "No se por que pero eso no es correcto" else "I don't know why but that's not correct"
+                            Text(text = "${if (uiLanguage == AppLanguage.Spanish) "Otros" else "Others"}: $defaultText", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

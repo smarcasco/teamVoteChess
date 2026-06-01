@@ -46,6 +46,16 @@ class ChessViewModel @Inject constructor(
     private val gameTitle: String? = savedStateHandle["extra_game_title"]
     private var isGuessMode: Boolean = savedStateHandle["extra_is_guess_mode"] ?: false
     private val pgnMoves: List<PgnMove>? = savedStateHandle["extra_pgn_moves"]
+    // If a caller (e.g. ChessActivity) wants to provide a dynamic set of moves
+    // (stories), we store them here and use activePgnMoves() to access the current source.
+    private var overridePgnMoves: List<PgnMove>? = null
+    private fun activePgnMoves(): List<PgnMove>? = overridePgnMoves ?: pgnMoves
+
+    // Story playback state
+    private var storyMoves: List<org.sergiomc.chess.data.StoryMove>? = null
+    private var storyLang: org.sergiomc.chess.AppLanguage? = null
+    private var storyIndex: Int = 0
+    private var isStoryMode: Boolean = false
     private var currentPgnMove: PgnMove? = null
     private val guessModeOption: String? = savedStateHandle["extra_guess_mode_option"]
 
@@ -134,7 +144,7 @@ class ChessViewModel @Inject constructor(
 
         if (isPositionMode && positionFen != null) {
             setupPositionMode()
-        } else if (isGuessMode && pgnMoves != null) {
+        } else if (isGuessMode && activePgnMoves() != null) {
             setupGuessMode()
         } else if (isFreeMode) {
             startFreeMode()
@@ -166,8 +176,8 @@ class ChessViewModel @Inject constructor(
     }
 
     private fun setupGuessMode() {
-        val moves = pgnMoves ?: return
-        
+        val moves = activePgnMoves() ?: return
+
         // Check if we should continue a saved game
         val saved = settingsRepository.getSavedGuessGame()
         val shouldContinue = saved != null && saved.gameId == gameId && saved.moveIndex < moves.size
@@ -297,6 +307,38 @@ class ChessViewModel @Inject constructor(
         }
     }
 
+    /** Start story playback using preloaded StoryMove list from StoriesRepository. */
+    fun startStoryWithMoves(moves: List<org.sergiomc.chess.data.StoryMove>, uiLang: org.sergiomc.chess.AppLanguage) {
+        // Convert StoryMove -> PgnMove using the provided correctMove (fallback to empty SAN)
+        val pgn = moves.map { mv -> PgnMove(mv.correctMove ?: "") }
+        this.storyMoves = moves
+        this.storyLang = uiLang
+        this.storyIndex = 0
+        this.isStoryMode = true
+        this.overridePgnMoves = pgn
+
+        // Reuse existing guess-mode setup to initialize board/progress UI
+        isGuessMode = true
+        setupGuessMode()
+
+        // Show first move description (localized)
+        val desc = localizedDescriptionForMove(0)
+        if (desc != null) {
+            _uiState.update { it.copy(storyDescription = desc, isStoryMode = true) }
+        } else {
+            _uiState.update { it.copy(storyDescription = null, isStoryMode = true) }
+        }
+    }
+
+    private fun localizedDescriptionForMove(index: Int): String? {
+        val list = storyMoves ?: return null
+        if (index < 0 || index >= list.size) return null
+        val map = list[index].description
+        if (map.isEmpty()) return null
+        val lang = storyLang ?: language
+        return map[lang.code] ?: map[org.sergiomc.chess.AppLanguage.Spanish.code] ?: map[org.sergiomc.chess.AppLanguage.English.code] ?: map.values.firstOrNull()
+    }
+
     fun hasSavedGuessGame(): Boolean {
         val saved = settingsRepository.getSavedGuessGame()
         return saved != null && saved.gameId == gameId
@@ -410,7 +452,7 @@ class ChessViewModel @Inject constructor(
             return
         }
 
-        val moves = if (isGuessMode) pgnMoves else _uiState.value.gameSnapshot?.pgnMoves?.map { PgnMove(it) }
+        val moves = if (isGuessMode) activePgnMoves() else _uiState.value.gameSnapshot?.pgnMoves?.map { PgnMove(it) }
         if (moves == null) return
         val sanMoves = moves.map { it.san }
         
@@ -457,7 +499,7 @@ class ChessViewModel @Inject constructor(
     }
 
     private fun updateHint(index: Int, board: Array<Array<Piece?>>) {
-        val moves = pgnMoves ?: return
+        val moves = activePgnMoves() ?: return
         val expectedMove = moves.getOrNull(index) ?: return
         val expectedMoveSan = expectedMove.san
         
@@ -700,7 +742,7 @@ class ChessViewModel @Inject constructor(
                 val moveHistory = when {
                     isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory
                     isGuessMode -> ChessLogic.replayBoardWithHistory(
-                        pgnMoves?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
+                        activePgnMoves()?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
                     )
                     else -> ChessLogic.replayBoardWithHistory(
                         _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
@@ -765,7 +807,7 @@ class ChessViewModel @Inject constructor(
             val moveHistory = when {
                 isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory
                 isGuessMode -> ChessLogic.replayBoardWithHistory(
-                    pgnMoves?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
+                    activePgnMoves()?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
                 )
                 else -> ChessLogic.replayBoardWithHistory(
                     _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
@@ -783,7 +825,7 @@ class ChessViewModel @Inject constructor(
     }
 
     private    fun handleGuessMove(move: String) {
-        val moves = pgnMoves ?: return
+        val moves = activePgnMoves() ?: return
         val currentIdx = _uiState.value.currentMoveIndex
         val nextPgnMove = moves.getOrNull(currentIdx) ?: return
         val expectedMoveSan = nextPgnMove.san
@@ -913,6 +955,12 @@ class ChessViewModel @Inject constructor(
             updateHint(nextIndex, nextBoard)
             checkAutoPlayNextMove(nextIndex)
 
+            // If we are in story mode, advance the story description to the next move
+            if (isStoryMode) {
+                val nextDesc = localizedDescriptionForMove(nextIndex)
+                _uiState.update { it.copy(storyDescription = nextDesc) }
+            }
+
         // Request eval for the new position in guess mode
         if (!isFinished) {
             val nextTurnColor = if (nextIndex % 2 == 0) PieceColor.White else PieceColor.Black
@@ -956,13 +1004,34 @@ class ChessViewModel @Inject constructor(
             // Show wrong-move eval in the top panel
             requestEvaluation(wrongMoveFen)
 
-            _uiState.update { state ->
-                state.copy(
-                    voteErrorMessage = UiText.guessWrong(language, moveSan),
-                    error = null,
-                    guessWrongCount = if (isFirstAttempt) state.guessWrongCount + 1 else state.guessWrongCount,
-                    hasAttemptedCurrentMove = true
-                )
+            // Build fallback message for story mode if available
+            val baseWrong = UiText.guessWrong(language, moveSan)
+            if (isStoryMode) {
+                val sm = storyMoves?.getOrNull(currentIdx)
+                val specific = sm?.moves?.get(moveSan)
+                val defaultMap = sm?.moves?.get("default")
+                val fallback = when {
+                    specific != null -> localizeMap(specific)
+                    defaultMap != null -> localizeMap(defaultMap)
+                    else -> if (language == AppLanguage.Spanish) "No es correcto, inténtalo de nuevo." else "That's not correct, try again."
+                }
+                _uiState.update { state ->
+                    state.copy(
+                        voteErrorMessage = if (fallback != null) (baseWrong + " (" + fallback + ")") else baseWrong,
+                        error = null,
+                        guessWrongCount = if (isFirstAttempt) state.guessWrongCount + 1 else state.guessWrongCount,
+                        hasAttemptedCurrentMove = true
+                    )
+                }
+            } else {
+                _uiState.update { state ->
+                    state.copy(
+                        voteErrorMessage = baseWrong,
+                        error = null,
+                        guessWrongCount = if (isFirstAttempt) state.guessWrongCount + 1 else state.guessWrongCount,
+                        hasAttemptedCurrentMove = true
+                    )
+                }
             }
 
             // Reset guess-selection helpers so the next move starts fresh (hint will be computed on updateHint)
@@ -1079,6 +1148,12 @@ class ChessViewModel @Inject constructor(
         }
     }
 
+    private fun localizeMap(map: Map<String, String>?, fallback: String? = null): String? {
+        if (map == null || map.isEmpty()) return fallback
+        val lang = storyLang ?: language
+        return map[lang.code] ?: map[AppLanguage.Spanish.code] ?: map[AppLanguage.English.code] ?: map.values.firstOrNull() ?: fallback
+    }
+
     /** Format a Stockfish eval (already normalised to white's perspective) as ♔/♚/= string. */
     private fun formatEvalWhitePerspective(eval: StockfishEngine.StockfishEval?): String = when {
         eval == null -> ""
@@ -1108,7 +1183,7 @@ class ChessViewModel @Inject constructor(
     }
 
     private fun checkAutoPlayNextMove(index: Int) {
-        val moves = pgnMoves ?: return
+        val moves = activePgnMoves() ?: return
         if (index >= moves.size) return
 
         val turn = if (index % 2 == 0) "white" else "black"
@@ -1289,7 +1364,7 @@ class ChessViewModel @Inject constructor(
         val limit = when {
             isGuessMode -> _uiState.value.currentMoveIndex
             _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory.size
-            else -> (_uiState.value.pgnMoves?.size ?: 0)
+                else -> (_uiState.value.pgnMoves?.size ?: 0)
         }
         if (viewingMoveIndex < limit) {
             viewingMoveIndex++
@@ -1346,7 +1421,7 @@ class ChessViewModel @Inject constructor(
     }
 
     fun revealSolution() {
-        val moves = pgnMoves ?: return
+        val moves = activePgnMoves() ?: return
         val currentIdx = _uiState.value.currentMoveIndex
         val expectedMove = moves.getOrNull(currentIdx) ?: return
         val expectedMoveSan = expectedMove.san
@@ -1466,7 +1541,7 @@ class ChessViewModel @Inject constructor(
         val history = when {
             isPositionMode || state.isFreeMode -> state.localPositionMoveHistory
             isGuessMode -> ChessLogic.replayBoardWithHistory(
-                pgnMoves?.take(state.currentMoveIndex)?.map { it.san } ?: emptyList()
+                activePgnMoves()?.take(state.currentMoveIndex)?.map { it.san } ?: emptyList()
             )
             state.isOnlineHistoryBotPlay -> state.localPositionMoveHistory
             else -> emptyList()
@@ -1544,9 +1619,9 @@ class ChessViewModel @Inject constructor(
         val isOnlineHistoryPlay = _uiState.value.isOnlineHistoryBotPlay
         val moveHistory = when {
             isPositionMode -> _uiState.value.localPositionMoveHistory
-            isGuessMode -> ChessLogic.replayBoardWithHistory(
-                pgnMoves?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
-            )
+                isGuessMode -> ChessLogic.replayBoardWithHistory(
+                    activePgnMoves()?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
+                )
             isOnlineHistoryPlay -> _uiState.value.localPositionMoveHistory
             else -> ChessLogic.replayBoardWithHistory(
                 _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
@@ -1668,7 +1743,7 @@ class ChessViewModel @Inject constructor(
         if (!isBotTurnNext) {
             val evalHistory = when {
                 isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory // already updated
-                isGuessMode -> ChessLogic.replayBoardWithHistory(pgnMoves?.take(nextIndex)?.map { it.san } ?: emptyList())
+                    isGuessMode -> ChessLogic.replayBoardWithHistory(activePgnMoves()?.take(nextIndex)?.map { it.san } ?: emptyList())
                 isOnlineHistoryPlay -> _uiState.value.localPositionMoveHistory // already updated
                 else -> ChessLogic.replayBoardWithHistory(_uiState.value.gameSnapshot?.pgnMoves ?: emptyList())
             }
@@ -1755,6 +1830,10 @@ class ChessViewModel @Inject constructor(
         _uiState.update { it.copy(heuristicAnalysis = null, heuristicResult = null, isAnalyzingHeuristic = false) }
     }
 
+    /** Dismiss the currently shown story description modal (keeps story mode active). */
+    fun dismissStoryDescription() {
+        _uiState.update { it.copy(storyDescription = null) }
+    }
     // Helper: compute a simple material balance (positive = white advantage)
     private fun computeMaterialBalance(board: Array<Array<org.sergiomc.chess.domain.model.Piece?>>): Int {
         val vals = mapOf(
@@ -2150,6 +2229,9 @@ data class ChessUiState(
     val isSavingPosition: Boolean = false,
     val positionSaveSuccess: Boolean = false,
     val positionSaveError: String? = null
+    // Story playback UI
+    , val isStoryMode: Boolean = false,
+    val storyDescription: String? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here

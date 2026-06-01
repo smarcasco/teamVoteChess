@@ -964,14 +964,27 @@ fun ChessScreen(
                         if (uiState.isGuessMode && !uiState.isLocalBotPlay) {
                             AnimatedVisibility(visible = isActionPanelExpanded) {
                                 Column {
-                                    uiState.hint?.let { hint ->
-                                        Text(
-                                            text = hint,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier.padding(top = 4.dp)
-                                        )
+                                    // Story description (shown before the user plays the expected move)
+                                    if (uiState.isStoryMode) {
+                                        uiState.storyDescription?.let { desc ->
+                                            Text(
+                                                text = desc,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.padding(top = 4.dp)
+                                            )
+                                        }
+                                    } else {
+                                        uiState.hint?.let { hint ->
+                                            Text(
+                                                text = hint,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.padding(top = 4.dp)
+                                            )
+                                        }
                                     }
 
                                     Row(
@@ -1581,6 +1594,42 @@ fun ChessScreen(
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold
                         )
+                    }
+                }
+            }
+
+            // ── Story description modal (full-screen overlay covering the board) ──
+            if (uiState.isStoryMode && uiState.storyDescription != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0x88000000))
+                        .clickable(onClick = { /* consume clicks behind modal */ }),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Card(
+                        modifier = Modifier
+                            .widthIn(min = 280.dp, max = 720.dp)
+                            .padding(16.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                    ) {
+                        Column(modifier = Modifier
+                            .padding(16.dp)
+                            .verticalScroll(rememberScrollState())
+                        ) {
+                            Text(
+                                text = uiState.storyDescription ?: "",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                Button(onClick = { viewModel.dismissStoryDescription() }) {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Aceptar" else "Accept")
+                                }
+                            }
+                        }
                     }
                 }
             }

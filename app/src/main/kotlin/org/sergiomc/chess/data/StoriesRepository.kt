@@ -1,0 +1,74 @@
+package org.sergiomc.chess.data
+
+import com.google.firebase.firestore.FirebaseFirestore
+// no extra Firestore types needed here
+import kotlinx.coroutines.tasks.await
+
+data class Story(
+    val id: String,
+    val name: String = "",
+    // category/subcategory to organize stories
+    val category: String = "",
+    val subcategory: String = "",
+    // localized descriptions map: e.g. {"es":"...","en":"..."}
+    val description: Map<String, String> = emptyMap()
+)
+
+data class StoryMove(
+    val moveIndex: Int,
+    val correctMove: String? = null,
+    // initial localized description for the move (shown before the user plays)
+    val description: Map<String, String> = emptyMap(),
+    // map SAN -> localized description map (or key "default" -> localized default)
+    val moves: Map<String, Map<String, String>> = emptyMap()
+)
+
+class StoriesRepository(private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+
+    suspend fun fetchStories(): List<Story> {
+        val snap = firestore.collection("stories").get().await()
+        return snap.documents.map { doc ->
+            val rawDesc = doc.get("description")
+            val descMap: Map<String, String> = when (rawDesc) {
+                is Map<*, *> -> rawDesc.entries.associate { it.key.toString() to (it.value?.toString() ?: "") }
+                is String -> mapOf("es" to rawDesc)
+                else -> emptyMap()
+            }
+            Story(
+                id = doc.id,
+                name = doc.getString("name") ?: "",
+                category = doc.getString("category") ?: "",
+                subcategory = doc.getString("subcategory") ?: "",
+                description = descMap
+            )
+        }
+    }
+
+    suspend fun fetchStoryMoves(storyId: String): List<StoryMove> {
+        val coll = firestore.collection("stories").document(storyId).collection("moves").get().await()
+        return coll.documents.mapNotNull { doc ->
+            val idx = doc.id.toIntOrNull() ?: return@mapNotNull null
+            val correct = doc.getString("correctMove")
+            // parse description field (localized) for this move
+            val rawDesc = doc.get("description")
+            val descMap: Map<String, String> = when (rawDesc) {
+                is Map<*, *> -> rawDesc.entries.associate { it.key.toString() to (it.value?.toString() ?: "") }
+                is String -> mapOf("es" to rawDesc)
+                else -> emptyMap()
+            }
+
+            // other keys (like SAN moves and a possible "default") can be either string or map
+            val movesMap: Map<String, Map<String, String>> = (doc.data?.filterKeys { it != "correctMove" && it != "description" } ?: emptyMap())
+                .mapValues { entry ->
+                    when (val v = entry.value) {
+                        is Map<*, *> -> v.entries.associate { it.key.toString() to (it.value?.toString() ?: "") }
+                        is String -> mapOf("es" to v)
+                        else -> emptyMap()
+                    }
+                }
+
+            StoryMove(moveIndex = idx, correctMove = correct, description = descMap, moves = movesMap)
+        }.sortedBy { it.moveIndex }
+    }
+}
+

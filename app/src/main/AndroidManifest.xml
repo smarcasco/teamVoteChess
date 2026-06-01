@@ -45,6 +45,12 @@
             android:screenOrientation="portrait"
             android:theme="@style/Theme.TeamVoteChess" />
 
+        <activity
+            android:name=".StoriesActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.TeamVoteChess" />
+
 
         <activity
             android:name=".MainActivity"

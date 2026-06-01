@@ -426,9 +426,16 @@ fun HomeScreen(
                     ) {
                         Icon(Icons.Default.SportsEsports, contentDescription = UiText.guessMoves(uiLanguage))
                     }
-                    // New: Stories mode placeholder button
+                    // Stories mode button -> open StoriesActivity
                     SmallFloatingActionButton(
-                        onClick = { showStoriesDialog = true },
+                        onClick = {
+                            // Open a dedicated StoriesActivity that reads from Firestore
+                            onUpdateLastLogin()
+                            val intent = Intent(context, org.sergiomc.chess.StoriesActivity::class.java).apply {
+                                putExtra(org.sergiomc.chess.StoriesActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                            }
+                            context.startActivity(intent)
+                        },
                         modifier = Modifier.padding(bottom = 8.dp),
                         containerColor = MaterialTheme.colorScheme.surfaceVariant
                     ) {

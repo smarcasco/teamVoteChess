@@ -11,6 +11,7 @@ import org.sergiomc.chess.data.repository.ChessRepositoryImpl
 import androidx.activity.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import org.sergiomc.chess.presentation.ui.screens.ChessScreen
+import androidx.lifecycle.lifecycleScope
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 
 @AndroidEntryPoint
@@ -39,6 +40,7 @@ class ChessActivity : ComponentActivity() {
         const val EXTRA_POSITION_IS_CHESS960 = "extra_position_is_chess960"
         // Free play (local sandbox)
         const val EXTRA_IS_FREE_MODE = "extra_is_free_mode"
+        const val EXTRA_STORY_ID = "extra_story_id"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,5 +67,22 @@ class ChessActivity : ComponentActivity() {
                 }
             }
         }
+
+                // If launched with a Story ID, fetch moves and start story playback
+                val storyId = intent.getStringExtra(EXTRA_STORY_ID)
+                if (!storyId.isNullOrBlank()) {
+                    // Use lifecycleScope to fetch story moves and pass them to the ViewModel
+                    lifecycleScope.launch {
+                        try {
+                            val repo = org.sergiomc.chess.data.StoriesRepository()
+                            val moves = repo.fetchStoryMoves(storyId)
+                            if (moves.isNotEmpty()) {
+                                viewModel.startStoryWithMoves(moves, uiLanguage)
+                            }
+                        } catch (e: Exception) {
+                            // Ignore fetch errors; story playback is optional
+                        }
+                    }
+                }
     }
 }
