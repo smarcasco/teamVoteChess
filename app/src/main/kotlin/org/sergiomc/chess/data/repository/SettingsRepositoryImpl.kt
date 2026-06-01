@@ -251,22 +251,17 @@ class SettingsRepositoryImpl @Inject constructor(
         val key = "failed_moves_$gameId"
         val existing = prefs.getString(key, null)
         val arr = if (existing != null) JSONArray(existing) else JSONArray()
-        // Try to find an existing entry for the same moveIndex + actualSan and update it
-        var updated = false
+        // Try to find an existing entry for the same moveIndex + actualSan.
+        // If it exists, do not overwrite or add a duplicate — keep the first
+        // recorded evaluation so callers can reuse the previously computed values.
+        var exists = false
         for (i in 0 until arr.length()) {
             try {
                 val obj = arr.getJSONObject(i)
                 val mIndex = obj.optInt("moveIndex", -1)
                 val aSan = obj.optString("actualSan", "")
                 if (mIndex == entry.moveIndex && aSan == entry.actualSan) {
-                    // Update evaluation fields (overwrite with the newer values).
-                    // This avoids duplicating the same failed move; callers expect
-                    // the stored entry to reflect the latest/correct evaluation.
-                    obj.put("expectedSan", entry.expectedSan)
-                    obj.put("evalText", entry.evalText)
-                    obj.put("correctEvalText", entry.correctEvalText)
-                    arr.put(i, obj)
-                    updated = true
+                    exists = true
                     break
                 }
             } catch (e: Exception) {
@@ -274,7 +269,7 @@ class SettingsRepositoryImpl @Inject constructor(
             }
         }
 
-        if (!updated) {
+        if (!exists) {
             arr.put(JSONObject().apply {
                 put("moveIndex", entry.moveIndex)
                 put("actualSan", entry.actualSan)

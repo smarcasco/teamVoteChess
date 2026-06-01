@@ -986,40 +986,86 @@ class ChessViewModel @Inject constructor(
                     _uiState.update { it.copy(voteErrorMessage = UiText.guessWrong(language, moveSan) + " ($evalText)") }
                 }
 
-                // Compute eval for the correct game move only the first time for this position
-                val correctEvalText = if (correctEvalCache.containsKey(currentIdx)) {
-                    correctEvalCache[currentIdx]!!
-                } else {
-                    val rawCorrectEval = try {
-                        stockfishEngine.getEvaluation(correctMoveFen, 600)
-                    } catch (_: Exception) { null }
-
-                    val isBlackToMove = correctMoveFen.split(" ").getOrNull(1) == "b"
-                    val correctEvalNorm = if (isBlackToMove && rawCorrectEval != null) {
-                        StockfishEngine.StockfishEval(
-                            centipawns = rawCorrectEval.centipawns?.let { -it },
-                            mateIn = rawCorrectEval.mateIn?.let { -it }
-                        )
-                    } else rawCorrectEval
-                    val text = formatEvalWhitePerspective(correctEvalNorm)
-                    correctEvalCache[currentIdx] = text
-                    text
-                }
-
-                // Save every failed move for the current position
+                // If this failed attempt was already recorded previously, reuse the stored
+                // evaluations instead of recomputing or overwriting them. This avoids
+                // changing the current move, avoids duplicate entries and prevents
+                // unnecessary Stockfish calls.
                 val id = gameId
+                val correctEvalText: String
                 if (id != null) {
-                    val entry = GuessFailedMoveEntry(
-                        moveIndex = currentIdx,
-                        actualSan = moveSan,
-                        expectedSan = expectedMoveSan,
-                        evalText = evalText,
-                        correctEvalText = correctEvalText
-                    )
-                    settingsRepository.saveGuessFailedMove(id, entry)
-                    val updatedFailed = settingsRepository.getGuessFailedMoves(id)
-                    if (_uiState.value.currentMoveIndex == currentIdx) {
-                        _uiState.update { it.copy(guessFailedMoves = updatedFailed) }
+                    val existing = settingsRepository.getGuessFailedMoves(id)
+                        .firstOrNull { it.moveIndex == currentIdx && it.actualSan == moveSan }
+
+                    if (existing != null) {
+                        // Reuse previously calculated values; do not save or overwrite.
+                        correctEvalText = existing.correctEvalText
+                        // Prefer the saved evalText for the wrong move if available
+                        // (should normally match the local `evalText` but safer to reuse).
+                        val savedWrongEval = existing.evalText
+                        if (savedWrongEval.isNotEmpty()) {
+                            // Restore the message to reflect the stored wrong-move eval
+                            _uiState.update { it.copy(voteErrorMessage = UiText.guessWrong(language, moveSan) + " ($savedWrongEval)") }
+                        }
+
+                        // Update UI list from storage (no modifications performed)
+                        if (_uiState.value.currentMoveIndex == currentIdx) {
+                            val updatedFailed = settingsRepository.getGuessFailedMoves(id)
+                            _uiState.update { it.copy(guessFailedMoves = updatedFailed) }
+                        }
+                    } else {
+                        // Compute eval for the correct game move only the first time for this position
+                        correctEvalText = if (correctEvalCache.containsKey(currentIdx)) {
+                            correctEvalCache[currentIdx]!!
+                        } else {
+                            val rawCorrectEval = try {
+                                stockfishEngine.getEvaluation(correctMoveFen, 600)
+                            } catch (_: Exception) { null }
+
+                            val isBlackToMove = correctMoveFen.split(" ").getOrNull(1) == "b"
+                            val correctEvalNorm = if (isBlackToMove && rawCorrectEval != null) {
+                                StockfishEngine.StockfishEval(
+                                    centipawns = rawCorrectEval.centipawns?.let { -it },
+                                    mateIn = rawCorrectEval.mateIn?.let { -it }
+                                )
+                            } else rawCorrectEval
+                            val text = formatEvalWhitePerspective(correctEvalNorm)
+                            correctEvalCache[currentIdx] = text
+                            text
+                        }
+
+                        // Save every failed move for the current position (only if not present)
+                        val entry = GuessFailedMoveEntry(
+                            moveIndex = currentIdx,
+                            actualSan = moveSan,
+                            expectedSan = expectedMoveSan,
+                            evalText = evalText,
+                            correctEvalText = correctEvalText
+                        )
+                        settingsRepository.saveGuessFailedMove(id, entry)
+                        val updatedFailed = settingsRepository.getGuessFailedMoves(id)
+                        if (_uiState.value.currentMoveIndex == currentIdx) {
+                            _uiState.update { it.copy(guessFailedMoves = updatedFailed) }
+                        }
+                    }
+                } else {
+                    // No game id: compute correct eval locally but do not persist
+                    correctEvalText = if (correctEvalCache.containsKey(currentIdx)) {
+                        correctEvalCache[currentIdx]!!
+                    } else {
+                        val rawCorrectEval = try {
+                            stockfishEngine.getEvaluation(correctMoveFen, 600)
+                        } catch (_: Exception) { null }
+
+                        val isBlackToMove = correctMoveFen.split(" ").getOrNull(1) == "b"
+                        val correctEvalNorm = if (isBlackToMove && rawCorrectEval != null) {
+                            StockfishEngine.StockfishEval(
+                                centipawns = rawCorrectEval.centipawns?.let { -it },
+                                mateIn = rawCorrectEval.mateIn?.let { -it }
+                            )
+                        } else rawCorrectEval
+                        val text = formatEvalWhitePerspective(correctEvalNorm)
+                        correctEvalCache[currentIdx] = text
+                        text
                     }
                 }
 
