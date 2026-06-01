@@ -1,0 +1,1 @@
+getMinimumAppVersion({}).then(res => { console.log('VERSION_RESULT:', JSON.stringify(res)); process.exit(0); }).catch(err => { console.error(err); process.exit(1); });
