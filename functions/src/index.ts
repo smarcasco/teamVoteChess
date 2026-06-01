@@ -1169,6 +1169,7 @@ export const getMinimumAppVersion = onCall(async (request) => {
   // Update this value when you need to force users to update
   return {
     ok: true,
+    // Enforced minimum app version. Keep in sync with lib/index.js and build artifacts.
     minimumVersion: "0.2.7"
   };
 });
