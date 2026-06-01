@@ -1,0 +1,32 @@
+{
+  "id": "Sample Story",
+  "name": {
+    "es": "Lección: Apertura clásica",
+    "en": "Lesson: Classic Opening"
+  },
+  "description": {
+    "es": "Esta historia muestra un comienzo clásico donde las blancas juegan e4.",
+    "en": "This story shows a classic opening where White plays e4."
+  },
+  "category": "Apertura",
+  "subcategory": "Clásica",
+  "moves": {
+    "1": {
+      "correctMove": "e4",
+      "description": { "es": "Blancas comienzan con el peón a e4. Observa cómo controla el centro.", "en": "White starts with pawn to e4. Notice how it controls the center." },
+      "moves": {
+        "e4": {
+          "es": "Excelente. e4 es una apertura muy activa.",
+          "en": "Excellent. e4 is a very active opening."
+        },
+        "d4": {
+          "es": "También válida, d4 lucha por el centro de forma distinta.",
+          "en": "Also valid, d4 fights for the center in a different way." },
+        "default": {
+          "es": "No es correcto, inténtalo de nuevo.",
+          "en": "That's not correct, try again." }
+      }
+    }
+  }
+}
+
