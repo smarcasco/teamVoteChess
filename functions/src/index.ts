@@ -1134,6 +1134,74 @@ export const leaveGame = onCall(async (request) => {
 });
 
 // ---------------------------------------------------------------------------
+// deleteOrExitGame: Called from "My Games" when user taps delete.
+// - If the caller is the game creator, delete the entire game and all
+//   related documents (members, votes, moves) and remove the user's game
+//   index entries for all members.
+// - Otherwise, behave like leaving the game: mark leftAt on user's index and
+//   on the member doc for auditing (do NOT remove the member or change game state).
+// ---------------------------------------------------------------------------
+export const deleteOrExitGame = onCall(async (request) => {
+  const uid = requireAuthUid(request.auth?.uid);
+  const gameId = String(request.data?.gameId ?? "").trim();
+  if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
+
+  const ref = gameRef(gameId);
+
+  const gSnap = await ref.get();
+  if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
+  const game = gSnap.data() as any;
+
+  // If caller is creator -> require the game code to confirm deletion, then
+  // delete whole game
+  if (game.createdBy === uid) {
+    const providedCode = String(request.data?.confirmCode ?? "").trim();
+    if (!providedCode) {
+      throw new HttpsError("invalid-argument", "confirmCode is required to delete the game.");
+    }
+    if (providedCode !== (game.gameCode ?? "")) {
+      throw new HttpsError("permission-denied", "Invalid game code provided.");
+    }
+    // Collect members to clean up their user index entries
+    const membersSnap = await ref.collection("members").get();
+    const batch = db.batch();
+
+    for (const mDoc of membersSnap.docs) {
+      const memberUid = mDoc.id;
+      const userGameRef = db.collection("users").doc(memberUid).collection("games").doc(gameId);
+      batch.delete(userGameRef);
+      batch.delete(mDoc.ref);
+    }
+
+    // Delete votes
+    const votesSnap = await ref.collection("votes").get();
+    for (const d of votesSnap.docs) batch.delete(d.ref);
+
+    // Delete moves
+    const movesSnap = await ref.collection("moves").get().catch(() => ({ docs: [] } as any));
+    for (const d of (movesSnap.docs || [])) batch.delete(d.ref);
+
+    // Finally delete the game doc
+    batch.delete(ref);
+
+    await batch.commit();
+    return { ok: true, deleted: true };
+  }
+
+  // Not creator -> mark leftAt similar to leaveGame
+  const userGameRef = db.collection("users").doc(uid).collection("games").doc(gameId);
+  const mRef = ref.collection("members").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const mSnap = await tx.get(mRef);
+    if (!mSnap.exists) throw new HttpsError("not-found", "You are not a member of this game.");
+    tx.set(userGameRef, { leftAt: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(mRef, { leftAt: FieldValue.serverTimestamp() }, { merge: true });
+  });
+
+  return { ok: true, left: true };
+});
+
+// ---------------------------------------------------------------------------
 // getMinimumAppVersion: returns the minimum required app version.
 // If user's version is less than this, they must update from Play Store.
 // ---------------------------------------------------------------------------
