@@ -972,10 +972,17 @@ class ChessViewModel @Inject constructor(
             viewModelScope.launch {
                 // Wait for requestEvaluation (600 ms search + overhead) to finish
                 delay(800)
+
+                // If the user has moved on (guessed correctly or navigated away), DON'T restore
+                if (_uiState.value.currentMoveIndex != currentIdx || viewingMoveIndex != currentIdx) {
+                    println("DEBUG: handleGuessMove restoration skipped - currentIdx=$currentIdx, state.current=${_uiState.value.currentMoveIndex}, viewing=$viewingMoveIndex")
+                    return@launch
+                }
+
                 val wrongEval = _uiState.value.stockfishEval
                 val evalText = formatEvalWhitePerspective(wrongEval)
 
-                if (evalText.isNotEmpty()) {
+                if (evalText.isNotEmpty() && _uiState.value.currentMoveIndex == currentIdx && viewingMoveIndex == currentIdx) {
                     _uiState.update { it.copy(voteErrorMessage = UiText.guessWrong(language, moveSan) + " ($evalText)") }
                 }
 
@@ -1011,13 +1018,17 @@ class ChessViewModel @Inject constructor(
                     )
                     settingsRepository.saveGuessFailedMove(id, entry)
                     val updatedFailed = settingsRepository.getGuessFailedMoves(id)
-                    _uiState.update { it.copy(guessFailedMoves = updatedFailed) }
+                    if (_uiState.value.currentMoveIndex == currentIdx) {
+                        _uiState.update { it.copy(guessFailedMoves = updatedFailed) }
+                    }
                 }
 
                 // RESTORE the original position evaluation for this index,
                 // since the wrong-move eval was just for the temporary error message
-                val originalEval = moveEvaluations[currentIdx]
-                _uiState.update { it.copy(stockfishEval = originalEval) }
+                if (_uiState.value.currentMoveIndex == currentIdx && viewingMoveIndex == currentIdx) {
+                    val originalEval = moveEvaluations[currentIdx]
+                    _uiState.update { it.copy(stockfishEval = originalEval) }
+                }
             }
         }
     }

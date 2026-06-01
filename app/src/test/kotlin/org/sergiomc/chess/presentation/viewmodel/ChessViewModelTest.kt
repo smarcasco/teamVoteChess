@@ -198,6 +198,9 @@ class ChessViewModelTest {
         println("DEBUG: Creating ViewModel")
         viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
         
+        // Use yield to let the setupGuessMode launch its evaluation request
+        kotlinx.coroutines.yield()
+        
         // Let initialization finish and first evaluation settle
         println("DEBUG: Advancing until idle after init")
         advanceUntilIdle()
