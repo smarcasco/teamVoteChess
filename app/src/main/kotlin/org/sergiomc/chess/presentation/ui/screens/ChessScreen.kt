@@ -1123,8 +1123,14 @@ fun ChessScreen(
                         ) {
                             val myTeam =
                                 snapshot?.playerTeams?.get(viewModel.currentUserUid) ?: "white"
+                            // Board orientation logic:
+                            // - In Position Mode or when playing locally against the bot, respect localPlayerColor
+                            //   so the player sits at the bottom (black -> flipped true).
+                            // - Otherwise, for Guess Mode keep the previous behaviour (option-driven).
+                            // - Fallback: use myTeam for online games.
                             val isFlipped = when {
                                 uiState.isPositionMode -> uiState.localPlayerColor == "black"
+                                uiState.isLocalBotPlay -> uiState.localPlayerColor == "black"
                                 uiState.isGuessMode -> when (uiState.guessModeOption) {
                                     "black" -> true                          // always flipped when guessing black
                                     "both" -> uiState.turn == "black"      // flipped when it's black's turn
