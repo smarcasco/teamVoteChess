@@ -3,15 +3,13 @@ package org.sergiomc.chess
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.functions.FirebaseFunctions
-import org.sergiomc.chess.data.repository.ChessRepositoryImpl
-import androidx.activity.viewModels
-import dagger.hilt.android.AndroidEntryPoint
-import org.sergiomc.chess.presentation.ui.screens.ChessScreen
 import androidx.lifecycle.lifecycleScope
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import org.sergiomc.chess.presentation.ui.screens.ChessScreen
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 
 @AndroidEntryPoint
@@ -79,7 +77,7 @@ class ChessActivity : ComponentActivity() {
                             if (moves.isNotEmpty()) {
                                 viewModel.startStoryWithMoves(moves, uiLanguage)
                             }
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             // Ignore fetch errors; story playback is optional
                         }
                     }
