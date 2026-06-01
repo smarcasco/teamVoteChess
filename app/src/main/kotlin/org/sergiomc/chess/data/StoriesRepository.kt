@@ -3,6 +3,7 @@ package org.sergiomc.chess.data
 import com.google.firebase.firestore.FirebaseFirestore
 // no extra Firestore types needed here
 import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
 
 data class Story(
     val id: String,
@@ -23,7 +24,7 @@ data class StoryMove(
     val moves: Map<String, Map<String, String>> = emptyMap()
 )
 
-class StoriesRepository(private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+class StoriesRepository @Inject constructor(private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
     suspend fun fetchStories(): List<Story> {
         val snap = firestore.collection("stories").get().await()

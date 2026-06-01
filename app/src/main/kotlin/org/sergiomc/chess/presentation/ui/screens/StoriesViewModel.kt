@@ -2,14 +2,17 @@ package org.sergiomc.chess.presentation.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.data.Story
 import org.sergiomc.chess.data.StoryMove
 import org.sergiomc.chess.data.StoriesRepository
+import javax.inject.Inject
 
-class StoriesViewModel(private val repository: StoriesRepository = StoriesRepository()) : ViewModel() {
+@HiltViewModel
+class StoriesViewModel @Inject constructor(private val repository: StoriesRepository) : ViewModel() {
 
     private val _stories = MutableStateFlow<List<Story>>(emptyList())
     val stories: StateFlow<List<Story>> = _stories
