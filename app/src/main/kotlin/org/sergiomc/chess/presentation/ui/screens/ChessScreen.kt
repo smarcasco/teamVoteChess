@@ -80,6 +80,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,6 +94,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import org.sergiomc.chess.domain.repository.GuessFailedMoveEntry
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
@@ -339,6 +342,16 @@ fun ChessScreen(
                             Icon(
                                 Icons.Default.Info,
                                 contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver descripción" else "Show description"
+                            )
+                        }
+                    }
+                    // Story mode creator: edit toggle
+                    if (uiState.isStoryMode && uiState.isCreator) {
+                        IconButton(onClick = { viewModel.toggleStoryEditMode() }) {
+                            Icon(
+                                if (uiState.isStoryEditMode) Icons.Default.Close else Icons.Default.Edit,
+                                contentDescription = if (uiLanguage == AppLanguage.Spanish) "Editar historia" else "Edit story",
+                                tint = if (uiState.isStoryEditMode) MaterialTheme.colorScheme.error else LocalContentColor.current
                             )
                         }
                     }
@@ -1012,6 +1025,20 @@ fun ChessScreen(
                                                 modifier = Modifier.padding(top = 4.dp)
                                             )
                                         }
+                                    }
+
+                                    // ── Story creator edit panel ──────────────────────────
+                                    if (uiState.isStoryMode && uiState.isCreator && uiState.isStoryEditMode) {
+                                        StoryEditPanel(
+                                            uiLanguage = uiLanguage,
+                                            correctMoveMode = uiState.storyEditCorrectMoveMode,
+                                            pendingWrongSan = uiState.storyEditPendingWrongSan,
+                                            saving = uiState.storyEditSaving,
+                                            saveMessage = uiState.storyEditSaveMessage,
+                                            onCorrectMoveModeChange = { viewModel.setStoryEditCorrectMoveMode(it) },
+                                            onSaveDescription = { lang, text -> viewModel.saveStoryMoveDescription(lang, text, uiState.storyEditPendingWrongSan) },
+                                            onDismissMessage = { viewModel.clearStoryEditSaveMessage() }
+                                        )
                                     }
 
                                     Row(

@@ -30,6 +30,7 @@ import org.sergiomc.chess.domain.repository.GameSnapshot
 import org.sergiomc.chess.domain.repository.GuessFailedMoveEntry
 import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.PositionRepository
+import org.sergiomc.chess.data.StoriesRepository
 
 @HiltViewModel
 class ChessViewModel @Inject constructor(
@@ -39,6 +40,7 @@ class ChessViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val stockfishEngine: StockfishEngine,
     private val positionRepository: PositionRepository,
+    private val storiesRepository: StoriesRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -58,6 +60,7 @@ class ChessViewModel @Inject constructor(
     private var isStoryMode: Boolean = false
     private var storyWhiteName: String = ""
     private var storyBlackName: String = ""
+    private var storyId: String? = null
     private var currentPgnMove: PgnMove? = null
     private val guessModeOption: String? = savedStateHandle["extra_guess_mode_option"]
 
@@ -321,7 +324,8 @@ class ChessViewModel @Inject constructor(
     fun startStoryWithMoves(        moves: List<org.sergiomc.chess.data.StoryMove>,
         uiLang: org.sergiomc.chess.AppLanguage,
         whiteName: String = "",
-        blackName: String = ""
+        blackName: String = "",
+        storyId: String? = null
     ) {
         // Convert StoryMove -> PgnMove using the provided correctMove (fallback to empty SAN)
         val pgn = moves.map { mv -> PgnMove(mv.correctMove ?: "") }
@@ -332,6 +336,7 @@ class ChessViewModel @Inject constructor(
         this.overridePgnMoves = pgn
         this.storyWhiteName = whiteName
         this.storyBlackName = blackName
+        this.storyId = storyId
 
         // Reuse existing guess-mode setup to initialize board/progress UI
         isGuessMode = true
@@ -880,7 +885,17 @@ class ChessViewModel @Inject constructor(
         val sanMoves = moves.take(currentIdx).map { it.san }
         val moveHistory = ChessLogic.replayBoardWithHistory(sanMoves)
         val turnColor = if (currentIdx % 2 == 0) PieceColor.White else PieceColor.Black
-        
+
+        // ── Story edit mode: intercept move before normal guess logic ──────────
+        if (isStoryMode && _uiState.value.isStoryEditMode) {
+            val moveSan = ChessLogic.lanToSan(currentBoard, move, moveHistory)
+            handleStoryEditMove(moveSan)
+            // Clear selection but do NOT advance the story
+            selectedSquare = null
+            validMoves = emptySet()
+            return
+        }
+
         // Check variations first
         val variations = nextPgnMove.variations
         for (variation in variations) {
@@ -1892,6 +1907,93 @@ class ChessViewModel @Inject constructor(
         _uiState.update { it.copy(storyDescription = last) }
     }
 
+    // ── Story edit mode ──────────────────────────────────────────────────────
+
+    /** Toggle the creator edit panel for story mode. */
+    fun toggleStoryEditMode() {
+        _uiState.update { it.copy(isStoryEditMode = !it.isStoryEditMode, storyEditPendingWrongSan = null) }
+    }
+
+    /** Change the "correct move" checkbox. When turning ON, clear any pending wrong-SAN selection. */
+    fun setStoryEditCorrectMoveMode(checked: Boolean) {
+        _uiState.update { it.copy(storyEditCorrectMoveMode = checked, storyEditPendingWrongSan = if (checked) null else it.storyEditPendingWrongSan) }
+    }
+
+    /**
+     * Save the description text for the current story move position.
+     * When [wrongSan] is null, edits the main description.
+     * When [wrongSan] is set, edits the localized response for that wrong move.
+     */
+    fun saveStoryMoveDescription(lang: String, text: String, wrongSan: String? = null) {
+        val id = storyId ?: return
+        val currentIdx = _uiState.value.currentMoveIndex
+        viewModelScope.launch {
+            try {
+                _uiState.update { it.copy(storyEditSaving = true) }
+                if (wrongSan != null) {
+                    storiesRepository.updateMoveWrongResponseDescription(id, currentIdx, wrongSan, lang, text)
+                    // Update local storyMoves in-memory
+                    storyMoves = storyMoves?.map { sm ->
+                        if (sm.moveIndex == currentIdx) {
+                            val updatedMovesMap = sm.moves.toMutableMap()
+                            val existing = updatedMovesMap[wrongSan]?.toMutableMap() ?: mutableMapOf()
+                            existing[lang] = text
+                            updatedMovesMap[wrongSan] = existing
+                            sm.copy(moves = updatedMovesMap)
+                        } else sm
+                    }
+                } else {
+                    storiesRepository.updateMoveDescription(id, currentIdx, lang, text)
+                    // Update local storyMoves in-memory
+                    storyMoves = storyMoves?.map { sm ->
+                        if (sm.moveIndex == currentIdx) {
+                            val updated = sm.description.toMutableMap()
+                            updated[lang] = text
+                            sm.copy(description = updated)
+                        } else sm
+                    }
+                }
+                _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = if (lang == "es") "Descripción ES guardada" else "EN description saved") }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = "Error: ${e.message}") }
+            }
+        }
+    }
+
+    /** Called when the user makes a move while story edit mode is active. */
+    fun handleStoryEditMove(moveSan: String) {
+        val id = storyId ?: return
+        val currentIdx = _uiState.value.currentMoveIndex
+        if (_uiState.value.storyEditCorrectMoveMode) {
+            // Save as correctMove
+            viewModelScope.launch {
+                try {
+                    _uiState.update { it.copy(storyEditSaving = true) }
+                    storiesRepository.updateMoveCorrectMove(id, currentIdx, moveSan)
+                    // Update local overridePgnMoves so the board knows the new correct move
+                    overridePgnMoves = overridePgnMoves?.mapIndexed { idx, pgn ->
+                        if (idx == currentIdx) org.sergiomc.chess.domain.model.PgnMove(moveSan) else pgn
+                    }
+                    // Update local storyMoves
+                    storyMoves = storyMoves?.map { sm ->
+                        if (sm.moveIndex == currentIdx) sm.copy(correctMove = moveSan) else sm
+                    }
+                    _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = "Movimiento correcto: $moveSan") }
+                } catch (e: Exception) {
+                    _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = "Error: ${e.message}") }
+                }
+            }
+        } else {
+            // Record as a wrong move response key
+            _uiState.update { it.copy(storyEditPendingWrongSan = moveSan, storyEditSaveMessage = null) }
+        }
+    }
+
+    /** Clear the story edit save feedback message. */
+    fun clearStoryEditSaveMessage() {
+        _uiState.update { it.copy(storyEditSaveMessage = null) }
+    }
+
     // Helper: compute a simple material balance (positive = white advantage)
     private fun computeMaterialBalance(board: Array<Array<org.sergiomc.chess.domain.model.Piece?>>): Int {
         val vals = mapOf(
@@ -2290,7 +2392,13 @@ data class ChessUiState(
     // Story playback UI
     , val isStoryMode: Boolean = false,
     val storyDescription: String? = null,
-    val lastStoryDescription: String? = null
+    val lastStoryDescription: String? = null,
+    // Story creator edit mode
+    val isStoryEditMode: Boolean = false,
+    val storyEditCorrectMoveMode: Boolean = true,
+    val storyEditPendingWrongSan: String? = null,
+    val storyEditSaving: Boolean = false,
+    val storyEditSaveMessage: String? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here

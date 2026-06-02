@@ -84,7 +84,7 @@ class ChessActivity : ComponentActivity() {
                         try {
                             val moves = storiesRepository.fetchStoryMoves(storyId)
                             if (moves.isNotEmpty()) {
-                                viewModel.startStoryWithMoves(moves, uiLanguage, storyWhiteName, storyBlackName)
+                                viewModel.startStoryWithMoves(moves, uiLanguage, storyWhiteName, storyBlackName, storyId)
                             }
                         } catch (_: Exception) {
                             // Ignore fetch errors; story playback is optional

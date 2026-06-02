@@ -77,5 +77,33 @@ class StoriesRepository @Inject constructor(private val firestore: FirebaseFires
             StoryMove(moveIndex = idx, correctMove = correct, description = descMap, moves = movesMap)
         }.sortedBy { it.moveIndex }
     }
+
+    // ── Editor methods ──────────────────────────────────────────────────────────
+
+    /** Update a single language key inside the description map of a story move. */
+    suspend fun updateMoveDescription(storyId: String, moveIndex: Int, lang: String, text: String) {
+        firestore.collection("stories").document(storyId)
+            .collection("moves").document(moveIndex.toString())
+            .update("description.$lang", text)
+            .await()
+    }
+
+    /** Set the correctMove field of a story move. */
+    suspend fun updateMoveCorrectMove(storyId: String, moveIndex: Int, san: String) {
+        firestore.collection("stories").document(storyId)
+            .collection("moves").document(moveIndex.toString())
+            .update("correctMove", san)
+            .await()
+    }
+
+    /** Update the localized description for a wrong-move response (moves[san][lang]). */
+    suspend fun updateMoveWrongResponseDescription(
+        storyId: String, moveIndex: Int, san: String, lang: String, text: String
+    ) {
+        firestore.collection("stories").document(storyId)
+            .collection("moves").document(moveIndex.toString())
+            .update("$san.$lang", text)
+            .await()
+    }
 }
 
