@@ -1119,7 +1119,7 @@ class ChessViewModel @Inject constructor(
                 val wrongEval = _uiState.value.stockfishEval
                 val evalText = formatEvalWhitePerspective(wrongEval)
 
-                if (evalText.isNotEmpty() && _uiState.value.currentMoveIndex == currentIdx && viewingMoveIndex == currentIdx) {
+                if (!isStoryMode && evalText.isNotEmpty() && _uiState.value.currentMoveIndex == currentIdx && viewingMoveIndex == currentIdx) {
                     _uiState.update { it.copy(voteErrorMessage = UiText.guessWrong(language, moveSan) + " ($evalText)") }
                 }
 

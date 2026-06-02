@@ -1533,7 +1533,11 @@ fun ChessScreen(
                                         // Use only the moves that have been applied for the current viewing index
                                         val history = uiState.localPositionMoveHistory.take(uiState.viewingMoveIndex)
                                         val turnColor = if (uiState.turn == "white") PieceColor.White else PieceColor.Black
-                                        val fen = ChessLogic.boardToRepetitionState(uiState.board, turnColor, history)
+                                        val fen = ChessLogic.boardToRepetitionState(
+                                            uiState.board,
+                                            turnColor,
+                                            history.map { it.from to it.to }
+                                        )
                                         // Request eval and then run heuristic analysis when eval completes
                                         viewModel.requestEvaluation(fen, runHeuristic = true)
                                     },
