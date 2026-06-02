@@ -1359,7 +1359,49 @@ fun ChessScreen(
                         }
 
                         // Controls
-                        if (uiState.isGuessMode && !uiState.isLocalBotPlay) {
+                        if (uiState.isLocalBotPlay) {
+                            // Local Bot Play: show navigation controls using localPositionMoveHistory
+                            Column(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    FilledTonalIconButton(
+                                        onClick = { viewModel.previousMove() },
+                                        enabled = uiState.viewingMoveIndex > 0
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                            contentDescription = "Previous move"
+                                        )
+                                    }
+
+                                    TextButton(onClick = { viewModel.updateBoardForViewingIndex() }) {
+                                        Icon(
+                                            imageVector = Icons.Default.History,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        val total = uiState.localPositionMoveHistory.size
+                                        Text(if (uiLanguage == AppLanguage.Spanish) "Historial ${uiState.viewingMoveIndex}/$total" else "History ${uiState.viewingMoveIndex}/$total")
+                                    }
+
+                                    FilledTonalIconButton(
+                                        onClick = { viewModel.nextMove() },
+                                        enabled = uiState.viewingMoveIndex < uiState.localPositionMoveHistory.size
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = "Next move"
+                                        )
+                                    }
+                                }
+                            }
+                        } else if (uiState.isGuessMode) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
