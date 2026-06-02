@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -71,11 +72,32 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
     var subcategoryExpanded by remember { mutableStateOf(false) }
     var selectedCategory by remember { mutableStateOf("") }
     var selectedSubcategory by remember { mutableStateOf("") }
+    var whiteName by remember { mutableStateOf("") }
+    var blackName by remember { mutableStateOf("") }
 
     fun localized(map: Map<String, String>?, lang: AppLanguage, fallback: String = "") : String {
         if (map == null || map.isEmpty()) return fallback
         return map[lang.code] ?: map[AppLanguage.Spanish.code] ?: map[AppLanguage.English.code] ?: map.values.firstOrNull() ?: fallback
     }
+
+    /** Replaces "white/blanco/blancas" and "black/negro/negras" with the chosen protagonist names. */
+    fun replaceProtagonists(text: String): String {
+        var result = text
+        if (whiteName.isNotBlank()) {
+            result = result.replace(Regex("\\bblancas\\b", RegexOption.IGNORE_CASE), whiteName)
+            result = result.replace(Regex("\\bblanco\\b", RegexOption.IGNORE_CASE), whiteName)
+            result = result.replace(Regex("\\bwhite\\b", RegexOption.IGNORE_CASE), whiteName)
+        }
+        if (blackName.isNotBlank()) {
+            result = result.replace(Regex("\\bnegras\\b", RegexOption.IGNORE_CASE), blackName)
+            result = result.replace(Regex("\\bnegro\\b", RegexOption.IGNORE_CASE), blackName)
+            result = result.replace(Regex("\\bblack\\b", RegexOption.IGNORE_CASE), blackName)
+        }
+        return result
+    }
+
+    fun localizedP(map: Map<String, String>?, lang: AppLanguage, fallback: String = "") =
+        replaceProtagonists(localized(map, lang, fallback))
 
     val categories = remember(stories) {
         stories.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
@@ -150,6 +172,36 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
             }
         }
 
+        // ── Protagonist names ──
+        OutlinedCard(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                Text(
+                    text = if (uiLanguage == AppLanguage.Spanish) "Nombres de protagonistas" else "Protagonist names",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = whiteName,
+                        onValueChange = { whiteName = it },
+                        label = { Text(if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = blackName,
+                        onValueChange = { blackName = it },
+                        label = { Text(if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
         // Loading / Error / Empty states
         when {
             isLoading && stories.isEmpty() -> {
@@ -208,7 +260,7 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
                         }
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text(text = localized(story.name, uiLanguage, story.id), style = MaterialTheme.typography.titleMedium)
+                        Text(text = localizedP(story.name, uiLanguage, story.id), style = MaterialTheme.typography.titleMedium)
                         // Show category / subcategory if present
                         if (story.category.isNotBlank() || story.subcategory.isNotBlank()) {
                             val catLabel = if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category"
@@ -221,7 +273,7 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
                         }
                         if (story.description.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text(text = localized(story.description, uiLanguage), style = MaterialTheme.typography.bodyMedium)
+                            Text(text = localizedP(story.description, uiLanguage), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -233,7 +285,7 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
             val moves by viewModel.selectedStoryMoves.collectAsState()
             OutlinedCard(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-                    Text(text = localized(st.name, uiLanguage, st.id), style = MaterialTheme.typography.titleMedium)
+                    Text(text = localizedP(st.name, uiLanguage, st.id), style = MaterialTheme.typography.titleMedium)
                     if (st.category.isNotBlank() || st.subcategory.isNotBlank()) {
                         val catLabel = if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category"
                         val subLabel = if (uiLanguage == AppLanguage.Spanish) "Subcategoría" else "Subcategory"
@@ -243,7 +295,7 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
                         }.joinToString("  •  ")
                         Text(text = cs, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (st.description.isNotEmpty()) Text(text = localized(st.description, uiLanguage), style = MaterialTheme.typography.bodySmall)
+                    if (st.description.isNotEmpty()) Text(text = localizedP(st.description, uiLanguage), style = MaterialTheme.typography.bodySmall)
                     Spacer(modifier = Modifier.height(6.dp))
                     if (moves.isEmpty()) {
                         Text(text = if (uiLanguage == AppLanguage.Spanish) "Sin movimientos cargados" else "No moves loaded", style = MaterialTheme.typography.bodyMedium)
@@ -252,15 +304,14 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
                             Column(modifier = Modifier.padding(vertical = 6.dp)) {
                                 Text(text = "${if (uiLanguage == AppLanguage.Spanish) "Movimiento" else "Move"} ${mv.moveIndex}", style = MaterialTheme.typography.labelLarge)
                                 if (mv.description.isNotEmpty()) {
-                                    Text(text = localized(mv.description, uiLanguage), style = MaterialTheme.typography.bodyMedium)
+                                    Text(text = localizedP(mv.description, uiLanguage), style = MaterialTheme.typography.bodyMedium)
                                 }
                                 Text(text = "${if (uiLanguage == AppLanguage.Spanish) "Correcta" else "Correct"}: ${mv.correctMove ?: "-"}", style = MaterialTheme.typography.bodySmall)
                                 val defaultMap = mv.moves["default"]
                                 mv.moves.filterKeys { it != "default" }.forEach { (san, descMap) ->
-                                    val d = localized(descMap, uiLanguage)
-                                    Text(text = "$san: $d", style = MaterialTheme.typography.bodySmall)
+                                    Text(text = "$san: ${localizedP(descMap, uiLanguage)}", style = MaterialTheme.typography.bodySmall)
                                 }
-                                val defaultText = defaultMap?.let { localized(it, uiLanguage) }
+                                val defaultText = defaultMap?.let { localizedP(it, uiLanguage) }
                                     ?: if (uiLanguage == AppLanguage.Spanish) "No es correcto, inténtalo de nuevo" else "That's not correct, try again"
                                 Text(text = "${if (uiLanguage == AppLanguage.Spanish) "Otros" else "Others"}: $defaultText", style = MaterialTheme.typography.bodySmall)
                             }
@@ -271,4 +322,3 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
         }
     }
 }
-
