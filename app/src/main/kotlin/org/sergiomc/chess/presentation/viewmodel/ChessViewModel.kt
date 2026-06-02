@@ -184,12 +184,12 @@ class ChessViewModel @Inject constructor(
         val saved = settingsRepository.getSavedGuessGame()
         val shouldContinue = saved != null && saved.gameId == gameId && saved.moveIndex < moves.size
 
-        val board: Array<Array<Piece?>>
+        var board: Array<Array<Piece?>> = Array(8) { arrayOfNulls<Piece>(8) }
         val turn: String
         val moveIndex: Int
 
         if (shouldContinue) {
-            moveIndex = saved.moveIndex
+            moveIndex = saved!!.moveIndex
             viewingMoveIndex = moveIndex
             val sanMoves = moves.map { it.san }
             board = ChessLogic.replayBoardAtMove(sanMoves, moveIndex)
@@ -353,7 +353,7 @@ class ChessViewModel @Inject constructor(
         val map = move.description
         val lang = storyLang ?: language
         val raw = if (map.isEmpty()) null
-            else map[lang.code] ?: map[org.sergiomc.chess.AppLanguage.Spanish.code] ?: map[org.sergiomc.chess.AppLanguage.English.code] ?: map.values.firstOrNull()
+            else map[lang.code] ?: map[AppLanguage.Spanish.code] ?: map[AppLanguage.English.code] ?: map.values.firstOrNull()
         val text = raw?.let { applyStoryProtagonists(it) }
 
         // A move with no correctMove signals the end of the story
@@ -1004,7 +1004,7 @@ class ChessViewModel @Inject constructor(
             // If we are in story mode, advance the story description to the next move
             if (isStoryMode) {
                 val nextDesc = localizedDescriptionForMove(nextIndex)
-                _uiState.update { it.copy(storyDescription = nextDesc) }
+                _uiState.update { it.copy(storyDescription = nextDesc, lastStoryDescription = null) }
             }
 
         // Request eval for the new position in guess mode
@@ -1117,7 +1117,7 @@ class ChessViewModel @Inject constructor(
                         // Prefer the saved evalText for the wrong move if available
                         // (should normally match the local `evalText` but safer to reuse).
                         val savedWrongEval = existing.evalText
-                        if (savedWrongEval.isNotEmpty()) {
+                        if (!isStoryMode && savedWrongEval.isNotEmpty()) {
                             // Restore the message to reflect the stored wrong-move eval
                             _uiState.update { it.copy(voteErrorMessage = UiText.guessWrong(language, moveSan) + " ($savedWrongEval)") }
                         }
@@ -1758,8 +1758,7 @@ class ChessViewModel @Inject constructor(
             lastMove = from to to,
             previousMoveSan = moveSan,
             canGoBack = true,
-            stockfishEval = null,
-            localPositionMoveHistory = newLocalHistory,
+            canGoForward = false,
             showPositionGameOverDialog = isPositionGameOver,
             positionGameResult = positionResult
         ) }
@@ -1877,10 +1876,22 @@ class ChessViewModel @Inject constructor(
         _uiState.update { it.copy(heuristicAnalysis = null, heuristicResult = null, isAnalyzingHeuristic = false) }
     }
 
+    /** Clear the vote/story error message (so re-triggering works when same message appears again). */
+    fun dismissVoteError() {
+        _uiState.update { it.copy(voteErrorMessage = null) }
+    }
+
     /** Dismiss the currently shown story description modal (keeps story mode active). */
     fun dismissStoryDescription() {
-        _uiState.update { it.copy(storyDescription = null) }
+        _uiState.update { it.copy(lastStoryDescription = it.storyDescription, storyDescription = null) }
     }
+
+    /** Re-show the last dismissed story description. */
+    fun showLastStoryDescription() {
+        val last = _uiState.value.lastStoryDescription ?: return
+        _uiState.update { it.copy(storyDescription = last) }
+    }
+
     // Helper: compute a simple material balance (positive = white advantage)
     private fun computeMaterialBalance(board: Array<Array<org.sergiomc.chess.domain.model.Piece?>>): Int {
         val vals = mapOf(
@@ -2278,7 +2289,8 @@ data class ChessUiState(
     val positionSaveError: String? = null
     // Story playback UI
     , val isStoryMode: Boolean = false,
-    val storyDescription: String? = null
+    val storyDescription: String? = null,
+    val lastStoryDescription: String? = null
 )
 
 // Helper functions moved from ChessActivity or implemented here

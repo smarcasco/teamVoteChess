@@ -333,6 +333,15 @@ fun ChessScreen(
                             )
                         }
                     }
+                    // Story mode: button to re-show the last move description
+                    if (uiState.isStoryMode) {
+                        IconButton(onClick = { viewModel.showLastStoryDescription() }) {
+                            Icon(
+                                Icons.Default.Info,
+                                contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver descripción" else "Show description"
+                            )
+                        }
+                    }
                     // Edit position button for creators in position mode or for free-play (local sandbox)
                     if ((uiState.isPositionMode && uiState.isCreator) || uiState.isFreeMode) {
                         IconButton(onClick = {
@@ -589,8 +598,8 @@ fun ChessScreen(
                                     }
                                 }
 
-                                // Stockfish evaluation (guess mode, local bot play & free play)
-                                if (uiState.isGuessMode || uiState.isLocalBotPlay || uiState.isFreeMode) {
+                                // Stockfish evaluation (guess mode, local bot play & free play; hidden in story mode)
+                                if ((uiState.isGuessMode || uiState.isLocalBotPlay || uiState.isFreeMode) && !uiState.isStoryMode) {
                                     // If an evaluation request is in-flight, show immediate spinner + text
                                     if (uiState.isWaitingEval) {
                                         Row(modifier = Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -975,6 +984,23 @@ fun ChessScreen(
                                                 fontWeight = FontWeight.SemiBold,
                                                 modifier = Modifier.padding(top = 4.dp)
                                             )
+                                        }
+                                        // Button to re-show the description after it was dismissed
+                                        if (uiState.storyDescription == null && uiState.lastStoryDescription != null) {
+                                            TextButton(
+                                                onClick = { viewModel.showLastStoryDescription() },
+                                                modifier = Modifier.padding(top = 4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Info,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = if (uiLanguage == AppLanguage.Spanish) "Ver descripción" else "See description"
+                                                )
+                                            }
                                         }
                                     } else {
                                         uiState.hint?.let { hint ->
@@ -1485,8 +1511,10 @@ fun ChessScreen(
             LaunchedEffect(uiState.voteErrorMessage) {
                 if (uiState.voteErrorMessage != null) {
                     showVoteError = true
-                    delay(2500)
-                    showVoteError = false
+                    if (!uiState.isStoryMode) {
+                        delay(2500)
+                        showVoteError = false
+                    }
                 }
             }
             AnimatedVisibility(
@@ -1551,8 +1579,25 @@ fun ChessScreen(
                             text = uiState.voteErrorMessage ?: "",
                             color = Color.White,
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f)
                         )
+                        if (uiState.isStoryMode) {
+                            IconButton(
+                                onClick = {
+                                    showVoteError = false
+                                    viewModel.dismissVoteError()
+                                },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = if (uiLanguage == AppLanguage.Spanish) "Cerrar" else "Close",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
