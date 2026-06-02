@@ -77,6 +77,9 @@ class ChessActivity : ComponentActivity() {
                 if (!storyId.isNullOrBlank()) {
                     val storyWhiteName = intent.getStringExtra(EXTRA_STORY_WHITE_NAME) ?: ""
                     val storyBlackName = intent.getStringExtra(EXTRA_STORY_BLACK_NAME) ?: ""
+                    // Mark story mode immediately so the UI hides chat/votes/members
+                    // buttons before the async fetch completes.
+                    viewModel.markStoryMode()
                     lifecycleScope.launch {
                         try {
                             val moves = storiesRepository.fetchStoryMoves(storyId)

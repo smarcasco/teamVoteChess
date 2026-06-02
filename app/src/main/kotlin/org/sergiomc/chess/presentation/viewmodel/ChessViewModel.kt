@@ -309,9 +309,16 @@ class ChessViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Marks the uiState as story mode immediately (synchronously) so the toolbar
+     * hides chat/votes/members buttons before the async move fetch completes.
+     */
+    fun markStoryMode() {
+        _uiState.update { it.copy(isStoryMode = true) }
+    }
+
     /** Start story playback using preloaded StoryMove list from StoriesRepository. */
-    fun startStoryWithMoves(
-        moves: List<org.sergiomc.chess.data.StoryMove>,
+    fun startStoryWithMoves(        moves: List<org.sergiomc.chess.data.StoryMove>,
         uiLang: org.sergiomc.chess.AppLanguage,
         whiteName: String = "",
         blackName: String = ""
