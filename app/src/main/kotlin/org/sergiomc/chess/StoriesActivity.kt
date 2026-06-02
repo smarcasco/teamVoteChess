@@ -81,6 +81,7 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
     var selectedStory by remember { mutableStateOf<Story?>(null) }
     var whiteName by remember { mutableStateOf("") }
     var blackName by remember { mutableStateOf("") }
+    var guessOption by remember { mutableStateOf("both") } // "white", "black", "both"
 
     fun localized(map: Map<String, String>?, lang: AppLanguage, fallback: String = ""): String {
         if (map == null || map.isEmpty()) return fallback
@@ -337,6 +338,35 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     // Play button
+                    Text(
+                        text = if (uiLanguage == AppLanguage.Spanish) "Adivinar movimientos de:" else "Guess moves for:",
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("white", "black", "both").forEach { option ->
+                            val label = when (option) {
+                                "white" -> if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"
+                                "black" -> if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"
+                                else -> if (uiLanguage == AppLanguage.Spanish) "Ambos" else "Both"
+                            }
+                            Button(
+                                onClick = { guessOption = option },
+                                modifier = Modifier.weight(1f),
+                                colors = if (guessOption == option) {
+                                    androidx.compose.material3.ButtonDefaults.buttonColors()
+                                } else {
+                                    androidx.compose.material3.ButtonDefaults.filledTonalButtonColors()
+                                }
+                            ) {
+                                Text(text = label, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+
                     Button(
                         onClick = {
                             val intent = Intent(context, ChessActivity::class.java).apply {
@@ -344,6 +374,7 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
                                 putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
                                 putExtra(ChessActivity.EXTRA_STORY_WHITE_NAME, whiteName)
                                 putExtra(ChessActivity.EXTRA_STORY_BLACK_NAME, blackName)
+                                putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessOption)
                             }
                             context.startActivity(intent)
                         },

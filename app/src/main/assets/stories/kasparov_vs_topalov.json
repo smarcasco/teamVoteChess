@@ -1,0 +1,31 @@
+{
+  "id": "Kasparov vs Topalov",
+  "name": {
+    "es": "Partida mítica de Kasparov",
+    "en": "Epic Kasparov Game"
+  },
+  "description": {
+    "es": "A pesar de perder un match histórico contra el módulo informático Deep Blue dos años antes, Garry Kasparov estaba en su mejor momento en 1999, ganando torneos por grandes márgenes y logrando el Elo más alto de la historia hasta ese momento (2851). Kasparov tiene una larga lista de partidas brillantes a sus espaldas, pero esta partida es casi indiscutiblemente su obra maestra. \n\nKasparov vs. Topalov es todo lo que una partida de ajedrez debería ser: una lucha feroz jugada de forma brillante por ambos ajedrecistas, numerosos temas tácticos ¡y una caza al rey que lleva a este de un lado a otro del tablero! Resulta difícil imaginar ninguna otra partida encabezando esta lista, pero estaremos encantados de tener nuevas competidoras en los próximos años. ",
+    "en": "Epic game from Kasparov against Topalov"
+  },
+  "category": "KASPAROV",
+  "subcategory": "TOPALOV",
+  "moves": {
+    "1": {
+      "correctMove": "e4",
+      "description": {
+        "es": "Las blancas salen con el peón de rey, intentando ocupar el centro",
+        "en": "White starts with kings pawn" },
+      "moves": {
+        "e3": {
+          "es": "Es buena pero queremos una apertura más activa",
+          "en": "It is good but we want a more agressive opening"
+        },
+        "default": {
+          "es": "Es buena pero queremos una apertura más activa",
+          "en": "It is good but we want a more agressive opening" }
+      }
+    }
+  }
+}
+

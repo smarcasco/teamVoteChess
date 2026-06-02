@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -169,6 +170,8 @@ fun ChessScreen(
     var editIsEraser by remember { mutableStateOf(false) }
     var editCategoryExpanded by remember { mutableStateOf(false) }
     var editSubcategoryExpanded by remember { mutableStateOf(false) }
+    var isAddingNewCategory by remember { mutableStateOf(false) }
+    var isAddingNewSubcategory by remember { mutableStateOf(false) }
     var editPlayerExpanded by remember { mutableStateOf(false) }
     var showSavePositionSheet by remember { mutableStateOf(false) }
     var disableDrag by remember { mutableStateOf(uiState.boardSettings.disableDrag) }
@@ -2141,17 +2144,35 @@ fun ChessScreen(
                     Text(if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category",
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.padding(bottom = 4.dp))
-                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                        OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { editCategoryExpanded = true }) {
-                            Text(
-                                text = editCategory.ifBlank { if (uiLanguage == AppLanguage.Spanish) "Seleccionar..." else "Select..." },
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                style = MaterialTheme.typography.bodyMedium
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
+                        if (isAddingNewCategory) {
+                            OutlinedTextField(
+                                value = editCategory,
+                                onValueChange = { editCategory = it },
+                                modifier = Modifier.weight(1f),
+                                label = { Text(if (uiLanguage == AppLanguage.Spanish) "Nueva categoría" else "New category") },
+                                singleLine = true
                             )
-                        }
-                        DropdownMenu(expanded = editCategoryExpanded, onDismissRequest = { editCategoryExpanded = false }) {
-                            saveSheetCategories.forEach { cat ->
-                                DropdownMenuItem(text = { Text(cat) }, onClick = { editCategory = cat; editSubcategory = ""; editCategoryExpanded = false })
+                            IconButton(onClick = { isAddingNewCategory = false; editCategory = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Cancel")
+                            }
+                        } else {
+                            Box(modifier = Modifier.weight(1f)) {
+                                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { editCategoryExpanded = true }) {
+                                    Text(
+                                        text = editCategory.ifBlank { if (uiLanguage == AppLanguage.Spanish) "Seleccionar..." else "Select..." },
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                                DropdownMenu(expanded = editCategoryExpanded, onDismissRequest = { editCategoryExpanded = false }) {
+                                    saveSheetCategories.forEach { cat ->
+                                        DropdownMenuItem(text = { Text(cat) }, onClick = { editCategory = cat; editSubcategory = ""; editCategoryExpanded = false })
+                                    }
+                                }
+                            }
+                            IconButton(onClick = { isAddingNewCategory = true; editCategory = "" }) {
+                                Icon(Icons.Default.Add, contentDescription = "Add New")
                             }
                         }
                     }
@@ -2160,17 +2181,35 @@ fun ChessScreen(
                     Text(if (uiLanguage == AppLanguage.Spanish) "Subcategoría" else "Subcategory",
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.padding(bottom = 4.dp))
-                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                        OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { editSubcategoryExpanded = true }) {
-                            Text(
-                                text = editSubcategory.ifBlank { if (uiLanguage == AppLanguage.Spanish) "Seleccionar..." else "Select..." },
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                style = MaterialTheme.typography.bodyMedium
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
+                        if (isAddingNewSubcategory) {
+                            OutlinedTextField(
+                                value = editSubcategory,
+                                onValueChange = { editSubcategory = it },
+                                modifier = Modifier.weight(1f),
+                                label = { Text(if (uiLanguage == AppLanguage.Spanish) "Nueva subcategoría" else "New subcategory") },
+                                singleLine = true
                             )
-                        }
-                        DropdownMenu(expanded = editSubcategoryExpanded, onDismissRequest = { editSubcategoryExpanded = false }) {
-                            saveSheetSubcategories.forEach { sub ->
-                                DropdownMenuItem(text = { Text(sub) }, onClick = { editSubcategory = sub; editSubcategoryExpanded = false })
+                            IconButton(onClick = { isAddingNewSubcategory = false; editSubcategory = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Cancel")
+                            }
+                        } else {
+                            Box(modifier = Modifier.weight(1f)) {
+                                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { editSubcategoryExpanded = true }) {
+                                    Text(
+                                        text = editSubcategory.ifBlank { if (uiLanguage == AppLanguage.Spanish) "Seleccionar..." else "Select..." },
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                                DropdownMenu(expanded = editSubcategoryExpanded, onDismissRequest = { editSubcategoryExpanded = false }) {
+                                    saveSheetSubcategories.forEach { sub ->
+                                        DropdownMenuItem(text = { Text(sub) }, onClick = { editSubcategory = sub; editSubcategoryExpanded = false })
+                                    }
+                                }
+                            }
+                            IconButton(onClick = { isAddingNewSubcategory = true; editSubcategory = "" }) {
+                                Icon(Icons.Default.Add, contentDescription = "Add New")
                             }
                         }
                     }

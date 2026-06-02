@@ -62,7 +62,7 @@ class ChessViewModel @Inject constructor(
     private var storyBlackName: String = ""
     private var storyId: String? = null
     private var currentPgnMove: PgnMove? = null
-    private val guessModeOption: String? = savedStateHandle["extra_guess_mode_option"]
+    private var guessModeOption: String? = savedStateHandle["extra_guess_mode_option"]
 
     // Position Mode fields
     private val isPositionMode: Boolean = savedStateHandle["extra_is_position_mode"] ?: false
@@ -327,7 +327,8 @@ class ChessViewModel @Inject constructor(
         whiteName: String = "",
         blackName: String = "",
         storyId: String? = null,
-        isCreator: Boolean = false
+        isCreator: Boolean = false,
+        guessModeOption: String? = null
     ) {
         // Convert StoryMove -> PgnMove using the provided correctMove (fallback to empty SAN)
         val pgn = moves.map { mv -> PgnMove(mv.correctMove ?: "") }
@@ -339,6 +340,9 @@ class ChessViewModel @Inject constructor(
         this.storyWhiteName = whiteName
         this.storyBlackName = blackName
         this.storyId = storyId
+        if (guessModeOption != null) {
+            this.guessModeOption = guessModeOption
+        }
 
         // Reuse existing guess-mode setup to initialize board/progress UI
         isGuessMode = true
@@ -353,6 +357,9 @@ class ChessViewModel @Inject constructor(
                 isCreator = isCreator
             )
         }
+
+        // Trigger auto-play for first move if necessary
+        checkAutoPlayNextMove(0)
     }
 
     private fun localizedDescriptionForMove(index: Int): String? {
@@ -1027,6 +1034,8 @@ class ChessViewModel @Inject constructor(
             if (isStoryMode) {
                 val nextDesc = localizedDescriptionForMove(nextIndex)
                 _uiState.update { it.copy(storyDescription = nextDesc, lastStoryDescription = null) }
+                // Also check if we should auto-play the next move if it's not the user's turn
+                checkAutoPlayNextMove(nextIndex)
             }
 
         // Request eval for the new position in guess mode
@@ -1297,7 +1306,8 @@ class ChessViewModel @Inject constructor(
                         showGuessFinishedDialog = isFinished,
                         guessGameResult = if (isFinished) {
                             if (nextIndex % 2 != 0) "1-0" else "0-1"
-                        } else null
+                        } else null,
+                        storyDescription = if (isStoryMode) localizedDescriptionForMove(nextIndex) else state.storyDescription
                     )
                 }
 
