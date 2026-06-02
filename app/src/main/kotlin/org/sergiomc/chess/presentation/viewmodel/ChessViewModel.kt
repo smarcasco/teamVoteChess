@@ -474,18 +474,21 @@ class ChessViewModel @Inject constructor(
     }
 
     private fun updateBoardForViewingIndexInternal() {
-        // Free mode: rebuild board from localPositionMoveHistory
-        if (_uiState.value.isFreeMode) {
-            val localHistory = _uiState.value.localPositionMoveHistory
+        // Free mode / Local Bot Play: rebuild board from localPositionMoveHistory
+        val state = _uiState.value
+        if (state.isFreeMode || state.isLocalBotPlay || state.isPositionMode) {
+            val localHistory = state.localPositionMoveHistory
             val limit = viewingMoveIndex.coerceIn(0, localHistory.size)
-            var board = initialBoard()
-            for (i in 0 until limit) {
-                val mv = localHistory[i]
-                board = ChessLogic.movePiece(board, mv.first, mv.second)
+            
+            val (board, turn, lastMoveCoords) = if (limit > 0 && limit <= localHistory.size) {
+                val entry = localHistory[limit - 1]
+                val boardAtLimit = ChessLogic.boardFromFen(entry.fen) ?: initialBoard()
+                val nextTurn = if (limit % 2 == 0) "white" else "black"
+                Triple(boardAtLimit, nextTurn, entry.from to entry.to)
+            } else {
+                Triple(initialBoard(), "white", null)
             }
-            val turn = if (limit % 2 == 0) "white" else "black"
-            val lastMoveCoords = if (limit > 0) localHistory[limit - 1] else null
-            val currentIdxLimit = _uiState.value.localPositionMoveHistory.size
+
             val savedEval = moveEvaluations[viewingMoveIndex]
             _uiState.update { it.copy(
                 board = board,
@@ -493,15 +496,15 @@ class ChessViewModel @Inject constructor(
                 viewingMoveIndex = viewingMoveIndex,
                 lastMove = lastMoveCoords,
                 canGoBack = viewingMoveIndex > 0,
-                canGoForward = viewingMoveIndex < currentIdxLimit,
-                previousMoveSan = null,
+                canGoForward = viewingMoveIndex < localHistory.size,
+                previousMoveSan = if (limit > 0) localHistory[limit-1].san else null,
                 stockfishEval = savedEval,
                 warningMessage = null
             ) }
 
             if (savedEval == null) {
                 val turnColor = if (limit % 2 == 0) PieceColor.White else PieceColor.Black
-                val fen = ChessLogic.boardToRepetitionState(board, turnColor, localHistory.take(limit))
+                val fen = ChessLogic.boardToRepetitionState(board, turnColor, localHistory.map { it.from to it.to }.take(limit))
                 requestEvaluation(fen, index = viewingMoveIndex)
             }
             return
@@ -794,8 +797,8 @@ class ChessViewModel @Inject constructor(
             } else {
                 // Attempted move is not in validMoves — provide a helpful error.
                 val from = selectedSquare!!
-                val moveHistory = when {
-                    isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory
+                val moveHistoryRaw = when {
+                    isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory.map { it.from to it.to }
                     isGuessMode -> ChessLogic.replayBoardWithHistory(
                         activePgnMoves()?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
                     )
@@ -803,7 +806,7 @@ class ChessViewModel @Inject constructor(
                         _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
                     )
                 }
-                val pseudo = ChessLogic.pseudoLegalMovesForPiece(currentBoard, from.first, from.second, moveHistory, if (isPositionMode) positionCastlingRights else null)
+                val pseudo = ChessLogic.pseudoLegalMovesForPiece(currentBoard, from.first, from.second, moveHistoryRaw, if (isPositionMode) positionCastlingRights else null)
                 val reason = if ((row to col) in pseudo) UiText.moveIllegalWouldLeaveCheck(language) else UiText.moveIllegalUnreachable(language)
                 _uiState.update { it.copy(voteErrorMessage = reason) }
                 selectedSquare = null
@@ -859,8 +862,8 @@ class ChessViewModel @Inject constructor(
             }
 
             selectedSquare = row to col
-            val moveHistory = when {
-                isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory
+            val moveHistoryRaw = when {
+                isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory.map { it.from to it.to }
                 isGuessMode -> ChessLogic.replayBoardWithHistory(
                     activePgnMoves()?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
                 )
@@ -869,7 +872,7 @@ class ChessViewModel @Inject constructor(
                 )
             }
             validMoves = ChessLogic.legalMovesForPiece(
-                currentBoard, row, col, moveHistory,
+                currentBoard, row, col, moveHistoryRaw,
                 if (isPositionMode) positionCastlingRights else null
             ).toSet()
         } else {
@@ -1509,9 +1512,20 @@ class ChessViewModel @Inject constructor(
             viewingMoveIndex = startIndex
 
             val sanMoves = currentState.gameSnapshot.pgnMoves
-            val board = ChessLogic.replayBoardAtMove(sanMoves, startIndex)
+            val historyCoords = ChessLogic.replayBoardWithHistory(sanMoves.take(startIndex))
+            
+            // Reconstruct full history with FENs
+            var tempBoard = initialBoard()
+            val history = historyCoords.mapIndexed { idx, (from, to) ->
+                val moveSan = sanMoves[idx]
+                val turnStr = if (idx % 2 == 0) "white" else "black"
+                tempBoard = ChessLogic.movePiece(tempBoard, from, to)
+                val fen = ChessLogic.boardToFen(tempBoard, if (turnStr == "white") "black" else "white")
+                LocalMoveHistoryEntry(from, to, fen, moveSan)
+            }
+
+            val board = if (history.isNotEmpty()) ChessLogic.boardFromFen(history.last().fen) ?: initialBoard() else initialBoard()
             val turn = if (startIndex % 2 == 0) "white" else "black"
-            val history = ChessLogic.replayBoardWithHistory(sanMoves.take(startIndex))
 
             Log.d("ChessViewModel", "startLocalBotPlay (online history): startIndex=$startIndex, level=$level, playerColor=$playerColor")
             _uiState.update { it.copy(
@@ -1604,18 +1618,18 @@ class ChessViewModel @Inject constructor(
         evalJob?.cancel()  // cancel any pending evaluation before bot thinks
         evalJob = null
         val state = _uiState.value
-        val history = when {
-            isPositionMode || state.isFreeMode -> state.localPositionMoveHistory
+        val historyCoords = when {
+            isPositionMode || state.isFreeMode -> state.localPositionMoveHistory.map { it.from to it.to }
             isGuessMode -> ChessLogic.replayBoardWithHistory(
                 activePgnMoves()?.take(state.currentMoveIndex)?.map { it.san } ?: emptyList()
             )
-            state.isOnlineHistoryBotPlay -> state.localPositionMoveHistory
+            state.isOnlineHistoryBotPlay -> state.localPositionMoveHistory.map { it.from to it.to }
             else -> emptyList()
         }
         val fen = ChessLogic.boardToRepetitionState(
             state.board,
             if (state.turn == "white") PieceColor.White else PieceColor.Black,
-            history,
+            historyCoords,
             if (isPositionMode) positionCastlingRights else null
         )
 
@@ -1683,17 +1697,17 @@ class ChessViewModel @Inject constructor(
 
         val currentBoard = _uiState.value.board
         val isOnlineHistoryPlay = _uiState.value.isOnlineHistoryBotPlay
-        val moveHistory = when {
-            isPositionMode -> _uiState.value.localPositionMoveHistory
+        val moveHistoryRaw = when {
+            isPositionMode -> _uiState.value.localPositionMoveHistory.map { it.from to it.to }
                 isGuessMode -> ChessLogic.replayBoardWithHistory(
                     activePgnMoves()?.take(_uiState.value.currentMoveIndex)?.map { it.san } ?: emptyList()
                 )
-            isOnlineHistoryPlay -> _uiState.value.localPositionMoveHistory
+            isOnlineHistoryPlay -> _uiState.value.localPositionMoveHistory.map { it.from to it.to }
             else -> ChessLogic.replayBoardWithHistory(
                 _uiState.value.gameSnapshot?.pgnMoves ?: emptyList()
             )
         }
-        val moveSan = ChessLogic.lanToSan(currentBoard, normalizedLan, moveHistory, cr)
+        val moveSan = ChessLogic.lanToSan(currentBoard, normalizedLan, moveHistoryRaw, cr)
         val nextBoard = ChessLogic.movePiece(currentBoard, from, to, promotionType, cr)
         val nextTurn = if (_uiState.value.turn == "white") "black" else "white"
         val nextIndex = _uiState.value.currentMoveIndex + 1
@@ -1702,10 +1716,18 @@ class ChessViewModel @Inject constructor(
         val nextTurnColor = if (nextTurn == "white") PieceColor.White else PieceColor.Black
         val canDetectGameOver = isPositionMode || isOnlineHistoryPlay || _uiState.value.isFreeMode
         // Pass full history including this move so en-passant moves are generated correctly
-        val updatedMoveHistory = if (canDetectGameOver) moveHistory + (from to to) else moveHistory
+        val updatedMoveHistoryRaw = if (canDetectGameOver) moveHistoryRaw + (from to to) else moveHistoryRaw
 
         // EVALUATION LOSS CLASSIFICATION
-        val historySan = updatedMoveHistory.map { ChessLogic.lanToSan(currentBoard, "${ChessLogic.boardSquare(it.first.first, it.first.second)}${ChessLogic.boardSquare(it.second.first, it.second.second)}", updatedMoveHistory, cr) }
+        val historySan = updatedMoveHistoryRaw.let { history ->
+            var tempBoard = initialBoard()
+            history.mapIndexed { idx, mv ->
+                val turnCol = if (idx % 2 == 0) PieceColor.White else PieceColor.Black
+                val san = ChessLogic.lanToSan(tempBoard, "${ChessLogic.boardSquare(mv.first.first, mv.first.second)}${ChessLogic.boardSquare(mv.second.first, mv.second.second)}", history.take(idx), cr)
+                tempBoard = ChessLogic.movePiece(tempBoard, mv.first, mv.second, PieceType.Queen, cr)
+                san
+            }
+        }
         val openingName = OpeningDetector.detectOpening(historySan, language)
         val isOpening = openingName != null && historySan.size < 15
 
@@ -1718,7 +1740,7 @@ class ChessViewModel @Inject constructor(
                 viewModelScope.launch {
                     val bestMoveEval = currentEval
                     val afterTurnColor = if (_uiState.value.turn == "white") PieceColor.Black else PieceColor.White
-                    val afterFen = ChessLogic.boardToRepetitionState(nextBoard, afterTurnColor, updatedMoveHistory, cr)
+                    val afterFen = ChessLogic.boardToRepetitionState(nextBoard, afterTurnColor, updatedMoveHistoryRaw, cr)
                     
                     // Use a longer search for classification to increase accuracy (2 seconds)
                     val userMoveEvalRaw = try {
@@ -1747,8 +1769,8 @@ class ChessViewModel @Inject constructor(
         }
 
         viewingMoveIndex = nextIndex
-        val isCheckmate = canDetectGameOver && ChessLogic.isCheckmate(nextBoard, nextTurnColor, updatedMoveHistory, cr)
-        val isStalemate = canDetectGameOver && ChessLogic.isStalemate(nextBoard, nextTurnColor, updatedMoveHistory, cr)
+        val isCheckmate = canDetectGameOver && ChessLogic.isCheckmate(nextBoard, nextTurnColor, updatedMoveHistoryRaw, cr)
+        val isStalemate = canDetectGameOver && ChessLogic.isStalemate(nextBoard, nextTurnColor, updatedMoveHistoryRaw, cr)
         val isInsufficient = canDetectGameOver && ChessLogic.isInsufficientMaterial(nextBoard)
         val isPositionGameOver = isCheckmate || isStalemate || isInsufficient
         val positionResult = when {
@@ -1764,7 +1786,10 @@ class ChessViewModel @Inject constructor(
             val base = if (_uiState.value.viewingMoveIndex < _uiState.value.currentMoveIndex) {
                 _uiState.value.localPositionMoveHistory.take(_uiState.value.viewingMoveIndex)
             } else _uiState.value.localPositionMoveHistory
-            base + (from to to)
+            
+            val nextTurnStr = if (nextTurn == "white") "white" else "black"
+            val fen = ChessLogic.boardToFen(nextBoard, nextTurnStr)
+            base + LocalMoveHistoryEntry(from, to, fen, moveSan)
         } else _uiState.value.localPositionMoveHistory
 
         val newCurrentIndex = if (canDetectGameOver) newLocalHistory.size else nextIndex
@@ -1802,14 +1827,12 @@ class ChessViewModel @Inject constructor(
             return   // stop bot/eval on game over
         }
 
-        // In position mode when it is the bot's turn, skip evaluation to avoid
-        // Stockfish engine mutex contention with the imminent bot move.
         val isBotTurnNext = (isPositionMode || isOnlineHistoryPlay) && nextTurn != _uiState.value.localPlayerColor
         if (!isBotTurnNext) {
             val evalHistory = when {
-                isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory // already updated
+                isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory.map { it.from to it.to }
                     isGuessMode -> ChessLogic.replayBoardWithHistory(activePgnMoves()?.take(nextIndex)?.map { it.san } ?: emptyList())
-                isOnlineHistoryPlay -> _uiState.value.localPositionMoveHistory // already updated
+                isOnlineHistoryPlay -> _uiState.value.localPositionMoveHistory.map { it.from to it.to }
                 else -> ChessLogic.replayBoardWithHistory(_uiState.value.gameSnapshot?.pgnMoves ?: emptyList())
             }
             val evalFen = ChessLogic.boardToRepetitionState(
@@ -2314,6 +2337,13 @@ class ChessViewModel @Inject constructor(
     }
 }
 
+data class LocalMoveHistoryEntry(
+    val from: Pair<Int, Int>,
+    val to: Pair<Int, Int>,
+    val fen: String,
+    val san: String? = null
+)
+
 data class ChessUiState(
     val gameSnapshot: GameSnapshot? = null,
     val gameTitle: String? = null,
@@ -2384,7 +2414,7 @@ data class ChessUiState(
     val isPositionMode: Boolean = false,
     val isFreeMode: Boolean = false,
     val positionIsChess960: Boolean = false,
-    val localPositionMoveHistory: List<Pair<Pair<Int, Int>, Pair<Int, Int>>> = emptyList(),
+    val localPositionMoveHistory: List<LocalMoveHistoryEntry> = emptyList(),
     val showPositionGameOverDialog: Boolean = false,
     val positionGameResult: String? = null, // "win", "loss", "draw"
     // Position Edit Mode
