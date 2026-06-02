@@ -9,13 +9,17 @@ import androidx.compose.material3.Surface
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import org.sergiomc.chess.data.StoriesRepository
 import org.sergiomc.chess.presentation.ui.screens.ChessScreen
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class ChessActivity : ComponentActivity() {
 
     private val viewModel: ChessViewModel by viewModels()
+
+    @Inject lateinit var storiesRepository: StoriesRepository
     companion object {
         const val EXTRA_LANGUAGE_CODE = "extra_language_code"
         const val EXTRA_GAME_ID = "extra_game_id"
@@ -72,8 +76,7 @@ class ChessActivity : ComponentActivity() {
                     // Use lifecycleScope to fetch story moves and pass them to the ViewModel
                     lifecycleScope.launch {
                         try {
-                            val repo = org.sergiomc.chess.data.StoriesRepository()
-                            val moves = repo.fetchStoryMoves(storyId)
+                            val moves = storiesRepository.fetchStoryMoves(storyId)
                             if (moves.isNotEmpty()) {
                                 viewModel.startStoryWithMoves(moves, uiLanguage)
                             }

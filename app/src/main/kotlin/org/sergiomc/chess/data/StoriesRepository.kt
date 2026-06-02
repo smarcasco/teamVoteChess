@@ -24,7 +24,7 @@ data class StoryMove(
     val moves: Map<String, Map<String, String>> = emptyMap()
 )
 
-class StoriesRepository @Inject constructor(private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+class StoriesRepository @Inject constructor(private val firestore: FirebaseFirestore) {
 
     suspend fun fetchStories(): List<Story> {
         val snap = firestore.collection("stories").get().await()
