@@ -193,7 +193,7 @@ class ChessViewModel @Inject constructor(
             board = ChessLogic.replayBoardAtMove(sanMoves, moveIndex)
             turn = if (moveIndex % 2 == 0) "white" else "black"
             // Load saved failed moves for this game
-            val failedMoves = if (gameId != null) settingsRepository.getGuessFailedMoves(gameId) else emptyList()
+            val failedMoves = settingsRepository.getGuessFailedMoves(gameId)
 
             _uiState.update { it.copy(
                 board = board,

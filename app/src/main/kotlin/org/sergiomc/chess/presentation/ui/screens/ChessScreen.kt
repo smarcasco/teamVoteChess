@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -38,7 +39,6 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
 import androidx.compose.material.icons.filled.Info
@@ -651,8 +651,7 @@ fun ChessScreen(
                                                         "inaccuracy" -> Triple(UiText.moveInaccuracy(uiLanguage), Color(0xFFf0d141), Icons.Default.Info)
                                                         "mistake" -> Triple(UiText.moveMistake(uiLanguage), Color(0xFFe6912c), Icons.Default.Warning)
                                                         "blunder" -> Triple(UiText.moveBlunder(uiLanguage), Color(0xFFb33430), Icons.Default.Error)
-                                                        "mistake" -> Triple(UiText.moveMistake(uiLanguage), Color(0xFFe6912c), Icons.Default.Warning)
-                                                        "book" -> Triple("Book", Color(0xFF8e44ad), Icons.Default.LibraryBooks)
+                                                        "book" -> Triple("Book", Color(0xFF8e44ad), Icons.AutoMirrored.Filled.LibraryBooks)
                                                         else -> Triple("", MaterialTheme.colorScheme.outline, Icons.Default.RadioButtonChecked)
                                                     }
                                                     if (label.isNotEmpty()) {
