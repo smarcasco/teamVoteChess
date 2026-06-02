@@ -148,46 +148,50 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
         OutlinedCard(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
                 // Category
-                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { categoryExpanded = true }) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = if (selectedCategory.isBlank()) (if (uiLanguage == AppLanguage.Spanish) "Todas las categorías" else "All categories") else selectedCategory,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { categoryExpanded = true }) {
+                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = if (selectedCategory.isBlank()) (if (uiLanguage == AppLanguage.Spanish) "Todas las categorías" else "All categories") else selectedCategory,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                        }
                     }
-                }
-                DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                    DropdownMenuItem(text = { Text(if (uiLanguage == AppLanguage.Spanish) "Todas" else "All") }, onClick = {
-                        selectedCategory = ""; selectedSubcategory = ""; categoryExpanded = false
-                    })
-                    categories.forEach { cat ->
-                        DropdownMenuItem(text = { Text(cat) }, onClick = {
-                            selectedCategory = cat; selectedSubcategory = ""; categoryExpanded = false
+                    DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
+                        DropdownMenuItem(text = { Text(if (uiLanguage == AppLanguage.Spanish) "Todas" else "All") }, onClick = {
+                            selectedCategory = ""; selectedSubcategory = ""; categoryExpanded = false
                         })
+                        categories.forEach { cat ->
+                            DropdownMenuItem(text = { Text(cat) }, onClick = {
+                                selectedCategory = cat; selectedSubcategory = ""; categoryExpanded = false
+                            })
+                        }
                     }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Subcategory
-                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { subcategoryExpanded = true }) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = if (selectedSubcategory.isBlank()) (if (uiLanguage == AppLanguage.Spanish) "Todas las subcategorías" else "All subcategories") else selectedSubcategory,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { subcategoryExpanded = true }) {
+                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = if (selectedSubcategory.isBlank()) (if (uiLanguage == AppLanguage.Spanish) "Todas las subcategorías" else "All subcategories") else selectedSubcategory,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                        }
                     }
-                }
-                DropdownMenu(expanded = subcategoryExpanded, onDismissRequest = { subcategoryExpanded = false }) {
-                    DropdownMenuItem(text = { Text(if (uiLanguage == AppLanguage.Spanish) "Todas" else "All") }, onClick = {
-                        selectedSubcategory = ""; subcategoryExpanded = false
-                    })
-                    subcategories.forEach { sub ->
-                        DropdownMenuItem(text = { Text(sub) }, onClick = {
-                            selectedSubcategory = sub; subcategoryExpanded = false
+                    DropdownMenu(expanded = subcategoryExpanded, onDismissRequest = { subcategoryExpanded = false }) {
+                        DropdownMenuItem(text = { Text(if (uiLanguage == AppLanguage.Spanish) "Todas" else "All") }, onClick = {
+                            selectedSubcategory = ""; subcategoryExpanded = false
                         })
+                        subcategories.forEach { sub ->
+                            DropdownMenuItem(text = { Text(sub) }, onClick = {
+                                selectedSubcategory = sub; subcategoryExpanded = false
+                            })
+                        }
                     }
                 }
             }
@@ -262,38 +266,40 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
             ?.let { localizedP(it.name, uiLanguage, it.id) }
             ?: if (uiLanguage == AppLanguage.Spanish) "Selecciona una historia…" else "Select a story…"
 
-        OutlinedCard(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable { storyExpanded = true }) {
-            Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = storyLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        Box(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { storyExpanded = true }) {
+                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(text = storyLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                }
             }
-        }
-        DropdownMenu(
-            expanded = storyExpanded,
-            onDismissRequest = { storyExpanded = false },
-            modifier = Modifier.fillMaxWidth(0.9f)
-        ) {
-            filtered.forEach { story ->
-                DropdownMenuItem(
-                    text = { Text(localizedP(story.name, uiLanguage, story.id)) },
-                    onClick = {
-                        selectedStory = story
-                        storyExpanded = false
-                    }
-                )
-            }
-            if (filtered.size == 50) {
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = if (uiLanguage == AppLanguage.Spanish) "Máximo 50 resultados. Usa los filtros para refinar." else "Maximum 50 results. Use filters to narrow down.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    onClick = { storyExpanded = false }
-                )
+            DropdownMenu(
+                expanded = storyExpanded,
+                onDismissRequest = { storyExpanded = false },
+                modifier = Modifier.fillMaxWidth(0.9f)
+            ) {
+                filtered.forEach { story ->
+                    DropdownMenuItem(
+                        text = { Text(localizedP(story.name, uiLanguage, story.id)) },
+                        onClick = {
+                            selectedStory = story
+                            storyExpanded = false
+                        }
+                    )
+                }
+                if (filtered.size == 50) {
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = if (uiLanguage == AppLanguage.Spanish) "Máximo 50 resultados. Usa los filtros para refinar." else "Maximum 50 results. Use filters to narrow down.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        onClick = { storyExpanded = false }
+                    )
+                }
             }
         }
 
