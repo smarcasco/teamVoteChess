@@ -53,9 +53,10 @@ class PositionRepositoryImpl @Inject constructor(
         subcategory: String,
         description: String,
         fen: String,
-        player: String
+        player: String,
+        existingId: String?
     ): Result<String> = runCatching {
-        val id = java.util.UUID.randomUUID().toString()
+        val id = existingId ?: java.util.UUID.randomUUID().toString()
         val data = mapOf(
             "name" to name,
             "category" to category,

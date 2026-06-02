@@ -2332,7 +2332,15 @@ class ChessViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingPosition = true, positionSaveSuccess = false, positionSaveError = null) }
             val fen = ChessLogic.boardToFen(_uiState.value.board, player)
-            positionRepository.savePosition(name, category, subcategory, description, fen, player)
+
+            // Check if a position with same name, category and subcategory already exists
+            val existingId = _uiState.value.positionEditAllPositions.find {
+                it.name.equals(name, ignoreCase = true) &&
+                it.category.equals(category, ignoreCase = true) &&
+                it.subcategory.equals(subcategory, ignoreCase = true)
+            }?.id
+
+            positionRepository.savePosition(name, category, subcategory, description, fen, player, existingId)
                 .onSuccess {
                     _uiState.update { it.copy(isSavingPosition = false, positionSaveSuccess = true) }
                 }

@@ -11,7 +11,8 @@ interface PositionRepository {
         subcategory: String,
         description: String,
         fen: String,
-        player: String
+        player: String,
+        existingId: String? = null
     ): Result<String>
 }
 
