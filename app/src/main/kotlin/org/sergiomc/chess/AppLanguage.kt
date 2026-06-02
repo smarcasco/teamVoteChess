@@ -423,7 +423,16 @@ object UiText {
         "help_title_guess" to "Help — Guess moves",
         "help_title_bot" to "Help — Play against Stockfish",
         "help_title_free" to "Help — Free play",
-        "help_title_elo" to "Help — ELO screen"
+        "help_title_elo" to "Help — ELO screen",
+        "help_title_story" to "Help — Story mode",
+        "help_story_sec1_title" to "What is Story mode?",
+        "help_story_sec1_body" to "In this mode you follow a story narrated through chess. Each move has a description shown before you play your turn.",
+        "help_story_sec2_title" to "How to play",
+        "help_story_sec2_body" to "Read the move description and tap Accept. Then make the correct move on the board. If you make a mistake you will receive a hint and can try again.",
+        "help_story_sec3_title" to "Protagonist names",
+        "help_story_sec3_body" to "You can assign custom names to the white and black pieces. Descriptions will automatically replace \"white\" and \"black\" with the chosen names.",
+        "help_story_sec4_title" to "End of story",
+        "help_story_sec4_body" to "When a move has no correct move defined it marks the end of the story. The description will show \"THE END\" when finished."
     )
 
     @Suppress("unused")

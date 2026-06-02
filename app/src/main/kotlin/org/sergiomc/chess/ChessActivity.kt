@@ -43,6 +43,8 @@ class ChessActivity : ComponentActivity() {
         // Free play (local sandbox)
         const val EXTRA_IS_FREE_MODE = "extra_is_free_mode"
         const val EXTRA_STORY_ID = "extra_story_id"
+        const val EXTRA_STORY_WHITE_NAME = "extra_story_white_name"
+        const val EXTRA_STORY_BLACK_NAME = "extra_story_black_name"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,12 +75,13 @@ class ChessActivity : ComponentActivity() {
                 // If launched with a Story ID, fetch moves and start story playback
                 val storyId = intent.getStringExtra(EXTRA_STORY_ID)
                 if (!storyId.isNullOrBlank()) {
-                    // Use lifecycleScope to fetch story moves and pass them to the ViewModel
+                    val storyWhiteName = intent.getStringExtra(EXTRA_STORY_WHITE_NAME) ?: ""
+                    val storyBlackName = intent.getStringExtra(EXTRA_STORY_BLACK_NAME) ?: ""
                     lifecycleScope.launch {
                         try {
                             val moves = storiesRepository.fetchStoryMoves(storyId)
                             if (moves.isNotEmpty()) {
-                                viewModel.startStoryWithMoves(moves, uiLanguage)
+                                viewModel.startStoryWithMoves(moves, uiLanguage, storyWhiteName, storyBlackName)
                             }
                         } catch (_: Exception) {
                             // Ignore fetch errors; story playback is optional

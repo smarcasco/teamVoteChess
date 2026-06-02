@@ -163,6 +163,17 @@ object HelpContent {
         HelpSection(UiText.t(lang, "help_free_sec5_title"), UiText.t(lang, "help_free_sec5_body"))
     )
 
+    // ── ChessScreen — Story mode ───────────────────────────────────────────────
+
+    fun chessStoryTitle(lang: AppLanguage) = UiText.t(lang, "help_title_story")
+
+    fun chessStorySections(lang: AppLanguage): List<HelpSection> = listOf(
+        HelpSection(UiText.t(lang, "help_story_sec1_title"), UiText.t(lang, "help_story_sec1_body")),
+        HelpSection(UiText.t(lang, "help_story_sec2_title"), UiText.t(lang, "help_story_sec2_body")),
+        HelpSection(UiText.t(lang, "help_story_sec3_title"), UiText.t(lang, "help_story_sec3_body")),
+        HelpSection(UiText.t(lang, "help_story_sec4_title"), UiText.t(lang, "help_story_sec4_body"))
+    )
+
     // ── EloScreen ─────────────────────────────────────────────────────────────
 
     fun eloTitle(lang: AppLanguage) = UiText.t(lang, "help_title_elo")

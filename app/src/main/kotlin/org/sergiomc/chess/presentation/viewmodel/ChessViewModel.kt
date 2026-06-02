@@ -56,6 +56,8 @@ class ChessViewModel @Inject constructor(
     private var storyLang: org.sergiomc.chess.AppLanguage? = null
     private var storyIndex: Int = 0
     private var isStoryMode: Boolean = false
+    private var storyWhiteName: String = ""
+    private var storyBlackName: String = ""
     private var currentPgnMove: PgnMove? = null
     private val guessModeOption: String? = savedStateHandle["extra_guess_mode_option"]
 
@@ -308,7 +310,12 @@ class ChessViewModel @Inject constructor(
     }
 
     /** Start story playback using preloaded StoryMove list from StoriesRepository. */
-    fun startStoryWithMoves(moves: List<org.sergiomc.chess.data.StoryMove>, uiLang: org.sergiomc.chess.AppLanguage) {
+    fun startStoryWithMoves(
+        moves: List<org.sergiomc.chess.data.StoryMove>,
+        uiLang: org.sergiomc.chess.AppLanguage,
+        whiteName: String = "",
+        blackName: String = ""
+    ) {
         // Convert StoryMove -> PgnMove using the provided correctMove (fallback to empty SAN)
         val pgn = moves.map { mv -> PgnMove(mv.correctMove ?: "") }
         this.storyMoves = moves
@@ -316,6 +323,8 @@ class ChessViewModel @Inject constructor(
         this.storyIndex = 0
         this.isStoryMode = true
         this.overridePgnMoves = pgn
+        this.storyWhiteName = whiteName
+        this.storyBlackName = blackName
 
         // Reuse existing guess-mode setup to initialize board/progress UI
         isGuessMode = true
@@ -333,10 +342,40 @@ class ChessViewModel @Inject constructor(
     private fun localizedDescriptionForMove(index: Int): String? {
         val list = storyMoves ?: return null
         if (index < 0 || index >= list.size) return null
-        val map = list[index].description
-        if (map.isEmpty()) return null
+        val move = list[index]
+        val map = move.description
         val lang = storyLang ?: language
-        return map[lang.code] ?: map[org.sergiomc.chess.AppLanguage.Spanish.code] ?: map[org.sergiomc.chess.AppLanguage.English.code] ?: map.values.firstOrNull()
+        val raw = if (map.isEmpty()) null
+            else map[lang.code] ?: map[org.sergiomc.chess.AppLanguage.Spanish.code] ?: map[org.sergiomc.chess.AppLanguage.English.code] ?: map.values.firstOrNull()
+        val text = raw?.let { applyStoryProtagonists(it) }
+
+        // A move with no correctMove signals the end of the story
+        val isEnd = move.correctMove.isNullOrBlank()
+        val endSuffix = if (isEnd) {
+            "\n\n${if (lang == org.sergiomc.chess.AppLanguage.Spanish) "FIN" else "THE END"}"
+        } else null
+
+        return when {
+            text != null && endSuffix != null -> text + endSuffix
+            text != null -> text
+            endSuffix != null -> endSuffix.trimStart()
+            else -> null
+        }
+    }
+
+    private fun applyStoryProtagonists(text: String): String {
+        var result = text
+        if (storyWhiteName.isNotBlank()) {
+            result = result.replace(Regex("\\bblancas\\b", RegexOption.IGNORE_CASE), storyWhiteName)
+            result = result.replace(Regex("\\bblanco\\b", RegexOption.IGNORE_CASE), storyWhiteName)
+            result = result.replace(Regex("\\bwhite\\b", RegexOption.IGNORE_CASE), storyWhiteName)
+        }
+        if (storyBlackName.isNotBlank()) {
+            result = result.replace(Regex("\\bnegras\\b", RegexOption.IGNORE_CASE), storyBlackName)
+            result = result.replace(Regex("\\bnegro\\b", RegexOption.IGNORE_CASE), storyBlackName)
+            result = result.replace(Regex("\\bblack\\b", RegexOption.IGNORE_CASE), storyBlackName)
+        }
+        return result
     }
 
     fun hasSavedGuessGame(): Boolean {
@@ -1151,7 +1190,8 @@ class ChessViewModel @Inject constructor(
     private fun localizeMap(map: Map<String, String>?, fallback: String? = null): String? {
         if (map == null || map.isEmpty()) return fallback
         val lang = storyLang ?: language
-        return map[lang.code] ?: map[AppLanguage.Spanish.code] ?: map[AppLanguage.English.code] ?: map.values.firstOrNull() ?: fallback
+        val raw = map[lang.code] ?: map[AppLanguage.Spanish.code] ?: map[AppLanguage.English.code] ?: map.values.firstOrNull() ?: fallback
+        return raw?.let { applyStoryProtagonists(it) }
     }
 
     /** Format a Stockfish eval (already normalised to white's perspective) as ♔/♚/= string. */

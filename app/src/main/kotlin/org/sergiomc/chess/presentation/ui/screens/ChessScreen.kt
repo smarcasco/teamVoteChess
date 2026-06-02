@@ -300,8 +300,8 @@ fun ChessScreen(
                                 )
                             }
                         }
-                    } else if (uiState.isGuessMode) {
-                        // Guess mode icons only (not position mode)
+                    } else if (uiState.isGuessMode && !uiState.isStoryMode) {
+                        // Guess mode icons only (not position mode, not story mode)
                         IconButton(onClick = { viewModel.saveGuessGameProgress() }) {
                             Icon(
                                 Icons.Default.Save,
@@ -356,12 +356,14 @@ fun ChessScreen(
                     HelpIconButton(onClick = { showHelpDialog = true }, uiLanguage = uiLanguage)
                     if (showHelpDialog) {
                         val helpTitle = when {
+                            uiState.isStoryMode -> HelpContent.chessStoryTitle(uiLanguage)
                             uiState.isFreeMode -> HelpContent.chessFreeTitle(uiLanguage)
                             uiState.isGuessMode  -> HelpContent.chessGuessTitle(uiLanguage)
                             uiState.isLocalBotPlay || uiState.isPositionMode -> HelpContent.chessBotTitle(uiLanguage)
                             else -> HelpContent.chessOnlineTitle(uiLanguage)
                         }
                         val helpSections = when {
+                            uiState.isStoryMode -> HelpContent.chessStorySections(uiLanguage)
                             uiState.isFreeMode -> HelpContent.chessFreeSections(uiLanguage)
                             uiState.isGuessMode  -> HelpContent.chessGuessSections(uiLanguage)
                             uiState.isLocalBotPlay || uiState.isPositionMode -> HelpContent.chessBotSections(uiLanguage)
