@@ -79,6 +79,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.text.font.FontWeight
@@ -109,6 +110,7 @@ import org.sergiomc.chess.presentation.ui.components.VotesDialog
 import org.sergiomc.chess.presentation.ui.components.pieceSymbol
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 import android.util.Log
+import androidx.compose.ui.draw.scale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -2307,6 +2309,129 @@ private fun GuessFailedMovesDialog(
             }
         }
     )
+}
+
+@Composable
+private fun StoryEditPanel(
+    uiLanguage: AppLanguage,
+    correctMoveMode: Boolean,
+    pendingWrongSan: String?,
+    saving: Boolean,
+    saveMessage: String?,
+    onCorrectMoveModeChange: (Boolean) -> Unit,
+    onSaveDescription: (String, String) -> Unit,
+    onDismissMessage: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+        ),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (uiLanguage == AppLanguage.Spanish) "Panel de Creador" else "Creator Panel",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.weight(1f))
+                if (saving) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(
+                    checked = correctMoveMode,
+                    onCheckedChange = onCorrectMoveModeChange,
+                    modifier = Modifier.scale(0.8f)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (correctMoveMode) {
+                        if (uiLanguage == AppLanguage.Spanish) "Editando Movimiento Correcto" else "Editing Correct Move"
+                    } else {
+                        if (uiLanguage == AppLanguage.Spanish) "Editando Respuestas a Fallos" else "Editing Wrong Move Responses"
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            if (!correctMoveMode) {
+                Text(
+                    text = if (pendingWrongSan != null) {
+                        (if (uiLanguage == AppLanguage.Spanish) "Editando respuesta para: " else "Editing response for: ") + pendingWrongSan
+                    } else {
+                        if (uiLanguage == AppLanguage.Spanish) "Mueve una pieza para definir un fallo" else "Move a piece to define a wrong move"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (pendingWrongSan != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            var textEs by remember(pendingWrongSan) { mutableStateOf("") }
+            var textEn by remember(pendingWrongSan) { mutableStateOf("") }
+
+            OutlinedTextField(
+                value = textEs,
+                onValueChange = { textEs = it },
+                label = { Text("Descripción (ES)") },
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.bodySmall
+            )
+            Button(
+                onClick = { onSaveDescription("es", textEs) },
+                modifier = Modifier.align(Alignment.End),
+                enabled = !saving && textEs.isNotBlank()
+            ) {
+                Text("Guardar ES", fontSize = 12.sp)
+            }
+
+            Spacer(Modifier.height(4.dp))
+
+            OutlinedTextField(
+                value = textEn,
+                onValueChange = { textEn = it },
+                label = { Text("Description (EN)") },
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.bodySmall
+            )
+            Button(
+                onClick = { onSaveDescription("en", textEn) },
+                modifier = Modifier.align(Alignment.End),
+                enabled = !saving && textEn.isNotBlank()
+            ) {
+                Text("Save EN", fontSize = 12.sp)
+            }
+
+            if (saveMessage != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp))
+                        .padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(saveMessage, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onDismissMessage, modifier = Modifier.size(24.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

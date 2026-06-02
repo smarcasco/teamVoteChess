@@ -321,11 +321,13 @@ class ChessViewModel @Inject constructor(
     }
 
     /** Start story playback using preloaded StoryMove list from StoriesRepository. */
-    fun startStoryWithMoves(        moves: List<org.sergiomc.chess.data.StoryMove>,
+    fun startStoryWithMoves(
+        moves: List<org.sergiomc.chess.data.StoryMove>,
         uiLang: org.sergiomc.chess.AppLanguage,
         whiteName: String = "",
         blackName: String = "",
-        storyId: String? = null
+        storyId: String? = null,
+        isCreator: Boolean = false
     ) {
         // Convert StoryMove -> PgnMove using the provided correctMove (fallback to empty SAN)
         val pgn = moves.map { mv -> PgnMove(mv.correctMove ?: "") }
@@ -344,10 +346,12 @@ class ChessViewModel @Inject constructor(
 
         // Show first move description (localized)
         val desc = localizedDescriptionForMove(0)
-        if (desc != null) {
-            _uiState.update { it.copy(storyDescription = desc, isStoryMode = true) }
-        } else {
-            _uiState.update { it.copy(storyDescription = null, isStoryMode = true) }
+        _uiState.update { 
+            it.copy(
+                storyDescription = desc, 
+                isStoryMode = true,
+                isCreator = isCreator
+            )
         }
     }
 
