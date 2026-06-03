@@ -1964,18 +1964,33 @@ class ChessViewModel @Inject constructor(
     fun saveStoryMoveDescription(lang: String, text: String, wrongSan: String? = null) {
         val id = storyId ?: return
         val currentIdx = _uiState.value.currentMoveIndex
+        
+        // Check for special "default" trigger from UI
+        val actualWrongSan = if (text == "##DEFAULT##") "default" else wrongSan
+        val actualText = if (text == "##DEFAULT##") "" else text
+
+        if (text == "##DEFAULT##") {
+            _uiState.update { it.copy(storyEditPendingWrongSan = "default") }
+            return
+        }
+
         viewModelScope.launch {
             try {
                 _uiState.update { it.copy(storyEditSaving = true) }
                 if (wrongSan != null) {
-                    storiesRepository.updateMoveWrongResponseDescription(id, currentIdx, wrongSan, lang, text)
+                    if (wrongSan == "default") {
+                        storiesRepository.updateMoveWrongResponseDescription(id, currentIdx, "default", lang, text)
+                    } else {
+                        storiesRepository.updateMoveWrongResponseDescription(id, currentIdx, wrongSan, lang, text)
+                    }
                     // Update local storyMoves in-memory
                     storyMoves = storyMoves?.map { sm ->
                         if (sm.moveIndex == currentIdx) {
                             val updatedMovesMap = sm.moves.toMutableMap()
-                            val existing = updatedMovesMap[wrongSan]?.toMutableMap() ?: mutableMapOf()
+                            val key = wrongSan
+                            val existing = updatedMovesMap[key]?.toMutableMap() ?: mutableMapOf()
                             existing[lang] = text
-                            updatedMovesMap[wrongSan] = existing
+                            updatedMovesMap[key] = existing
                             sm.copy(moves = updatedMovesMap)
                         } else sm
                     }
@@ -1993,6 +2008,50 @@ class ChessViewModel @Inject constructor(
                 _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = if (lang == "es") "Descripción ES guardada" else "EN description saved") }
             } catch (e: Exception) {
                 _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = "Error: ${e.message}") }
+            }
+        }
+    }
+
+    fun saveStoryFen() {
+        val id = storyId ?: return
+        val currentState = _uiState.value
+        val currentFen = org.sergiomc.chess.domain.usecase.ChessLogic.boardToFen(currentState.board, currentState.turn)
+        viewModelScope.launch {
+            try {
+                _uiState.update { it.copy(storyEditSaving = true) }
+                storiesRepository.updateStoryFen(id, currentFen)
+                _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = "FEN inicial guardada") }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = "Error FEN: ${e.message}") }
+            }
+        }
+    }
+
+    fun addStoryMove() {
+        val id = storyId ?: return
+        val nextIdx = (storyMoves?.maxOfOrNull { it.moveIndex } ?: 0) + 1
+        viewModelScope.launch {
+            try {
+                _uiState.update { it.copy(storyEditSaving = true) }
+                storiesRepository.addMove(id, nextIdx)
+                // We'd ideally reload the story or update the list locally
+                _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = "Movimiento $nextIdx añadido") }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = "Error añadir: ${e.message}") }
+            }
+        }
+    }
+
+    fun deleteStoryMove() {
+        val id = storyId ?: return
+        val currentIdx = _uiState.value.currentMoveIndex
+        viewModelScope.launch {
+            try {
+                _uiState.update { it.copy(storyEditSaving = true) }
+                storiesRepository.deleteMove(id, currentIdx)
+                _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = "Movimiento $currentIdx borrado") }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(storyEditSaving = false, storyEditSaveMessage = "Error borrar: ${e.message}") }
             }
         }
     }

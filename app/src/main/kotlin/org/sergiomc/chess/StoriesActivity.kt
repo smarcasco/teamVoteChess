@@ -70,6 +70,7 @@ class StoriesActivity : ComponentActivity() {
 fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: () -> Unit) {
     val context = LocalContext.current
     val stories by viewModel.stories.collectAsState()
+    val userProfile by viewModel.userProfile.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
 
@@ -370,7 +371,8 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
                     Button(
                         onClick = {
                             val currentUserUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                            val isCreator = st.createdBy.isNotEmpty() && st.createdBy == currentUserUid
+                            // Allow editing if the user created the story OR if the user has the global isCreator flag
+                            val isCreator = (st.createdBy.isNotEmpty() && st.createdBy == currentUserUid) || (userProfile?.isCreator == true)
 
                             val intent = Intent(context, ChessActivity::class.java).apply {
                                 putExtra(ChessActivity.EXTRA_STORY_ID, st.id)

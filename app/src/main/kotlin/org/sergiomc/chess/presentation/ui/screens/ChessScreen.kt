@@ -1042,7 +1042,10 @@ fun ChessScreen(
                                             saveMessage = uiState.storyEditSaveMessage,
                                             onCorrectMoveModeChange = { viewModel.setStoryEditCorrectMoveMode(it) },
                                             onSaveDescription = { lang, text -> viewModel.saveStoryMoveDescription(lang, text, uiState.storyEditPendingWrongSan) },
-                                            onDismissMessage = { viewModel.clearStoryEditSaveMessage() }
+                                            onDismissMessage = { viewModel.clearStoryEditSaveMessage() },
+                                            onSaveFen = { viewModel.saveStoryFen() },
+                                            onAddMove = { viewModel.addStoryMove() },
+                                            onDeleteMove = { viewModel.deleteStoryMove() }
                                         )
                                     }
 
@@ -2405,7 +2408,10 @@ private fun StoryEditPanel(
     saveMessage: String?,
     onCorrectMoveModeChange: (Boolean) -> Unit,
     onSaveDescription: (String, String) -> Unit,
-    onDismissMessage: () -> Unit
+    onDismissMessage: () -> Unit,
+    onSaveFen: () -> Unit,
+    onAddMove: () -> Unit,
+    onDeleteMove: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -2433,6 +2439,28 @@ private fun StoryEditPanel(
 
             Spacer(Modifier.height(8.dp))
 
+            // Global story buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(onClick = onSaveFen, enabled = !saving) {
+                    Text(if (uiLanguage == AppLanguage.Spanish) "Guardar FEN" else "Save FEN", fontSize = 11.sp)
+                }
+                TextButton(onClick = onAddMove, enabled = !saving) {
+                    Text(if (uiLanguage == AppLanguage.Spanish) "Añadir Mov" else "Add Move", fontSize = 11.sp)
+                }
+                TextButton(
+                    onClick = onDeleteMove,
+                    enabled = !saving,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(if (uiLanguage == AppLanguage.Spanish) "Borrar Mov" else "Delete Move", fontSize = 11.sp)
+                }
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp)
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(
                     checked = correctMoveMode,
@@ -2451,16 +2479,24 @@ private fun StoryEditPanel(
             }
 
             if (!correctMoveMode) {
-                Text(
-                    text = if (pendingWrongSan != null) {
-                        (if (uiLanguage == AppLanguage.Spanish) "Editando respuesta para: " else "Editing response for: ") + pendingWrongSan
-                    } else {
-                        if (uiLanguage == AppLanguage.Spanish) "Mueve una pieza para definir un fallo" else "Move a piece to define a wrong move"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (pendingWrongSan != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = if (pendingWrongSan != null) {
+                            (if (uiLanguage == AppLanguage.Spanish) "Editando respuesta para: " else "Editing response for: ") + pendingWrongSan
+                        } else {
+                            if (uiLanguage == AppLanguage.Spanish) "Mueve o pulsa 'Por Defecto'" else "Move or tap 'Default'"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (pendingWrongSan != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.weight(1f).padding(top = 4.dp)
+                    )
+                    TextButton(
+                        onClick = { onSaveDescription("es", "##DEFAULT##") },
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Text(if (uiLanguage == AppLanguage.Spanish) "Por Defecto" else "Default", fontSize = 10.sp)
+                    }
+                }
             }
 
             Spacer(Modifier.height(12.dp))

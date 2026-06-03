@@ -13,7 +13,8 @@ data class Story(
     val subcategory: String = "",
     // localized descriptions map: e.g. {"es":"...","en":"..."}
     val description: Map<String, String> = emptyMap(),
-    val createdBy: String = ""
+    val createdBy: String = "",
+    val fen: String? = null
 )
 
 data class StoryMove(
@@ -48,7 +49,8 @@ class StoriesRepository @Inject constructor(private val firestore: FirebaseFires
                 category = doc.getString("category") ?: "",
                 subcategory = doc.getString("subcategory") ?: "",
                 description = descMap,
-                createdBy = doc.getString("createdBy") ?: ""
+                createdBy = doc.getString("createdBy") ?: "",
+                fen = doc.getString("fen")
             )
         }
     }
@@ -105,6 +107,30 @@ class StoriesRepository @Inject constructor(private val firestore: FirebaseFires
         firestore.collection("stories").document(storyId)
             .collection("moves").document(moveIndex.toString())
             .update("$san.$lang", text)
+            .await()
+    }
+
+    suspend fun updateStoryFen(storyId: String, fen: String) {
+        firestore.collection("stories").document(storyId)
+            .update("fen", fen)
+            .await()
+    }
+
+    suspend fun addMove(storyId: String, moveIndex: Int) {
+        val data = mapOf(
+            "correctMove" to "",
+            "description" to emptyMap<String, String>()
+        )
+        firestore.collection("stories").document(storyId)
+            .collection("moves").document(moveIndex.toString())
+            .set(data)
+            .await()
+    }
+
+    suspend fun deleteMove(storyId: String, moveIndex: Int) {
+        firestore.collection("stories").document(storyId)
+            .collection("moves").document(moveIndex.toString())
+            .delete()
             .await()
     }
 }
