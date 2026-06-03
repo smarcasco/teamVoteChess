@@ -10,6 +10,7 @@
   },
   "category": "Apertura",
   "subcategory": "Clásica",
+  "createdBy": "admin_user",
   "moves": {
     "1": {
       "correctMove": "e4",

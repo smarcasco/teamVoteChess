@@ -369,12 +369,16 @@ fun StoriesScreen(viewModel: StoriesViewModel, uiLanguage: AppLanguage, onBack: 
 
                     Button(
                         onClick = {
+                            val currentUserUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                            val isCreator = st.createdBy.isNotEmpty() && st.createdBy == currentUserUid
+
                             val intent = Intent(context, ChessActivity::class.java).apply {
                                 putExtra(ChessActivity.EXTRA_STORY_ID, st.id)
                                 putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
                                 putExtra(ChessActivity.EXTRA_STORY_WHITE_NAME, whiteName)
                                 putExtra(ChessActivity.EXTRA_STORY_BLACK_NAME, blackName)
                                 putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessOption)
+                                putExtra(ChessActivity.EXTRA_IS_CREATOR, isCreator)
                             }
                             context.startActivity(intent)
                         },

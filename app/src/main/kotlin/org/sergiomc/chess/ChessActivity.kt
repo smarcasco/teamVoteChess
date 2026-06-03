@@ -30,6 +30,7 @@ class ChessActivity : ComponentActivity() {
 
         const val EXTRA_GAME_TITLE = "extra_game_title"
         const val EXTRA_IS_PREMIUM = "extra_is_premium"
+        const val EXTRA_IS_CREATOR = "extra_is_creator"
         const val EXTRA_GUESS_MODE_OPTION = "extra_guess_mode_option"
 
         // Position mode
@@ -78,6 +79,7 @@ class ChessActivity : ComponentActivity() {
                     val storyWhiteName = intent.getStringExtra(EXTRA_STORY_WHITE_NAME) ?: ""
                     val storyBlackName = intent.getStringExtra(EXTRA_STORY_BLACK_NAME) ?: ""
                     val guessModeOption = intent.getStringExtra(EXTRA_GUESS_MODE_OPTION)
+                    val isStoryCreator = intent.getBooleanExtra(EXTRA_IS_CREATOR, false)
                     // Mark story mode immediately so the UI hides chat/votes/members
                     // buttons before the async fetch completes.
                     viewModel.markStoryMode()
@@ -85,7 +87,7 @@ class ChessActivity : ComponentActivity() {
                         try {
                             val moves = storiesRepository.fetchStoryMoves(storyId)
                             if (moves.isNotEmpty()) {
-                                viewModel.startStoryWithMoves(moves, uiLanguage, storyWhiteName, storyBlackName, storyId, isPremium, guessModeOption)
+                                viewModel.startStoryWithMoves(moves, uiLanguage, storyWhiteName, storyBlackName, storyId, isStoryCreator, guessModeOption)
                             }
                         } catch (_: Exception) {
                             // Ignore fetch errors; story playback is optional

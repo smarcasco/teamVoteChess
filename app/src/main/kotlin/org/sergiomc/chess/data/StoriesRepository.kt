@@ -12,7 +12,8 @@ data class Story(
     val category: String = "",
     val subcategory: String = "",
     // localized descriptions map: e.g. {"es":"...","en":"..."}
-    val description: Map<String, String> = emptyMap()
+    val description: Map<String, String> = emptyMap(),
+    val createdBy: String = ""
 )
 
 data class StoryMove(
@@ -46,7 +47,8 @@ class StoriesRepository @Inject constructor(private val firestore: FirebaseFires
                 name = nameMap,
                 category = doc.getString("category") ?: "",
                 subcategory = doc.getString("subcategory") ?: "",
-                description = descMap
+                description = descMap,
+                createdBy = doc.getString("createdBy") ?: ""
             )
         }
     }
