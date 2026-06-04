@@ -18,7 +18,6 @@ import org.junit.rules.Timeout
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.mockito.kotlin.any
-import org.mockito.kotlin.doReturn
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.domain.model.BoardUiSettings
 import org.sergiomc.chess.domain.model.Piece
@@ -29,7 +28,9 @@ import org.sergiomc.chess.domain.repository.ChessRepository
 import org.sergiomc.chess.domain.repository.PositionRepository
 import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.TeamRepository
+import org.sergiomc.chess.domain.repository.UserRepository
 import org.sergiomc.chess.domain.usecase.StockfishEngine
+import org.sergiomc.chess.data.StoriesRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChessViewModelTest {
@@ -39,11 +40,12 @@ class ChessViewModelTest {
 
     private lateinit var viewModel: ChessViewModel
     private val chessRepository: ChessRepository = mock()
-    private val userRepository: org.sergiomc.chess.domain.repository.UserRepository = mock()
+    private val userRepository: UserRepository = mock()
     private val settingsRepository: SettingsRepository = mock()
     private val teamRepository: TeamRepository = mock()
     private val stockfishEngine: StockfishEngine = mock()
     private val positionRepository: PositionRepository = mock()
+    private val storiesRepository: StoriesRepository = mock()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -79,7 +81,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, storiesRepository, savedStateHandle)
 
         val state = viewModel.uiState.value
         assertTrue(state.isGuessMode)
@@ -99,7 +101,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, storiesRepository, savedStateHandle)
 
         // For navigation to work in the test, we need currentMoveIndex to be > 0.
         // In this implementation, currentMoveIndex starts at 0 and increases when a correct guess is made.
@@ -126,7 +128,7 @@ class ChessViewModelTest {
     @Test
     fun `startFreeMode should initialize free board state`() = runTest {
         val savedStateHandle = SavedStateHandle()
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, storiesRepository, savedStateHandle)
 
         viewModel.startFreeMode()
 
@@ -146,7 +148,7 @@ class ChessViewModelTest {
         whenever(positionRepository.getPositions()).thenReturn(kotlinx.coroutines.flow.flowOf(listOf(org.sergiomc.chess.domain.model.ChessPosition(id = "p1", name = "pos1", description = "d", fen = "8/8/8/8/8/8/8/8", player = "white", category = "c", subcategory = "s"))))
 
         val savedStateHandle = SavedStateHandle()
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, storiesRepository, savedStateHandle)
 
         viewModel.enterPositionEditMode()
         // small yield for collectors
@@ -196,7 +198,7 @@ class ChessViewModelTest {
         ))
 
         println("DEBUG: Creating ViewModel")
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, storiesRepository, savedStateHandle)
         
         // Use yield to let the setupGuessMode launch its evaluation request
         kotlinx.coroutines.yield()
@@ -264,7 +266,7 @@ class ChessViewModelTest {
             "extra_pgn_moves" to pgnMoves
         ))
 
-        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, savedStateHandle)
+        viewModel = ChessViewModel(chessRepository, userRepository, teamRepository, settingsRepository, stockfishEngine, positionRepository, storiesRepository, savedStateHandle)
 
         // Start local bot play as White
         viewModel.startLocalBotPlay(level = 1, playerColor = "white")

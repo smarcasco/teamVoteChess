@@ -30,6 +30,7 @@ import org.sergiomc.chess.domain.model.BoardUiSettings
 import org.sergiomc.chess.domain.model.PgnMove
 import org.sergiomc.chess.domain.repository.GuessFailedMoveEntry
 import org.sergiomc.chess.data.repository.SettingsRepositoryImpl
+import org.sergiomc.chess.data.StoriesRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GuessFailedMoveBehaviorTest {
@@ -131,6 +132,7 @@ class GuessFailedMoveBehaviorTest {
         val settingsRepository: org.sergiomc.chess.domain.repository.SettingsRepository = mock()
         val stockfishEngine: org.sergiomc.chess.domain.usecase.StockfishEngine = mock()
         val positionRepository: org.sergiomc.chess.domain.repository.PositionRepository = mock()
+        val storiesRepository: StoriesRepository = mock()
 
         whenever(settingsRepository.getLanguage()).thenReturn(AppLanguage.English)
         whenever(settingsRepository.getBoardSettings()).thenReturn(BoardUiSettings(1.0f, "classic_white", "classic_black", "light", "dark", false))
@@ -154,6 +156,7 @@ class GuessFailedMoveBehaviorTest {
             settingsRepository,
             stockfishEngine,
             positionRepository,
+            storiesRepository,
             savedStateHandle
         )
 
