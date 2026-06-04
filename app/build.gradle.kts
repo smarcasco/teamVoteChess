@@ -16,8 +16,8 @@ android {
         applicationId = "org.sergiomc.votechess"
         minSdk = 28
         targetSdk = 35
-        versionCode = 115
-        versionName = "0.2.7"
+        versionCode = 116
+        versionName = "0.2.8"
         buildConfigField(
             "String",
             "PLAY_STORE_UPDATE_URL",

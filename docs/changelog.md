@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.8 — 2026-06-03 (Release)
+
+### Android App
+- **Refactorización de infraestructura de Tests**: Se han resuelto errores de compilación en `ChessViewModelTest` y `GuessFailedMoveBehaviorTest` derivados de la introducción de `StoriesRepository` en el constructor de `ChessViewModel`.
+- **Estabilidad de Build**: Implementación de una comprobación de seguridad en la configuración de firma de Gradle (`build.gradle.kts`) para evitar errores en sincronizaciones donde el archivo de Keystore no esté presente o sea un string vacío.
+
+---
+
 ## v0.2.7 — 2026-05-29 (Release)
 
 ### Android App
