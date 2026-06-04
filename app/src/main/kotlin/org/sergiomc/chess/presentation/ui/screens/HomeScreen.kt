@@ -1511,8 +1511,8 @@ fun HomeScreen(
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                     }
-                                    val visiblePositions = if (positionFilter.isBlank()) filteredPositions
-                                        else filteredPositions.filter { it.name.contains(positionFilter.trim(), ignoreCase = true) }
+                                    val visiblePositions = if (positionFilter.isBlank()) filteredPositions.take(10)
+                                        else filteredPositions.filter { it.name.contains(positionFilter.trim(), ignoreCase = true) }.take(10)
                                     visiblePositions.forEach { pos ->
                                         val isSolved = positionResults.containsKey(pos.id)
                                         DropdownMenuItem(

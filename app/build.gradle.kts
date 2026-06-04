@@ -29,7 +29,10 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file(project.findProperty("VOTECHESS_STORE_FILE") as? String ?: "")
+            val storeFilePath = project.findProperty("VOTECHESS_STORE_FILE") as? String
+            if (!storeFilePath.isNullOrEmpty()) {
+                storeFile = file(storeFilePath)
+            }
             storePassword = project.findProperty("VOTECHESS_STORE_PASSWORD") as? String ?: ""
             keyAlias = project.findProperty("VOTECHESS_KEY_ALIAS") as? String ?: ""
             keyPassword = project.findProperty("VOTECHESS_KEY_PASSWORD") as? String ?: ""
