@@ -255,6 +255,17 @@ service cloud.firestore {
       allow read, write: if isSelf(uid);
     }
 
+    // --- GAME DESCRIPTIONS ---
+    match /descriptions/{gameId} {
+      allow read: if isSignedIn();
+      allow write: if isCreatorUser();
+
+      match /moves/{moveId} {
+        allow read: if isSignedIn();
+        allow write: if isCreatorUser();
+      }
+    }
+
     // --- PREDEFINED POSITIONS (lectura para usuarios autenticados, escritura solo para creadores) ---
     match /positions/{positionId} {
       allow read: if isSignedIn();

@@ -488,16 +488,26 @@ class ChessRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getGameDescription(gameId: String): Flow<String?> = callbackFlow {
-        val subscription = firestore.collection("descriptions").document(gameId)
+    override fun getGameMoveDescriptions(gameId: String): Flow<Map<Int, String>> = callbackFlow {
+        val subscription = firestore.collection("descriptions").document(gameId).collection("moves")
             .addSnapshotListener { snap, _ ->
-                trySend(snap?.getString("description"))
+                if (snap != null) {
+                    val map = mutableMapOf<Int, String>()
+                    for (doc in snap.documents) {
+                        doc.id.toIntOrNull()?.let { index ->
+                            map[index] = doc.getString("description") ?: ""
+                        }
+                    }
+                    trySend(map)
+                } else {
+                    trySend(emptyMap())
+                }
             }
         awaitClose { subscription.remove() }
     }
 
-    override suspend fun saveGameDescription(gameId: String, description: String): Result<Unit> = runCatching {
-        firestore.collection("descriptions").document(gameId)
+    override suspend fun saveGameMoveDescription(gameId: String, moveIndex: Int, description: String): Result<Unit> = runCatching {
+        firestore.collection("descriptions").document(gameId).collection("moves").document(moveIndex.toString())
             .set(mapOf("description" to description))
             .await()
     }

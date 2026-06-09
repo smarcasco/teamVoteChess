@@ -122,8 +122,8 @@ class ChessViewModel @Inject constructor(
             userRepository.getCurrentUser().collect { user ->
                 _currentUserUid = user?.uid
                 updateCreatorStatus()
-                // In position mode, isCreator comes from the user profile (no game snapshot available)
-                if (isPositionMode && user != null) {
+                // In position mode, free mode or guess mode, isCreator comes from the user profile (no game snapshot available)
+                if ((isPositionMode || isGuessMode || isFreeMode) && user != null) {
                     _uiState.update { it.copy(isCreator = user.isCreator) }
                 }
 
@@ -149,8 +149,12 @@ class ChessViewModel @Inject constructor(
 
         if (gameId != null) {
             viewModelScope.launch {
-                chessRepository.getGameDescription(gameId).collect { desc ->
-                    _uiState.update { it.copy(gameDescription = desc) }
+                chessRepository.getGameMoveDescriptions(gameId).collect { descMap ->
+                    _uiState.update { state -> 
+                        val newDesc = descMap[state.viewingMoveIndex] ?: (if (language == AppLanguage.Spanish) "Sin comentarios" else "No comments")
+                        val updatedStoryDesc = if (state.isGuessMode && state.storyDescription != null) newDesc else state.storyDescription
+                        state.copy(gameDescriptions = descMap, storyDescription = updatedStoryDesc) 
+                    }
                 }
             }
         }
@@ -1952,11 +1956,9 @@ class ChessViewModel @Inject constructor(
             val last = _uiState.value.lastStoryDescription ?: _uiState.value.storyDescription ?: return
             _uiState.update { it.copy(storyDescription = last) }
         } else if (isGuessMode) {
-            // En modo adivinar, la descripción viene del gameDescription (del snapshot o cargado)
-            val desc = _uiState.value.gameDescription
-            if (!desc.isNullOrBlank()) {
-                _uiState.update { it.copy(storyDescription = desc) }
-            }
+            // En modo adivinar, la descripción viene del mapa gameDescriptions
+            val desc = _uiState.value.gameDescriptions[_uiState.value.viewingMoveIndex] ?: (if (language == AppLanguage.Spanish) "Sin comentarios" else "No comments")
+            _uiState.update { it.copy(storyDescription = desc) }
         }
     }
 
@@ -2438,8 +2440,9 @@ class ChessViewModel @Inject constructor(
     fun updateGameDescription(newDescription: String) {
         val id = gameId ?: return
         if (!_uiState.value.isCreator) return
+        val currentIndex = _uiState.value.viewingMoveIndex
         viewModelScope.launch {
-            chessRepository.saveGameDescription(id, newDescription)
+            chessRepository.saveGameMoveDescription(id, currentIndex, newDescription)
         }
     }
 }
@@ -2530,7 +2533,7 @@ data class ChessUiState(
     val isSavingPosition: Boolean = false,
     val positionSaveSuccess: Boolean = false,
     val positionSaveError: String? = null,
-    val gameDescription: String? = null
+    val gameDescriptions: Map<Int, String> = emptyMap()
     // Story playback UI
     , val isStoryMode: Boolean = false,
     val storyDescription: String? = null,

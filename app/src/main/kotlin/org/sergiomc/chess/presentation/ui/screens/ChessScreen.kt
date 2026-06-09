@@ -125,10 +125,10 @@ fun ChessScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showEditDescriptionDialog by remember { mutableStateOf(false) }
-    var descriptionText by remember { mutableStateOf(uiState.gameDescription ?: "") }
+    var descriptionText by remember { mutableStateOf("") }
 
-    LaunchedEffect(uiState.gameDescription) {
-        descriptionText = uiState.gameDescription ?: ""
+    LaunchedEffect(uiState.gameDescriptions, uiState.viewingMoveIndex) {
+        descriptionText = uiState.gameDescriptions[uiState.viewingMoveIndex] ?: ""
     }
 
     if (showEditDescriptionDialog) {
@@ -1820,7 +1820,7 @@ fun ChessScreen(
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 if (uiState.isCreator) {
                                     TextButton(onClick = { 
-                                        descriptionText = uiState.gameDescription ?: ""
+                                        descriptionText = uiState.gameDescriptions[uiState.viewingMoveIndex] ?: ""
                                         showEditDescriptionDialog = true 
                                     }) {
                                         Text(UiText.edit(uiLanguage))
