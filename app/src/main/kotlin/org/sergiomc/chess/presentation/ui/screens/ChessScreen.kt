@@ -351,8 +351,8 @@ fun ChessScreen(
                             )
                         }
                         
-                        // Botón de descripción (Story mode)
-                        if (uiState.isStoryMode) {
+                        // Botón de descripción (Story mode or Guess mode)
+                        if (uiState.isStoryMode || uiState.isGuessMode) {
                             IconButton(onClick = { viewModel.showLastStoryDescription() }) {
                                 Icon(
                                     Icons.Default.Info,

@@ -436,7 +436,7 @@ object UiText {
         "help_story_sec4_title" to "End of story",
         "help_story_sec4_body" to "When a move has no correct move defined it marks the end of the story. The description will show \"THE END\" when finished.",
         "help_story_sec5_title" to "Description button",
-        "help_story_sec5_body" to "In Story mode, if you missed the description, you can re-open it by tapping the info icon at the top."
+        "help_story_sec5_body" to "If you missed the description, you can re-open it by tapping the info icon at the top."
     )
 
     @Suppress("unused")
