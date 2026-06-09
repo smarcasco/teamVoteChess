@@ -1948,9 +1948,23 @@ class ChessViewModel @Inject constructor(
 
     /** Re-show the last dismissed story description. */
     fun showLastStoryDescription() {
-        val last = _uiState.value.lastStoryDescription ?: return
-        _uiState.update { it.copy(storyDescription = last) }
+        if (isStoryMode) {
+            val last = _uiState.value.lastStoryDescription ?: _uiState.value.storyDescription ?: return
+            _uiState.update { it.copy(storyDescription = last) }
+        } else if (isGuessMode) {
+            // En modo adivinar, la descripción viene del gameDescription (del snapshot o cargado)
+            val desc = _uiState.value.gameDescription
+            if (!desc.isNullOrBlank()) {
+                _uiState.update { it.copy(storyDescription = desc) }
+            }
+        }
     }
+
+    /** Muestra el diálogo para editar la descripción de la partida (solo creador) */
+    fun showEditDescriptionDialog() {
+        // En la pantalla se maneja con un booleano local, aquí podrías abrirlo
+    }
+
 
     // ── Story edit mode ──────────────────────────────────────────────────────
 

@@ -1792,7 +1792,7 @@ fun ChessScreen(
             }
 
             // ── Story description modal (full-screen overlay covering the board) ──
-            if (uiState.isStoryMode && uiState.storyDescription != null) {
+            if ((uiState.isStoryMode || uiState.isGuessMode) && uiState.storyDescription != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -1818,6 +1818,15 @@ fun ChessScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                if (uiState.isCreator) {
+                                    TextButton(onClick = { 
+                                        descriptionText = uiState.gameDescription ?: ""
+                                        showEditDescriptionDialog = true 
+                                    }) {
+                                        Text(UiText.edit(uiLanguage))
+                                    }
+                                }
+                                Spacer(modifier = Modifier.weight(1f))
                                 Button(onClick = { viewModel.dismissStoryDescription() }) {
                                     Text(if (uiLanguage == AppLanguage.Spanish) "Aceptar" else "Accept")
                                 }
