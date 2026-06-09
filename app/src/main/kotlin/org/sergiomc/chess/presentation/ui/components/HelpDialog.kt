@@ -137,7 +137,8 @@ object HelpContent {
         HelpSection(UiText.t(lang, "help_guess_sec6_title"), UiText.t(lang, "help_guess_sec6_body")),
         HelpSection(UiText.t(lang, "help_guess_sec7_title"), UiText.t(lang, "help_guess_sec7_body")),
         HelpSection(UiText.t(lang, "help_guess_sec8_title"), UiText.t(lang, "help_guess_sec8_body")),
-        HelpSection(UiText.t(lang, "help_guess_sec9_title"), UiText.t(lang, "help_guess_sec9_body"))
+        HelpSection(UiText.t(lang, "help_guess_sec9_title"), UiText.t(lang, "help_guess_sec9_body")),
+        HelpSection(UiText.t(lang, "help_guess_sec10_title"), UiText.t(lang, "help_guess_sec10_body"))
     )
 
     // ── ChessScreen — Bot / Position mode ────────────────────────────────────
@@ -171,7 +172,8 @@ object HelpContent {
         HelpSection(UiText.t(lang, "help_story_sec1_title"), UiText.t(lang, "help_story_sec1_body")),
         HelpSection(UiText.t(lang, "help_story_sec2_title"), UiText.t(lang, "help_story_sec2_body")),
         HelpSection(UiText.t(lang, "help_story_sec3_title"), UiText.t(lang, "help_story_sec3_body")),
-        HelpSection(UiText.t(lang, "help_story_sec4_title"), UiText.t(lang, "help_story_sec4_body"))
+        HelpSection(UiText.t(lang, "help_story_sec4_title"), UiText.t(lang, "help_story_sec4_body")),
+        HelpSection(UiText.t(lang, "help_story_sec5_title"), UiText.t(lang, "help_story_sec5_body"))
     )
 
     // ── EloScreen ─────────────────────────────────────────────────────────────

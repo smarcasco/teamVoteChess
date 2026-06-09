@@ -123,6 +123,42 @@ fun ChessScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showSettingsDialog by remember { mutableStateOf(false) }
+    var showEditDescriptionDialog by remember { mutableStateOf(false) }
+    var descriptionText by remember { mutableStateOf(uiState.gameDescription ?: "") }
+
+    LaunchedEffect(uiState.gameDescription) {
+        descriptionText = uiState.gameDescription ?: ""
+    }
+
+    if (showEditDescriptionDialog) {
+        AlertDialog(
+            onDismissRequest = { showEditDescriptionDialog = false },
+            title = { Text(UiText.gameDescription(uiLanguage)) },
+            text = {
+                OutlinedTextField(
+                    value = descriptionText,
+                    onValueChange = { descriptionText = it },
+                    label = { Text(UiText.gameDescription(uiLanguage)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 5
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.updateGameDescription(descriptionText)
+                    showEditDescriptionDialog = false
+                }) {
+                    Text(UiText.confirm(uiLanguage))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDescriptionDialog = false }) {
+                    Text(UiText.cancel(uiLanguage))
+                }
+            }
+        )
+    }
 
     // Preferences state
     var pieceSize by remember { mutableFloatStateOf(uiState.boardSettings.pieceSize) }
@@ -152,8 +188,6 @@ fun ChessScreen(
     }
     var showCoordinates by remember { mutableStateOf(uiState.boardSettings.showCoordinates) }
 
-    // UI Local state (Dialogs)
-    var showSettingsDialog by remember { mutableStateOf(false) }
     var showMembersDialog by remember { mutableStateOf(false) }
     var showVotesDialog by remember { mutableStateOf(false) }
     var showPlayAgainstBotDialog by remember { mutableStateOf(false) }
@@ -308,16 +342,27 @@ fun ChessScreen(
                                 )
                             }
                         }
-                    } else if (uiState.isGuessMode && !uiState.isStoryMode) {
-                        // Guess mode icons only (not position mode, not story mode)
+                    } else if (uiState.isGuessMode) {
+                        // Guess mode icons only
                         IconButton(onClick = { viewModel.saveGuessGameProgress() }) {
                             Icon(
                                 Icons.Default.Save,
                                 contentDescription = if (uiLanguage == AppLanguage.Spanish) "Guardar progreso" else "Save progress"
                             )
                         }
-                        // Failed moves button — only when there are saved failures
-                        if (uiState.guessFailedMoves.isNotEmpty()) {
+                        
+                        // Botón de descripción (Story mode)
+                        if (uiState.isStoryMode) {
+                            IconButton(onClick = { viewModel.showLastStoryDescription() }) {
+                                Icon(
+                                    Icons.Default.Info,
+                                    contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver descripción" else "Show description"
+                                )
+                            }
+                        }
+
+                        // Failed moves button — only when not in story mode and there are saved failures
+                        if (!uiState.isStoryMode && uiState.guessFailedMoves.isNotEmpty()) {
                             IconButton(onClick = { showFailedMovesDialog = true }) {
                                 Icon(
                                     Icons.Default.Warning,
@@ -326,7 +371,9 @@ fun ChessScreen(
                                 )
                             }
                         }
-                        if (uiState.viewingMoveIndex == uiState.totalMoves - 1 && uiState.totalMoves > 0) {
+                        
+                        // Summary button — only in Guess mode and not story mode
+                        if (!uiState.isStoryMode && uiState.viewingMoveIndex == uiState.totalMoves - 1 && uiState.totalMoves > 0) {
                             IconButton(onClick = { viewModel.showGuessFinishedDialog() }) {
                                 Icon(
                                     Icons.Default.CheckCircle,
@@ -334,6 +381,7 @@ fun ChessScreen(
                                 )
                             }
                         }
+
                         IconButton(onClick = { showPlayAgainstBotDialog = true }) {
                             Icon(
                                 Icons.Default.LiveTv,
@@ -546,6 +594,24 @@ fun ChessScreen(
                                             modifier = Modifier.padding(top = 2.dp)
                                         )
                                     }
+                                    if (!uiState.isGuessMode && !uiState.isFreeMode && !uiState.gameDescription.isNullOrBlank()) {
+                                        Text(
+                                            text = uiState.gameDescription!!,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            if (!uiState.isGuessMode && !uiState.isFreeMode && uiState.isCreator) {
+                                IconButton(onClick = { showEditDescriptionDialog = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = UiText.edit(uiLanguage),
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
                                 }
                             }
 

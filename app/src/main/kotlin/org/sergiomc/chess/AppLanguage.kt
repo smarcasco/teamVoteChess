@@ -406,6 +406,8 @@ object UiText {
         "elo_subgroup_of" to "Subgroup of",
         "elo_search_label" to "Search player...",
         "app_subtitle" to "Simple Chess with Voting",
+        "game_description" to "Game Description",
+        "edit" to "Edit",
         "coin_history_title" to "Coin History",
         "coin_history_empty" to "No coin movements yet.",
         "coin_history_amount" to "Amount",
@@ -432,7 +434,9 @@ object UiText {
         "help_story_sec3_title" to "Protagonist names",
         "help_story_sec3_body" to "You can assign custom names to the white and black pieces. Descriptions will automatically replace \"white\" and \"black\" with the chosen names.",
         "help_story_sec4_title" to "End of story",
-        "help_story_sec4_body" to "When a move has no correct move defined it marks the end of the story. The description will show \"THE END\" when finished."
+        "help_story_sec4_body" to "When a move has no correct move defined it marks the end of the story. The description will show \"THE END\" when finished.",
+        "help_story_sec5_title" to "Description button",
+        "help_story_sec5_body" to "In Story mode, if you missed the description, you can re-open it by tapping the info icon at the top."
     )
 
     @Suppress("unused")
@@ -1430,6 +1434,9 @@ object UiText {
     fun eloSubGroupOf(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_subgroup_of")
     fun eloSearchLabel(uiLanguage: AppLanguage): String = t(uiLanguage, "elo_search_label")
     fun appSubtitle(uiLanguage: AppLanguage): String = t(uiLanguage, "app_subtitle")
+
+    fun gameDescription(uiLanguage: AppLanguage): String = t(uiLanguage, "game_description")
+    fun edit(uiLanguage: AppLanguage): String = t(uiLanguage, "edit")
 
     fun coinHistoryTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_title")
     fun coinHistoryEmpty(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_empty")
