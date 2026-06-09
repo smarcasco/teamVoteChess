@@ -147,6 +147,14 @@ class ChessViewModel @Inject constructor(
             }
         }
 
+        if (gameId != null) {
+            viewModelScope.launch {
+                chessRepository.getGameDescription(gameId).collect { desc ->
+                    _uiState.update { it.copy(gameDescription = desc) }
+                }
+            }
+        }
+
         if (isPositionMode && positionFen != null) {
             setupPositionMode()
         } else if (isGuessMode && activePgnMoves() != null) {
@@ -2412,6 +2420,14 @@ class ChessViewModel @Inject constructor(
     fun dismissPositionSave() {
         _uiState.update { it.copy(positionSaveSuccess = false, positionSaveError = null) }
     }
+
+    fun updateGameDescription(newDescription: String) {
+        val id = gameId ?: return
+        if (!_uiState.value.isCreator) return
+        viewModelScope.launch {
+            chessRepository.saveGameDescription(id, newDescription)
+        }
+    }
 }
 
 data class LocalMoveHistoryEntry(
@@ -2499,7 +2515,8 @@ data class ChessUiState(
     val positionEditAllPositions: List<ChessPosition> = emptyList(),
     val isSavingPosition: Boolean = false,
     val positionSaveSuccess: Boolean = false,
-    val positionSaveError: String? = null
+    val positionSaveError: String? = null,
+    val gameDescription: String? = null
     // Story playback UI
     , val isStoryMode: Boolean = false,
     val storyDescription: String? = null,

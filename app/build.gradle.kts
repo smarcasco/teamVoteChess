@@ -30,12 +30,20 @@ android {
     signingConfigs {
         create("release") {
             val storeFilePath = project.findProperty("VOTECHESS_STORE_FILE") as? String
-            if (!storeFilePath.isNullOrEmpty()) {
+            val storePass = project.findProperty("VOTECHESS_STORE_PASSWORD") as? String
+            val keyAl = project.findProperty("VOTECHESS_KEY_ALIAS") as? String
+            val keyPass = project.findProperty("VOTECHESS_KEY_PASSWORD") as? String
+
+            if (!storeFilePath.isNullOrEmpty() && !storePass.isNullOrEmpty() && !keyAl.isNullOrEmpty() && !keyPass.isNullOrEmpty()) {
                 storeFile = file(storeFilePath)
+                storePassword = storePass
+                keyAlias = keyAl
+                keyPassword = keyPass
+            } else {
+                // Si no hay firma, deshabilitamos la firma para evitar errores, 
+                // aunque esto generará un APK/Bundle no firmado que no sirve para Play Store
+                println("WARNING: Signing configuration missing! Bundle will be unsigned.")
             }
-            storePassword = project.findProperty("VOTECHESS_STORE_PASSWORD") as? String ?: ""
-            keyAlias = project.findProperty("VOTECHESS_KEY_ALIAS") as? String ?: ""
-            keyPassword = project.findProperty("VOTECHESS_KEY_PASSWORD") as? String ?: ""
         }
     }
 

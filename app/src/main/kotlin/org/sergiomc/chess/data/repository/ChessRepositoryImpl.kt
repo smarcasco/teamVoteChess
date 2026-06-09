@@ -487,4 +487,18 @@ class ChessRepositoryImpl @Inject constructor(
             )
         }
     }
+
+    override fun getGameDescription(gameId: String): Flow<String?> = callbackFlow {
+        val subscription = firestore.collection("descriptions").document(gameId)
+            .addSnapshotListener { snap, _ ->
+                trySend(snap?.getString("description"))
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    override suspend fun saveGameDescription(gameId: String, description: String): Result<Unit> = runCatching {
+        firestore.collection("descriptions").document(gameId)
+            .set(mapOf("description" to description))
+            .await()
+    }
 }
