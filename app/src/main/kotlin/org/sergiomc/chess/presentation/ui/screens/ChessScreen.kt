@@ -132,9 +132,15 @@ fun ChessScreen(
     }
 
     if (showEditDescriptionDialog) {
+        val moveSanForEdit = uiState.pgnMoves?.getOrNull(uiState.viewingMoveIndex - 1)?.san
+        val editTitle = if (moveSanForEdit != null) {
+            UiText.moveDescription(uiLanguage, moveSanForEdit)
+        } else {
+            UiText.gameDescription(uiLanguage)
+        }
         AlertDialog(
             onDismissRequest = { showEditDescriptionDialog = false },
-            title = { Text(UiText.gameDescription(uiLanguage)) },
+            title = { Text(editTitle) },
             text = {
                 OutlinedTextField(
                     value = descriptionText,
@@ -594,13 +600,26 @@ fun ChessScreen(
                                             modifier = Modifier.padding(top = 2.dp)
                                         )
                                     }
-                                    if (!uiState.isGuessMode && !uiState.isFreeMode && !uiState.gameDescription.isNullOrBlank()) {
-                                        Text(
-                                            text = uiState.gameDescription!!,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(top = 4.dp)
-                                        )
+                                    if (!uiState.isGuessMode && !uiState.isFreeMode && descriptionText.isNotBlank()) {
+                                        val moveSan = uiState.pgnMoves?.getOrNull(uiState.viewingMoveIndex - 1)?.san
+                                        val descriptionHeader = if (moveSan != null) {
+                                            UiText.moveDescription(uiLanguage, moveSan)
+                                        } else {
+                                            UiText.gameDescription(uiLanguage)
+                                        }
+                                        Column(modifier = Modifier.padding(top = 4.dp)) {
+                                            Text(
+                                                text = descriptionHeader,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Text(
+                                                text = descriptionText,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(top = 2.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }

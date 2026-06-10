@@ -1436,6 +1436,9 @@ object UiText {
     fun appSubtitle(uiLanguage: AppLanguage): String = t(uiLanguage, "app_subtitle")
 
     fun gameDescription(uiLanguage: AppLanguage): String = t(uiLanguage, "game_description")
+    fun moveDescription(uiLanguage: AppLanguage, san: String): String =
+        if (uiLanguage == AppLanguage.Spanish) "Descripción de la jugada $san"
+        else "Description for move $san"
     fun edit(uiLanguage: AppLanguage): String = t(uiLanguage, "edit")
 
     fun coinHistoryTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_title")

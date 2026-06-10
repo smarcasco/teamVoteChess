@@ -13,7 +13,8 @@ service cloud.firestore {
     // Top-level creator check (usable from any rule block)
     function isCreatorUser() {
       return isSignedIn() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isCreator == true;
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isCreator', false) == true;
     }
 
     function isGameTeamMember(gameId, team) {
@@ -41,7 +42,7 @@ service cloud.firestore {
     // --- USER PROFILE ---
     match /users/{uid} {
       function isCreator() {
-        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isCreator == true;
+        return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isCreator', false) == true;
       }
 
       // Permite mostrar nombre/apellidos de miembros de partida a cualquier usuario autenticado (get).
@@ -257,12 +258,16 @@ service cloud.firestore {
 
     // --- GAME DESCRIPTIONS ---
     match /descriptions/{gameId} {
+      function isGameCreator() {
+        return isSignedIn() && exists(/databases/$(database)/documents/games/$(gameId)) && get(/databases/$(database)/documents/games/$(gameId)).data.createdBy == request.auth.uid;
+      }
+
       allow read: if isSignedIn();
-      allow write: if isCreatorUser();
+      allow write: if isCreatorUser() || isGameCreator();
 
       match /moves/{moveId} {
         allow read: if isSignedIn();
-        allow write: if isCreatorUser();
+        allow write: if isCreatorUser() || isGameCreator();
       }
     }
 
