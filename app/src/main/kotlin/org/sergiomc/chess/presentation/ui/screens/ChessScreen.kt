@@ -364,9 +364,9 @@ fun ChessScreen(
                             val hasComment = !currentMove?.comment.isNullOrBlank()
                             IconButton(onClick = { viewModel.showLastStoryDescription() }) {
                                 Icon(
-                                    if (hasComment) Icons.Filled.Info else Icons.Outlined.Info,
+                                    imageVector = Icons.Filled.Info,
                                     contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver descripción" else "Show description",
-                                    tint = if (hasComment) MaterialTheme.colorScheme.primary else LocalContentColor.current
+                                    tint = if (hasComment) MaterialTheme.colorScheme.error else Color.Gray
                                 )
                             }
                         }
