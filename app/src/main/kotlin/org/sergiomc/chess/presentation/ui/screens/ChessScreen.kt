@@ -135,7 +135,7 @@ fun ChessScreen(
     if (showEditDescriptionDialog) {
         val moveSanForEdit = uiState.pgnMoves?.getOrNull(uiState.viewingMoveIndex - 1)?.san
         val editTitle = if (moveSanForEdit != null) {
-            UiText.moveDescription(uiLanguage, moveSanForEdit)
+            UiText.moveDescriptionTitle(uiLanguage)
         } else {
             UiText.gameDescription(uiLanguage)
         }
@@ -146,7 +146,7 @@ fun ChessScreen(
                 OutlinedTextField(
                     value = descriptionText,
                     onValueChange = { descriptionText = it },
-                    label = { Text(UiText.gameDescription(uiLanguage)) },
+                    label = { Text(UiText.modify(uiLanguage)) },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 5
                 )
@@ -156,7 +156,7 @@ fun ChessScreen(
                     viewModel.updateGameDescription(descriptionText)
                     showEditDescriptionDialog = false
                 }) {
-                    Text(UiText.confirm(uiLanguage))
+                    Text(UiText.modify(uiLanguage))
                 }
             },
             dismissButton = {

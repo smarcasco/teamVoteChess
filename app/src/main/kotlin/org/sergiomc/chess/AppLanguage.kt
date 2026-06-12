@@ -407,7 +407,9 @@ object UiText {
         "elo_search_label" to "Search player...",
         "app_subtitle" to "Simple Chess with Voting",
         "game_description" to "Game Description",
+        "move_description_title" to "Move Description",
         "edit" to "Edit",
+        "modify" to "Modify",
         "coin_history_title" to "Coin History",
         "coin_history_empty" to "No coin movements yet.",
         "coin_history_amount" to "Amount",
@@ -1436,6 +1438,8 @@ object UiText {
     fun appSubtitle(uiLanguage: AppLanguage): String = t(uiLanguage, "app_subtitle")
 
     fun gameDescription(uiLanguage: AppLanguage): String = t(uiLanguage, "game_description")
+    fun moveDescriptionTitle(uiLanguage: AppLanguage): String = t(uiLanguage, "move_description_title")
+    fun modify(uiLanguage: AppLanguage): String = t(uiLanguage, "modify")
     fun moveDescription(uiLanguage: AppLanguage, san: String): String =
         if (uiLanguage == AppLanguage.Spanish) "Descripción de la jugada $san"
         else "Description for move $san"
