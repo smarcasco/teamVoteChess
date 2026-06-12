@@ -360,8 +360,8 @@ fun ChessScreen(
                         
                         // Botón de descripción (Story mode or Guess mode)
                         if (uiState.isStoryMode || uiState.isGuessMode) {
-                            val currentMove = uiState.pgnMoves?.getOrNull(uiState.viewingMoveIndex - 1)
-                            val hasComment = !currentMove?.comment.isNullOrBlank()
+                            val description = if (uiState.isStoryMode) uiState.storyDescription else uiState.gameDescriptions[uiState.viewingMoveIndex]
+                            val hasComment = !description.isNullOrBlank()
                             IconButton(onClick = { viewModel.showLastStoryDescription() }) {
                                 Icon(
                                     imageVector = Icons.Filled.Info,
