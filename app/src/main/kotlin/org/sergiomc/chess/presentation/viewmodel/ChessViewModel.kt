@@ -149,14 +149,19 @@ class ChessViewModel @Inject constructor(
 
         if (gameId != null) {
             viewModelScope.launch {
-                _uiState.collect { state ->
+                // Keep track of the last job to cancel it when FEN changes
+                var descriptionJob: Job? = null
+                _uiState.map { it.board to it.turn }.distinctUntilChanged().collect { (board, turn) ->
+                    descriptionJob?.cancel()
                     val fen = ChessLogic.boardToRepetitionState(
-                        state.board,
-                        if (state.turn == "white") PieceColor.White else PieceColor.Black,
-                        emptyList() // We may need to pass actual move history here
+                        board,
+                        if (turn == "white") PieceColor.White else PieceColor.Black,
+                        emptyList()
                     )
-                    chessRepository.getGameMoveDescriptions(fen).collect { description ->
-                        _uiState.update { it.copy(gameDescriptions = mapOf(state.viewingMoveIndex to (description ?: ""))) }
+                    descriptionJob = launch {
+                        chessRepository.getGameMoveDescriptions(fen).collect { description ->
+                            _uiState.update { it.copy(gameDescriptions = mapOf(_uiState.value.viewingMoveIndex to (description ?: ""))) }
+                        }
                     }
                 }
             }
