@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.LiveTv
@@ -359,10 +360,13 @@ fun ChessScreen(
                         
                         // Botón de descripción (Story mode or Guess mode)
                         if (uiState.isStoryMode || uiState.isGuessMode) {
+                            val currentMove = uiState.pgnMoves?.getOrNull(uiState.viewingMoveIndex - 1)
+                            val hasComment = !currentMove?.comment.isNullOrBlank()
                             IconButton(onClick = { viewModel.showLastStoryDescription() }) {
                                 Icon(
-                                    Icons.Default.Info,
-                                    contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver descripción" else "Show description"
+                                    if (hasComment) Icons.Filled.Info else Icons.Outlined.Info,
+                                    contentDescription = if (uiLanguage == AppLanguage.Spanish) "Ver descripción" else "Show description",
+                                    tint = if (hasComment) MaterialTheme.colorScheme.primary else LocalContentColor.current
                                 )
                             }
                         }
