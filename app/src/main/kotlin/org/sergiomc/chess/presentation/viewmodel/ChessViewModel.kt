@@ -149,11 +149,14 @@ class ChessViewModel @Inject constructor(
 
         if (gameId != null) {
             viewModelScope.launch {
-                chessRepository.getGameMoveDescriptions(gameId).collect { descMap ->
-                    _uiState.update { state -> 
-                        val newDesc = descMap[state.viewingMoveIndex] ?: (if (language == AppLanguage.Spanish) "Sin comentarios" else "No comments")
-                        val updatedStoryDesc = if (state.isGuessMode && state.storyDescription != null) newDesc else state.storyDescription
-                        state.copy(gameDescriptions = descMap, storyDescription = updatedStoryDesc) 
+                _uiState.collect { state ->
+                    val fen = ChessLogic.boardToRepetitionState(
+                        state.board,
+                        if (state.turn == "white") PieceColor.White else PieceColor.Black,
+                        emptyList() // We may need to pass actual move history here
+                    )
+                    chessRepository.getGameMoveDescriptions(fen).collect { description ->
+                        _uiState.update { it.copy(gameDescriptions = mapOf(state.viewingMoveIndex to (description ?: ""))) }
                     }
                 }
             }
@@ -2438,11 +2441,17 @@ class ChessViewModel @Inject constructor(
     }
 
     fun updateGameDescription(newDescription: String) {
-        val id = gameId ?: return
-        if (!_uiState.value.isCreator) return
-        val currentIndex = _uiState.value.viewingMoveIndex
+        val currentState = _uiState.value
+        if (!currentState.isCreator) return
+        
+        val fen = ChessLogic.boardToRepetitionState(
+            currentState.board,
+            if (currentState.turn == "white") PieceColor.White else PieceColor.Black,
+            emptyList()
+        )
+        
         viewModelScope.launch {
-            chessRepository.saveGameMoveDescription(id, currentIndex, newDescription)
+            chessRepository.saveGameMoveDescription(fen, newDescription)
         }
     }
 }

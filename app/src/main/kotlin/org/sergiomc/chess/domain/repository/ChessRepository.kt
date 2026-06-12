@@ -29,8 +29,8 @@ interface ChessRepository {
     suspend fun deleteGame(gameId: String): Result<Unit>
     suspend fun getGameMembers(gameId: String): Result<List<GameMemberItem>>
 
-    fun getGameMoveDescriptions(gameId: String): Flow<Map<Int, String>>
-    suspend fun saveGameMoveDescription(gameId: String, moveIndex: Int, description: String): Result<Unit>
+    fun getGameMoveDescriptions(fen: String): Flow<String?>
+    suspend fun saveGameMoveDescription(fen: String, description: String): Result<Unit>
 }
 
 data class SubmitVoteResponse(val ok: Boolean, val voteIndex: Int? = null, val maxVotes: Int? = null)
