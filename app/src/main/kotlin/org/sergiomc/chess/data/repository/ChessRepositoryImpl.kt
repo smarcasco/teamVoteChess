@@ -489,7 +489,8 @@ class ChessRepositoryImpl @Inject constructor(
     }
 
     override fun getGameMoveDescriptions(fen: String): Flow<String?> = callbackFlow {
-        val subscription = firestore.collection("descriptions").document(fen)
+        val safeFen = fen.replace("/", ":")
+        val subscription = firestore.collection("descriptions").document(safeFen)
             .addSnapshotListener { snap, _ ->
                 if (snap != null && snap.exists()) {
                     trySend(snap.getString("description"))
@@ -501,7 +502,8 @@ class ChessRepositoryImpl @Inject constructor(
     }
 
     override suspend fun saveGameMoveDescription(fen: String, description: String): Result<Unit> = runCatching {
-        firestore.collection("descriptions").document(fen)
+        val safeFen = fen.replace("/", ":")
+        firestore.collection("descriptions").document(safeFen)
             .set(mapOf("description" to description))
             .await()
     }
