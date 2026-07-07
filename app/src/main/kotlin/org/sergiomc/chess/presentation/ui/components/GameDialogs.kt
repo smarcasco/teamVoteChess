@@ -34,6 +34,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -94,7 +95,6 @@ fun SettingsDialog(
     onSave: (pieceSize: Float, whitePieceColor: Color, blackPieceColor: Color, lightSquareColor: Color, darkSquareColor: Color, showCoordinates: Boolean, disableDrag: Boolean) -> Unit = { _, _, _, _, _, _, _ -> },
     onDismiss: () -> Unit
 ) {
-    // Todo el estado se gestiona localmente para evitar problemas de captura en lambdas
     var localPieceSize by remember { mutableFloatStateOf(pieceSize) }
     var localWhitePieceColor by remember { mutableStateOf(whitePieceColor) }
     var localBlackPieceColor by remember { mutableStateOf(blackPieceColor) }
@@ -143,7 +143,6 @@ fun SettingsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // No UiText entry for this label yet; use a simple literal
                     Text(if (uiLanguage == AppLanguage.Spanish) "Desactivar arrastrar" else "Disable drag", style = MaterialTheme.typography.bodyMedium)
                     Switch(
                         checked = localDisableDrag,
@@ -482,7 +481,6 @@ fun CollapsibleSection(
     var advancedExpanded by remember { mutableStateOf(false) }
     var blindMode by remember { mutableStateOf(false) }
 
-    // Combined selection: Bot, Humans (Random), Humans (Opponent Select)
     var gameMode by remember { mutableStateOf("humans_random") }
     var botLevel by remember { mutableIntStateOf(1) }
     
@@ -618,7 +616,6 @@ fun CollapsibleSection(
                                     )
                                 }
 
-                                // Free Play mode — local sandbox where the user can move freely, analyze and play vs engine
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
@@ -724,25 +721,22 @@ fun CollapsibleSection(
                                             .fillMaxWidth()
                                             .clickable { noTimeLimit = !noTimeLimit }
                                     ) {
-                                        androidx.compose.material3.Checkbox(
+                                        Checkbox(
                                             checked = noTimeLimit,
                                             onCheckedChange = { noTimeLimit = it }
                                         )
                                         Text(UiText.noTimeLimit(uiLanguage))
                                     }
                                     if (!noTimeLimit) {
+                                        var timeUnit by remember { mutableStateOf("seconds") }
+                                        var durationValue by remember { mutableIntStateOf(60) }
+
                                         Text(
                                             text = "$duration s",
                                             style = MaterialTheme.typography.bodySmall,
                                             modifier = Modifier.padding(bottom = 4.dp)
                                         )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                                     var timeUnit by remember { mutableStateOf("seconds") }
-                                    var durationValue by remember { mutableIntStateOf(60) }
 
-                                    Column {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -835,7 +829,6 @@ fun CollapsibleSection(
                                             valueRange = 0f..maxVal
                                         )
                                     }
-                                    }
                                 }
                             }
                         }
@@ -902,7 +895,6 @@ fun CollapsibleSection(
                         }
                     }
 
-                    // Advanced options section (contains 'Jugar a ciegas')
                     if (gameMode != "free") {
                         item {
                             CollapsibleSection(
@@ -912,7 +904,7 @@ fun CollapsibleSection(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                                     Text(if (uiLanguage == AppLanguage.Spanish) "Jugar a ciegas" else "Blind play", modifier = Modifier.weight(1f))
-                                    androidx.compose.material3.Switch(checked = blindMode, onCheckedChange = { blindMode = it })
+                                    Switch(checked = blindMode, onCheckedChange = { blindMode = it })
                                 }
                             }
                         }
@@ -921,7 +913,6 @@ fun CollapsibleSection(
             }
         },
         confirmButton = {
-            // If Free Play selected, bypass the create-game flow and call onFreePlay (no cost)
             if (!showConfirmation && gameMode == "free") {
                 Button(onClick = {
                     onFreePlay()
@@ -1029,7 +1020,6 @@ fun MembersDialog(
         title = { Text(UiText.membersTitle(uiLanguage)) },
         text = {
             LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                // White Team Section
                 item {
                     Text(
                         text = UiText.membersWhite(uiLanguage),
@@ -1064,7 +1054,6 @@ fun MembersDialog(
 
                 item { Spacer(modifier = Modifier.height(16.dp)) }
 
-                // Black Team Section
                 item {
                     Text(
                         text = UiText.membersBlack(uiLanguage),
@@ -1215,7 +1204,6 @@ private fun VoteList(
             )
         }
 
-        // Mostrar siempre el progreso si hay múltiples movimientos
         if (maxMoves > 1) {
             item {
                 Text(
@@ -1274,7 +1262,7 @@ private fun VoteList(
                         Column(modifier = Modifier.padding(8.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
@@ -1283,8 +1271,7 @@ private fun VoteList(
                                     fontWeight = FontWeight.ExtraBold
                                 )
                                 Badge(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                    containerColor = MaterialTheme.colorScheme.primary
                                 ) {
                                     Text(uids.size.toString())
                                 }
