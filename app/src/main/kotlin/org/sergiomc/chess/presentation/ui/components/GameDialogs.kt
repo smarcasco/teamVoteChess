@@ -740,21 +740,30 @@ fun CollapsibleSection(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            listOf(10, 30, 60, 200).forEach { time ->
-                                                val isSelected = duration == time.toString()
-                                                FilterChip(
-                                                    selected = isSelected,
-                                                    onClick = { duration = time.toString() },
-                                                    label = { Text("${time}s") }
-                                                )
-                                            }
+                                            val times = mapOf(
+                                            "10s" to 10,
+                                            "30s" to 30,
+                                            "1m" to 60,
+                                            "5m" to 300,
+                                            "1d" to 86400,
+                                            "2d" to 172800,
+                                            "3d" to 259200,
+                                            "7d" to 604800
+                                        )
+                                        times.forEach { (label, time) ->
+                                            val isSelected = duration == time.toString()
+                                            FilterChip(
+                                                selected = isSelected,
+                                                onClick = { duration = time.toString() },
+                                                label = { Text(label) }
+                                            )
+                                        }
                                         }
 
                                         Slider(
-                                            value = duration.toFloat(),
+                                            value = duration.toFloat().coerceIn(10f, 604800f),
                                             onValueChange = { duration = it.toInt().toString() },
-                                            valueRange = 10f..300f,
-                                            steps = 29
+                                            valueRange = 10f..604800f
                                         )
                                     }
                                 }
