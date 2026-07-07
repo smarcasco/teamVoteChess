@@ -739,32 +739,102 @@ fun CollapsibleSection(
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                                     var timeUnit by remember { mutableStateOf("seconds") }
+                                    var durationValue by remember { mutableIntStateOf(60) }
+
+                                    Column {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            val times = mapOf(
-                                            "10s" to 10,
-                                            "30s" to 30,
-                                            "1m" to 60,
-                                            "5m" to 300,
-                                            "1d" to 86400,
-                                            "2d" to 172800,
-                                            "3d" to 259200,
-                                            "7d" to 604800
-                                        )
-                                        times.forEach { (label, time) ->
-                                            val isSelected = duration == time.toString()
-                                            FilterChip(
-                                                selected = isSelected,
-                                                onClick = { duration = time.toString() },
-                                                label = { Text(label) }
-                                            )
+                                            listOf(
+                                                "1m" to 60,
+                                                "10m" to 600,
+                                                "1h" to 3600,
+                                                "1d" to 86400
+                                            ).forEach { (label, time) ->
+                                                FilterChip(
+                                                    selected = duration == time.toString(),
+                                                    onClick = {
+                                                        duration = time.toString()
+                                                        durationValue = time
+                                                        timeUnit = when {
+                                                            time < 60 -> "seconds"
+                                                            time < 3600 -> "minutes"
+                                                            time < 86400 -> "hours"
+                                                            else -> "days"
+                                                        }
+                                                    },
+                                                    label = { Text(label) }
+                                                )
+                                            }
                                         }
+
+                                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            var expanded by remember { mutableStateOf(false) }
+                                            ExposedDropdownMenuBox(
+                                                expanded = expanded,
+                                                onExpandedChange = { expanded = !expanded },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                OutlinedTextField(
+                                                    value = timeUnit,
+                                                    onValueChange = {},
+                                                    readOnly = true,
+                                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                                                    modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
+                                                )
+                                                ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                                    listOf("seconds", "minutes", "hours", "days").forEach { unit ->
+                                                        DropdownMenuItem(
+                                                            text = { Text(unit) },
+                                                            onClick = {
+                                                                timeUnit = unit
+                                                                expanded = false
+                                                                durationValue = when (unit) {
+                                                                    "seconds" -> durationValue.coerceIn(0, 60)
+                                                                    "minutes" -> durationValue.coerceIn(0, 60)
+                                                                    "hours" -> durationValue.coerceIn(0, 23)
+                                                                    "days" -> durationValue.coerceIn(0, 7)
+                                                                    else -> 0
+                                                                }
+                                                                duration = when (unit) {
+                                                                    "seconds" -> durationValue.toString()
+                                                                    "minutes" -> (durationValue * 60).toString()
+                                                                    "hours" -> (durationValue * 3600).toString()
+                                                                    "days" -> (durationValue * 86400).toString()
+                                                                    else -> "0"
+                                                                }
+                                                            }
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        val maxVal = when (timeUnit) {
+                                            "seconds" -> 60f
+                                            "minutes" -> 60f
+                                            "hours" -> 23f
+                                            "days" -> 7f
+                                            else -> 60f
                                         }
 
                                         Slider(
-                                            value = duration.toFloat().coerceIn(10f, 604800f),
-                                            onValueChange = { duration = it.toInt().toString() },
-                                            valueRange = 10f..604800f
+                                            value = durationValue.toFloat().coerceIn(0f, maxVal),
+                                            onValueChange = {
+                                                durationValue = it.toInt()
+                                                duration = when (timeUnit) {
+                                                    "seconds" -> durationValue.toString()
+                                                    "minutes" -> (durationValue * 60).toString()
+                                                    "hours" -> (durationValue * 3600).toString()
+                                                    "days" -> (durationValue * 86400).toString()
+                                                    else -> "0"
+                                                }
+                                            },
+                                            valueRange = 0f..maxVal
                                         )
+                                    }
                                     }
                                 }
                             }
