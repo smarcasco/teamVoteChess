@@ -818,8 +818,21 @@ object UiText {
     fun lastMove(uiLanguage: AppLanguage, move: String): String =
         t(uiLanguage, "last_move", move)
 
-    fun timeRemaining(uiLanguage: AppLanguage, seconds: Long): String =
-        t(uiLanguage, "time_remaining", seconds)
+    fun timeRemaining(uiLanguage: AppLanguage, seconds: Long): String {
+        if (seconds <= 0L) return if (uiLanguage == AppLanguage.Spanish) "Finalizado" else "Finished"
+        val d = seconds / 86400
+        val h = (seconds % 86400) / 3600
+        val m = (seconds % 3600) / 60
+        val s = seconds % 60
+        
+        val parts = mutableListOf<String>()
+        if (d > 0) parts.add("${d}d")
+        if (h > 0) parts.add("${h}h")
+        if (m > 0) parts.add("${m}m")
+        if (s > 0 || parts.isEmpty()) parts.add("${s}s")
+        
+        return parts.joinToString(" ")
+    }
 
     fun voteWaitTurn(uiLanguage: AppLanguage): String =
         t(uiLanguage, "vote_wait_turn")
