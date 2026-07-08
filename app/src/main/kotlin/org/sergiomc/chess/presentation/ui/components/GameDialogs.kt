@@ -961,8 +961,11 @@ fun CollapsibleSection(
                         } else null
                         
                         val totalSeconds = if (noTimeLimit) {
-                            0 // Or a sentinel value for "no limit"
+                            0
                         } else {
+                            // Enviar como está, o si el backend necesita limitación, 
+                            // esto debería ser manejado por la lógica de negocio en el backend.
+                            // Si el backend sigue esperando un rango pequeño, tendrás que ajustarlo allí.
                             when (timeUnit) {
                                 "seconds" -> durationValue
                                 "minutes" -> durationValue * 60
