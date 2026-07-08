@@ -77,6 +77,7 @@ interface UserGameIndexDoc {
   gameCode: string;
   team: Team;
   joinedAt: FirebaseFirestore.FieldValue;
+  leftAt: FirebaseFirestore.Timestamp | null;
 }
 
 interface VoteDoc {
@@ -146,15 +147,17 @@ function normalizeGameCode(value: unknown): string {
 function normalizeVoteDurationSec(value: unknown): number {
   if (value == null) return 30;
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 10 || n > 300) {
-    throw new HttpsError("invalid-argument", "voteDurationSec must be between 10 and 300.");
+  // Allowed up to 1 week (604800 seconds)
+  if (!Number.isFinite(n) || (n !== 0 && (n < 10 || n > 604800))) {
+    throw new HttpsError("invalid-argument", "voteDurationSec must be between 10 and 604800.");
   }
   return Math.floor(n);
 }
 
 function resolveStoredVoteDurationSec(value: unknown): number {
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 10 || n > 300) return 30;
+  // Allowed up to 1 week (604800 seconds)
+  if (!Number.isFinite(n) || (n !== 0 && (n < 10 || n > 604800))) return 30;
   return Math.floor(n);
 }
 
