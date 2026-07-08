@@ -326,8 +326,11 @@ fun GuessOptionsDialog(
                         )
                     }
                 } else {
-                    // Placeholder for BuyCoinsContent
-                    Text(text = "Insufficient funds", color = MaterialTheme.colorScheme.error)
+                    BuyCoinsContent(
+                        uiLanguage = uiLanguage,
+                        onWatchAd = onWatchAd,
+                        onBuyCoins = { packId -> /* Handle purchase */ }
+                    )
                 }
             } else {
                 Column(
@@ -763,18 +766,29 @@ fun CollapsibleSection(
                                                 "1m" to 60,
                                                 "10m" to 600,
                                                 "1h" to 3600,
-                                                "1d" to 86400
+                                                "1d" to 86400,
+                                                "2d" to 172800,
+                                                "3d" to 259200,
+                                                "7d" to 604800
                                             ).forEach { (label, time) ->
                                                 FilterChip(
                                                     selected = duration == time.toString(),
                                                     onClick = {
                                                         duration = time.toString()
-                                                        durationValue = time
+                                                        
+                                                        // Update unit and convert value to fit unit scale
                                                         timeUnit = when {
-                                                            time < 60 -> "seconds"
-                                                            time < 3600 -> "minutes"
-                                                            time < 86400 -> "hours"
-                                                            else -> "days"
+                                                            time >= 86400 -> "days"
+                                                            time >= 3600 -> "hours"
+                                                            time >= 60 -> "minutes"
+                                                            else -> "seconds"
+                                                        }
+                                                        
+                                                        durationValue = when (timeUnit) {
+                                                            "days" -> time / 86400
+                                                            "hours" -> time / 3600
+                                                            "minutes" -> time / 60
+                                                            else -> time
                                                         }
                                                     },
                                                     label = { Text(label) }
@@ -913,6 +927,7 @@ fun CollapsibleSection(
                         }
                     }
 
+                    // Advanced options section (contains 'Jugar a ciegas')
                     if (gameMode != "free") {
                         item {
                             CollapsibleSection(
@@ -1324,10 +1339,10 @@ private fun VoteList(
 }
 
 @Composable
-fun BuyCoinsContent(uiLanguage: AppLanguage, onWatchAd: () -> Unit, onBuyCoins: () -> Unit) {
-    Column {
-        Text(if (uiLanguage == AppLanguage.Spanish) "Monedas insuficientes" else "Insufficient coins")
-        Button(onClick = onWatchAd) { Text(UiText.watchAdCoins(uiLanguage)) }
-        TextButton(onClick = onBuyCoins) { Text(UiText.buyCoins(uiLanguage)) }
-    }
+fun BuyCoinsContent(uiLanguage: AppLanguage, onWatchAd: () -> Unit, onBuyCoins: (String) -> Unit) {
+    org.sergiomc.chess.presentation.ui.components.BuyCoinsContent(
+        uiLanguage = uiLanguage,
+        onWatchAd = onWatchAd,
+        onBuyCoins = onBuyCoins
+    )
 }
