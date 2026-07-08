@@ -655,6 +655,8 @@ class MainViewModel @Inject constructor(
         val cost = if (isBotGame) 50 else 20
 
         if (user.coins < cost) {
+            Log.w(TAG, "createGame failed: Insufficient coins. Required: $cost, Actual: ${user.coins}")
+            _uiState.update { it.copy(error = "Insufficient coins (Need $cost)") }
             return
         }
 
@@ -662,11 +664,13 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             chessRepository.createGame(name, team, voteDurationSec, botTeam, botLevel, restrictedTeamId, selectionMode, maxMovesPerPlayer, noTimeLimit, blindMode)
                 .onSuccess { response ->
+                    Log.d(TAG, "createGame(): success, gameId=${response.gameId}")
                     userRepository.addCoins(user.uid, -cost, "Create Game: $name")
                     _uiState.update { it.copy(isCreatingGame = false) }
                     _events.emit(MainEvent.NavigateToGame(response.gameId, response.gameCode, team))
                 }
                 .onFailure { error -> 
+                    Log.e(TAG, "createGame(): failed", error)
                     _uiState.update { it.copy(isCreatingGame = false, error = error.message) } 
                 }
         }

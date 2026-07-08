@@ -467,6 +467,9 @@ fun CollapsibleSection(
 ) {
     var gameName by remember { mutableStateOf("") }
     var duration by remember { mutableStateOf("60") }
+    // HOISTED time states
+    var timeUnit by remember { mutableStateOf("seconds") }
+    var durationValue by remember { mutableIntStateOf(60) }
     var noTimeLimit by remember { mutableStateOf(false) }
     var selectedSide by remember { mutableStateOf("white") }
     var restrictedTeamId by remember { mutableStateOf<String?>(null) }
@@ -728,8 +731,8 @@ fun CollapsibleSection(
                                         Text(UiText.noTimeLimit(uiLanguage))
                                     }
                                     if (!noTimeLimit) {
-                                        var timeUnit by remember { mutableStateOf("seconds") }
-                                        var durationValue by remember { mutableIntStateOf(60) }
+                                        // Hoisted state used here
+
 
                                         val displayDuration = remember(durationValue, timeUnit) {
                                             val totalSeconds = when (timeUnit) {
@@ -956,7 +959,20 @@ fun CollapsibleSection(
                         val botTeam = if (isBotGame) {
                             if (selectedSide == "white") "black" else "white"
                         } else null
-                        onConfirm(gameName, duration.toInt(), botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer, noTimeLimit, blindMode)
+                        
+                        val totalSeconds = if (noTimeLimit) {
+                            0 // Or a sentinel value for "no limit"
+                        } else {
+                            when (timeUnit) {
+                                "seconds" -> durationValue
+                                "minutes" -> durationValue * 60
+                                "hours" -> durationValue * 3600
+                                "days" -> durationValue * 86400
+                                else -> durationValue
+                            }
+                        }
+                        
+                        onConfirm(gameName, totalSeconds, botTeam, selectedSide, if (isBotGame) botLevel else null, restrictedTeamId, selectionMode, maxMovesPerPlayer, noTimeLimit, blindMode)
                     }) {
                         Text(UiText.confirm(uiLanguage))
                     }
