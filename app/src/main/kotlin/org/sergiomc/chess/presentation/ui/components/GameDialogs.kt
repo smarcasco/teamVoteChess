@@ -326,11 +326,8 @@ fun GuessOptionsDialog(
                         )
                     }
                 } else {
-                    BuyCoinsContent(
-                        uiLanguage = uiLanguage,
-                        onWatchAd = onWatchAd,
-                        onBuyCoins = { }
-                    )
+                    // Placeholder for BuyCoinsContent
+                    Text(text = "Insufficient funds", color = MaterialTheme.colorScheme.error)
                 }
             } else {
                 Column(
@@ -453,7 +450,7 @@ fun CollapsibleSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
  fun CreateGameDialog(
     uiLanguage: AppLanguage,
@@ -758,7 +755,6 @@ fun CollapsibleSection(
                                             style = MaterialTheme.typography.bodySmall,
                                             modifier = Modifier.padding(bottom = 4.dp)
                                         )
-
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1324,5 +1320,14 @@ private fun VoteList(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun BuyCoinsContent(uiLanguage: AppLanguage, onWatchAd: () -> Unit, onBuyCoins: () -> Unit) {
+    Column {
+        Text(if (uiLanguage == AppLanguage.Spanish) "Monedas insuficientes" else "Insufficient coins")
+        Button(onClick = onWatchAd) { Text(UiText.watchAdCoins(uiLanguage)) }
+        TextButton(onClick = onBuyCoins) { Text(UiText.buyCoins(uiLanguage)) }
     }
 }
