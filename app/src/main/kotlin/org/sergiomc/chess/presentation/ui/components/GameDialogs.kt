@@ -731,8 +731,30 @@ fun CollapsibleSection(
                                         var timeUnit by remember { mutableStateOf("seconds") }
                                         var durationValue by remember { mutableIntStateOf(60) }
 
+                                        val displayDuration = remember(durationValue, timeUnit) {
+                                            val totalSeconds = when (timeUnit) {
+                                                "seconds" -> durationValue
+                                                "minutes" -> durationValue * 60
+                                                "hours" -> durationValue * 3600
+                                                "days" -> durationValue * 86400
+                                                else -> durationValue
+                                            }
+                                            
+                                            val days = totalSeconds / 86400
+                                            val hours = (totalSeconds % 86400) / 3600
+                                            val minutes = (totalSeconds % 3600) / 60
+                                            val seconds = totalSeconds % 60
+                                            
+                                            buildList {
+                                                if (days > 0) add("$days d")
+                                                if (hours > 0) add("$hours h")
+                                                if (minutes > 0) add("$minutes m")
+                                                if (seconds > 0) add("$seconds s")
+                                            }.joinToString(" ")
+                                        }
+
                                         Text(
-                                            text = "$duration s",
+                                            text = displayDuration,
                                             style = MaterialTheme.typography.bodySmall,
                                             modifier = Modifier.padding(bottom = 4.dp)
                                         )
