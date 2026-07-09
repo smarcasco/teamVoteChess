@@ -40,16 +40,21 @@ android {
                 keyAlias = keyAl
                 keyPassword = keyPass
             } else {
-                // Si no hay firma, deshabilitamos la firma para evitar errores, 
-                // aunque esto generará un APK/Bundle no firmado que no sirve para Play Store
-                println("WARNING: Signing configuration missing! Bundle will be unsigned.")
+                // Si no hay firma, deshabilitamos la firma para evitar errores
+                // Al quitar la línea 'signingConfig = ...' en el buildTypes, 
+                // el sistema usará la firma de debug por defecto, lo cual NO es apto para Play Store.
+                println("WARNING: Signing configuration missing! Bundle will NOT be signed correctly for Play Store.")
             }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // Solo asignar si hay configuración de firma
+            val storeFilePath = project.findProperty("VOTECHESS_STORE_FILE") as? String
+            if (!storeFilePath.isNullOrEmpty()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
