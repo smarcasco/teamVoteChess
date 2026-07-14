@@ -27,13 +27,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            // Se usará esta configuración solo cuando esté configurada
+        }
+    }
+
     buildTypes {
         release {
-            // Solo asignar si hay configuración de firma
-            val storeFilePath = project.findProperty("VOTECHESS_STORE_FILE") as? String
-            if (!storeFilePath.isNullOrEmpty()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
