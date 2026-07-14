@@ -16,3 +16,4 @@ local.properties
 *.jks
 *.keystore
 
+/upload_certificate.pem

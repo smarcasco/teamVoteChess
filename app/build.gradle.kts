@@ -27,27 +27,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    signingConfigs {
-        create("release") {
-            val storeFilePath = project.findProperty("VOTECHESS_STORE_FILE") as? String
-            val storePass = project.findProperty("VOTECHESS_STORE_PASSWORD") as? String
-            val keyAl = project.findProperty("VOTECHESS_KEY_ALIAS") as? String
-            val keyPass = project.findProperty("VOTECHESS_KEY_PASSWORD") as? String
-
-            if (!storeFilePath.isNullOrEmpty() && !storePass.isNullOrEmpty() && !keyAl.isNullOrEmpty() && !keyPass.isNullOrEmpty()) {
-                storeFile = file(storeFilePath)
-                storePassword = storePass
-                keyAlias = keyAl
-                keyPassword = keyPass
-            } else {
-                // Si no hay firma, deshabilitamos la firma para evitar errores
-                // Al quitar la línea 'signingConfig = ...' en el buildTypes, 
-                // el sistema usará la firma de debug por defecto, lo cual NO es apto para Play Store.
-                println("WARNING: Signing configuration missing! Bundle will NOT be signed correctly for Play Store.")
-            }
-        }
-    }
-
     buildTypes {
         release {
             // Solo asignar si hay configuración de firma
