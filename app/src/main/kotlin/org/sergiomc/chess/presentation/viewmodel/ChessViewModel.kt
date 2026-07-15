@@ -681,7 +681,12 @@ class ChessViewModel @Inject constructor(
                         lastMoveResult = if (roundChanged) null else it.lastMoveResult,
                         canGoBack = newViewingIndex > 0,
                         canGoForward = newViewingIndex < snapshot.pgnMoves.size,
-                        lastMove = lastMoveCoords
+                        lastMove = lastMoveCoords,
+                        canTriggerBotManually = snapshot.status == "active" &&
+                                snapshot.botTeam == snapshot.turn &&
+                                snapshot.createdBy == currentUserUid &&
+                                snapshot.voteRound > 0 &&
+                                !snapshot.currentRoundVotes.containsKey("bot")
                     ) }
                     
                     viewingMoveIndex = newViewingIndex
@@ -2328,6 +2333,11 @@ class ChessViewModel @Inject constructor(
         _uiState.update { it.copy(showPositionGameOverDialog = false) }
     }
 
+    fun triggerBotManually() {
+        val snapshot = _uiState.value.gameSnapshot ?: return
+        triggerBotMove(snapshot.fen, snapshot.voteRound, snapshot.botLevel ?: 1, 0)
+    }
+
     fun voteResign() {
         val id = gameId ?: return
         viewModelScope.launch {
@@ -2535,6 +2545,7 @@ data class ChessUiState(
     val isAnalyzingHeuristic: Boolean = false,
     val heuristicResult: org.sergiomc.chess.domain.analysis.HeuristicAnalyzer.HeuristicResult? = null,
     val isSubmittingResignVote: Boolean = false,
+    val canTriggerBotManually: Boolean = false,
     val isPositionMode: Boolean = false,
     val isFreeMode: Boolean = false,
     val positionIsChess960: Boolean = false,

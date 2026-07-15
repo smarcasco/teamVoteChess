@@ -25,6 +25,9 @@ interface SettingsRepository {
     fun saveGuessFailedMove(gameId: String, entry: GuessFailedMoveEntry)
     fun getGuessFailedMoves(gameId: String): List<GuessFailedMoveEntry>
     fun clearGuessFailedMoves(gameId: String)
+    
+    fun addSavedAccount(email: String)
+    fun getSavedAccounts(): Set<String>
 }
 
 data class SavedGuessGame(

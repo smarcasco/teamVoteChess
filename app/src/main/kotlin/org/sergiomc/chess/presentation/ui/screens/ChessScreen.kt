@@ -958,6 +958,18 @@ fun ChessScreen(
                             }
                         }
 
+                        if (uiState.canTriggerBotManually) {
+                            Button(
+                                onClick = { viewModel.triggerBotManually() },
+                                modifier = Modifier.padding(vertical = 8.dp).fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (uiLanguage == AppLanguage.Spanish) "Mover Bot" else "Move Bot")
+                            }
+                        }
+
                         // Creator "Close round" button for no-time-limit games (round >= 1, at least 1 vote)
                         if (!uiState.isGuessMode && !uiState.isFreeMode && snapshot != null
                             && snapshot.noTimeLimit

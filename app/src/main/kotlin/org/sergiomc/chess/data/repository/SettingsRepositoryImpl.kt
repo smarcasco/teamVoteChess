@@ -142,6 +142,7 @@ class SettingsRepositoryImpl @Inject constructor(
     private val KEY_CURRENT_GUESS_GAME_ID = "current_guess_game_id"
     // Played games (JSON array of gameIds)
     private val KEY_PLAYED_GAME_IDS = "played_game_ids"
+    private val KEY_SAVED_ACCOUNTS = "saved_accounts"
 
     /** Migrate legacy single-game entry into the multi-game map if needed. */
     private fun migrateIfNeeded(prefs: android.content.SharedPreferences): JSONObject {
@@ -244,6 +245,18 @@ class SettingsRepositoryImpl @Inject constructor(
     override fun getAllPlayedGameIds(): Set<String> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getStringSet(KEY_PLAYED_GAME_IDS, emptySet()) ?: emptySet()
+    }
+
+    override fun addSavedAccount(email: String) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val existing = prefs.getStringSet(KEY_SAVED_ACCOUNTS, emptySet()) ?: emptySet()
+        val updated = existing.toMutableSet().apply { add(email) }
+        prefs.edit().putStringSet(KEY_SAVED_ACCOUNTS, updated).apply()
+    }
+
+    override fun getSavedAccounts(): Set<String> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getStringSet(KEY_SAVED_ACCOUNTS, emptySet()) ?: emptySet()
     }
 
     override fun saveGuessFailedMove(gameId: String, entry: GuessFailedMoveEntry) {

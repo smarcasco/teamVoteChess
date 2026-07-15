@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,12 +39,23 @@ fun LoginScreen(
     onLoginClick: (String, String) -> Unit,
     onRegisterClick: (String, String, String, String, AppLanguage) -> Unit,
     onGoogleSignInClick: () -> Unit = {},
+    savedAccounts: Set<String> = emptySet(),
+    prefillEmail: String? = null,
     onClearError: () -> Unit
 ) {
-    var email by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf(prefillEmail ?: "") }
+    
+    // Auto-prefill if the ViewModel signals a pending email switch
+    LaunchedEffect(prefillEmail) {
+        if (prefillEmail != null) {
+            email = prefillEmail
+        }
+    }
+
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var showRegisterDialog by remember { mutableStateOf(false) }
+    var showAccountSelector by remember { mutableStateOf(false) }
 
     var regEmail by remember { mutableStateOf("") }
     var regPassword by remember { mutableStateOf("") }
@@ -92,8 +106,40 @@ fun LoginScreen(
             onValueChange = { email = it },
             label = { Text(UiText.email(currentLanguage)) },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            trailingIcon = {
+                if (savedAccounts.isNotEmpty()) {
+                    IconButton(onClick = { showAccountSelector = true }) {
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Select account")
+                    }
+                }
+            }
         )
+
+        if (showAccountSelector) {
+            AlertDialog(
+                onDismissRequest = { showAccountSelector = false },
+                title = { Text(if (currentLanguage == AppLanguage.Spanish) "Cuentas guardadas" else "Saved accounts") },
+                text = {
+                    LazyColumn {
+                        items(savedAccounts.toList()) { account ->
+                            androidx.compose.material3.TextButton(
+                                onClick = {
+                                    email = account
+                                    showAccountSelector = false
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(account)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showAccountSelector = false }) { Text("Close") }
+                }
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 

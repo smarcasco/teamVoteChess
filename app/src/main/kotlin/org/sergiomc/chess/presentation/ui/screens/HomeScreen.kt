@@ -141,6 +141,8 @@ fun HomeScreen(
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
     onLogoutClick: () -> Unit,
+    onSwitchAccount: (String) -> Unit = {},
+    savedAccounts: Set<String> = emptySet(),
     onUpdateLastLogin: () -> Unit = {},
     onDeleteGame: (String) -> Unit = {},
     onGetGameMembers: suspend (String) -> List<GameMemberItem> = { emptyList() },
@@ -380,6 +382,28 @@ fun HomeScreen(
                         onLogoutClick()
                     }
                 )
+                
+                // Account Switcher in Drawer
+                if (savedAccounts.isNotEmpty()) {
+                    Text(
+                        text = if (uiLanguage == AppLanguage.Spanish) "Otras cuentas" else "Other accounts",
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                    savedAccounts.forEach { accountEmail ->
+                        if (accountEmail != userEmail) {
+                            NavigationDrawerItem(
+                                icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                                label = { Text(accountEmail) },
+                                selected = false,
+                                onClick = {
+                                    scope.launch { drawerState.close() }
+                                    onSwitchAccount(accountEmail)
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
     ) {

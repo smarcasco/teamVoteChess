@@ -604,11 +604,30 @@ class MainViewModel @Inject constructor(
 
     fun logout() {
         viewModelScope.launch {
+            val user = _uiState.value.currentUser
+            if (user != null) {
+                settingsRepository.addSavedAccount(user.email)
+            }
             userRepository.logout()
             // Clear temporary premium on logout as requested by the requirement
             settingsRepository.saveTempPremiumUnlock(0)
             _uiState.update { it.copy(isTempPremiumActive = false, tempPremiumExpiryMs = 0) }
         }
+    }
+
+    fun switchAccount(email: String) {
+        viewModelScope.launch {
+            val currentUser = _uiState.value.currentUser
+            if (currentUser != null) {
+                settingsRepository.addSavedAccount(currentUser.email)
+            }
+            userRepository.logout()
+            _uiState.update { it.copy(currentUser = null, pendingLoginEmail = email) }
+        }
+    }
+
+    fun clearPendingLoginEmail() {
+        _uiState.update { it.copy(pendingLoginEmail = null) }
     }
 
     fun updateProfile(name: String, lastName: String, language: AppLanguage) {
@@ -725,6 +744,8 @@ class MainViewModel @Inject constructor(
 
     fun getSavedGuessGame() = settingsRepository.getSavedGuessGame()
 
+    fun getSavedAccounts() = settingsRepository.getSavedAccounts()
+
     fun clearSavedGuessGame() = settingsRepository.clearSavedGuessGame()
 
     fun getAllSavedGuessGames() = settingsRepository.getAllSavedGuessGames()
@@ -810,6 +831,7 @@ data class MainUiState(
     val registerSuccess: String? = null,
     val emailNotVerified: String? = null,
     val passwordResetEmail: String? = null,
+    val pendingLoginEmail: String? = null, // Added this
     val allUsers: List<UserProfile> = emptyList(),
     val selectedGuessResult: GuessResult? = null,
     val allPlayedGuessGameIds: Set<String> = emptySet(),

@@ -271,7 +271,12 @@ fun MainContent(
                     viewModel.register(email, pass, name, last, lang)
                 },
                 onGoogleSignInClick = { launchGoogleSignIn() },
-                onClearError = { viewModel.clearError() }
+                savedAccounts = viewModel.getSavedAccounts(),
+                prefillEmail = uiState.pendingLoginEmail,
+                onClearError = { 
+                    viewModel.clearError() 
+                    viewModel.clearPendingLoginEmail()
+                }
             )
 
             AppScreen.Home -> {
@@ -320,6 +325,8 @@ fun MainContent(
                 onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },
                 onChangePasswordClick = { old, new, _ -> viewModel.changePassword(old, new) },
                 onLogoutClick = { viewModel.logout() },
+                onSwitchAccount = { email -> viewModel.switchAccount(email) },
+                savedAccounts = viewModel.getSavedAccounts(),
                 onUpdateLastLogin = {
                     uiState.currentUser?.let { user ->
                         val now = Date()

@@ -466,7 +466,7 @@ fun CollapsibleSection(
     onFreePlay: () -> Unit = {}
 ) {
     var gameName by remember { mutableStateOf("") }
-    var duration by remember { mutableStateOf("60") }
+    var duration by remember { mutableStateOf("60") } // Mantener para el FilterChip
     // HOISTED time states
     var timeUnit by remember { mutableStateOf("seconds") }
     var durationValue by remember { mutableIntStateOf(60) }
