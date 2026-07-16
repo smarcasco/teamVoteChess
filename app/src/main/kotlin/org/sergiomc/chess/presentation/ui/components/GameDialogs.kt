@@ -1205,9 +1205,8 @@ fun VotesDialog(
             },
             confirmButton = {
                 Button(onClick = {
-                    // Aquí llamamos a viewModel.setActingAsStudent(studentToVoteFor)
-                    // Como estamos dentro de un componente, pasamos esta acción hacia arriba
-                    // Pero para facilitar el flujo, asumiremos que se debe pasar una callback onActForPlayer
+                    onActAsStudent(studentToVoteFor!!)
+                    studentToVoteFor = null
                 }) { Text("Sí") }
             },
             dismissButton = {
