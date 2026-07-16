@@ -67,6 +67,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.ColorOption
@@ -1246,6 +1247,7 @@ fun VotesDialog(
                         myVotesCount = myVotesCount,
                         maxMoves = maxMoves,
                         onSkipPlayer = {},
+                        onActAsStudent = {},
                         isLeader = false
                     )
                 } else {
@@ -1262,6 +1264,7 @@ fun VotesDialog(
                             myVotesCount = myVotesCount,
                             maxMoves = maxMoves,
                             onSkipPlayer = { showSkipConfirmDialog = it },
+                            onActAsStudent = { studentToVoteFor = it },
                             isLeader = isLeader
                         )
                     } else {
@@ -1300,6 +1303,7 @@ private fun VoteList(
     myVotesCount: Int,
     maxMoves: Int,
     onSkipPlayer: (String) -> Unit,
+    onActAsStudent: (String) -> Unit,
     isLeader: Boolean
 ) {
     var showSkippedExpanded by remember { mutableStateOf(false) }

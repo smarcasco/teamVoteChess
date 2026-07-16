@@ -521,4 +521,8 @@ class UserRepositoryImpl @Inject constructor(
             }
         awaitClose { subscription.remove() }
     }
+
+    override suspend fun setTeacher(uid: String, teacherEmail: String): Result<Unit> = runCatching {
+        firestore.collection("users").document(uid).update("teacherEmail", teacherEmail).await()
+    }
 }

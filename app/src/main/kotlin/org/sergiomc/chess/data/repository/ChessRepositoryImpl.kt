@@ -430,9 +430,13 @@ class ChessRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun submitVote(gameId: String, move: String): Result<SubmitVoteResponse> = runCatching {
+    override suspend fun submitVote(gameId: String, move: String, voterUid: String?): Result<SubmitVoteResponse> = runCatching {
+        val params = mutableMapOf("gameId" to gameId, "move" to move)
+        if (voterUid != null) {
+            params["voterUid"] = voterUid
+        }
         val result = functions.getHttpsCallable("submitVote")
-            .call(mapOf("gameId" to gameId, "move" to move))
+            .call(params)
             .await()
         val data = result.getData() as? Map<*, *>
         SubmitVoteResponse(
@@ -461,6 +465,12 @@ class ChessRepositoryImpl @Inject constructor(
             resignCount = (data?.get("resignCount") as? Number)?.toInt() ?: 0,
             teamSize = (data?.get("teamSize") as? Number)?.toInt() ?: 0
         )
+    }
+
+    override suspend fun skipPlayer(gameId: String, userId: String): Result<Unit> = runCatching {
+        functions.getHttpsCallable("skipPlayer")
+            .call(mapOf("gameId" to gameId, "userId" to userId))
+            .await()
     }
 
 
