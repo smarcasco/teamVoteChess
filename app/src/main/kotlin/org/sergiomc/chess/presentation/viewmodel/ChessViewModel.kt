@@ -688,7 +688,8 @@ class ChessViewModel @Inject constructor(
                                 snapshot.voteRound > 0 &&
                                 !snapshot.currentRoundVotes.containsKey("bot"),
                         usersWhoHaventVoted = snapshot.players.filter { (uid, _) ->
-                            !snapshot.currentRoundVotes.containsKey(uid) && !snapshot.skippedPlayers.contains(uid)
+                            val hasVoted = snapshot.currentRoundVotes.keys.any { it == uid || it.startsWith("${uid}_") }
+                            !hasVoted && !snapshot.skippedPlayers.contains(uid)
                         }.keys.toList(),
                         skippedPlayers = snapshot.players.filter { (uid, _) ->
                             snapshot.skippedPlayers.contains(uid)
