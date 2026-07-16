@@ -1153,16 +1153,39 @@ fun VotesDialog(
     players: Map<String, String>,
     playerTeams: Map<String, String>,
     currentVotes: Map<String, String>,
+    usersWhoHaventVoted: List<String>,
+    skippedPlayers: List<String>,
     myUid: String,
     turn: String,
     maxMoves: Int = 1,
     isGameFinished: Boolean = false,
+    onSkipPlayer: (String) -> Unit = {},
+    isLeader: Boolean = false,
     onDismiss: () -> Unit
 ) {
     val myTeam = playerTeams[myUid]?.lowercase()
     val myVotesCount = currentVotes.keys.count { it == myUid || it.startsWith("${myUid}_") }
     val hasVotedAll = myVotesCount >= maxMoves
     val isMyTeamTurn = myTeam == turn.lowercase()
+
+    var showSkipConfirmDialog by remember { mutableStateOf<String?>(null) }
+
+    if (showSkipConfirmDialog != null) {
+        AlertDialog(
+            onDismissRequest = { showSkipConfirmDialog = null },
+            title = { Text(if (uiLanguage == AppLanguage.Spanish) "Confirmar" else "Confirm") },
+            text = { Text(if (uiLanguage == AppLanguage.Spanish) "¿Seguro que quieres saltar a este jugador?" else "Are you sure you want to skip this player?") },
+            confirmButton = {
+                Button(onClick = {
+                    onSkipPlayer(showSkipConfirmDialog!!)
+                    showSkipConfirmDialog = null
+                }) { Text("Sí") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSkipConfirmDialog = null }) { Text("No") }
+            }
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1187,24 +1210,32 @@ fun VotesDialog(
                     VoteList(
                         teamToDisplay = teamToShow,
                         currentVotes = currentVotes,
+                        usersWhoHaventVoted = emptyList(),
+                        skippedPlayers = emptyList(),
                         players = players,
                         playerTeams = playerTeams,
                         uiLanguage = uiLanguage,
                         isRestricted = false,
                         myVotesCount = myVotesCount,
-                        maxMoves = maxMoves
+                        maxMoves = maxMoves,
+                        onSkipPlayer = {},
+                        isLeader = false
                     )
                 } else {
                     if (isMyTeamTurn) {
                         VoteList(
                             teamToDisplay = turn.lowercase(),
                             currentVotes = currentVotes,
+                            usersWhoHaventVoted = usersWhoHaventVoted,
+                            skippedPlayers = skippedPlayers,
                             players = players,
                             playerTeams = playerTeams,
                             uiLanguage = uiLanguage,
                             isRestricted = !hasVotedAll,
                             myVotesCount = myVotesCount,
-                            maxMoves = maxMoves
+                            maxMoves = maxMoves,
+                            onSkipPlayer = { showSkipConfirmDialog = it },
+                            isLeader = isLeader
                         )
                     } else {
                         Text(
@@ -1233,13 +1264,19 @@ fun VotesDialog(
 private fun VoteList(
     teamToDisplay: String,
     currentVotes: Map<String, String>,
+    usersWhoHaventVoted: List<String>,
+    skippedPlayers: List<String>,
     players: Map<String, String>,
     playerTeams: Map<String, String>,
     uiLanguage: AppLanguage,
     isRestricted: Boolean,
     myVotesCount: Int,
-    maxMoves: Int
+    maxMoves: Int,
+    onSkipPlayer: (String) -> Unit,
+    isLeader: Boolean
 ) {
+    var showSkippedExpanded by remember { mutableStateOf(false) }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
@@ -1270,12 +1307,7 @@ private fun VoteList(
 
         if (isRestricted) {
             item {
-                val message = if (maxMoves > 1) {
-                    UiText.mustCastAllVotes(uiLanguage)
-                } else {
-                    UiText.voteMustVoteToSee(uiLanguage)
-                }
-
+                val message = if (maxMoves > 1) UiText.mustCastAllVotes(uiLanguage) else UiText.voteMustVoteToSee(uiLanguage)
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
@@ -1290,65 +1322,56 @@ private fun VoteList(
                 uid in teamUids
             }
 
+            // 1. Votados
             if (votesForTeam.isEmpty()) {
                 item {
-                    Text(
-                        UiText.noVotesYet(uiLanguage),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
+                    Text(UiText.noVotesYet(uiLanguage), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(8.dp))
                 }
             } else {
                 val groupedByMove = votesForTeam.entries
                     .groupBy({ it.value }, { it.key.split("_")[0] })
-
                 items(groupedByMove.toList()) { (move, uids) ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        )
-                    ) {
+                    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))) {
                         Column(modifier = Modifier.padding(8.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = move,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Badge(
-                                    containerColor = MaterialTheme.colorScheme.primary
-                                ) {
-                                    Text(uids.size.toString())
-                                }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Text(text = move, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                                Badge(containerColor = MaterialTheme.colorScheme.primary) { Text(uids.size.toString()) }
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                uids.distinct().forEach { uid ->
-                                    val name = players[uid] ?: "Unknown"
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                        modifier = Modifier.alpha(0.8f)
-                                    ) {
-                                        Text(
-                                            text = name,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
-                                    }
-                                }
-                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Sin votar
+            item {
+                Text(
+                    text = "${if (uiLanguage == AppLanguage.Spanish) "Sin votar" else "Not voted"} (${usersWhoHaventVoted.size})",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+                )
+            }
+            items(usersWhoHaventVoted) { uid ->
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(players[uid] ?: "Unknown", modifier = Modifier.weight(1f))
+                    if (isLeader) {
+                        Button(onClick = { onSkipPlayer(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)) {
+                            Text(if (uiLanguage == AppLanguage.Spanish) "Votar por" else "Vote for", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+
+            // 3. Saltados
+            if (skippedPlayers.isNotEmpty()) {
+                item {
+                    CollapsibleSection(
+                        title = "${if (uiLanguage == AppLanguage.Spanish) "Saltados" else "Skipped"} (${skippedPlayers.size})",
+                        isExpanded = showSkippedExpanded,
+                        onToggle = { showSkippedExpanded = !showSkippedExpanded }
+                    ) {
+                        skippedPlayers.forEach { uid ->
+                            Text(players[uid] ?: "Unknown", modifier = Modifier.padding(16.dp))
                         }
                     }
                 }

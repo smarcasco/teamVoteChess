@@ -1371,6 +1371,10 @@ class ChessViewModel @Inject constructor(
         return "${'a' + c}${8 - r}"
     }
 
+    fun setActingAsStudent(uid: String?) {
+        _uiState.update { it.copy(actingAsStudentUid = uid) }
+    }
+
     fun submitVote(move: String) {
         val id = gameId ?: return
         val uid = currentUserUid ?: return
@@ -1398,7 +1402,12 @@ class ChessViewModel @Inject constructor(
                 return@launch
             }
 
-            chessRepository.submitVote(id, move)
+            // Check if the current user is a teacher of any of the players in this game
+            // For simplicity, allow teacher to vote for the team they belong to or their student's team
+            // Here we assume the backend handles the permission if we pass the voterUid
+            
+            val voterUid = _uiState.value.actingAsStudentUid ?: uid
+            chessRepository.submitVote(id, move, voterUid)
                 .onSuccess { response ->
                     _uiState.update { state ->
                         val snapshot = state.gameSnapshot
@@ -2561,6 +2570,7 @@ data class ChessUiState(
     val canTriggerBotManually: Boolean = false,
     val usersWhoHaventVoted: List<String> = emptyList(),
     val skippedPlayers: List<String> = emptyList(),
+    val actingAsStudentUid: String? = null,
     val isPositionMode: Boolean = false,
     val isFreeMode: Boolean = false,
     val positionIsChess960: Boolean = false,

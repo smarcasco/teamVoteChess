@@ -22,7 +22,7 @@ interface ChessRepository {
 
     // Game play methods
     fun getGameById(gameId: String): Flow<Result<GameSnapshot>>
-    suspend fun submitVote(gameId: String, move: String): Result<SubmitVoteResponse>
+    suspend fun submitVote(gameId: String, move: String, voterUid: String? = null): Result<SubmitVoteResponse>
     suspend fun skipPlayer(gameId: String, userId: String): Result<Unit>
     suspend fun closeVoteRound(gameId: String, force: Boolean = false): Result<Unit>
     suspend fun voteResign(gameId: String): Result<VoteResignResponse>
