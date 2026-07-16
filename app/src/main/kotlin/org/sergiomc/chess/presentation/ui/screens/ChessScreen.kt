@@ -1928,6 +1928,7 @@ fun ChessScreen(
                 uiLanguage = uiLanguage,
                 players = snapshot?.players ?: emptyMap(),
                 playerTeams = snapshot?.playerTeams ?: emptyMap(),
+                playerEmails = snapshot?.playerEmails ?: emptyMap(),
                 currentVotes = snapshot?.currentRoundVotes ?: emptyMap(),
                 usersWhoHaventVoted = uiState.usersWhoHaventVoted,
                 skippedPlayers = uiState.skippedPlayers,

@@ -689,10 +689,10 @@ class ChessViewModel @Inject constructor(
                                 !snapshot.currentRoundVotes.containsKey("bot"),
                         usersWhoHaventVoted = snapshot.players.filter { (uid, _) ->
                             !snapshot.currentRoundVotes.containsKey(uid) && !snapshot.skippedPlayers.contains(uid)
-                        }.values.toList(),
+                        }.keys.toList(),
                         skippedPlayers = snapshot.players.filter { (uid, _) ->
                             snapshot.skippedPlayers.contains(uid)
-                        }.values.toList()
+                        }.keys.toList()
                     ) }
                     
                     viewingMoveIndex = newViewingIndex

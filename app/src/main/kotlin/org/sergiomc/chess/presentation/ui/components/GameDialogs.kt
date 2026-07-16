@@ -1153,6 +1153,7 @@ fun VotesDialog(
     uiLanguage: AppLanguage,
     players: Map<String, String>,
     playerTeams: Map<String, String>,
+    playerEmails: Map<String, String> = emptyMap(),
     currentVotes: Map<String, String>,
     usersWhoHaventVoted: List<String>,
     skippedPlayers: List<String>,
@@ -1242,6 +1243,7 @@ fun VotesDialog(
                         skippedPlayers = emptyList(),
                         players = players,
                         playerTeams = playerTeams,
+                        playerEmails = playerEmails,
                         uiLanguage = uiLanguage,
                         isRestricted = false,
                         myVotesCount = myVotesCount,
@@ -1259,6 +1261,7 @@ fun VotesDialog(
                             skippedPlayers = skippedPlayers,
                             players = players,
                             playerTeams = playerTeams,
+                            playerEmails = playerEmails,
                             uiLanguage = uiLanguage,
                             isRestricted = !hasVotedAll,
                             myVotesCount = myVotesCount,
@@ -1298,6 +1301,7 @@ private fun VoteList(
     skippedPlayers: List<String>,
     players: Map<String, String>,
     playerTeams: Map<String, String>,
+    playerEmails: Map<String, String> = emptyMap(),
     uiLanguage: AppLanguage,
     isRestricted: Boolean,
     myVotesCount: Int,
@@ -1384,13 +1388,12 @@ private fun VoteList(
             }
             items(usersWhoHaventVoted) { uid ->
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(players[uid] ?: "Unknown", modifier = Modifier.weight(1f))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(players[uid]?.ifBlank { null } ?: playerEmails[uid] ?: "Unknown")
+                    }
                     if (isLeader) {
                         Button(onClick = { onSkipPlayer(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary), modifier = Modifier.padding(end = 4.dp)) {
                             Text(if (uiLanguage == AppLanguage.Spanish) "Saltar" else "Skip", fontSize = 10.sp)
-                        }
-                        Button(onClick = { onActAsStudent(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
-                            Text(if (uiLanguage == AppLanguage.Spanish) "Votar por" else "Vote for", fontSize = 10.sp)
                         }
                     }
                 }
