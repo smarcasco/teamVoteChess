@@ -1160,6 +1160,7 @@ fun VotesDialog(
     maxMoves: Int = 1,
     isGameFinished: Boolean = false,
     onSkipPlayer: (String) -> Unit = {},
+    onActAsStudent: (String) -> Unit = {},
     isLeader: Boolean = false,
     onDismiss: () -> Unit
 ) {
@@ -1169,6 +1170,7 @@ fun VotesDialog(
     val isMyTeamTurn = myTeam == turn.lowercase()
 
     var showSkipConfirmDialog by remember { mutableStateOf<String?>(null) }
+    var studentToVoteFor by remember { mutableStateOf<String?>(null) }
 
     if (showSkipConfirmDialog != null) {
         AlertDialog(
@@ -1183,6 +1185,31 @@ fun VotesDialog(
             },
             dismissButton = {
                 TextButton(onClick = { showSkipConfirmDialog = null }) { Text("No") }
+            }
+        )
+    }
+
+    if (studentToVoteFor != null) {
+        AlertDialog(
+            onDismissRequest = { studentToVoteFor = null },
+            title = { Text(if (uiLanguage == AppLanguage.Spanish) "Votar en nombre de" else "Vote on behalf of") },
+            text = { 
+                Text(
+                    if (uiLanguage == AppLanguage.Spanish) 
+                        "¿Quieres votar en nombre de ${players[studentToVoteFor]}?" 
+                    else 
+                        "Do you want to vote on behalf of ${players[studentToVoteFor]}?"
+                ) 
+            },
+            confirmButton = {
+                Button(onClick = {
+                    // Aquí llamamos a viewModel.setActingAsStudent(studentToVoteFor)
+                    // Como estamos dentro de un componente, pasamos esta acción hacia arriba
+                    // Pero para facilitar el flujo, asumiremos que se debe pasar una callback onActForPlayer
+                }) { Text("Sí") }
+            },
+            dismissButton = {
+                TextButton(onClick = { studentToVoteFor = null }) { Text("No") }
             }
         )
     }
@@ -1355,8 +1382,11 @@ private fun VoteList(
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(players[uid] ?: "Unknown", modifier = Modifier.weight(1f))
                     if (isLeader) {
-                        Button(onClick = { onSkipPlayer(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)) {
-                            Text(if (uiLanguage == AppLanguage.Spanish) "Votar por" else "Vote for", style = MaterialTheme.typography.labelSmall)
+                        Button(onClick = { onSkipPlayer(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary), modifier = Modifier.padding(end = 4.dp)) {
+                            Text(if (uiLanguage == AppLanguage.Spanish) "Saltar" else "Skip", fontSize = 10.sp)
+                        }
+                        Button(onClick = { onActAsStudent(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
+                            Text(if (uiLanguage == AppLanguage.Spanish) "Votar por" else "Vote for", fontSize = 10.sp)
                         }
                     }
                 }

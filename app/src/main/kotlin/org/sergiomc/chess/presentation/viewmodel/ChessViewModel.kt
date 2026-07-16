@@ -1375,6 +1375,10 @@ class ChessViewModel @Inject constructor(
         _uiState.update { it.copy(actingAsStudentUid = uid) }
     }
 
+    fun cancelActingAsStudent() {
+        _uiState.update { it.copy(actingAsStudentUid = null) }
+    }
+
     fun submitVote(move: String) {
         val id = gameId ?: return
         val uid = currentUserUid ?: return
