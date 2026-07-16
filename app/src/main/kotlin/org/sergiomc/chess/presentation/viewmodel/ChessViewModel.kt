@@ -2360,8 +2360,19 @@ class ChessViewModel @Inject constructor(
 
     fun skipPlayer(uid: String) {
         val id = gameId ?: return
+        
+        // Optimistic update
+        _uiState.update { state ->
+            val snapshot = state.gameSnapshot?.let { 
+                it.copy(skippedPlayers = it.skippedPlayers + uid) 
+            }
+            state.copy(gameSnapshot = snapshot)
+        }
+
         viewModelScope.launch {
-            chessRepository.skipPlayer(id, uid)
+            chessRepository.skipPlayer(id, uid).onFailure {
+                // In case of error, reload snapshot or handle revert
+            }
         }
     }
 

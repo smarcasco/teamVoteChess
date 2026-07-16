@@ -1391,7 +1391,7 @@ private fun VoteList(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(players[uid]?.ifBlank { null } ?: playerEmails[uid] ?: "Unknown")
                     }
-                    if (isLeader) {
+                    if (isLeader && uid != "bot") {
                         Button(onClick = { onSkipPlayer(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary), modifier = Modifier.padding(end = 4.dp)) {
                             Text(if (uiLanguage == AppLanguage.Spanish) "Saltar" else "Skip", fontSize = 10.sp)
                         }
