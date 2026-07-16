@@ -686,7 +686,13 @@ class ChessViewModel @Inject constructor(
                                 snapshot.botTeam == snapshot.turn &&
                                 snapshot.createdBy == currentUserUid &&
                                 snapshot.voteRound > 0 &&
-                                !snapshot.currentRoundVotes.containsKey("bot")
+                                !snapshot.currentRoundVotes.containsKey("bot"),
+                        usersWhoHaventVoted = snapshot.players.filter { (uid, _) ->
+                            !snapshot.currentRoundVotes.containsKey(uid) && !snapshot.skippedPlayers.contains(uid)
+                        }.values.toList(),
+                        skippedPlayers = snapshot.players.filter { (uid, _) ->
+                            snapshot.skippedPlayers.contains(uid)
+                        }.values.toList()
                     ) }
                     
                     viewingMoveIndex = newViewingIndex
@@ -2338,6 +2344,13 @@ class ChessViewModel @Inject constructor(
         triggerBotMove(snapshot.fen, snapshot.voteRound, snapshot.botLevel ?: 1, 0)
     }
 
+    fun skipPlayer(uid: String) {
+        val id = gameId ?: return
+        viewModelScope.launch {
+            chessRepository.skipPlayer(id, uid)
+        }
+    }
+
     fun voteResign() {
         val id = gameId ?: return
         viewModelScope.launch {
@@ -2546,6 +2559,8 @@ data class ChessUiState(
     val heuristicResult: org.sergiomc.chess.domain.analysis.HeuristicAnalyzer.HeuristicResult? = null,
     val isSubmittingResignVote: Boolean = false,
     val canTriggerBotManually: Boolean = false,
+    val usersWhoHaventVoted: List<String> = emptyList(),
+    val skippedPlayers: List<String> = emptyList(),
     val isPositionMode: Boolean = false,
     val isFreeMode: Boolean = false,
     val positionIsChess960: Boolean = false,

@@ -23,6 +23,7 @@ interface ChessRepository {
     // Game play methods
     fun getGameById(gameId: String): Flow<Result<GameSnapshot>>
     suspend fun submitVote(gameId: String, move: String): Result<SubmitVoteResponse>
+    suspend fun skipPlayer(gameId: String, userId: String): Result<Unit>
     suspend fun closeVoteRound(gameId: String, force: Boolean = false): Result<Unit>
     suspend fun voteResign(gameId: String): Result<VoteResignResponse>
 
@@ -66,6 +67,7 @@ data class GameSnapshot(
     val maxMovesPerPlayer: Int = 1,
     val resignVotesWhite: List<String> = emptyList(),
     val resignVotesBlack: List<String> = emptyList(),
+    val skippedPlayers: List<String> = emptyList(),
     val noTimeLimit: Boolean = false,
     val blindMode: Boolean = false
 )
