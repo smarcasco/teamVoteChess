@@ -368,6 +368,19 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun setTeacher(teacherEmail: String) {
+        val uid = _uiState.value.currentUser?.uid ?: return
+        viewModelScope.launch {
+            userRepository.setTeacher(uid, teacherEmail)
+                .onSuccess {
+                    _uiState.update { it.copy(error = "Teacher updated successfully") }
+                }
+                .onFailure { error ->
+                    _uiState.update { it.copy(error = error.message) }
+                }
+        }
+    }
+
     fun updateCoins(uid: String, coins: Int) {
         viewModelScope.launch {
             userRepository.updateCoins(uid, coins, "Admin Adjustment")

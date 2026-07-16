@@ -324,6 +324,7 @@ fun MainContent(
                 onFindGameClick = { code, team -> viewModel.joinGame(code, team) },
                 onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },
                 onChangePasswordClick = { old, new, _ -> viewModel.changePassword(old, new) },
+                onSetTeacher = { email -> viewModel.setTeacher(email) },
                 onLogoutClick = { viewModel.logout() },
                 onSwitchAccount = { email -> viewModel.switchAccount(email) },
                 savedAccounts = viewModel.getSavedAccounts(),

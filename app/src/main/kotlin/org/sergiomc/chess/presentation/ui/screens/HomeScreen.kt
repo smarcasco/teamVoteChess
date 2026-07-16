@@ -140,6 +140,7 @@ fun HomeScreen(
     onFindGameClick: (String, String) -> Unit,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
+    onSetTeacher: (String) -> Unit = {},
     onLogoutClick: () -> Unit,
     onSwitchAccount: (String) -> Unit = {},
     savedAccounts: Set<String> = emptySet(),
@@ -197,6 +198,7 @@ fun HomeScreen(
     var showModifyUserDialog by remember { mutableStateOf(false) }
     var showBuyCoinsDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var showTeacherDialog by remember { mutableStateOf(false) }
     var showTeamsDialog by remember { mutableStateOf(false) }
     var showManageUsersDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
@@ -315,6 +317,17 @@ fun HomeScreen(
                         scope.launch {
                             drawerState.close()
                             showChangePasswordDialog = true
+                        }
+                    }
+                )
+                NavigationDrawerItem(
+                    icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                    label = { Text(if (uiLanguage == AppLanguage.Spanish) "Configurar profesor" else "Set teacher") },
+                    selected = false,
+                    onClick = {
+                        scope.launch {
+                            drawerState.close()
+                            showTeacherDialog = true
                         }
                     }
                 )
@@ -2062,6 +2075,30 @@ fun HomeScreen(
             onChangePasswordClick = { old, new, confirm ->
                 onChangePasswordClick(old, new, confirm)
                 showChangePasswordDialog = false
+            }
+        )
+    }
+
+    if (showTeacherDialog) {
+        var teacherEmail by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showTeacherDialog = false },
+            title = { Text(if (uiLanguage == AppLanguage.Spanish) "Configurar profesor" else "Set teacher") },
+            text = {
+                OutlinedTextField(
+                    value = teacherEmail,
+                    onValueChange = { teacherEmail = it },
+                    label = { Text(if (uiLanguage == AppLanguage.Spanish) "Email del profesor" else "Teacher email") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onSetTeacher(teacherEmail)
+                    showTeacherDialog = false
+                }) {
+                    Text("OK")
+                }
             }
         )
     }
