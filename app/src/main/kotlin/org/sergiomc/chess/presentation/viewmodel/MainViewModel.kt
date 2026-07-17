@@ -368,7 +368,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun setTeacher(teacherUid: String, onResult: (Boolean, String?) -> Unit) {
+    fun setTeacher(teacherUid: String, onResult: (Boolean, String?) -> Unit = { _, _ -> }) {
         val uid = _uiState.value.currentUser?.uid ?: return
         viewModelScope.launch {
             if (teacherUid.isBlank()) {
@@ -385,18 +385,18 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun findTeacher(email: String, onResult: (Boolean, String?) -> Unit) {
+    fun findTeacher(email: String, onResult: (Boolean, String?, UserProfile?) -> Unit) {
         viewModelScope.launch {
             userRepository.getUserByEmail(email)
                 .onSuccess { user ->
                     if (user != null) {
-                        onResult(true, "Profesor encontrado: ${user.displayName}")
+                        onResult(true, "Profesor encontrado: ${user.displayName}", user)
                     } else {
-                        onResult(false, "No se encontró ningún usuario con ese email.")
+                        onResult(false, "No se encontró ningún usuario con ese email.", null)
                     }
                 }
                 .onFailure { error ->
-                    onResult(false, error.message)
+                    onResult(false, error.message, null)
                 }
         }
     }

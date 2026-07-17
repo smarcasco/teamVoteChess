@@ -50,7 +50,7 @@ fun ModifyUserDialog(
     userCoins: Int,
     coinMovements: List<CoinMovement>,
     onUpdateUserClick: (String, String, AppLanguage, String?) -> Unit,
-    onFindTeacher: (String, (Boolean, String?) -> Unit) -> Unit,
+    onFindTeacher: (String, (Boolean, String?, UserProfile?) -> Unit) -> Unit,
     onRemoveTeacher: () -> Unit,
     onChangePasswordClick: () -> Unit,
     onDismiss: () -> Unit
@@ -59,7 +59,7 @@ fun ModifyUserDialog(
     var lastName by remember { mutableStateOf(initialLastName) }
     var selectedLanguage by remember { mutableStateOf(initialLanguage) }
     var showHistory by remember { mutableStateOf(false) }
-    var tempTeacherEmail by remember { mutableStateOf("") }
+    var tempTeacherUid by remember { mutableStateOf("") }
     var isTeacherValid by remember { mutableStateOf(false) }
     var teacherStatus by remember { mutableStateOf<String?>(null) }
     var showDeleteTeacherConfirmation by remember { mutableStateOf(false) }
@@ -161,9 +161,9 @@ fun ModifyUserDialog(
                     }
                 } else {
                     OutlinedTextField(
-                        value = tempTeacherEmail,
+                        value = tempTeacherUid,
                         onValueChange = { 
-                            tempTeacherEmail = it
+                            tempTeacherUid = it
                             isTeacherValid = false
                             teacherStatus = null
                         },
@@ -172,11 +172,11 @@ fun ModifyUserDialog(
                         trailingIcon = {
                             Row {
                                 IconButton(onClick = { 
-                                    onFindTeacher(tempTeacherEmail) { success: Boolean, msg: String? ->
-                                    if (success && tempTeacherEmail.trim().equals(userEmail, ignoreCase = true)) {
+                                    onFindTeacher(tempTeacherUid) { success: Boolean, msg: String?, _: UserProfile? ->
+                                    if (success && tempTeacherUid.trim().equals(userEmail, ignoreCase = true)) {
                                         isTeacherValid = false
                                         teacherStatus = "No puedes ser tu propio profesor."
-                                        tempTeacherEmail = ""
+                                        tempTeacherUid = ""
                                     } else {
                                         isTeacherValid = success
                                         teacherStatus = msg
@@ -185,7 +185,7 @@ fun ModifyUserDialog(
                                 }) {
                                     Icon(Icons.Default.Search, contentDescription = null)
                                 }
-                                IconButton(onClick = { tempTeacherEmail = "" }) {
+                                IconButton(onClick = { tempTeacherUid = "" }) {
                                     Icon(Icons.Default.Close, contentDescription = UiText.clearSearch(initialLanguage))
                                 }
                             }
@@ -214,10 +214,10 @@ fun ModifyUserDialog(
         confirmButton = {
             Button(
                 onClick = { 
-                    onUpdateUserClick(name, lastName, selectedLanguage, if (isTeacherValid) tempTeacherEmail else null)
+                    onUpdateUserClick(name, lastName, selectedLanguage, if (isTeacherValid) tempTeacherUid else null)
                 },
                 enabled = !isUpdatingUser && name.isNotBlank() && lastName.isNotBlank() && 
-                    (tempTeacherEmail.isBlank() || isTeacherValid)
+                    (tempTeacherUid.isBlank() || isTeacherValid)
             ) {
                 Text(UiText.saveChanges(initialLanguage))
             }

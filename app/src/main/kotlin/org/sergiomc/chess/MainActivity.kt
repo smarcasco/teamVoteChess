@@ -327,10 +327,10 @@ fun MainContent(
                 onUpdateUserClick = { name, last, lang, teacher -> 
                     viewModel.updateProfileAndTeacher(name, last, lang, teacher)
                 },
-                onFindTeacher = { email, callback -> viewModel.findTeacher(email, callback) },
-                onRemoveTeacher = { viewModel.setTeacher("", { _, _ -> }) },
+                onFindTeacher = { email, callback -> viewModel.findTeacher(email) { success, msg, profile -> callback(success, msg, profile) } },
+                onRemoveTeacher = { viewModel.setTeacher("") },
                 onChangePasswordClick = { old, new, _ -> viewModel.changePassword(old, new) },
-                onSetTeacher = { email, callback -> viewModel.setTeacher(email, callback) },
+                onSetTeacher = { teacherUid, callback -> viewModel.setTeacher(teacherUid, callback) },
 
                 onLogoutClick = { viewModel.logout() },
                 onSwitchAccount = { email -> viewModel.switchAccount(email) },
