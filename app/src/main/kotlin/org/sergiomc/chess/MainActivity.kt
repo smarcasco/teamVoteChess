@@ -286,6 +286,7 @@ fun MainContent(
                 }
 
                 HomeScreen(
+                viewModel = viewModel,
                 uiLanguage = appLanguage,
                 username = uiState.currentUser?.displayName ?: "",
                 userEmail = uiState.currentUser?.email ?: "",
@@ -325,7 +326,9 @@ fun MainContent(
                 onFindGameClick = { code, team -> viewModel.joinGame(code, team) },
                 onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },
                 onChangePasswordClick = { old, new, _ -> viewModel.changePassword(old, new) },
-                onSetTeacher = { email -> viewModel.setTeacher(email) },
+                onSetTeacher = { email, callback -> viewModel.setTeacher(email, callback) },
+                onFindTeacher = { email, callback -> viewModel.findTeacher(email, callback) },
+                onRemoveTeacher = { viewModel.setTeacher("", { _, _ -> }) },
                 onLogoutClick = { viewModel.logout() },
                 onSwitchAccount = { email -> viewModel.switchAccount(email) },
                 savedAccounts = viewModel.getSavedAccounts(),

@@ -58,6 +58,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import org.sergiomc.chess.presentation.viewmodel.MainViewModel
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -113,6 +114,7 @@ import org.sergiomc.chess.presentation.ui.components.SettingsDialog
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
+    viewModel: MainViewModel,
     username: String,
     userEmail: String,
     userId: String = "",
@@ -2042,9 +2044,9 @@ fun HomeScreen(
                 onUpdateUserClick(name, last, lang)
                 showModifyUserDialog = false
             },
-            onSetTeacher = { email, callback -> viewModel.setTeacher(email, callback) },
-            onFindTeacher = { email, callback -> viewModel.findTeacher(email, callback) },
-            onRemoveTeacher = { viewModel.setTeacher("", { _, _ -> }) },
+            onSetTeacher = onSetTeacher,
+            onFindTeacher = onFindTeacher,
+            onRemoveTeacher = onRemoveTeacher,
             onChangePasswordClick = {
                 showModifyUserDialog = false
                 showChangePasswordDialog = true
