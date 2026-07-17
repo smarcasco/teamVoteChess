@@ -141,7 +141,7 @@ fun HomeScreen(
     onLoadGames: () -> Unit,
     onCreateGameClick: (String, Int, String?, String, Int?, String?, MoveSelectionMode, Int, Boolean, Boolean) -> Unit,
     onFindGameClick: (String, String) -> Unit,
-    onUpdateUserClick: (String, String, AppLanguage) -> Unit,
+    onUpdateUserClick: (String, String, AppLanguage, String?) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
     onSetTeacher: (String, (Boolean, String?) -> Unit) -> Unit = { _, _ -> },
     onFindTeacher: (String, (Boolean, String?) -> Unit) -> Unit = { _, _ -> },

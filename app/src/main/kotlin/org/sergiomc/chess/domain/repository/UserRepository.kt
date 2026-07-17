@@ -32,5 +32,5 @@ interface UserRepository {
     suspend fun getAllGuessResultIds(uid: String): Result<Set<String>>
     suspend fun savePositionResult(uid: String, result: PositionResult): Result<Unit>
     fun getPositionResults(uid: String): Flow<List<PositionResult>>
-    suspend fun setTeacher(uid: String, teacherEmail: String): Result<Unit>
+    suspend fun setTeacher(uid: String, teacherUid: String): Result<Unit>
 }
