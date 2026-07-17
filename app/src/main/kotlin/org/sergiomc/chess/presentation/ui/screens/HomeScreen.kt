@@ -144,7 +144,7 @@ fun HomeScreen(
     onUpdateUserClick: (String, String, AppLanguage, String?) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
     onSetTeacher: (String, (Boolean, String?) -> Unit) -> Unit = { _, _ -> },
-    onFindTeacher: (String, (Boolean, String?) -> Unit) -> Unit = { _, _ -> },
+    onFindTeacher: (String, (Boolean, String?, UserProfile?) -> Unit) -> Unit = { _, _ -> },
     onRemoveTeacher: () -> Unit = {},
     onLogoutClick: () -> Unit,
     onSwitchAccount: (String) -> Unit = {},
@@ -2044,7 +2044,11 @@ fun HomeScreen(
                 onUpdateUserClick(name, last, lang, teacher)
                 showModifyUserDialog = false
             },
-            onFindTeacher = onFindTeacher,
+            onFindTeacher = { teacherEmail, callback ->
+                onFindTeacher(teacherEmail) { success, message, profile ->
+                    callback(success, message, profile)
+                }
+            },
             onRemoveTeacher = onRemoveTeacher,
             onChangePasswordClick = {
                 showModifyUserDialog = false
