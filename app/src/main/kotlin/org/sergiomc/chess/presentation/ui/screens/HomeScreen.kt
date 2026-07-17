@@ -2042,6 +2042,7 @@ fun HomeScreen(
             initialName = initialName,
             initialLastName = initialLastName,
             initialLanguage = initialLanguage,
+            teacherEmail = uiState.currentUser?.teacherEmail,
             isUpdatingUser = isUpdatingUser,
             userCoins = userCoins,
             coinMovements = coinMovements,
@@ -2050,6 +2051,8 @@ fun HomeScreen(
                 onUpdateUserClick(name, last, lang)
                 showModifyUserDialog = false
             },
+            onSetTeacher = { email -> viewModel.setTeacher(email) },
+            onRemoveTeacher = { viewModel.setTeacher("") },
             onChangePasswordClick = {
                 showModifyUserDialog = false
                 showChangePasswordDialog = true

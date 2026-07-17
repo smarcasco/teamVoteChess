@@ -44,10 +44,13 @@ fun ModifyUserDialog(
     initialName: String,
     initialLastName: String,
     initialLanguage: AppLanguage,
+    teacherEmail: String?,
     isUpdatingUser: Boolean,
     userCoins: Int,
     coinMovements: List<CoinMovement>,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
+    onSetTeacher: (String) -> Unit,
+    onRemoveTeacher: () -> Unit,
     onChangePasswordClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -55,6 +58,7 @@ fun ModifyUserDialog(
     var lastName by remember { mutableStateOf(initialLastName) }
     var selectedLanguage by remember { mutableStateOf(initialLanguage) }
     var showHistory by remember { mutableStateOf(false) }
+    var tempTeacherEmail by remember { mutableStateOf("") }
 
     if (showHistory) {
         CoinHistoryDialog(
@@ -136,6 +140,30 @@ fun ModifyUserDialog(
                     IconButton(onClick = { showHistory = true }) {
                         Icon(Icons.Default.History, contentDescription = UiText.coinHistoryTitle(initialLanguage))
                     }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(text = "Profesor", style = MaterialTheme.typography.titleSmall)
+                if (teacherEmail != null) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = teacherEmail, modifier = Modifier.weight(1f))
+                        IconButton(onClick = onRemoveTeacher) {
+                            Icon(Icons.Default.Close, contentDescription = "Remove teacher", tint = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = tempTeacherEmail,
+                        onValueChange = { tempTeacherEmail = it },
+                        label = { Text("Email del profesor") },
+                        modifier = Modifier.fillMaxWidth(),
+                        trailingIcon = {
+                            IconButton(onClick = { onSetTeacher(tempTeacherEmail) }) {
+                                Icon(Icons.Default.Check, contentDescription = "Set teacher")
+                            }
+                        }
+                    )
                 }
             }
         },
