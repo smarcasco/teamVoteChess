@@ -324,7 +324,11 @@ fun MainContent(
                 onLoadGames = { /* ViewModel loads automatically */ },
                 onCreateGameClick = createGameHandler,
                 onFindGameClick = { code, team -> viewModel.joinGame(code, team) },
-                onUpdateUserClick = { name, last, lang -> viewModel.updateProfile(name, last, lang) },
+                onUpdateUserClick = { name, last, lang, teacher -> 
+                    viewModel.updateProfileAndTeacher(name, last, lang, teacher) 
+                },
+                onFindTeacher = { email, callback -> viewModel.findTeacher(email, callback) },
+                onRemoveTeacher = { viewModel.setTeacher("", { _, _ -> }) },
                 onChangePasswordClick = { old, new, _ -> viewModel.changePassword(old, new) },
                 onSetTeacher = { email, callback -> viewModel.setTeacher(email, callback) },
                 onFindTeacher = { email, callback -> viewModel.findTeacher(email, callback) },

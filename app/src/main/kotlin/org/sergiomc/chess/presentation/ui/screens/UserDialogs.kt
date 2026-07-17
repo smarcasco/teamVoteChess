@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,8 +49,7 @@ fun ModifyUserDialog(
     isUpdatingUser: Boolean,
     userCoins: Int,
     coinMovements: List<CoinMovement>,
-    onUpdateUserClick: (String, String, AppLanguage) -> Unit,
-    onSetTeacher: (String, (Boolean, String?) -> Unit) -> Unit,
+    onUpdateUserClick: (String, String, AppLanguage, String?) -> Unit,
     onFindTeacher: (String, (Boolean, String?) -> Unit) -> Unit,
     onRemoveTeacher: () -> Unit,
     onChangePasswordClick: () -> Unit,
@@ -60,6 +60,9 @@ fun ModifyUserDialog(
     var selectedLanguage by remember { mutableStateOf(initialLanguage) }
     var showHistory by remember { mutableStateOf(false) }
     var tempTeacherEmail by remember { mutableStateOf("") }
+    var isTeacherValid by remember { mutableStateOf(false) }
+    var teacherStatus by remember { mutableStateOf<String?>(null) }
+    var showDeleteTeacherConfirmation by remember { mutableStateOf(false) }
 
     if (showHistory) {
         CoinHistoryDialog(
@@ -146,9 +149,6 @@ fun ModifyUserDialog(
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(text = "Profesor", style = MaterialTheme.typography.titleSmall)
-                var showDeleteTeacherConfirmation by remember { mutableStateOf(false) }
-                var teacherStatus by remember { mutableStateOf<String?>(null) }
-                var isTeacherValid by remember { mutableStateOf(false) }
 
                 if (!teacherEmail.isNullOrBlank()) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -173,11 +173,17 @@ fun ModifyUserDialog(
                             Row {
                                 IconButton(onClick = { 
                                     onFindTeacher(tempTeacherEmail) { success: Boolean, msg: String? ->
+                                    if (success && tempTeacherEmail.trim().equals(userEmail, ignoreCase = true)) {
+                                        isTeacherValid = false
+                                        teacherStatus = "No puedes ser tu propio profesor."
+                                        tempTeacherEmail = ""
+                                    } else {
                                         isTeacherValid = success
                                         teacherStatus = msg
                                     }
+                                }
                                 }) {
-                                    Text(UiText.searchTeacher(initialLanguage))
+                                    Icon(Icons.Default.Search, contentDescription = null)
                                 }
                                 IconButton(onClick = { tempTeacherEmail = "" }) {
                                     Icon(Icons.Default.Close, contentDescription = UiText.clearSearch(initialLanguage))
@@ -187,17 +193,6 @@ fun ModifyUserDialog(
                     )
                     if (teacherStatus != null) {
                         Text(teacherStatus!!, color = if (isTeacherValid) Color.Green else Color.Red, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { 
-                            onSetTeacher(tempTeacherEmail) { success: Boolean, msg: String? ->
-                                if (!success) teacherStatus = msg
-                            }
-                        }
-                    ) {
-                        Text(UiText.saveTeacher(initialLanguage))
                     }
                 }
 
@@ -218,8 +213,11 @@ fun ModifyUserDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onUpdateUserClick(name, lastName, selectedLanguage) },
-                enabled = !isUpdatingUser && name.isNotBlank() && lastName.isNotBlank()
+                onClick = { 
+                    onUpdateUserClick(name, lastName, selectedLanguage, if (isTeacherValid) tempTeacherEmail else null)
+                },
+                enabled = !isUpdatingUser && name.isNotBlank() && lastName.isNotBlank() && 
+                    (tempTeacherEmail.isBlank() || isTeacherValid)
             ) {
                 Text(UiText.saveChanges(initialLanguage))
             }

@@ -673,17 +673,28 @@ class MainViewModel @Inject constructor(
         _uiState.update { it.copy(pendingLoginEmail = null) }
     }
 
-    fun updateProfile(name: String, lastName: String, language: AppLanguage) {
+    fun updateProfileAndTeacher(name: String, lastName: String, language: AppLanguage, teacherEmail: String?) {
         _uiState.update { it.copy(isUpdatingUser = true, error = null) }
         viewModelScope.launch {
-            userRepository.updateProfile(name, lastName, language.code)
-                .onSuccess {
-                    settingsRepository.saveLanguage(language)
-                    _uiState.update { it.copy(language = language, isUpdatingUser = false, error = "Profile updated successfully") }
-                }
-                .onFailure { error ->
-                    _uiState.update { it.copy(isUpdatingUser = false, error = error.message) }
-                }
+            val uid = _uiState.value.currentUser?.uid ?: return@launch
+            
+            // 1. Update Profile
+            val profileResult = userRepository.updateProfile(name, lastName, language.code)
+            
+            // 2. Update Teacher if provided
+            val teacherResult = if (!teacherEmail.isNullOrBlank()) {
+                userRepository.setTeacher(uid, teacherEmail)
+            } else {
+                Result.success(Unit)
+            }
+
+            if (profileResult.isSuccess && teacherResult.isSuccess) {
+                settingsRepository.saveLanguage(language)
+                _uiState.update { it.copy(language = language, isUpdatingUser = false, error = "Profile updated successfully") }
+            } else {
+                val errorMsg = profileResult.exceptionOrNull()?.message ?: teacherResult.exceptionOrNull()?.message ?: "Unknown error"
+                _uiState.update { it.copy(isUpdatingUser = false, error = errorMsg) }
+            }
         }
     }
 

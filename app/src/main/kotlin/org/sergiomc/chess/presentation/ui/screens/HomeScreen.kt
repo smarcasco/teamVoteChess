@@ -2040,11 +2040,10 @@ fun HomeScreen(
             userCoins = userCoins,
             coinMovements = coinMovements,
             onDismiss = { showModifyUserDialog = false },
-            onUpdateUserClick = { name, last, lang ->
-                onUpdateUserClick(name, last, lang)
+            onUpdateUserClick = { name, last, lang, teacher ->
+                onUpdateUserClick(name, last, lang, teacher)
                 showModifyUserDialog = false
             },
-            onSetTeacher = onSetTeacher,
             onFindTeacher = onFindTeacher,
             onRemoveTeacher = onRemoveTeacher,
             onChangePasswordClick = {
