@@ -56,7 +56,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'email', 'name', 'lastName', 'language', 'coins', 'updatedAt', 'boardSettings',
           'lastLogin', 'creationDate', 'isCreator', 'isEloVisible', 'knowQuestions', 'answerQuestions', 'appVersion',
-          'verified'
+          'verified', 'teacherEmail'
         ])
         && request.resource.data.email is string
         && request.resource.data.name is string
@@ -68,9 +68,9 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'email', 'name', 'lastName', 'language', 'coins', 'updatedAt', 'boardSettings',
           'lastLogin', 'creationDate', 'isEloVisible', 'knowQuestions', 'answerQuestions', 'appVersion',
-          'coinMovements', 'verified'
+          'coinMovements', 'verified', 'teacherEmail'
         ]))
-        || (isCreator() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['knowQuestions', 'answerQuestions', 'coins', 'coinMovements']));
+        || (isCreator() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['knowQuestions', 'answerQuestions', 'coins', 'coinMovements', 'teacherEmail']));
 
       allow delete: if false;
 

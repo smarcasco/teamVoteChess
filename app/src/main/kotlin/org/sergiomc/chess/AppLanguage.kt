@@ -1465,6 +1465,13 @@ object UiText {
     fun coinHistoryConcept(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_concept")
     fun coinHistoryDate(uiLanguage: AppLanguage): String = t(uiLanguage, "coin_history_date")
 
+    fun saveTeacher(uiLanguage: AppLanguage): String = if (uiLanguage == AppLanguage.Spanish) "Guardar Profesor" else "Save Teacher"
+    fun deleteTeacher(uiLanguage: AppLanguage): String = if (uiLanguage == AppLanguage.Spanish) "Eliminar profesor" else "Delete Teacher"
+    fun teacherEmailLabel(uiLanguage: AppLanguage): String = if (uiLanguage == AppLanguage.Spanish) "Email del profesor" else "Teacher email"
+    fun teacherNotFound(uiLanguage: AppLanguage): String = if (uiLanguage == AppLanguage.Spanish) "El profesor no existe" else "Teacher does not exist"
+    fun searchTeacher(uiLanguage: AppLanguage): String = if (uiLanguage == AppLanguage.Spanish) "Buscar" else "Search"
+    fun clearSearch(uiLanguage: AppLanguage): String = if (uiLanguage == AppLanguage.Spanish) "Limpiar" else "Clear"
+
     fun noTimeLimit(uiLanguage: AppLanguage): String = t(uiLanguage, "no_time_limit")
 
     fun moveBrilliant(uiLanguage: AppLanguage): String = t(uiLanguage, "move_brilliant")

@@ -167,7 +167,7 @@ fun ModifyUserDialog(
                             isTeacherValid = false
                             teacherStatus = null
                         },
-                        label = { Text("Email del profesor") },
+                        label = { Text(UiText.teacherEmailLabel(initialLanguage)) },
                         modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
                             Row {
@@ -177,10 +177,10 @@ fun ModifyUserDialog(
                                         teacherStatus = msg
                                     }
                                 }) {
-                                    Text("🔍")
+                                    Text(UiText.searchTeacher(initialLanguage))
                                 }
                                 IconButton(onClick = { tempTeacherEmail = "" }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Limpiar")
+                                    Icon(Icons.Default.Close, contentDescription = UiText.clearSearch(initialLanguage))
                                 }
                             }
                         }
@@ -197,20 +197,20 @@ fun ModifyUserDialog(
                             }
                         }
                     ) {
-                        Text("Guardar Profesor")
+                        Text(UiText.saveTeacher(initialLanguage))
                     }
                 }
 
                 if (showDeleteTeacherConfirmation) {
                     AlertDialog(
                         onDismissRequest = { showDeleteTeacherConfirmation = false },
-                        title = { Text("Eliminar profesor") },
-                        text = { Text("¿Estás seguro de que quieres eliminar al profesor?") },
+                        title = { Text(UiText.deleteTeacher(initialLanguage)) },
+                        text = { Text(if (initialLanguage == AppLanguage.Spanish) "¿Estás seguro de que quieres eliminar al profesor?" else "Are you sure you want to delete the teacher?") },
                         confirmButton = {
-                            Button(onClick = { onRemoveTeacher(); showDeleteTeacherConfirmation = false }) { Text("Sí") }
+                            Button(onClick = { onRemoveTeacher(); showDeleteTeacherConfirmation = false }) { Text(UiText.yes(initialLanguage)) }
                         },
                         dismissButton = {
-                            TextButton(onClick = { showDeleteTeacherConfirmation = false }) { Text("No") }
+                            TextButton(onClick = { showDeleteTeacherConfirmation = false }) { Text(UiText.no(initialLanguage)) }
                         }
                     )
                 }
