@@ -368,15 +368,45 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun setTeacher(teacherEmail: String) {
+    fun setTeacher(teacherEmail: String, onResult: (Boolean, String?) -> Unit) {
         val uid = _uiState.value.currentUser?.uid ?: return
         viewModelScope.launch {
-            userRepository.setTeacher(uid, teacherEmail)
-                .onSuccess {
-                    _uiState.update { it.copy(error = "Teacher updated successfully") }
+            if (teacherEmail.isBlank()) {
+                onResult(false, "Debes buscar al profesor primero.")
+                return@launch
+            }
+            userRepository.getUserByEmail(teacherEmail)
+                .onSuccess { user ->
+                    if (user == null) {
+                        onResult(false, "El profesor no existe.")
+                    } else {
+                        userRepository.setTeacher(uid, teacherEmail)
+                            .onSuccess {
+                                onResult(true, "Profesor actualizado correctamente")
+                            }
+                            .onFailure { error ->
+                                onResult(false, error.message)
+                            }
+                    }
                 }
                 .onFailure { error ->
-                    _uiState.update { it.copy(error = error.message) }
+                    onResult(false, error.message)
+                }
+        }
+    }
+
+    fun findTeacher(email: String, onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            userRepository.getUserByEmail(email)
+                .onSuccess { user ->
+                    if (user != null) {
+                        onResult(true, "Profesor encontrado: ${user.displayName}")
+                    } else {
+                        onResult(false, "No se encontró ningún usuario con ese email.")
+                    }
+                }
+                .onFailure { error ->
+                    onResult(false, error.message)
                 }
         }
     }

@@ -125,6 +125,7 @@ fun HomeScreen(
     isUpdatingUser: Boolean,
     isChangingPassword: Boolean,
     userCoins: Int,
+    teacherEmail: String?,
     coinMovements: List<CoinMovement> = emptyList(),
     isTempPremiumActive: Boolean = false,
     tempPremiumExpiryMs: Long = 0L,
@@ -140,7 +141,9 @@ fun HomeScreen(
     onFindGameClick: (String, String) -> Unit,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
     onChangePasswordClick: (String, String, String) -> Unit,
-    onSetTeacher: (String) -> Unit = {},
+    onSetTeacher: (String, (Boolean, String?) -> Unit) -> Unit = { _, _ -> },
+    onFindTeacher: (String, (Boolean, String?) -> Unit) -> Unit = { _, _ -> },
+    onRemoveTeacher: () -> Unit = {},
     onLogoutClick: () -> Unit,
     onSwitchAccount: (String) -> Unit = {},
     savedAccounts: Set<String> = emptySet(),
@@ -198,7 +201,6 @@ fun HomeScreen(
     var showModifyUserDialog by remember { mutableStateOf(false) }
     var showBuyCoinsDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
-    var showTeacherDialog by remember { mutableStateOf(false) }
     var showTeamsDialog by remember { mutableStateOf(false) }
     var showManageUsersDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
@@ -317,17 +319,6 @@ fun HomeScreen(
                         scope.launch {
                             drawerState.close()
                             showChangePasswordDialog = true
-                        }
-                    }
-                )
-                NavigationDrawerItem(
-                    icon = { Icon(Icons.Default.Person, contentDescription = null) },
-                    label = { Text(if (uiLanguage == AppLanguage.Spanish) "Configurar profesor" else "Set teacher") },
-                    selected = false,
-                    onClick = {
-                        scope.launch {
-                            drawerState.close()
-                            showTeacherDialog = true
                         }
                     }
                 )
@@ -2042,7 +2033,7 @@ fun HomeScreen(
             initialName = initialName,
             initialLastName = initialLastName,
             initialLanguage = initialLanguage,
-            teacherEmail = uiState.currentUser?.teacherEmail,
+            teacherEmail = teacherEmail,
             isUpdatingUser = isUpdatingUser,
             userCoins = userCoins,
             coinMovements = coinMovements,
@@ -2051,8 +2042,9 @@ fun HomeScreen(
                 onUpdateUserClick(name, last, lang)
                 showModifyUserDialog = false
             },
-            onSetTeacher = { email -> viewModel.setTeacher(email) },
-            onRemoveTeacher = { viewModel.setTeacher("") },
+            onSetTeacher = { email, callback -> viewModel.setTeacher(email, callback) },
+            onFindTeacher = { email, callback -> viewModel.findTeacher(email, callback) },
+            onRemoveTeacher = { viewModel.setTeacher("", { _, _ -> }) },
             onChangePasswordClick = {
                 showModifyUserDialog = false
                 showChangePasswordDialog = true
@@ -2078,30 +2070,6 @@ fun HomeScreen(
             onChangePasswordClick = { old, new, confirm ->
                 onChangePasswordClick(old, new, confirm)
                 showChangePasswordDialog = false
-            }
-        )
-    }
-
-    if (showTeacherDialog) {
-        var teacherEmail by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showTeacherDialog = false },
-            title = { Text(if (uiLanguage == AppLanguage.Spanish) "Configurar profesor" else "Set teacher") },
-            text = {
-                OutlinedTextField(
-                    value = teacherEmail,
-                    onValueChange = { teacherEmail = it },
-                    label = { Text(if (uiLanguage == AppLanguage.Spanish) "Email del profesor" else "Teacher email") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(onClick = {
-                    onSetTeacher(teacherEmail)
-                    showTeacherDialog = false
-                }) {
-                    Text("OK")
-                }
             }
         )
     }

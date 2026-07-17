@@ -297,6 +297,7 @@ fun MainContent(
                 isUpdatingUser = uiState.isUpdatingUser,
                 isChangingPassword = uiState.isChangingPassword,
                 userCoins = uiState.currentUser?.coins ?: 0,
+                // teacherEmail no existe en UserProfile, se usa teacherUid
                 coinMovements = uiState.currentUser?.coinMovements ?: emptyList(),
                 isTempPremiumActive = uiState.isTempPremiumActive,
                 tempPremiumExpiryMs = uiState.tempPremiumExpiryMs,
@@ -374,7 +375,8 @@ fun MainContent(
                 selectedPositionId = uiState.selectedPositionId,
                 onSetSelectedPositionCategory = { viewModel.setSelectedPositionCategory(it) },
                 onSetSelectedPositionSubcategory = { viewModel.setSelectedPositionSubcategory(it) },
-                onSetSelectedPositionId = { viewModel.setSelectedPositionId(it) }
+                onSetSelectedPositionId = { viewModel.setSelectedPositionId(it) },
+                teacherEmail = null
                 )
             }
         }

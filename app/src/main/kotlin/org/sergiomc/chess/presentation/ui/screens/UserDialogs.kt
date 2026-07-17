@@ -49,7 +49,8 @@ fun ModifyUserDialog(
     userCoins: Int,
     coinMovements: List<CoinMovement>,
     onUpdateUserClick: (String, String, AppLanguage) -> Unit,
-    onSetTeacher: (String) -> Unit,
+    onSetTeacher: (String, (Boolean, String?) -> Unit) -> Unit,
+    onFindTeacher: (String, (Boolean, String?) -> Unit) -> Unit,
     onRemoveTeacher: () -> Unit,
     onChangePasswordClick: () -> Unit,
     onDismiss: () -> Unit
@@ -145,23 +146,71 @@ fun ModifyUserDialog(
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(text = "Profesor", style = MaterialTheme.typography.titleSmall)
-                if (teacherEmail != null) {
+                var showDeleteTeacherConfirmation by remember { mutableStateOf(false) }
+                var teacherStatus by remember { mutableStateOf<String?>(null) }
+                var isTeacherValid by remember { mutableStateOf(false) }
+
+                if (!teacherEmail.isNullOrBlank()) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = Color.Green)
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(text = teacherEmail, modifier = Modifier.weight(1f))
-                        IconButton(onClick = onRemoveTeacher) {
-                            Icon(Icons.Default.Close, contentDescription = "Remove teacher", tint = MaterialTheme.colorScheme.error)
+                        IconButton(onClick = { showDeleteTeacherConfirmation = true }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Eliminar profesor", tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 } else {
                     OutlinedTextField(
                         value = tempTeacherEmail,
-                        onValueChange = { tempTeacherEmail = it },
+                        onValueChange = { 
+                            tempTeacherEmail = it
+                            isTeacherValid = false
+                            teacherStatus = null
+                        },
                         label = { Text("Email del profesor") },
                         modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
-                            IconButton(onClick = { onSetTeacher(tempTeacherEmail) }) {
-                                Icon(Icons.Default.Check, contentDescription = "Set teacher")
+                            Row {
+                                IconButton(onClick = { 
+                                    onFindTeacher(tempTeacherEmail) { success: Boolean, msg: String? ->
+                                        isTeacherValid = success
+                                        teacherStatus = msg
+                                    }
+                                }) {
+                                    Text("🔍")
+                                }
+                                IconButton(onClick = { tempTeacherEmail = "" }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Limpiar")
+                                }
                             }
+                        }
+                    )
+                    if (teacherStatus != null) {
+                        Text(teacherStatus!!, color = if (isTeacherValid) Color.Green else Color.Red, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { 
+                            onSetTeacher(tempTeacherEmail) { success: Boolean, msg: String? ->
+                                if (!success) teacherStatus = msg
+                            }
+                        }
+                    ) {
+                        Text("Guardar Profesor")
+                    }
+                }
+
+                if (showDeleteTeacherConfirmation) {
+                    AlertDialog(
+                        onDismissRequest = { showDeleteTeacherConfirmation = false },
+                        title = { Text("Eliminar profesor") },
+                        text = { Text("¿Estás seguro de que quieres eliminar al profesor?") },
+                        confirmButton = {
+                            Button(onClick = { onRemoveTeacher(); showDeleteTeacherConfirmation = false }) { Text("Sí") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showDeleteTeacherConfirmation = false }) { Text("No") }
                         }
                     )
                 }
