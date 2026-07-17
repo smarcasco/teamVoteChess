@@ -663,7 +663,7 @@ class MainViewModel @Inject constructor(
         _uiState.update { it.copy(pendingLoginEmail = null) }
     }
 
-    fun updateProfileAndTeacher(name: String, lastName: String, language: AppLanguage, teacherEmail: String?) {
+    fun updateProfileAndTeacher(name: String, lastName: String, language: AppLanguage, teacherUid: String?) {
         _uiState.update { it.copy(isUpdatingUser = true, error = null) }
         viewModelScope.launch {
             val uid = _uiState.value.currentUser?.uid ?: return@launch
@@ -672,8 +672,8 @@ class MainViewModel @Inject constructor(
             val profileResult = userRepository.updateProfile(name, lastName, language.code)
             
             // 2. Update Teacher if provided
-            val teacherResult = if (!teacherEmail.isNullOrBlank()) {
-                userRepository.setTeacher(uid, teacherEmail)
+            val teacherResult = if (!teacherUid.isNullOrBlank()) {
+                userRepository.setTeacher(uid, teacherUid)
             } else {
                 Result.success(Unit)
             }

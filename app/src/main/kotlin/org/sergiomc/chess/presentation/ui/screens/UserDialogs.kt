@@ -60,6 +60,7 @@ fun ModifyUserDialog(
     var selectedLanguage by remember { mutableStateOf(initialLanguage) }
     var showHistory by remember { mutableStateOf(false) }
     var tempTeacherUid by remember { mutableStateOf("") }
+    var foundTeacherUid by remember { mutableStateOf<String?>(null) }
     var isTeacherValid by remember { mutableStateOf(false) }
     var teacherStatus by remember { mutableStateOf<String?>(null) }
     var showDeleteTeacherConfirmation by remember { mutableStateOf(false) }
@@ -172,14 +173,16 @@ fun ModifyUserDialog(
                         trailingIcon = {
                             Row {
                                 IconButton(onClick = { 
-                                    onFindTeacher(tempTeacherUid) { success: Boolean, msg: String?, _: UserProfile? ->
+                                    onFindTeacher(tempTeacherUid) { success: Boolean, msg: String?, profile: org.sergiomc.chess.domain.model.UserProfile? ->
                                     if (success && tempTeacherUid.trim().equals(userEmail, ignoreCase = true)) {
                                         isTeacherValid = false
                                         teacherStatus = "No puedes ser tu propio profesor."
                                         tempTeacherUid = ""
+                                        foundTeacherUid = null
                                     } else {
                                         isTeacherValid = success
                                         teacherStatus = msg
+                                        foundTeacherUid = if (success && profile != null) profile.uid else null
                                     }
                                 }
                                 }) {
@@ -214,7 +217,7 @@ fun ModifyUserDialog(
         confirmButton = {
             Button(
                 onClick = { 
-                    onUpdateUserClick(name, lastName, selectedLanguage, if (isTeacherValid) tempTeacherUid else null)
+                    onUpdateUserClick(name, lastName, selectedLanguage, if (isTeacherValid) foundTeacherUid else null)
                 },
                 enabled = !isUpdatingUser && name.isNotBlank() && lastName.isNotBlank() && 
                     (tempTeacherUid.isBlank() || isTeacherValid)

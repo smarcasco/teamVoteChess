@@ -382,7 +382,7 @@ fun MainContent(
                 onSetSelectedPositionCategory = { viewModel.setSelectedPositionCategory(it) },
                 onSetSelectedPositionSubcategory = { viewModel.setSelectedPositionSubcategory(it) },
                 onSetSelectedPositionId = { viewModel.setSelectedPositionId(it) },
-                teacherEmail = uiState.currentUser?.teacherUid
+                teacherEmail = uiState.allUsers.find { it.uid == uiState.currentUser?.teacherUid }?.email ?: uiState.currentUser?.teacherUid
                 )
             }
         }

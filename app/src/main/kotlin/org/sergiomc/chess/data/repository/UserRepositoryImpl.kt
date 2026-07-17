@@ -76,7 +76,8 @@ class UserRepositoryImpl @Inject constructor(
                                     creationDate = snap.getDate("creationDate"),
                                     appVersion = snap.getString("appVersion"),
                                     coinMovements = parseCoinMovements(snap.get("coinMovements")),
-                                    verified = snap.getBoolean("verified") ?: false
+                                    verified = snap.getBoolean("verified") ?: false,
+                                    teacherUid = snap.getString("teacherUid")
                                 )
                             )
                         } else {
@@ -290,7 +291,8 @@ class UserRepositoryImpl @Inject constructor(
             creationDate = snap.getDate("creationDate"),
             appVersion = snap.getString("appVersion"),
             coinMovements = parseCoinMovements(snap.get("coinMovements")),
-            verified = snap.getBoolean("verified") ?: false
+            verified = snap.getBoolean("verified") ?: false,
+            teacherUid = snap.getString("teacherUid")
         )
     }
 
@@ -317,7 +319,8 @@ class UserRepositoryImpl @Inject constructor(
             creationDate = doc.getDate("creationDate"),
             appVersion = doc.getString("appVersion"),
             coinMovements = parseCoinMovements(doc.get("coinMovements")),
-            verified = doc.getBoolean("verified") ?: false
+            verified = doc.getBoolean("verified") ?: false,
+            teacherUid = doc.getString("teacherUid")
         )
     }
 
