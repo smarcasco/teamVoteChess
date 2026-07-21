@@ -58,6 +58,7 @@ interface GameDoc {
   botLevel: number | null;
   restrictedTeamId: string | null;
   blindMode?: boolean;
+  skippedPlayers?: string[];
   roundVotesHistory?: RoundVoteHistoryItem[];
   moveSelectionMode?: MoveSelectionMode;
   selectionCandidates?: string[];
@@ -836,7 +837,11 @@ export const submitVote = onCall(async (request) => {
     );
 
     const maxMovesPerPlayer = game.maxMovesPerPlayer || 1;
-    const totalPossibleVotes = teamMembersSnap.size * maxMovesPerPlayer;
+    const activeSkippedCount = (game.skippedPlayers || []).filter((id: string) =>
+      teamMembersSnap.docs.some(d => d.id === id)
+    ).length;
+    const activeTeamSize = teamMembersSnap.size - activeSkippedCount;
+    const totalPossibleVotes = Math.max(0, activeTeamSize * maxMovesPerPlayer);
     const isLastVote = currentTeamVotesSnap.size + 1 >= totalPossibleVotes;
 
     if (isLastVote) {
@@ -1221,6 +1226,81 @@ export const getMinimumAppVersion = onCall(async (request) => {
     // Enforced minimum app version. Keep in sync with lib/index.js and build artifacts.
     minimumVersion: "0.2.7"
   };
+});
+
+// ---------------------------------------------------------------------------
+// skipPlayer: Allows the creator to skip a player's turn (reduces total needed votes).
+// ---------------------------------------------------------------------------
+export const skipPlayer = onCall(async (request) => {
+  const uid = requireAuthUid(request.auth?.uid);
+  const gameId = String(request.data?.gameId ?? "").trim();
+  const userIdToSkip = String(request.data?.userId ?? "").trim();
+
+  if (!gameId || !userIdToSkip) {
+    throw new HttpsError("invalid-argument", "gameId and userId are required.");
+  }
+
+  const ref = gameRef(gameId);
+
+  const result = await db.runTransaction(async (tx) => {
+    const gSnap = await tx.get(ref);
+    if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
+
+    const game = gSnap.data() as GameDoc;
+
+    if (game.createdBy !== uid) {
+      throw new HttpsError("permission-denied", "Only game creator can skip players.");
+    }
+
+    if (game.status !== "active" && game.status !== "selection") {
+      throw new HttpsError("failed-precondition", "Game is not active.");
+    }
+    if (game.voteRound < 1) {
+      throw new HttpsError("failed-precondition", "Game has not started.");
+    }
+
+    const skippedPlayers = game.skippedPlayers || [];
+    if (!skippedPlayers.includes(userIdToSkip)) {
+      skippedPlayers.push(userIdToSkip);
+      tx.update(ref, { skippedPlayers });
+      game.skippedPlayers = skippedPlayers; // For logic below
+    }
+
+    // Now check if this completes the voting for the current team.
+    const teamMembersSnap = await tx.get(ref.collection("members").where("team", "==", game.turn));
+    const activeTeamMembers = teamMembersSnap.docs.map(d => d.id);
+    const activeSkippedCount = skippedPlayers.filter((id: string) => activeTeamMembers.includes(id)).length;
+
+    const maxMovesPerPlayer = game.maxMovesPerPlayer || 1;
+    const activeTeamSize = teamMembersSnap.size - activeSkippedCount;
+    const totalPossibleVotes = Math.max(0, activeTeamSize * maxMovesPerPlayer);
+
+    const currentTeamVotesSnap = await tx.get(
+      ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
+    );
+
+    const isLastVote = currentTeamVotesSnap.size >= totalPossibleVotes;
+
+    if (isLastVote && currentTeamVotesSnap.size > 0 && !game.noTimeLimit) {
+      const now = Date.now();
+      const votes: VoteInfo[] = currentTeamVotesSnap.docs.map((d) => ({
+        uid: d.get("uid") || d.id,
+        move: d.get("move"),
+        userName: d.get("userName"),
+        ref: d.ref,
+      }));
+
+      if (game.status === "selection") {
+        return { ok: true, skipped: true, autoClosed: false };
+      } else {
+        return await executeRoundClose(tx, ref, game, now, votes);
+      }
+    }
+
+    return { ok: true, skipped: true, autoClosed: false };
+  });
+
+  return { ok: true, ...result };
 });
 
 // ---------------------------------------------------------------------------
