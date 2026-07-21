@@ -684,7 +684,6 @@ class ChessViewModel @Inject constructor(
                         lastMove = lastMoveCoords,
                         canTriggerBotManually = snapshot.status == "active" &&
                                 snapshot.botTeam == snapshot.turn &&
-                                snapshot.createdBy == currentUserUid &&
                                 snapshot.voteRound > 0 &&
                                 !snapshot.currentRoundVotes.containsKey("bot"),
                         usersWhoHaventVoted = snapshot.players.filter { (uid, _) ->
@@ -705,7 +704,6 @@ class ChessViewModel @Inject constructor(
                     // Bot Move logic
                     if (snapshot.status == "active" && 
                         snapshot.botTeam == snapshot.turn && 
-                        snapshot.createdBy == currentUserUid && 
                         snapshot.voteRound > 0) {
                         
                         val alreadyVoted = snapshot.currentRoundVotes.containsKey("bot")
