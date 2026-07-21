@@ -770,10 +770,7 @@ fun CollapsibleSection(
                                                 "1m" to 60,
                                                 "10m" to 600,
                                                 "1h" to 3600,
-                                                "1d" to 86400,
-                                                "2d" to 172800,
-                                                "3d" to 259200,
-                                                "7d" to 604800
+                                                "1d" to 86400
                                             ).forEach { (label, time) ->
                                                 FilterChip(
                                                     selected = duration == time.toString(),
