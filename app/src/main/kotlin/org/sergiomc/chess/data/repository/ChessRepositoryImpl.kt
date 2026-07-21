@@ -276,16 +276,19 @@ class ChessRepositoryImpl @Inject constructor(
                 val playerTeams = mutableMapOf<String, String>()
                 val players = mutableMapOf<String, String>()
                 val playerEmails = mutableMapOf<String, String>()
+                val playerJoinedAt = mutableMapOf<String, Long>()
 
                 membersSnap.documents.forEach { doc ->
                     val uid = doc.id
                     val team = doc.getString("team") ?: ""
                     val userName = doc.getString("userName") ?: uid
                     val email = doc.getString("email") ?: ""
+                    val joinedAtMs = (doc.getTimestamp("joinedAt")?.seconds ?: 0L) * 1000
                     
                     playerTeams[uid] = team
                     players[uid] = userName
                     playerEmails[uid] = email
+                    playerJoinedAt[uid] = joinedAtMs
                 }
 
                 // En partidas con bot: añadir entrada sintética para Stockfish y reasignar su voto
@@ -364,6 +367,7 @@ class ChessRepositoryImpl @Inject constructor(
                     players = players,
                     playerEmails = playerEmails,
                     playerTeams = playerTeams,
+                    playerJoinedAt = playerJoinedAt,
                     currentRoundVotes = finalCurrentVotes,
                     roundVotesHistory = roundVotesHistory,
                     voteRound = voteRound,
