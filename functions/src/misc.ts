@@ -44,7 +44,7 @@ export const deleteOrExitGame = onCall(async (request) => {
 });
 
 export const getMinimumAppVersion = onCall(async () => {
-    return { ok: true, minimumVersion: "0.2.7" };
+    return { ok: true, minimumVersion: "0.2.8" };
 });
 
 export const voteResign = onCall(async (request) => {

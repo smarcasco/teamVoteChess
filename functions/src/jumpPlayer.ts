@@ -5,9 +5,9 @@ import { gameRef, requireAuthUid } from "./utils";
 import { executeRoundClose } from "./sharedLogic";
 
 // ---------------------------------------------------------------------------
-// jumpPlayer: Allows the creator to skip a player's turn (reduces total needed votes).
+// jumpplayer: Allows the creator to skip a player's turn (reduces total needed votes).
 // ---------------------------------------------------------------------------
-export const jumpPlayer = onCall(async (request) => {
+export const jumpplayer = onCall(async (request) => {
   const uid = requireAuthUid(request.auth?.uid);
   const gameId = String(request.data?.gameId ?? "").trim();
   const userIdToSkip = String(request.data?.userId ?? "").trim();
