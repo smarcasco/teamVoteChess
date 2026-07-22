@@ -15,6 +15,37 @@
       "callableTrigger": { },
       "entryPoint": "createGame"
     },
+    "jumpPlayer": {
+      "availableMemoryMb": null,
+      "timeoutSeconds": null,
+      "minInstances": null,
+      "maxInstances": 10,
+      "ingressSettings": null,
+      "concurrency": null,
+      "serviceAccountEmail": null,
+      "vpc": null,
+      "platform": "gcfv2",
+      "region": [ "europe-west1" ],
+      "labels": { },
+      "callableTrigger": { },
+      "entryPoint": "jumpPlayer"
+    },
+    "holaMundo": {
+      "availableMemoryMb": null,
+      "timeoutSeconds": null,
+      "minInstances": null,
+      "maxInstances": 10,
+      "ingressSettings": null,
+      "concurrency": null,
+      "serviceAccountEmail": null,
+      "vpc": null,
+      "platform": "gcfv2",
+      "region": [ "europe-west1" ],
+      "labels": { },
+      "callableTrigger": { },
+      "entryPoint": "holaMundo"
+    }
+  },
     "joinGameByCode": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,

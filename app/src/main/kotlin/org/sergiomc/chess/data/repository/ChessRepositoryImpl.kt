@@ -472,9 +472,14 @@ class ChessRepositoryImpl @Inject constructor(
     }
 
     override suspend fun jumpPlayer(gameId: String, userId: String): Result<Unit> = runCatching {
-        functions.getHttpsCallable("jumpplayer")
+        android.util.Log.d("ChessRepository", "Intentando llamar a jumpPlayer con gameId: $gameId, userId: $userId")
+        val result = functions.getHttpsCallable("jumpPlayer")
             .call(mapOf("gameId" to gameId, "userId" to userId))
             .await()
+        android.util.Log.d("ChessRepository", "Llamada a jumpPlayer finalizada correctamente")
+        Unit
+    }.onFailure { e ->
+        android.util.Log.e("ChessRepository", "ERROR en Firebase: ${e.message}", e)
     }
 
 
