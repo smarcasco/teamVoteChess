@@ -808,7 +808,7 @@ export const submitVote = onCall(async (request) => {
 
       // Skip the opposite-team check for bot games (bot team has no human members).
       if (!isBotGame) {
-        const oppositeTeam: "white" | "black" = team === "white" ? "black" : "white";
+        const oppositeTeam: "white" | "black" = team === "white" ? "black" : "black";
         const oppositeMembersSnap = await tx.get(
           ref.collection("members").where("team", "==", oppositeTeam).limit(1)
         );
@@ -1229,9 +1229,9 @@ export const getMinimumAppVersion = onCall(async (request) => {
 });
 
 // ---------------------------------------------------------------------------
-// skipPlayer: Allows the creator to skip a player's turn (reduces total needed votes).
+// jumpPlayer: Allows the creator to skip a player's turn (reduces total needed votes).
 // ---------------------------------------------------------------------------
-export const skipPlayer = onCall(async (request) => {
+export const jumpPlayer = onCall(async (request) => {
   const uid = requireAuthUid(request.auth?.uid);
   const gameId = String(request.data?.gameId ?? "").trim();
   const userIdToSkip = String(request.data?.userId ?? "").trim();
@@ -1475,4 +1475,3 @@ export const onGameUpdatedSendTurnNotification = onDocumentUpdated('games/{gameI
       return null;
     }
   });
-

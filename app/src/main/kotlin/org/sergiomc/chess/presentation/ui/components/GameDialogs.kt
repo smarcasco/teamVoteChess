@@ -1158,7 +1158,7 @@ fun VotesDialog(
     turn: String,
     maxMoves: Int = 1,
     isGameFinished: Boolean = false,
-    onSkipPlayer: (String) -> Unit = {},
+    onJumpPlayer: (String) -> Unit = {},
     onActAsStudent: (String) -> Unit = {},
     isLeader: Boolean = false,
     onDismiss: () -> Unit
@@ -1178,7 +1178,7 @@ fun VotesDialog(
             text = { Text(if (uiLanguage == AppLanguage.Spanish) "¿Seguro que quieres saltar a este jugador?" else "Are you sure you want to skip this player?") },
             confirmButton = {
                 Button(onClick = {
-                    onSkipPlayer(showSkipConfirmDialog!!)
+                    onSkipPlayerTurn(showSkipConfirmDialog!!)
                     showSkipConfirmDialog = null
                 }) { Text("Sí") }
             },
@@ -1244,7 +1244,7 @@ fun VotesDialog(
                         isRestricted = false,
                         myVotesCount = myVotesCount,
                         maxMoves = maxMoves,
-                        onSkipPlayer = {},
+                        onSkipPlayerTurn = {},
                         onActAsStudent = {},
                         isLeader = false
                     )
@@ -1262,7 +1262,7 @@ fun VotesDialog(
                             isRestricted = !hasVotedAll,
                             myVotesCount = myVotesCount,
                             maxMoves = maxMoves,
-                            onSkipPlayer = { showSkipConfirmDialog = it },
+                            onSkipPlayerTurn = { showSkipConfirmDialog = it },
                             onActAsStudent = { studentToVoteFor = it },
                             isLeader = isLeader
                         )
@@ -1302,7 +1302,7 @@ private fun VoteList(
     isRestricted: Boolean,
     myVotesCount: Int,
     maxMoves: Int,
-    onSkipPlayer: (String) -> Unit,
+    onSkipPlayerTurn: (String) -> Unit,
     onActAsStudent: (String) -> Unit,
     isLeader: Boolean
 ) {
@@ -1388,7 +1388,7 @@ private fun VoteList(
                         Text(players[uid]?.ifBlank { null } ?: playerEmails[uid] ?: "Unknown")
                     }
                     if (isLeader && uid != "bot") {
-                        Button(onClick = { onSkipPlayer(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary), modifier = Modifier.padding(end = 4.dp)) {
+                        Button(onClick = { onSkipPlayerTurn(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary), modifier = Modifier.padding(end = 4.dp)) {
                             Text(if (uiLanguage == AppLanguage.Spanish) "Saltar" else "Skip", fontSize = 10.sp)
                         }
                     }

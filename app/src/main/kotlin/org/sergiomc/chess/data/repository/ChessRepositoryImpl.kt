@@ -471,8 +471,8 @@ class ChessRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun skipPlayer(gameId: String, userId: String): Result<Unit> = runCatching {
-        functions.getHttpsCallable("skipPlayer")
+    override suspend fun jumpPlayer(gameId: String, userId: String): Result<Unit> = runCatching {
+        functions.getHttpsCallable("skipPlayerTurn")
             .call(mapOf("gameId" to gameId, "userId" to userId))
             .await()
     }

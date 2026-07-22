@@ -2356,7 +2356,7 @@ class ChessViewModel @Inject constructor(
         triggerBotMove(snapshot.fen, snapshot.voteRound, snapshot.botLevel ?: 1, 0)
     }
 
-    fun skipPlayer(uid: String) {
+    fun jumpPlayer(uid: String) {
         val id = gameId ?: return
         
         // Optimistic update
@@ -2368,7 +2368,7 @@ class ChessViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            chessRepository.skipPlayer(id, uid).onFailure {
+            chessRepository.skipPlayerTurn(id, uid).onFailure {
                 // In case of error, reload snapshot or handle revert
             }
         }
