@@ -7,8 +7,16 @@ setGlobalOptions({ region: "europe-west1", maxInstances: 10 });
 export const db = getFirestore();
 
 export * from "./types";
-export { normalizeTeam, normalizeMove, normalizeGameCode, normalizeVoteDurationSec, normalizeBotTeam, normalizeGameName, generateGameCode, getUserInfo, getUserDisplayName, gameRef, applyMoveOnFen, winnerTeamFromCheckmateFen, resolveDrawReasonFromFen, normalizeMoveSelectionMode, normalizeMaxMovesPerPlayer, START_FEN, requireAuthUid } from "./utils";
-export * from "./executeRoundClose";
+
+import * as utils from "./utils";
+export const {
+    normalizeTeam, normalizeMove, normalizeGameCode, normalizeVoteDurationSec,
+    normalizeBotTeam, normalizeGameName, generateGameCode, getUserInfo,
+    getUserDisplayName, gameRef, applyMoveOnFen, winnerTeamFromCheckmateFen,
+    resolveDrawReasonFromFen, normalizeMoveSelectionMode, normalizeMaxMovesPerPlayer, START_FEN, requireAuthUid
+} = utils;
+
+export * from "./sharedLogic";
 export * from "./jumpPlayer";
 export * from "./createGame";
 export * from "./joinGameByCode";

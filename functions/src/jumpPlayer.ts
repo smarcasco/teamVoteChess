@@ -1,19 +1,8 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, type DocumentReference } from "firebase-admin/firestore";
-import * as index from "./index";
-
-const db = getFirestore();
-
-function requireAuthUid(uid?: string): string {
-  if (!uid) {
-    throw new HttpsError("unauthenticated", "User must be authenticated.");
-  }
-  return uid;
-}
-
-function gameRef(gameId: string): DocumentReference {
-  return db.collection("games").doc(gameId);
-}
+import { db } from "./index";
+import { gameRef, requireAuthUid } from "./utils";
+import { executeRoundClose } from "./sharedLogic";
 
 // ---------------------------------------------------------------------------
 // jumpPlayer: Allows the creator to skip a player's turn (reduces total needed votes).
@@ -79,7 +68,7 @@ export const jumpPlayer = onCall(async (request) => {
       if (game.status === "selection") {
         return { ok: true, skipped: true, autoClosed: false };
       } else {
-        return await index.executeRoundClose(tx, ref, game, now, votes);
+        return await executeRoundClose(tx, ref, game, now, votes);
       }
     }
 
