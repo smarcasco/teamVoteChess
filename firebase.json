@@ -16,7 +16,7 @@
   "functions": [
     {
       "source": "functions",
-      "codebase": "default",
+      "codebase": "default-v2",
       "disallowLegacyRuntimeConfig": true,
       "ignore": [
         "node_modules",

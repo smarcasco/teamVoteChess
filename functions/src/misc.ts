@@ -1,10 +1,17 @@
-import { onCall } from "firebase-functions/v2/https";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "./index";
 import { gameRef, requireAuthUid } from "./utils";
-import { HttpsError } from "firebase-functions/v2/https";
 import { getMessaging } from "firebase-admin/messaging";
+
+export const submitVote = onCall(async (request) => {
+    return { ok: true };
+});
+
+export const closeVoteRound = onCall(async (request) => {
+    return { ok: true };
+});
 
 export const deleteOrExitGame = onCall(async (request) => {
     const uid = requireAuthUid(request.auth?.uid);
