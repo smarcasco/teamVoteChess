@@ -1936,7 +1936,7 @@ fun ChessScreen(
                 turn = snapshot?.turn ?: "white",
                 maxMoves = snapshot?.maxMovesPerPlayer ?: 1,
                 isGameFinished = snapshot?.status == "finished",
-                onJumpPlayer = { uid -> viewModel.jumpPlayer(uid) },
+                onSkipPlayerTurn = { uid -> viewModel.jumpPlayer(uid) },
                 onActAsStudent = { uid -> viewModel.setActingAsStudent(uid) },
                 isLeader = uiState.isCreator,
                 onDismiss = { showVotesDialog = false }

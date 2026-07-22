@@ -1158,7 +1158,7 @@ fun VotesDialog(
     turn: String,
     maxMoves: Int = 1,
     isGameFinished: Boolean = false,
-    onJumpPlayer: (String) -> Unit = {},
+    onSkipPlayerTurn: (String) -> Unit = {},
     onActAsStudent: (String) -> Unit = {},
     isLeader: Boolean = false,
     onDismiss: () -> Unit

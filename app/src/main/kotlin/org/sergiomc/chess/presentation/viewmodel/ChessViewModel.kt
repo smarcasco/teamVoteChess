@@ -2368,7 +2368,7 @@ class ChessViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            chessRepository.skipPlayerTurn(id, uid).onFailure {
+            chessRepository.jumpPlayer(id, uid).onFailure {
                 // In case of error, reload snapshot or handle revert
             }
         }
