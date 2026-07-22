@@ -1476,3 +1476,44 @@ export const onGameUpdatedSendTurnNotification = onDocumentUpdated('games/{gameI
     }
   });
 
+// ---------------------------------------------------------------------------
+// jumpplayer: Allows the creator to skip a player's turn.
+// ---------------------------------------------------------------------------
+export const jumpplayer = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "User must be authenticated.");
+  }
+  const gameId = String(request.data?.gameId ?? "").trim();
+  const userIdToSkip = String(request.data?.userId ?? "").trim();
+
+  if (!gameId || !userIdToSkip) {
+    throw new HttpsError("invalid-argument", "gameId and userId are required.");
+  }
+
+  const ref = db.collection("games").doc(gameId);
+
+  return await db.runTransaction(async (tx) => {
+    const gSnap = await tx.get(ref);
+    if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
+
+    const game = gSnap.data() as any;
+
+    if (game.createdBy !== uid) {
+      throw new HttpsError("permission-denied", "Only game creator can skip players.");
+    }
+
+    if (game.status !== "active" && game.status !== "selection") {
+      throw new HttpsError("failed-precondition", "Game is not active.");
+    }
+
+    // Aquí puedes llamar a tu lógica de saltar jugadores
+    const skippedPlayers = game.skippedPlayers || [];
+    if (!skippedPlayers.includes(userIdToSkip)) {
+      skippedPlayers.push(userIdToSkip);
+      tx.update(ref, { skippedPlayers });
+    }
+
+    return { ok: true, skipped: true };
+  });
+});
