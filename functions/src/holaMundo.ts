@@ -1,5 +1,5 @@
-import { onCall } from "firebase-functions/v2/https";
+import { onCall } from 'firebase-functions/v2/https';
 
 export const holaMundo = onCall(async (request) => {
-    return { message: "Hola, Mundo!" };
+  return { message: 'Hola, Mundo!' };
 });

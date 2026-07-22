@@ -1,8 +1,19 @@
-import { getFirestore, type DocumentReference, FieldValue, Timestamp } from "firebase-admin/firestore";
-import { HttpsError } from "firebase-functions/v2/https";
-import { randomInt } from "node:crypto";
-import { applyMoveOnFen, resolveStoredVoteDurationSec, winnerTeamFromCheckmateFen, resolveDrawReasonFromFen, START_FEN } from "./utils";
-import { VoteInfo, MoveSelectionMode, RoundVoteHistoryItem } from "./types";
+import {
+  getFirestore,
+  type DocumentReference,
+  FieldValue,
+  Timestamp,
+} from 'firebase-admin/firestore';
+import { HttpsError } from 'firebase-functions/v2/https';
+import { randomInt } from 'node:crypto';
+import {
+  applyMoveOnFen,
+  resolveStoredVoteDurationSec,
+  winnerTeamFromCheckmateFen,
+  resolveDrawReasonFromFen,
+  START_FEN,
+} from './utils';
+import { VoteInfo, MoveSelectionMode, RoundVoteHistoryItem } from './types';
 
 const db = getFirestore();
 
@@ -10,7 +21,7 @@ export async function executeRoundClose(
   tx: FirebaseFirestore.Transaction,
   ref: DocumentReference,
   game: {
-    turn: "white" | "black";
+    turn: 'white' | 'black';
     voteRound: number;
     fen: string | null;
     voteDurationSec?: number;
@@ -25,13 +36,14 @@ export async function executeRoundClose(
   const currentFen = game.fen?.trim() || START_FEN;
 
   if (votes.length === 0) {
-    const winnerTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
-    const loserTeam: "white" | "black" = teamToPlay;
+    const winnerTeam: 'white' | 'black' =
+      teamToPlay === 'white' ? 'black' : 'white';
+    const loserTeam: 'white' | 'black' = teamToPlay;
     tx.update(ref, {
-      status: "finished",
+      status: 'finished',
       winnerTeam,
       drawReason: null,
-      finishReason: "no_move_forfeit",
+      finishReason: 'no_move_forfeit',
       voteDeadline: null,
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -43,7 +55,7 @@ export async function executeRoundClose(
       gameFinished: true,
       gameDraw: false,
       drawReason: null,
-      finishReason: "no_move_forfeit",
+      finishReason: 'no_move_forfeit',
       winnerTeam,
       loserTeam,
     };
@@ -63,21 +75,27 @@ export async function executeRoundClose(
     }
     const applied = applyMoveOnFen(currentFen, v.move);
     if (!applied) continue;
-    countByMove.set(applied.normalizedMove, (countByMove.get(applied.normalizedMove) ?? 0) + 1);
+    countByMove.set(
+      applied.normalizedMove,
+      (countByMove.get(applied.normalizedMove) ?? 0) + 1,
+    );
   }
 
   if (countByMove.size === 0) {
-    const winnerTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
-    const loserTeam: "white" | "black" = teamToPlay;
+    const winnerTeam: 'white' | 'black' =
+      teamToPlay === 'white' ? 'black' : 'white';
+    const loserTeam: 'white' | 'black' = teamToPlay;
     tx.update(ref, {
-      status: "finished",
+      status: 'finished',
       winnerTeam,
       drawReason: null,
-      finishReason: "no_move_forfeit",
+      finishReason: 'no_move_forfeit',
       voteDeadline: null,
       updatedAt: FieldValue.serverTimestamp(),
     });
-    for (const v of votes) { if (v.ref) tx.delete(v.ref); }
+    for (const v of votes) {
+      if (v.ref) tx.delete(v.ref);
+    }
     return {
       selectedMove: null,
       tieSize: 0,
@@ -86,7 +104,7 @@ export async function executeRoundClose(
       gameFinished: true,
       gameDraw: false,
       drawReason: null,
-      finishReason: "no_move_forfeit",
+      finishReason: 'no_move_forfeit',
       winnerTeam,
       loserTeam,
     };
@@ -97,25 +115,38 @@ export async function executeRoundClose(
     .filter(([, c]) => c === maxVotes)
     .map(([m]) => m);
 
-  if (game.moveSelectionMode === "opponent_select" && topMoves.length > 1) {
+  if (game.moveSelectionMode === 'opponent_select' && topMoves.length > 1) {
     tx.update(ref, {
-      status: "selection",
+      status: 'selection',
       selectionCandidates: topMoves,
-      voteDeadline: game.noTimeLimit ? null : Timestamp.fromMillis(now + voteDurationSec * 1000),
+      voteDeadline: game.noTimeLimit
+        ? null
+        : Timestamp.fromMillis(now + voteDurationSec * 1000),
       updatedAt: FieldValue.serverTimestamp(),
     });
-    return { status: "selection", candidates: topMoves };
+    return { status: 'selection', candidates: topMoves };
   }
 
   const selectedMove = topMoves[randomInt(0, topMoves.length)];
-  return await applySelectedMove(tx, ref, game, now, votes, selectedMove, topMoves.length, maxVotes, votesByUid, currentFen);
+  return await applySelectedMove(
+    tx,
+    ref,
+    game,
+    now,
+    votes,
+    selectedMove,
+    topMoves.length,
+    maxVotes,
+    votesByUid,
+    currentFen,
+  );
 }
 
 export async function applySelectedMove(
   tx: FirebaseFirestore.Transaction,
   ref: DocumentReference,
   game: {
-    turn: "white" | "black";
+    turn: 'white' | 'black';
     voteRound: number;
     fen: string | null;
     voteDurationSec?: number;
@@ -127,14 +158,15 @@ export async function applySelectedMove(
   tieSize: number,
   maxVotes: number,
   votesByUid: Record<string, string>,
-  currentFen: string
+  currentFen: string,
 ) {
   const voteDurationSec = resolveStoredVoteDurationSec(game.voteDurationSec);
   const round = game.voteRound;
   const teamToPlay = game.turn;
 
   const appliedForSelected = applyMoveOnFen(currentFen, selectedMove);
-  if (!appliedForSelected) throw new HttpsError("internal", "Selected move is invalid.");
+  if (!appliedForSelected)
+    throw new HttpsError('internal', 'Selected move is invalid.');
 
   const fenAfter = appliedForSelected.fenAfter;
   const nextTurn = appliedForSelected.nextTurn;
@@ -153,10 +185,11 @@ export async function applySelectedMove(
   }
 
   const winnerTeam = winnerTeamFromCheckmateFen(fenAfter);
-  const drawReason = winnerTeam == null ? resolveDrawReasonFromFen(fenAfter) : null;
+  const drawReason =
+    winnerTeam == null ? resolveDrawReasonFromFen(fenAfter) : null;
   const gameDraw = drawReason != null;
 
-  const moveRef = ref.collection("moves").doc(String(round));
+  const moveRef = ref.collection('moves').doc(String(round));
   tx.set(moveRef, {
     round,
     team: teamToPlay,
@@ -175,45 +208,56 @@ export async function applySelectedMove(
     votesByUid: votesByUidSan,
   };
 
-  tx.update(ref, winnerTeam == null && !gameDraw
-    ? {
-        status: "active",
-        lastMove: selectedMove,
-        fen: fenAfter,
-        turn: nextTurn,
-        voteRound: round + 1,
-        voteDeadline: game.noTimeLimit ? null : Timestamp.fromMillis(now + voteDurationSec * 1000),
-        pgnMoves: FieldValue.arrayUnion(selectedSan),
-        roundVotesHistory: FieldValue.arrayUnion(historyItem),
-        drawReason: null,
-        finishReason: null,
-        updatedAt: FieldValue.serverTimestamp(),
-        selectionCandidates: null,
-      }
-    : {
-        lastMove: selectedMove,
-        fen: fenAfter,
-        turn: nextTurn,
-        status: "finished",
-        winnerTeam,
-        pgnMoves: FieldValue.arrayUnion(selectedSan),
-        roundVotesHistory: FieldValue.arrayUnion(historyItem),
-        drawReason,
-        finishReason: winnerTeam != null ? "checkmate" : "draw",
-        voteDeadline: null,
-        updatedAt: FieldValue.serverTimestamp(),
-        selectionCandidates: null,
-      });
+  tx.update(
+    ref,
+    winnerTeam == null && !gameDraw
+      ? {
+          status: 'active',
+          lastMove: selectedMove,
+          fen: fenAfter,
+          turn: nextTurn,
+          voteRound: round + 1,
+          voteDeadline: game.noTimeLimit
+            ? null
+            : Timestamp.fromMillis(now + voteDurationSec * 1000),
+          pgnMoves: FieldValue.arrayUnion(selectedSan),
+          roundVotesHistory: FieldValue.arrayUnion(historyItem),
+          drawReason: null,
+          finishReason: null,
+          updatedAt: FieldValue.serverTimestamp(),
+          selectionCandidates: null,
+        }
+      : {
+          lastMove: selectedMove,
+          fen: fenAfter,
+          turn: nextTurn,
+          status: 'finished',
+          winnerTeam,
+          pgnMoves: FieldValue.arrayUnion(selectedSan),
+          roundVotesHistory: FieldValue.arrayUnion(historyItem),
+          drawReason,
+          finishReason: winnerTeam != null ? 'checkmate' : 'draw',
+          voteDeadline: null,
+          updatedAt: FieldValue.serverTimestamp(),
+          selectionCandidates: null,
+        },
+  );
 
-  for (const v of votes) { if (v.ref) tx.delete(v.ref); }
+  for (const v of votes) {
+    if (v.ref) tx.delete(v.ref);
+  }
 
   return {
-    selectedMove, tieSize,
-    voteCount: votes.length, maxVotes,
+    selectedMove,
+    tieSize,
+    voteCount: votes.length,
+    maxVotes,
     gameFinished: winnerTeam != null || gameDraw,
-    gameDraw, drawReason,
-    finishReason: winnerTeam != null ? "checkmate" : (gameDraw ? "draw" : null),
+    gameDraw,
+    drawReason,
+    finishReason: winnerTeam != null ? 'checkmate' : gameDraw ? 'draw' : null,
     winnerTeam,
-    loserTeam: winnerTeam == null ? null : (winnerTeam === "white" ? "black" : "white"),
+    loserTeam:
+      winnerTeam == null ? null : winnerTeam === 'white' ? 'black' : 'white',
   };
 }
