@@ -1,8 +1,8 @@
-import { jumpplayer } from '../index';
+import { jumpPlayerLogic } from '../index';
 
 describe('jumpplayer', () => {
-    test('falla sin autenticación', async () => {
-        const req = { data: { gameId: 'g1', userId: 'u2' } } as any;
-        await expect(jumpplayer(req)).rejects.toThrow();
+    test('falla sin usuario', async () => {
+        // Al usar la lógica pura, ahora podemos pasar parámetros directamente
+        await expect(jumpPlayerLogic('', 'g1', 'u2')).rejects.toThrow();
     });
 });
