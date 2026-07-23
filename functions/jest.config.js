@@ -6,6 +6,10 @@ module.exports = {
   transform: {
     '^.+\\.ts$': ['ts-jest', {
       tsconfig: 'tsconfig.json'
-    }]
-  }
+    }],
+    '^.+\\.(js|mjs)$': 'babel-jest'
+  },
+  transformIgnorePatterns: [
+    'node_modules/(?!(jose|firebase-admin|firebase-functions|jwks-rsa|@firebase)/)'
+  ]
 };

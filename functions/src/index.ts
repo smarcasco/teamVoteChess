@@ -104,7 +104,13 @@ export const cleanupoldgames = onSchedule({ schedule: "every 24 hours" }, async 
 export const searchopengames = onCall(async (request) => { return { ok: true }; });
 export const leavegame = onCall(async (request) => { return { ok: true }; });
 export const deleteorexitgame = onCall(async (request) => { return { ok: true }; });
-export const getminimumappversion = onCall(async () => { return { ok: true, minimumVersion: "0.2.8" }; });
+export const getMinimumAppVersionLogic = async () => {
+    return { ok: true, minimumVersion: "0.2.8" };
+};
+
+export const getminimumappversion = onCall(async () => {
+    return await getMinimumAppVersionLogic();
+});
 export const voteresign = onCall(async (request) => { return { ok: true }; });
 export const jumpplayer = onCall(async (request) => { return { ok: true }; });
 export const holamundo = onCall(async () => { return { message: "Hola!" }; });
