@@ -1053,7 +1053,8 @@ export const closeVoteRoundLogic = async (request: any) => {
       return await executeRoundClose(tx, ref, game, now, votes);
     }
   });
-export const searchOpenGamesLogic = async () => {
+};
+export const searchOpenGamesLogic = async (request: any) => {
   requireAuthUid(request.auth?.uid);
 
   const oneHourAgo = Timestamp.fromMillis(Date.now() - 60 * 60 * 1000);
@@ -1079,7 +1080,7 @@ export const searchOpenGamesLogic = async () => {
 
   return { ok: true, games };
 };
-export const leaveGameLogic = async () => {
+export const leaveGameLogic = async (request: any) => {
   const uid = requireAuthUid(request.auth?.uid);
   const gameId = String(request.data?.gameId ?? "").trim();
 
@@ -1126,7 +1127,7 @@ export const leaveGameLogic = async () => {
 
   return { ok: true, ...result };
 };
-export const deleteOrExitGameLogic = async () => {
+export const deleteOrExitGameLogic = async (request: any) => {
   const uid = requireAuthUid(request.auth?.uid);
   const gameId = String(request.data?.gameId ?? "").trim();
   if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
@@ -1193,13 +1194,13 @@ export const getminimumappversion = onCall(async () => await getMinimumAppVersio
 export const jumpplayer = onCall(async (request) => await jumpPlayerLogic(db, request.auth?.uid || "", request.data?.gameId || "", request.data?.userId || ""));
 export const submitvote = onCall(async (request) => await submitVoteLogic(db, request.auth?.uid || "", request.data?.gameId || "", request.data?.move || ""));
 export const voteresign = onCall(async (request) => await voteResignLogic(db, request.auth?.uid || "", request.data?.gameId || ""));
-export const creategame = onCall(async () => await createGameLogic());
-export const joingamebycode = onCall(async () => await joinGameByCodeLogic());
-export const sendinboxmessage = onCall(async () => await sendInboxMessageLogic());
-export const closevoteround = onCall(async () => await closeVoteRoundLogic());
-export const searchopengames = onCall(async () => await searchOpenGamesLogic());
-export const leavegame = onCall(async () => await leaveGameLogic());
-export const deleteorexitgame = onCall(async () => await deleteOrExitGameLogic());
+export const creategame = onCall(async (request) => await createGameLogic(request));
+export const joingamebycode = onCall(async (request) => await joinGameByCodeLogic(request));
+export const sendinboxmessage = onCall(async (request) => await sendInboxMessageLogic(request));
+export const closevoteround = onCall(async (request) => await closeVoteRoundLogic(request));
+export const searchopengames = onCall(async (request) => await searchOpenGamesLogic(request));
+export const leavegame = onCall(async (request) => await leaveGameLogic(request));
+export const deleteorexitgame = onCall(async (request) => await deleteOrExitGameLogic(request));
 
 export const cleanupoldgames = onSchedule({ schedule: "every 24 hours" }, async () => await cleanupOldGamesLogic(db));
 export const ongameupdatedsendturnnotification = onDocumentUpdated('games/{gameId}', async () => null);

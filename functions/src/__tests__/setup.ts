@@ -5,6 +5,7 @@ jest.mock('firebase-admin/app', () => ({
 
 jest.mock('firebase-admin/firestore', () => {
     const mockBatch = {
+        set: jest.fn(),
         delete: jest.fn(),
         commit: jest.fn().mockResolvedValue(undefined),
     };
@@ -17,7 +18,13 @@ jest.mock('firebase-admin/firestore', () => {
             collection: jest.fn().mockReturnThis(),
             doc: jest.fn().mockReturnThis(),
             where: jest.fn().mockReturnThis(),
-            get: jest.fn().mockResolvedValue({ empty: true, docs: [] }),
+            orderBy: jest.fn().mockReturnThis(),
+            limit: jest.fn().mockReturnThis(),
+            get: jest.fn().mockResolvedValue({
+                empty: false,
+                get: jest.fn().mockReturnValue("test-name"),
+                data: () => ({ name: 'Test', lastName: 'User', email: 'test@example.com' })
+            }),
             batch: jest.fn().mockReturnValue(mockBatch),
             runTransaction: jest.fn(async (cb: any) => await cb(mockTx)),
         }),
