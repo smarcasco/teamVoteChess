@@ -12,6 +12,7 @@ jest.mock('firebase-admin/firestore', () => {
     const mockTx = {
         get: jest.fn().mockResolvedValue({ exists: true, data: () => ({ createdBy: 'test', status: 'active', skippedPlayers: [] }) }),
         update: jest.fn(),
+        set: jest.fn(),
     };
     return {
         getFirestore: jest.fn().mockReturnValue({
@@ -22,6 +23,7 @@ jest.mock('firebase-admin/firestore', () => {
             limit: jest.fn().mockReturnThis(),
             get: jest.fn().mockResolvedValue({
                 empty: false,
+                docs: [{ id: 'game123', data: () => ({ status: 'active', voteRound: 0 }) }],
                 get: jest.fn().mockReturnValue("test-name"),
                 data: () => ({ name: 'Test', lastName: 'User', email: 'test@example.com' })
             }),

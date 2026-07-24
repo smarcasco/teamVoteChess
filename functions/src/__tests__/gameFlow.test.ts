@@ -1,4 +1,4 @@
-import { holaMundoLogic, createGameLogic } from '../index';
+import { createGameLogic } from '../index';
 
 describe('Funciones de flujo de juego', () => {
 
