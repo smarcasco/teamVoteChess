@@ -166,7 +166,7 @@ class ChessRepositoryImpl @Inject constructor(
             "noTimeLimit" to noTimeLimit
         )
         params["blindMode"] = blindMode
-        Log.d("ChessRepositoryImpl", "createGame(): params=$params")
+        Log.d("ChessRepositoryImpl", "createGame(): user=${auth.currentUser?.uid ?: "NULL_USER"}, params=$params")
         if (botTeam != null) params["botTeam"] = botTeam
         if (botLevel != null) params["botLevel"] = botLevel
         if (name.isNotBlank()) params["gameName"] = name
@@ -184,6 +184,7 @@ class ChessRepositoryImpl @Inject constructor(
     }
 
     override suspend fun joinGame(gameCode: String, team: String): Result<JoinGameResponse> = runCatching {
+        Log.d("ChessRepositoryImpl", "joinGame(): user=${auth.currentUser?.uid ?: "NULL_USER"}, gameCode=$gameCode")
         val result = functions.getHttpsCallable("joinGameByCode")
             .call(mapOf("gameCode" to gameCode, "team" to team))
             .await()
@@ -435,6 +436,7 @@ class ChessRepositoryImpl @Inject constructor(
     }
 
     override suspend fun submitVote(gameId: String, move: String, voterUid: String?): Result<SubmitVoteResponse> = runCatching {
+        Log.d("ChessRepositoryImpl", "submitVote(): user=${auth.currentUser?.uid ?: "NULL_USER"}, gameId=$gameId")
         val params = mutableMapOf("gameId" to gameId, "move" to move)
         if (voterUid != null) {
             params["voterUid"] = voterUid
@@ -451,12 +453,14 @@ class ChessRepositoryImpl @Inject constructor(
     }
 
     override suspend fun closeVoteRound(gameId: String, force: Boolean): Result<Unit> = runCatching {
+        Log.d("ChessRepositoryImpl", "closeVoteRound(): user=${auth.currentUser?.uid ?: "NULL_USER"}, gameId=$gameId")
         functions.getHttpsCallable("closeVoteRound")
             .call(mapOf("gameId" to gameId, "force" to force))
             .await()
     }
 
     override suspend fun voteResign(gameId: String): Result<VoteResignResponse> = runCatching {
+        Log.d("ChessRepositoryImpl", "voteResign(): user=${auth.currentUser?.uid ?: "NULL_USER"}, gameId=$gameId")
         val result = functions.getHttpsCallable("voteResign")
             .call(mapOf("gameId" to gameId))
             .await()
