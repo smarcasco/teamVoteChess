@@ -58,6 +58,7 @@ interface GameDoc {
   maxMovesPerPlayer?: number | null;
   resignVotesWhite?: string[];
   resignVotesBlack?: string[];
+  skippedPlayers?: string[];
 }
 
 interface MemberDoc {
@@ -462,7 +463,7 @@ export const jumpPlayerLogic = async (dbInstance: any, uid: string, gameId: stri
     const votesInRoundSnap = await tx.get(
       ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
     );
-    const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
+    const votes: VoteInfo[] = votesInRoundSnap.docs.map((d: any) => ({
       uid: d.get("uid") || d.id,
       move: d.get("move"),
       userName: d.get("userName"),
@@ -475,7 +476,7 @@ export const jumpPlayerLogic = async (dbInstance: any, uid: string, gameId: stri
     );
 
     // Contar miembros activos (excluyendo los saltados)
-    const activeMembers = teamMembersSnap.docs.filter(m => !skippedPlayers.includes(m.id));
+    const activeMembers = teamMembersSnap.docs.filter((m: any) => !skippedPlayers.includes(m.id));
 
     // Si ya votaron todos los miembros activos, cerrar ronda
     const maxMovesPerPlayer = game.maxMovesPerPlayer || 1;
