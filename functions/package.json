@@ -9,7 +9,8 @@
     "build": "tsc",
     "serve": "npm run build && firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
-    "lint": "echo \"No lint configured\""
+    "lint": "echo \"No lint configured\"",
+    "test": "jest"
   },
   "dependencies": {
     "chess.js": "^1.4.0",

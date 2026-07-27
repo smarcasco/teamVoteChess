@@ -447,15 +447,43 @@ export const jumpPlayerLogic = async (dbInstance: any, uid: string, gameId: stri
   return await dbInstance.runTransaction(async (tx: any) => {
     const gSnap = await tx.get(ref);
     if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
-    const game = gSnap.data() as any;
+    const game = gSnap.data() as GameDoc;
     if (game.createdBy !== uid) throw new HttpsError("permission-denied", "Only creator.");
 
+    // Marcar jugador como saltado
     const skippedPlayers = game.skippedPlayers || [];
     if (!skippedPlayers.includes(userIdToSkip)) {
       skippedPlayers.push(userIdToSkip);
       tx.update(ref, { skippedPlayers });
     }
-    return { ok: true, skipped: true };
+
+    // Verificar si esto permite cerrar la ronda
+    // Obtener los votos de la ronda actual
+    const votesInRoundSnap = await tx.get(
+      ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
+    );
+    const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
+      uid: d.get("uid") || d.id,
+      move: d.get("move"),
+      userName: d.get("userName"),
+      ref: d.ref,
+    }));
+
+    // Obtener todos los miembros del equipo que debe votar
+    const teamMembersSnap = await tx.get(
+      ref.collection("members").where("team", "==", game.turn)
+    );
+
+    // Contar miembros activos (excluyendo los saltados)
+    const activeMembers = teamMembersSnap.docs.filter(m => !skippedPlayers.includes(m.id));
+
+    // Si ya votaron todos los miembros activos, cerrar ronda
+    const maxMovesPerPlayer = game.maxMovesPerPlayer || 1;
+    if (votes.length >= activeMembers.length * maxMovesPerPlayer) {
+      return await executeRoundClose(tx, ref, game, Date.now(), votes);
+    }
+
+    return { ok: true, skipped: true, roundClosed: false };
   });
 };
 
