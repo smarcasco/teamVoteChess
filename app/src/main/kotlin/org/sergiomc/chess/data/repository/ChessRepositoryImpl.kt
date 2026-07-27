@@ -172,7 +172,7 @@ class ChessRepositoryImpl @Inject constructor(
         if (name.isNotBlank()) params["gameName"] = name
         if (restrictedTeamId != null) params["restrictedTeamId"] = restrictedTeamId
 
-        val result = functions.getHttpsCallable("createGame").call(params).await()
+        val result = functions.getHttpsCallable("creategame").call(params).await()
         val data = result.getData() as? Map<*, *>
         val gameId = data?.get("gameId") as? String
         val gameCode = data?.get("gameCode") as? String
@@ -185,7 +185,7 @@ class ChessRepositoryImpl @Inject constructor(
 
     override suspend fun joinGame(gameCode: String, team: String): Result<JoinGameResponse> = runCatching {
         Log.d("ChessRepositoryImpl", "joinGame(): user=${auth.currentUser?.uid ?: "NULL_USER"}, gameCode=$gameCode")
-        val result = functions.getHttpsCallable("joinGameByCode")
+        val result = functions.getHttpsCallable("joingamebycode")
             .call(mapOf("gameCode" to gameCode, "team" to team))
             .await()
 
@@ -441,7 +441,7 @@ class ChessRepositoryImpl @Inject constructor(
         if (voterUid != null) {
             params["voterUid"] = voterUid
         }
-        val result = functions.getHttpsCallable("submitVote")
+        val result = functions.getHttpsCallable("submitvote")
             .call(params)
             .await()
         val data = result.getData() as? Map<*, *>
@@ -454,14 +454,14 @@ class ChessRepositoryImpl @Inject constructor(
 
     override suspend fun closeVoteRound(gameId: String, force: Boolean): Result<Unit> = runCatching {
         Log.d("ChessRepositoryImpl", "closeVoteRound(): user=${auth.currentUser?.uid ?: "NULL_USER"}, gameId=$gameId")
-        functions.getHttpsCallable("closeVoteRound")
+        functions.getHttpsCallable("closevoteround")
             .call(mapOf("gameId" to gameId, "force" to force))
             .await()
     }
 
     override suspend fun voteResign(gameId: String): Result<VoteResignResponse> = runCatching {
         Log.d("ChessRepositoryImpl", "voteResign(): user=${auth.currentUser?.uid ?: "NULL_USER"}, gameId=$gameId")
-        val result = functions.getHttpsCallable("voteResign")
+        val result = functions.getHttpsCallable("voteresign")
             .call(mapOf("gameId" to gameId))
             .await()
         val data = result.getData() as? Map<*, *>
@@ -477,7 +477,7 @@ class ChessRepositoryImpl @Inject constructor(
 
     override suspend fun jumpPlayer(gameId: String, userId: String): Result<Unit> = runCatching {
         android.util.Log.d("ChessRepository", "Intentando llamar a jumpPlayer con gameId: $gameId, userId: $userId")
-        val result = functions.getHttpsCallable("jumpPlayer")
+        val result = functions.getHttpsCallable("jumpplayer")
             .call(mapOf("gameId" to gameId, "userId" to userId))
             .await()
         android.util.Log.d("ChessRepository", "Llamada a jumpPlayer finalizada correctamente")

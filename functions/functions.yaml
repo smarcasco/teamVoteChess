@@ -1,6 +1,6 @@
 {
   "endpoints": {
-    "createGame": {
+    "creategame": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -13,9 +13,9 @@
       "region": [ "europe-west1" ],
       "labels": { },
       "callableTrigger": { },
-      "entryPoint": "createGame"
+      "entryPoint": "creategame"
     },
-    "jumpPlayer": {
+    "jumpplayer": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -28,9 +28,9 @@
       "region": [ "europe-west1" ],
       "labels": { },
       "callableTrigger": { },
-      "entryPoint": "jumpPlayer"
+      "entryPoint": "jumpplayer"
     },
-    "joinGameByCode": {
+    "joingamebycode": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -43,9 +43,9 @@
       "region": [ "europe-west1" ],
       "labels": { },
       "callableTrigger": { },
-      "entryPoint": "joinGameByCode"
+      "entryPoint": "joingamebycode"
     },
-    "sendInboxMessage": {
+    "sendinboxmessage": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -58,9 +58,9 @@
       "region": [ "europe-west1" ],
       "labels": { },
       "callableTrigger": { },
-      "entryPoint": "sendInboxMessage"
+      "entryPoint": "sendinboxmessage"
     },
-    "submitVote": {
+    "submitvote": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -73,9 +73,9 @@
       "region": [ "europe-west1" ],
       "labels": { },
       "callableTrigger": { },
-      "entryPoint": "submitVote"
+      "entryPoint": "submitvote"
     },
-    "closeVoteRound": {
+    "closevoteround": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -88,9 +88,9 @@
       "region": [ "europe-west1" ],
       "labels": { },
       "callableTrigger": { },
-      "entryPoint": "closeVoteRound"
+      "entryPoint": "closevoteround"
     },
-    "searchOpenGames": {
+    "searchopengames": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -103,9 +103,9 @@
       "region": [ "europe-west1" ],
       "labels": { },
       "callableTrigger": { },
-      "entryPoint": "searchOpenGames"
+      "entryPoint": "searchopengames"
     },
-    "leaveGame": {
+    "leavegame": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -118,9 +118,9 @@
       "region": [ "europe-west1" ],
       "labels": { },
       "callableTrigger": { },
-      "entryPoint": "leaveGame"
+      "entryPoint": "leavegame"
     },
-    "getMinimumAppVersion": {
+    "getminimumappversion": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -133,9 +133,9 @@
       "region": [ "europe-west1" ],
       "labels": { },
       "callableTrigger": { },
-      "entryPoint": "getMinimumAppVersion"
+      "entryPoint": "getminimumappversion"
     },
-    "voteResign": {
+    "voteresign": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -148,9 +148,9 @@
       "region": [ "europe-west1" ],
       "labels": { },
       "callableTrigger": { },
-      "entryPoint": "voteResign"
+      "entryPoint": "voteresign"
     },
-    "cleanupOldGames": {
+    "cleanupoldgames": {
       "availableMemoryMb": null,
       "timeoutSeconds": null,
       "minInstances": null,
@@ -165,7 +165,22 @@
       "scheduleTrigger": {
         "schedule": "every 24 hours"
       },
-      "entryPoint": "cleanupOldGames"
+      "entryPoint": "cleanupoldgames"
+    },
+    "helloworld": {
+      "availableMemoryMb": null,
+      "timeoutSeconds": null,
+      "minInstances": null,
+      "maxInstances": 10,
+      "ingressSettings": null,
+      "concurrency": null,
+      "serviceAccountEmail": null,
+      "vpc": null,
+      "platform": "gcfv2",
+      "region": [ "europe-west1" ],
+      "labels": { },
+      "callableTrigger": { },
+      "entryPoint": "helloworld"
     }
   },
   "specVersion": "v1alpha1",

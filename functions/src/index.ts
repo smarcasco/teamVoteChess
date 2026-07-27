@@ -1201,6 +1201,7 @@ export const closevoteround = onCall(async (request) => await closeVoteRoundLogi
 export const searchopengames = onCall(async (request) => await searchOpenGamesLogic(request));
 export const leavegame = onCall(async (request) => await leaveGameLogic(request));
 export const deleteorexitgame = onCall(async (request) => await deleteOrExitGameLogic(request));
+export const helloworld = onCall(() => ({ message: "Hello world!" }));
 
 export const cleanupoldgames = onSchedule({ schedule: "every 24 hours" }, async () => await cleanupOldGamesLogic(db));
 export const ongameupdatedsendturnnotification = onDocumentUpdated('games/{gameId}', async () => null);
