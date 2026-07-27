@@ -4,6 +4,7 @@ import { getFirestore, FieldValue, Timestamp, type DocumentReference } from "fir
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onTaskDispatched } from "firebase-functions/v2/tasks";
+import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { getFunctions } from "firebase-admin/functions";
 import { randomInt } from "node:crypto";
