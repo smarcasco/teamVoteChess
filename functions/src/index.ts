@@ -3,8 +3,9 @@ import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue, Timestamp, type DocumentReference } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { onDocumentUpdated } from "firebase-functions/v2/firestore";
+import { onTaskDispatched } from "firebase-functions/v2/tasks";
 import { getMessaging } from "firebase-admin/messaging";
+import { getFunctions } from "firebase-admin/functions";
 import { randomInt } from "node:crypto";
 import { Chess } from "chess.js";
 
@@ -367,6 +368,16 @@ async function applySelectedMove(
         updatedAt: FieldValue.serverTimestamp(),
         selectionCandidates: null,
       });
+
+  // Programar tarea para la siguiente ronda si no es fin de juego
+  if (winnerTeam == null && !gameDraw && !game.noTimeLimit) {
+    try {
+      const queue = getFunctions().taskQueue("closevoteroundtask");
+      await queue.enqueue({ gameId: ref.id, round: round + 1 }, { scheduleDelaySeconds: voteDurationSec });
+    } catch (e) {
+      console.error("Failed to enqueue task", e);
+    }
+  }
 
   for (const v of votes) {
     if (v.ref) tx.delete(v.ref);
@@ -998,6 +1009,17 @@ export const closeVoteRoundLogic = async (request: any) => {
         voteDeadline: game.noTimeLimit ? null : Timestamp.fromMillis(now + voteDurationSec * 1000),
         updatedAt: FieldValue.serverTimestamp(),
       });
+
+      // Programar tarea si no es noTimeLimit
+      if (!game.noTimeLimit) {
+        try {
+          const queue = getFunctions().taskQueue("closevoteroundtask");
+          await queue.enqueue({ gameId, round: 1 }, { scheduleDelaySeconds: voteDurationSec });
+        } catch (e) {
+          console.error("Failed to enqueue task", e);
+        }
+      }
+
       return { started: true, selectedMove: null, tieSize: 0, voteCount: 0, maxVotes: 0 };
     }
 
@@ -1234,3 +1256,35 @@ export const helloworld = onCall(() => ({ message: "Hello world!" }));
 
 export const cleanupoldgames = onSchedule({ schedule: "every 24 hours" }, async () => await cleanupOldGamesLogic(db));
 export const ongameupdatedsendturnnotification = onDocumentUpdated('games/{gameId}', async () => null);
+
+export const closevoteroundtask = onTaskDispatched({
+  retryConfig: { maxAttempts: 1, minBackoffSeconds: 60 },
+  rateLimits: { maxConcurrentDispatches: 1000 },
+}, async (request) => {
+  const gameId = request.data.gameId;
+  const round = request.data.round;
+  if (!gameId || typeof round !== 'number') return;
+
+  await db.runTransaction(async (tx) => {
+    const ref = db.collection("games").doc(gameId);
+    const snap = await tx.get(ref);
+    if (!snap.exists) return;
+    const game = snap.data() as GameDoc;
+
+    // Solo cerrar si la ronda no ha cambiado
+    if (game.voteRound === round && game.status === "active" && !game.noTimeLimit) {
+      const now = Date.now();
+      if (game.voteDeadline && game.voteDeadline.toMillis() <= now) {
+        const votesInRoundSnap = await tx.get(ref.collection("votes").where("round", "==", round).where("team", "==", game.turn));
+        const votes: VoteInfo[] = votesInRoundSnap.docs.map((d: any) => ({
+          uid: d.get("uid") || d.id,
+          move: d.get("move"),
+          userName: d.get("userName"),
+          ref: d.ref,
+        }));
+        await executeRoundClose(tx, ref, game, now, votes);
+      }
+    }
+  });
+});
+
