@@ -1,204 +1,96 @@
-{
-  "endpoints": {
-    "creategame": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "creategame"
-    },
-    "jumpplayer": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "jumpplayer"
-    },
-    "joingamebycode": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "joingamebycode"
-    },
-    "sendinboxmessage": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "sendinboxmessage"
-    },
-    "submitvote": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "submitvote"
-    },
-    "closevoteround": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "closevoteround"
-    },
-    "searchopengames": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "searchopengames"
-    },
-    "leavegame": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "leavegame"
-    },
-    "getminimumappversion": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "getminimumappversion"
-    },
-    "voteresign": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "voteresign"
-    },
-    "cleanupoldgames": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "scheduleTrigger": {
-        "schedule": "every 24 hours"
-      },
-      "entryPoint": "cleanupoldgames"
-    },
-    "helloworld": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "callableTrigger": { },
-      "entryPoint": "helloworld"
-    },
-    "closevoteroundtask": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": 10,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "region": [ "europe-west1" ],
-      "labels": { },
-      "taskQueueTrigger": { },
-      "entryPoint": "closevoteroundtask"
-    }
-  },
-  "specVersion": "v1alpha1",
-  "requiredAPIs": [ ],
-  "extensions": { }
-}
+endpoints:
+  creategame:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: creategame
+  jumpplayer:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: jumpplayer
+  joingamebycode:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: joingamebycode
+  sendinboxmessage:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: sendinboxmessage
+  submitvote:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: submitvote
+  closevoteround:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: closevoteround
+  searchopengames:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: searchopengames
+  leavegame:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: leavegame
+  getminimumappversion:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: getminimumappversion
+  voteresign:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: voteresign
+  cleanupoldgames:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    scheduleTrigger:
+      schedule: every 24 hours
+    entryPoint: cleanupoldgames
+  helloworld:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    callableTrigger: {}
+    entryPoint: helloworld
+  closevoteroundtask:
+    platform: gcfv2
+    region:
+      - europe-west1
+    maxInstances: 10
+    taskQueueTrigger: {}
+    entryPoint: closevoteroundtask
+specVersion: v1alpha1
+requiredAPIs: []
+extensions: {}
