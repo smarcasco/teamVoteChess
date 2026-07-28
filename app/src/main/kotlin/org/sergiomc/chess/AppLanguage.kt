@@ -1484,5 +1484,10 @@ object UiText {
     fun moveBlunder(uiLanguage: AppLanguage): String = t(uiLanguage, "move_blunder")
 
     fun moveIllegalUnreachable(uiLanguage: AppLanguage): String = t(uiLanguage, "move_illegal_unreachable")
-    fun moveIllegalWouldLeaveCheck(uiLanguage: AppLanguage): String = t(uiLanguage, "move_illegal_would_check")
+    fun gameStatus(status: String?, uiLanguage: AppLanguage): String = when (status) {
+        "pending" -> t(uiLanguage, "game_status_pending")
+        "active" -> t(uiLanguage, "game_status_active")
+        "finished" -> t(uiLanguage, "game_status_finished")
+        else -> ""
+    }
 }

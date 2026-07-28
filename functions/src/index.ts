@@ -17,7 +17,7 @@ export const db = getFirestore();
 const START_FEN = new Chess().fen();
 
 type Team = "white" | "black" | "spectator";
-type GameStatus = "active" | "finished";
+type GameStatus = "active" | "finished" | "pending";
 type DrawReason = "stalemate" | "threefold_repetition" | "insufficient_material" | "fifty_move" | "draw";
 type FinishReason = "no_move_forfeit" | "checkmate" | "draw" | "abandoned" | "resign" | null;
 
@@ -810,7 +810,7 @@ export const createGameLogic = async (request: any) => {
   const game: GameDoc = {
     gameCode,
     gameName,
-    status: "active",
+    status: "pending",
     turn: "white",
     voteRound: 0,
     voteDurationSec,
@@ -1005,6 +1005,7 @@ export const closeVoteRoundLogic = async (request: any) => {
         }
       }
       tx.update(ref, {
+        status: "active",
         voteRound: 1,
         turn: "white",
         voteDeadline: game.noTimeLimit ? null : Timestamp.fromMillis(now + voteDurationSec * 1000),
