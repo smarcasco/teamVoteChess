@@ -844,7 +844,7 @@ class ChessViewModel @Inject constructor(
                     )
                 }
                 val pseudo = ChessLogic.pseudoLegalMovesForPiece(currentBoard, from.first, from.second, moveHistoryRaw, if (isPositionMode) positionCastlingRights else null)
-                val reason = if ((row to col) in pseudo) UiText.moveIllegalWouldLeaveCheck(language) else UiText.moveIllegalUnreachable(language)
+                val reason = if ((row to col) in pseudo) UiText.moveIllegalWouldCheck(language) else UiText.moveIllegalUnreachable(language)
                 _uiState.update { it.copy(voteErrorMessage = reason) }
                 selectedSquare = null
                 validMoves = emptySet()
