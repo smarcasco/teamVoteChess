@@ -489,14 +489,20 @@ class ChessRepositoryImpl @Inject constructor(
 
     override suspend fun deleteGame(gameId: String): Result<Unit> = runCatching {
         val uid = auth.currentUser?.uid ?: throw Exception("Not authenticated")
-        // Remove the game reference from the user's game list
-        firestore.collection("users").document(uid).collection("games").document(gameId).delete().await()
-        // Delete the game document only if the user is the creator
-        val gameDoc = firestore.collection("games").document(gameId).get().await()
-        val createdBy = gameDoc.getString("createdBy")
-        if (createdBy == uid) {
-            firestore.collection("games").document(gameId).delete().await()
-        }
+        
+        // Remove from user's local index
+        firestore.collection("users")
+            .document(uid)
+            .collection("games")
+            .document(gameId)
+            .delete()
+            .await()
+        
+        // Call the deleteOrExitGame cloud function instead of direct delete
+        functions.getHttpsCallable("deleteorexitgame")
+            .call(mapOf("gameId" to gameId))
+            .await()
+
         Unit
     }
 

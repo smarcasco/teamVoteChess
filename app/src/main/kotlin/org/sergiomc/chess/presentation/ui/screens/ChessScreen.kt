@@ -42,7 +42,6 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToVote
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.LiveTv
@@ -99,7 +98,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import org.sergiomc.chess.domain.repository.GuessFailedMoveEntry
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
@@ -113,7 +111,6 @@ import org.sergiomc.chess.presentation.ui.components.VotesDialog
 import org.sergiomc.chess.presentation.ui.components.pieceSymbol
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 import android.util.Log
-import androidx.compose.ui.draw.scale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -493,41 +490,29 @@ fun ChessScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column {
-                                        val context = androidx.compose.ui.platform.LocalContext.current
-                                        Text(
-                                            text = UiText.gameCode(uiLanguage, snapshot.gameCode),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        IconButton(
-                                            onClick = {
-                                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                                val clip = android.content.ClipData.newPlainText("Game Code", snapshot.gameCode)
-                                                clipboard.setPrimaryClip(clip)
-                                            },
-                                            modifier = Modifier.size(24.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.ContentCopy,
-                                                contentDescription = "Copy code",
-                                                modifier = Modifier.size(16.dp),
-                                                tint = MaterialTheme.colorScheme.primary
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = UiText.gameCode(uiLanguage, snapshot.gameCode),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.primary
                                             )
-                                        }
-                                        IconButton(
-                                            onClick = {
-                                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                                val clip = android.content.ClipData.newPlainText("Game Code", snapshot.gameCode)
-                                                clipboard.setPrimaryClip(clip)
-                                            },
-                                            modifier = Modifier.size(24.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.ContentCopy,
-                                                contentDescription = "Copy code",
-                                                modifier = Modifier.size(16.dp),
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            val context = androidx.compose.ui.platform.LocalContext.current
+                                            IconButton(
+                                                onClick = {
+                                                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                                    val clip = android.content.ClipData.newPlainText("Game Code", snapshot.gameCode)
+                                                    clipboard.setPrimaryClip(clip)
+                                                },
+                                                modifier = Modifier.size(24.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.ContentCopy,
+                                                    contentDescription = "Copy code",
+                                                    modifier = Modifier.size(16.dp),
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
                                         }
                                         if (snapshot.blindMode) {
                                             Text(

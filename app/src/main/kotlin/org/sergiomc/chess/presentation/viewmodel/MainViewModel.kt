@@ -755,7 +755,8 @@ class MainViewModel @Inject constructor(
                     _events.emit(MainEvent.NavigateToGame(response.gameId, gameCode, response.playerTeam))
                 }
                 .onFailure { error -> 
-                    _uiState.update { it.copy(isJoiningGame = false, error = error.message) } 
+                    val msg = error.message ?: "Unknown error"
+                    _uiState.update { it.copy(isJoiningGame = false, error = msg) }
                 }
         }
     }
