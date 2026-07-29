@@ -892,7 +892,7 @@ export const joinGameByCodeLogic = async (request: any) => {
       return "spectator" as Team;
     }
 
-    if (game.status !== "active") {
+    if (game.status !== "pending") {
       throw new HttpsError("failed-precondition", "Game is not joinable.");
     }
 

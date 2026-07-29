@@ -187,15 +187,19 @@ class ChessRepositoryImpl @Inject constructor(
         Log.d("ChessRepositoryImpl", "joinGame(): user=${auth.currentUser?.uid ?: "NULL_USER"}, gameCode=$gameCode")
         val callable = functions.getHttpsCallable("joingamebycode")
         Log.d("DEBUG_JOIN", "Llamando a joingamebycode...")
-
-        val params = mapOf(
-            "data" to mapOf(
-                "uid" to auth.currentUser?.uid,
+        
+        val result = try {
+            callable.call(mapOf(
                 "gameCode" to gameCode.uppercase(),
-                "team" to team
-            )
-        )
-        val result = callable.call(params).await()
+                "team" to team.lowercase()
+            )).await()
+        } catch (e: Exception) {
+            Log.e("ChessRepositoryImpl", "Error en joinGame (posible 400 u otro fallo): ${e.message}", e)
+            if (e is com.google.firebase.functions.FirebaseFunctionsException) {
+                Log.e("ChessRepositoryImpl", "Detalle de Functions - Code: ${e.code}, Details: ${e.details}")
+            }
+            throw e
+        }
 
         val data = result.getData() as? Map<*, *>
         
