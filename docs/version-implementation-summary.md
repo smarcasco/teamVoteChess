@@ -82,7 +82,7 @@ Firebase Functions (TypeScript)
    ↓
 4. VersionCheckService.checkVersion()
    ├─ currentVersion = "0.1.5" (de BuildConfig)
-   ├─ Llama functions.getHttpsCallable("getMinimumAppVersion").call()
+   ├─ Llama functions.getHttpsCallable("getminimumappversion").call()
    └─ Firebase retorna { minimumVersion: "0.1.5" }
    ↓
 5. Comparación
