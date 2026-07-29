@@ -102,7 +102,7 @@ class ChessRepositoryImpl @Inject constructor(
 
     override fun getOpenGames(userTeamIds: List<String>): Flow<List<OpenGameItem>> = callbackFlow {
         val query = firestore.collection("games")
-            .whereEqualTo("status", "active")
+            .whereEqualTo("status", "pending")
             .whereEqualTo("voteRound", 0)
             .limit(20) // Increased limit to allow filtering
 
