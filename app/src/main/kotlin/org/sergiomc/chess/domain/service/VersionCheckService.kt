@@ -75,7 +75,7 @@ class VersionCheckService @Inject constructor(
     suspend fun checkVersion(): VersionCheckResult {
         return try {
             Log.d(TAG, "checkVersion(): start, currentVersion=${BuildConfig.VERSION_NAME}")
-            val minimumResponse = functions.getHttpsCallable("getMinimumAppVersion").call().await()
+            val minimumResponse = functions.getHttpsCallable("getminimumappversion").call().await()
 
             @Suppress("UNCHECKED_CAST")
             val data = minimumResponse.getData() as? Map<String, Any>
