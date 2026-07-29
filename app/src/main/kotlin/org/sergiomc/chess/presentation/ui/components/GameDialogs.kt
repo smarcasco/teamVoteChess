@@ -658,7 +658,7 @@ fun CollapsibleSection(
                         }
                     }
 
-                    if (!isBotGame && gameMode != "free") {
+                    if (gameMode != "free") {
                         item {
                             var visibilityMenuExpanded by remember { mutableStateOf(false) }
                             val visibilityLabel = if (uiLanguage == AppLanguage.Spanish) "Visibilidad" else "Visibility"

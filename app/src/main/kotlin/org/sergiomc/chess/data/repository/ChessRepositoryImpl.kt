@@ -127,9 +127,9 @@ class ChessRepositoryImpl @Inject constructor(
                     doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L
                 } catch (_: Exception) { 0L }
 
-                // Filter: only show games created in the last hour
-                val oneHourAgo = System.currentTimeMillis() - 60 * 60 * 1000L
-                if (createdAtMs > 0L && createdAtMs < oneHourAgo) {
+                // Filter: only show games created in the last 24 hours
+                val oneDayAgo = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+                if (createdAtMs in 1..<oneDayAgo) {
                     return@mapNotNull null
                 }
 
