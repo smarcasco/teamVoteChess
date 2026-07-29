@@ -1110,12 +1110,11 @@ export const closeVoteRoundLogic = async (request: any) => {
 export const searchOpenGamesLogic = async (request: any) => {
   requireAuthUid(request.auth?.uid);
 
-  const oneHourAgo = Timestamp.fromMillis(Date.now() - 60 * 60 * 1000);
+  const oneDayAgo = Timestamp.fromMillis(Date.now() - 60 * 60 * 1000 * 24);
 
   const snap = await db.collection("games")
-    .where("status", "==", "active")
-    .where("voteRound", "==", 0)
-    .where("createdAt", ">=", oneHourAgo)
+    .where("status", "in", ["active", "pending"])
+    .where("createdAt", ">=", oneDayAgo)
     .orderBy("createdAt", "desc")
     .limit(30)
     .get();
