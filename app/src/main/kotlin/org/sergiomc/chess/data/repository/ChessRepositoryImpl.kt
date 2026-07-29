@@ -125,7 +125,7 @@ class ChessRepositoryImpl @Inject constructor(
 
                 val createdAtMs = try {
                     doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L
-                } catch (_: Exception) { 0L }
+                } catch (e: Exception) { 0L }
 
                 // Filter: only show games created in the last 24 hours
                 val oneDayAgo = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
@@ -185,11 +185,20 @@ class ChessRepositoryImpl @Inject constructor(
 
     override suspend fun joinGame(gameCode: String, team: String): Result<JoinGameResponse> = runCatching {
         Log.d("ChessRepositoryImpl", "joinGame(): user=${auth.currentUser?.uid ?: "NULL_USER"}, gameCode=$gameCode")
-        val result = functions.getHttpsCallable("joingamebycode")
-            .call(mapOf("gameCode" to gameCode, "team" to team))
-            .await()
+        val callable = functions.getHttpsCallable("joingamebycode")
+        Log.d("DEBUG_JOIN", "Llamando a joingamebycode...")
+
+        val params = mapOf(
+            "data" to mapOf(
+                "uid" to auth.currentUser?.uid,
+                "gameCode" to gameCode.uppercase(),
+                "team" to team
+            )
+        )
+        val result = callable.call(params).await()
 
         val data = result.getData() as? Map<*, *>
+        
         val gameId = data?.get("gameId") as? String
         val playerTeam = (data?.get("playerTeam") as? String)?.lowercase() ?: team
 
@@ -476,14 +485,14 @@ class ChessRepositoryImpl @Inject constructor(
     }
 
     override suspend fun jumpPlayer(gameId: String, userId: String): Result<Unit> = runCatching {
-        android.util.Log.d("ChessRepository", "Intentando llamar a jumpPlayer con gameId: $gameId, userId: $userId")
-        val result = functions.getHttpsCallable("jumpplayer")
+        Log.d("ChessRepository", "Intentando llamar a jumpPlayer con gameId: $gameId, userId: $userId")
+        functions.getHttpsCallable("jumpplayer")
             .call(mapOf("gameId" to gameId, "userId" to userId))
             .await()
-        android.util.Log.d("ChessRepository", "Llamada a jumpPlayer finalizada correctamente")
+        Log.d("ChessRepository", "Llamada a jumpPlayer finalizada correctamente")
         Unit
     }.onFailure { e ->
-        android.util.Log.e("ChessRepository", "ERROR en Firebase: ${e.message}", e)
+        Log.e("ChessRepository", "ERROR en Firebase: ${e.message}", e)
     }
 
 
