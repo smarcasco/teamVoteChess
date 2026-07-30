@@ -52,12 +52,12 @@ class ChessRepositoryImpl @Inject constructor(
                             val gameId = doc.id
                             val gameCode = doc.getString("gameCode") ?: ""
                             val gameName = doc.getString("gameName") ?: ""
-                            val status = doc.getString("status") ?: "active"
-                            val winnerTeam = doc.getString("winnerTeam") ?: ""
-                            val createdBy = doc.getString("createdBy")
+                            val status = doc.getString("status")?.trim()
+                            val winnerTeam = doc.getString("winnerTeam")?.trim()
+                            Log.d("ChessRepository", "DEBUG Game ${doc.id}: status='$status', winnerTeam='$winnerTeam'")
 
-                            val result = if (status == "finished") {
-                                when (winnerTeam) {
+                            val result = if (status.equals("finished", ignoreCase = true)) {
+                                when (winnerTeam?.lowercase()) {
                                     "white" -> "1-0"
                                     "black" -> "0-1"
                                     "draw" -> "1/2-1/2"
@@ -83,8 +83,8 @@ class ChessRepositoryImpl @Inject constructor(
                                 gameName = gameName,
                                 timestampMs = timestampMs,
                                 result = result,
-                                isActive = status == "active",
-                                createdBy = createdBy,
+                                isActive = status.equals("active", ignoreCase = true),
+                                createdBy = doc.getString("createdBy"),
                                 whiteTeamId = whiteTeamId,
                                 blackTeamId = blackTeamId,
                                 myTeam = teamByGame[gameId]?.takeIf { it.isNotEmpty() },
