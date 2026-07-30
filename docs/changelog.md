@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.9 — 2026-07-30 (In Development)
+
+### Android App
+- **Correcciones de Build**: Resuelto error en el proceso de recursos de Android causado por la falta de `ga_ad_services_config`.
+- **Firebase Auth**: Actualización de la lógica de inicio de sesión eliminando métodos obsoletos de FirebaseUI.
+- **Robustez en Cierre de Partidas**: Implementado bloqueo de peticiones duplicadas en el ViewModel y protección de idempotencia en la Cloud Function `closevoteround` para evitar bucles de peticiones.
+- **Mejora en Error Handling**: `ChessErrorMapper` ahora devuelve el código de error original si no hay traducción disponible, facilitando la depuración en producción.
+- **Soporte de estados**: Añadido nuevo estado de juego `not_started` con sus respectivas traducciones (es/en).
+
 ## v0.2.8 — 2026-06-03 (Release)
 
 ### Android App
