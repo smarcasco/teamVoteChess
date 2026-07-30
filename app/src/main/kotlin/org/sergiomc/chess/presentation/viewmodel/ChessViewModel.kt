@@ -1436,7 +1436,8 @@ class ChessViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
-                    _uiState.update { it.copy(isSubmittingVote = false, error = error.message) }
+                    val errorMessage = org.sergiomc.chess.ui.ChessErrorMapper.getErrorMessage(error.message, language)
+                    _uiState.update { it.copy(isSubmittingVote = false, voteErrorMessage = errorMessage) }
                 }
         }
     }
@@ -1527,16 +1528,12 @@ class ChessViewModel @Inject constructor(
                     _uiState.update { it.copy(isClosingRound = false) }
                 }
                 .onFailure { error ->
-                    // Suppress transient "Voting still open" errors from automatic closes
-                    // (e.g. clock skew where client sees 0 but server deadline hasn't passed yet).
-                    // The timer retries every second so the round will eventually close.
-                    val isNoTeamsError = error.message?.contains("Both teams need at least one player", ignoreCase = true) == true
+                    val errorMessage = org.sergiomc.chess.ui.ChessErrorMapper.getErrorMessage(error.message, language)
+                    val isNoTeamsError = error.message?.contains("ERR_NEED_PLAYERS_IN_BOTH_TEAMS") == true
                     _uiState.update { it.copy(
                         isClosingRound = false,
-                        // If "no teams" error from backend, show localized warning overlay;
-                        // otherwise fall back to generic error field (suppressed for auto-closes).
                         warningMessage = if (!isAutoClose && isNoTeamsError) UiText.startGameNeedTeams(language) else null,
-                        error = if (isAutoClose || isNoTeamsError) null else error.message
+                        voteErrorMessage = if (isAutoClose || isNoTeamsError) null else errorMessage
                     ) }
                 }
         }
@@ -2383,7 +2380,8 @@ class ChessViewModel @Inject constructor(
                     _uiState.update { it.copy(isSubmittingResignVote = false) }
                 }
                 .onFailure { error ->
-                    _uiState.update { it.copy(isSubmittingResignVote = false, error = error.message) }
+                    val errorMessage = org.sergiomc.chess.ui.ChessErrorMapper.getErrorMessage(error.message, language)
+                    _uiState.update { it.copy(isSubmittingResignVote = false, voteErrorMessage = errorMessage) }
                 }
         }
     }
