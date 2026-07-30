@@ -991,7 +991,6 @@ export const closeVoteRoundLogic = async (uid: string, data: any) => {
     if (game.status !== "pending" && game.status !== "active" && game.status !== "selection") {
       throw new HttpsError("failed-precondition", "ERR_GAME_NOT_ACTIVE");
     }
-    }
 
     const now = Date.now();
 
