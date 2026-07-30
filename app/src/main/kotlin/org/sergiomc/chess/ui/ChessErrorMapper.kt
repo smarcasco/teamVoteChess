@@ -22,7 +22,7 @@ object ChessErrorMapper {
             "ERR_NEED_PLAYERS_IN_BOTH_TEAMS" -> t(uiLanguage, "err_need_players_in_both_teams")
             "ERR_GAME_NOT_JOINABLE" -> t(uiLanguage, "err_game_not_joinable")
             "ERR_VOTING_STILL_OPEN" -> t(uiLanguage, "err_voting_still_open")
-            else -> t(uiLanguage, "error_generic")
+            else -> errorCode ?: t(uiLanguage, "error_generic")
         }
     }
 
