@@ -1243,19 +1243,71 @@ export const deleteOrExitGameLogic = async (request: any) => {
 };
 
 
+function validateData(request: any, schema: Record<string, string>) {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "User must be authenticated.");
+  }
+  if (!request.data) {
+    throw new HttpsError("invalid-argument", "Request data is missing.");
+  }
+
+  for (const [key, type] of Object.entries(schema)) {
+    const value = request.data[key];
+    if (value === undefined || value === null) {
+      throw new HttpsError("invalid-argument", `Missing argument: ${key}`);
+    }
+    if (type === "string" && typeof value !== "string") {
+      throw new HttpsError("invalid-argument", `Invalid argument type: ${key} must be a string`);
+    }
+    if (type === "number" && typeof value !== "number") {
+      throw new HttpsError("invalid-argument", `Invalid argument type: ${key} must be a number`);
+    }
+  }
+}
+
 // --- FIREBASE WRAPPERS ---
 
 export const getminimumappversion = onCall(async () => await getMinimumAppVersionLogic());
-export const jumpplayer = onCall(async (request) => await jumpPlayerLogic(db, request.auth?.uid || "", request.data?.gameId || "", request.data?.userId || ""));
-export const submitvote = onCall(async (request) => await submitVoteLogic(db, request.auth?.uid || "", request.data?.gameId || "", request.data?.move || ""));
-export const voteresign = onCall(async (request) => await voteResignLogic(db, request.auth?.uid || "", request.data?.gameId || ""));
-export const creategame = onCall(async (request) => await createGameLogic(request));
-export const joingamebycode = onCall(async (request) => await joinGameByCodeLogic(request));
-export const sendinboxmessage = onCall(async (request) => await sendInboxMessageLogic(request));
-export const closevoteround = onCall(async (request) => await closeVoteRoundLogic(request));
-export const searchopengames = onCall(async (request) => await searchOpenGamesLogic(request));
-export const leavegame = onCall(async (request) => await leaveGameLogic(request));
-export const deleteorexitgame = onCall(async (request) => await deleteOrExitGameLogic(request));
+export const jumpplayer = onCall(async (request) => {
+  validateData(request, { gameId: "string", userId: "string" });
+  return await jumpPlayerLogic(db, request.auth?.uid || "", request.data.gameId, request.data.userId);
+});
+export const submitvote = onCall(async (request) => {
+  validateData(request, { gameId: "string", move: "string" });
+  return await submitVoteLogic(db, request.auth?.uid || "", request.data.gameId, request.data.move);
+});
+export const voteresign = onCall(async (request) => {
+  validateData(request, { gameId: "string" });
+  return await voteResignLogic(db, request.auth?.uid || "", request.data.gameId);
+});
+export const creategame = onCall(async (request) => {
+  requireAuthUid(request.auth?.uid);
+  return await createGameLogic(request);
+});
+export const joingamebycode = onCall(async (request) => {
+  validateData(request, { gameCode: "string" });
+  return await joinGameByCodeLogic(request);
+});
+export const sendinboxmessage = onCall(async (request) => {
+  validateData(request, { toUid: "string", asunto: "string", mensaje: "string" });
+  return await sendInboxMessageLogic(request);
+});
+export const closevoteround = onCall(async (request) => {
+  requireAuthUid(request.auth?.uid);
+  validateData(request, { gameId: "string" });
+  return await closeVoteRoundLogic(request);
+});
+export const searchopengames = onCall(async (request) => {
+  return await searchOpenGamesLogic(request);
+});
+export const leavegame = onCall(async (request) => {
+  validateData(request, { gameId: "string" });
+  return await leaveGameLogic(request);
+});
+export const deleteorexitgame = onCall(async (request) => {
+  validateData(request, { gameId: "string" });
+  return await deleteOrExitGameLogic(request);
+});
 export const helloworld = onCall(() => ({ message: "Hello world!" }));
 
 export const cleanupoldgames = onSchedule({ schedule: "every 24 hours" }, async () => await cleanupOldGamesLogic(db));
