@@ -526,18 +526,21 @@ export const submitVoteLogic = async (dbInstance: any, uid: string, gameId: stri
 
     // ── VALIDATION & LOGIC ────────────────────────────────────────────────
     if (game.status !== "active" && game.status !== "selection") {
-      throw new HttpsError("failed-precondition", "Game is not active.");
+      console.log(`Debug submitVote: Game is not active. gameId=${gameId}, status=${game.status}`);
+      throw new HttpsError("failed-precondition", "ERR_GAME_NOT_ACTIVE");
     }
 
     if (game.voteRound < 1 || (!game.noTimeLimit && !game.voteDeadline)) {
-      throw new HttpsError("failed-precondition", "Game has not started.");
+      console.log(`Debug submitVote: Game has not started. gameId=${gameId}, voteRound=${game.voteRound}`);
+      throw new HttpsError("failed-precondition", "ERR_GAME_NOT_STARTED");
     }
 
     const now = Date.now();
     if (!game.noTimeLimit) {
       const deadlineMs = game.voteDeadline!.toMillis();
       if (now > deadlineMs) {
-        throw new HttpsError("failed-precondition", "Voting round already closed.");
+        console.log(`Debug submitVote: Voting round already closed. gameId=${gameId}, now=${now}, deadline=${deadlineMs}`);
+        throw new HttpsError("failed-precondition", "ERR_VOTE_ROUND_CLOSED");
       }
     }
 
@@ -559,7 +562,8 @@ export const submitVoteLogic = async (dbInstance: any, uid: string, gameId: stri
       const opponentTeam: "white" | "black" = teamToPlay === "white" ? "black" : "white";
 
       if (team !== opponentTeam) {
-        throw new HttpsError("failed-precondition", "It is the opponent team's turn to select the move.");
+        console.log(`Debug submitVote: Not opponent team turn. gameId=${gameId}, team=${team}, turn=${teamToPlay}`);
+        throw new HttpsError("failed-precondition", "ERR_NOT_OPPONENT_TEAM");
       }
 
       if (!game.selectionCandidates?.includes(move)) {
@@ -574,7 +578,8 @@ export const submitVoteLogic = async (dbInstance: any, uid: string, gameId: stri
       }
 
       if (team !== "white" && team !== "black") {
-        throw new HttpsError("failed-precondition", "Spectators cannot vote.");
+        console.log(`Debug submitVote: Spectator cannot vote. gameId=${gameId}, uid=${uid}, team=${team}`);
+        throw new HttpsError("failed-precondition", "ERR_SPECTATOR_CANNOT_VOTE");
       }
 
       // Skip the opposite-team check for bot games (bot team has no human members).
@@ -584,18 +589,21 @@ export const submitVoteLogic = async (dbInstance: any, uid: string, gameId: stri
           ref.collection("members").where("team", "==", oppositeTeam).limit(1)
         );
         if (oppositeMembersSnap.empty) {
-          throw new HttpsError("failed-precondition", "No players in opposite team.");
+          console.log(`Debug submitVote: No players in opposite team. gameId=${gameId}, oppositeTeam=${oppositeTeam}`);
+          throw new HttpsError("failed-precondition", "ERR_NO_PLAYERS_IN_OPPOSITE_TEAM");
         }
       }
 
       if (team !== game.turn) {
-        throw new HttpsError("failed-precondition", "It is not your team turn.");
+        console.log(`Debug submitVote: Not your team turn. gameId=${gameId}, team=${team}, turn=${game.turn}`);
+        throw new HttpsError("failed-precondition", "ERR_NOT_YOUR_TEAM_TURN");
       }
 
       // Check maxMovesPerPlayer limit
       const maxMoves = game.maxMovesPerPlayer || 1;
       if (userVotesInRoundSnap.size >= maxMoves) {
-        throw new HttpsError("failed-precondition", `You already cast your maximum of ${maxMoves} votes this round.`);
+        console.log(`Debug submitVote: Max moves reached. gameId=${gameId}, uid=${uid}, userVotes=${userVotesInRoundSnap.size}, max=${maxMoves}`);
+        throw new HttpsError("failed-precondition", "ERR_MAX_VOTES_REACHED");
       }
     }
 
@@ -694,11 +702,13 @@ export const voteResignLogic = async (dbInstance: any, uid: string, gameId: stri
     const game = gSnap.data() as GameDoc;
 
     if (game.status !== "active") {
-      throw new HttpsError("failed-precondition", "Game is not active.");
+      console.log(`Debug voteResign: Game not active. gameId=${gameId}, status=${game.status}`);
+      throw new HttpsError("failed-precondition", "ERR_GAME_NOT_ACTIVE");
     }
 
     if (game.voteRound < 1) {
-      throw new HttpsError("failed-precondition", "Game has not started.");
+      console.log(`Debug voteResign: Game not started. gameId=${gameId}, voteRound=${game.voteRound}`);
+      throw new HttpsError("failed-precondition", "ERR_GAME_NOT_STARTED");
     }
 
     const mSnap = await tx.get(ref.collection("members").doc(uid));
@@ -710,7 +720,8 @@ export const voteResignLogic = async (dbInstance: any, uid: string, gameId: stri
     const team = member.team;
 
     if (team !== "white" && team !== "black") {
-      throw new HttpsError("failed-precondition", "Spectators cannot vote to resign.");
+      console.log(`Debug voteResign: Spectator cannot resign. gameId=${gameId}, team=${team}`);
+      throw new HttpsError("failed-precondition", "ERR_SPECTATOR_CANNOT_RESIGN");
     }
 
     const teamMembersSnap = await tx.get(
@@ -891,17 +902,20 @@ export const joinGameByCodeLogic = async (uid: string, data: any) => {
     }
 
     if (game.status !== "pending") {
-      throw new HttpsError("failed-precondition", "Game is not joinable.");
+      console.log(`Debug joinGameByCode: Game not joinable. gameId=${gameId}, status=${game.status}`);
+      throw new HttpsError("failed-precondition", "ERR_GAME_NOT_JOINABLE");
     }
 
     // Restriction: Cannot join as a player if the game has already started.
     if (game.voteRound > 0 && (team === "white" || team === "black")) {
-      throw new HttpsError("failed-precondition", "Cannot join as a player once the game has started.");
+      console.log(`Debug joinGameByCode: Game started. gameId=${gameId}, voteRound=${game.voteRound}, team=${team}`);
+      throw new HttpsError("failed-precondition", "ERR_GAME_ALREADY_STARTED");
     }
 
     // Block joining as the bot team.
     if (game.botTeam && team === game.botTeam) {
-      throw new HttpsError("failed-precondition", "Cannot join as the bot team.");
+      console.log(`Debug joinGameByCode: Cannot join bot team. gameId=${gameId}, team=${team}, botTeam=${game.botTeam}`);
+      throw new HttpsError("failed-precondition", "ERR_CANNOT_JOIN_BOT_TEAM");
     }
 
     const mRef = ref.collection("members").doc(uid);
@@ -932,20 +946,11 @@ export const joinGameByCodeLogic = async (uid: string, data: any) => {
 
   return { ok: true, gameId, playerTeam: joinedTeam };
 };
-export const sendInboxMessageLogic = async (uid: string, data: any) => {
-  const toUid = String(data?.toUid ?? "").trim();
-  const asunto = String(data?.asunto ?? "").trim();
-  const mensaje = String(data?.mensaje ?? "").trim();
+export const sendInboxMessageLogic = async (uid: string, inboxData: any) => {
+  const toUid = String(inboxData?.toUid ?? "").trim();
+  const asunto = String(inboxData?.asunto ?? "").trim();
+  const mensaje = String(inboxData?.mensaje ?? "").trim();
 
-  if (!toUid) {
-    throw new HttpsError("invalid-argument", "toUid is required.");
-  }
-  if (!asunto) {
-    throw new HttpsError("invalid-argument", "asunto is required.");
-  }
-  if (!mensaje) {
-    throw new HttpsError("invalid-argument", "mensaje is required.");
-  }
   if (asunto.length > 120) {
     throw new HttpsError("invalid-argument", "asunto is too long.");
   }
@@ -955,7 +960,7 @@ export const sendInboxMessageLogic = async (uid: string, data: any) => {
 
   const senderDisplay = await getUserDisplayName(uid);
 
-  const data: InboxMessageDoc = {
+  const inboxDoc: InboxMessageDoc = {
     receivedAt: FieldValue.serverTimestamp(),
     emisor: senderDisplay,
     asunto,
@@ -963,7 +968,7 @@ export const sendInboxMessageLogic = async (uid: string, data: any) => {
   };
 
   const ref = db.collection("inbox").doc(toUid).collection("messages").doc();
-  await ref.set(data);
+  await ref.set(inboxDoc);
 
   return { ok: true, messageId: ref.id };
 };
@@ -997,7 +1002,8 @@ export const closeVoteRoundLogic = async (uid: string, data: any) => {
         const whiteMembersSnap = await tx.get(ref.collection("members").where("team", "==", "white").limit(1));
         const blackMembersSnap = await tx.get(ref.collection("members").where("team", "==", "black").limit(1));
         if (whiteMembersSnap.empty || blackMembersSnap.empty) {
-          throw new HttpsError("failed-precondition", "Both teams need at least one player.");
+          console.log(`Debug closeVoteRound: Both teams need players. gameId=${gameId}, white=${whiteMembersSnap.size}, black=${blackMembersSnap.size}`);
+          throw new HttpsError("failed-precondition", "ERR_NEED_PLAYERS_IN_BOTH_TEAMS");
         }
       }
       tx.update(ref, {
@@ -1032,7 +1038,8 @@ export const closeVoteRoundLogic = async (uid: string, data: any) => {
       );
 
       if (votesInRoundSnap.empty) {
-        throw new HttpsError("failed-precondition", "At least one vote is required to close the round.");
+        console.log(`Debug closeVoteRound: No votes to close. gameId=${gameId}, round=${game.voteRound}`);
+        throw new HttpsError("failed-precondition", "ERR_NO_VOTES_TO_CLOSE");
       }
 
       const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
@@ -1041,9 +1048,15 @@ export const closeVoteRoundLogic = async (uid: string, data: any) => {
       return await executeRoundClose(tx, ref, game, now, votes);
     }
 
-    if (!game.voteDeadline) throw new HttpsError("failed-precondition", "Round timer is not active.");
+    if (!game.voteDeadline) {
+      console.log(`Debug closeVoteRound: Timer not active. gameId=${gameId}`);
+      throw new HttpsError("failed-precondition", "ERR_TIMER_NOT_ACTIVE");
+    }
     const deadlineMs = game.voteDeadline.toMillis();
-    if (now < deadlineMs) throw new HttpsError("failed-precondition", "Voting still open.");
+    if (now < deadlineMs) {
+      console.log(`Debug closeVoteRound: Voting still open. gameId=${gameId}, now=${now}, deadline=${deadlineMs}`);
+      throw new HttpsError("failed-precondition", "ERR_VOTING_STILL_OPEN");
+    }
 
     if (game.status === "selection") {
       // Selection round expired. Choose randomly from candidates.
@@ -1189,7 +1202,7 @@ export const deleteOrExitGameLogic = async (uid: string, data: any) => {
   // If caller is creator -> require the game code to confirm deletion, then
   // delete whole game
   if (game.createdBy === uid) {
-    const providedCode = String(request.data?.confirmCode ?? "").trim();
+    const providedCode = String(data?.confirmCode ?? "").trim();
     if (!providedCode) {
       throw new HttpsError("invalid-argument", "confirmCode is required to delete the game.");
     }
@@ -1302,7 +1315,7 @@ export const deleteorexitgame = onCall(async (request) => {
 });
 export const helloworld = onCall(() => ({ message: "Hello world!" }));
 
-export const cleanupoldgames = onSchedule({ schedule: "every 24 hours" }, async () => await cleanupOldGamesLogic(db));
+export const cleanupoldgames = onSchedule({ schedule: "every 1 hours" }, async () => await cleanupOldGamesLogic(db));
 export const ongameupdatedsendturnnotification = onDocumentUpdated('games/{gameId}', async () => null);
 
 export const closevoteroundtask = onTaskDispatched({
