@@ -406,6 +406,7 @@ export async function executeRoundClose(
   now: number,
   votes: VoteInfo[]
 ) {
+  console.log(`DEBUG: executeRoundClose ejecutándose. Votos recibidos: ${votes.length}, teamToPlay=${game.turn}`);
   const teamToPlay = game.turn;
   const currentFen = game.fen?.trim() || START_FEN;
 
@@ -993,6 +994,7 @@ export const closeVoteRoundLogic = async (uid: string, data: any) => {
     }
 
     const now = Date.now();
+    console.log(`DEBUG: closeVoteRoundLogic para gameId=${gameId}, round=${game.voteRound}, status=${game.status}, now=${now}, deadline=${game.voteDeadline?.toMillis()}`);
 
     if (game.voteRound === 0) {
       // ... same start logic ...
@@ -1056,11 +1058,14 @@ export const closeVoteRoundLogic = async (uid: string, data: any) => {
     }
     const deadlineMs = game.voteDeadline.toMillis();
     if (now < deadlineMs) {
-      console.log(`Debug closeVoteRound: Voting still open. gameId=${gameId}, now=${now}, deadline=${deadlineMs}`);
+      console.log(`DEBUG: closeVoteRoundLogic - Voting still open. gameId=${gameId}, now=${now}, deadline=${deadlineMs}, diff=${deadlineMs - now}`);
       throw new HttpsError("failed-precondition", "ERR_VOTING_STILL_OPEN");
     }
 
+    // --- Lógica de selección o cierre normal ---
+    console.log(`DEBUG: closeVoteRoundLogic - Llegando al final del bloque. status=${game.status}, round=${game.voteRound}`);
     if (game.status === "selection") {
+      console.log(`DEBUG: closeVoteRoundLogic - Entrando en lógica de selección.`);
       // Selection round expired. Choose randomly from candidates.
       const candidates = game.selectionCandidates || [];
       const teamToPlay = game.turn;
@@ -1069,6 +1074,7 @@ export const closeVoteRoundLogic = async (uid: string, data: any) => {
       const selectionVotesSnap = await tx.get(
         ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", opponentTeam)
       );
+      console.log(`DEBUG: closeVoteRoundLogic - Selección, votos encontrados=${selectionVotesSnap.size}`);
 
       let finalSelectedMove: string;
       if (selectionVotesSnap.empty) {
@@ -1090,6 +1096,8 @@ export const closeVoteRoundLogic = async (uid: string, data: any) => {
       const originalVotes: VoteInfo[] = originalVotesSnap.docs.map(d => ({
         uid: d.get("uid") || d.id, move: d.get("move"), userName: d.get("userName"), ref: d.ref
       }));
+      console.log(`DEBUG: closeVoteRoundLogic - Selección, votos originales para apply=${originalVotes.length}`);
+
       const originalVotesByUid: Record<string, string> = {};
       const originalCountByMove = new Map<string, number>();
       const userVoteCountOriginal: Record<string, number> = {};
@@ -1108,9 +1116,11 @@ export const closeVoteRoundLogic = async (uid: string, data: any) => {
       return await applySelectedMove(tx, ref, game, now, originalVotes, finalSelectedMove, candidates.length, originalCountByMove.get(finalSelectedMove) || 0, originalVotesByUid, currentFen);
 
     } else {
+      console.log(`DEBUG: closeVoteRoundLogic - Entrando en lógica de cierre normal.`);
       const votesInRoundSnap = await tx.get(
         ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
       );
+      console.log(`DEBUG: closeVoteRoundLogic - Cierre normal, votos encontrados=${votesInRoundSnap.size}`);
       const votes: VoteInfo[] = votesInRoundSnap.docs.map((d) => ({
         uid: d.get("uid") || d.id, move: d.get("move"), userName: d.get("userName"), ref: d.ref
       }));

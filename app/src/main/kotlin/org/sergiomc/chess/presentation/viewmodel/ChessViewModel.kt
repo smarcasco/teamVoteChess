@@ -82,6 +82,7 @@ class ChessViewModel @Inject constructor(
 
     private var botMoveJob: Job? = null
     private var lastBotTriggeredRound: Int = -1
+    private var lastAutoCloseTriggeredRound: Int = -1
     private var evalJob: Job? = null
     private var lastLoginUpdated = false
     private val moveEvaluations = mutableMapOf<Int, StockfishEngine.StockfishEval?>()
@@ -639,7 +640,8 @@ class ChessViewModel @Inject constructor(
                     // Auto-close round if time is up and we are not already closing it
                     // (Only for time-based games; noTimeLimit games are closed manually by creator)
                     if (timeLeft == 0 && snapshot.status == "active" && snapshot.voteRound > 0
-                        && !snapshot.noTimeLimit && !_uiState.value.isClosingRound) {
+                        && !snapshot.noTimeLimit && !_uiState.value.isClosingRound && lastAutoCloseTriggeredRound != snapshot.voteRound) {
+                        lastAutoCloseTriggeredRound = snapshot.voteRound
                         closeVoteRound(isAutoClose = true)
                     }
 
