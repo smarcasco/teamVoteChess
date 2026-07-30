@@ -445,8 +445,19 @@ export async function executeRoundClose(
   }
 
   const selectedMove = topMoves[randomInt(0, topMoves.length)];
-  // Aquí invocarías tu función applySelectedMove existente
-  return { ok: true, selectedMove };
+
+  return await applySelectedMove(
+      tx,
+      ref,
+      game,
+      now,
+      votes,
+      selectedMove,
+      0, // tieSize: 0 para cierre normal
+      maxVotes,
+      votesByUid,
+      currentFen
+  );
 }
 
 // --- LOGIC FUNCTIONS (Puras para testing con inyección de db) ---
