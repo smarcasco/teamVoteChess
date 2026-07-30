@@ -176,7 +176,6 @@ fun MainContent(
         val signInIntent = AuthUI.getInstance()
             .createSignInIntentBuilder()
             .setAvailableProviders(providers)
-            .setIsSmartLockEnabled(false)
             .build()
 
         firebaseUiLauncher.launch(signInIntent)
