@@ -463,15 +463,7 @@ export const jumpPlayerLogic = async (dbInstance: any, uid: string, gameId: stri
     const game = gSnap.data() as GameDoc;
     if (game.createdBy !== uid) throw new HttpsError("permission-denied", "Only creator.");
 
-    // Marcar jugador como saltado
-    const skippedPlayers = game.skippedPlayers || [];
-    if (!skippedPlayers.includes(userIdToSkip)) {
-      skippedPlayers.push(userIdToSkip);
-      tx.update(ref, { skippedPlayers });
-    }
-
-    // Verificar si esto permite cerrar la ronda
-    // Obtener los votos de la ronda actual
+    // 1. LECTURAS PRIMERO
     const votesInRoundSnap = await tx.get(
       ref.collection("votes").where("round", "==", game.voteRound).where("team", "==", game.turn)
     );
@@ -482,16 +474,26 @@ export const jumpPlayerLogic = async (dbInstance: any, uid: string, gameId: stri
       ref: d.ref,
     }));
 
-    // Obtener todos los miembros del equipo que debe votar
     const teamMembersSnap = await tx.get(
       ref.collection("members").where("team", "==", game.turn)
     );
 
-    // Contar miembros activos (excluyendo los saltados)
-    const activeMembers = teamMembersSnap.docs.filter((m: any) => !skippedPlayers.includes(m.id));
+    // 2. LÓGICA DE ACTUALIZACIÓN
+    const skippedPlayers = game.skippedPlayers || [];
+    let shouldUpdateSkipped = false;
+    if (!skippedPlayers.includes(userIdToSkip)) {
+      skippedPlayers.push(userIdToSkip);
+      shouldUpdateSkipped = true;
+    }
 
-    // Si ya votaron todos los miembros activos, cerrar ronda
+    const activeMembers = teamMembersSnap.docs.filter((m: any) => !skippedPlayers.includes(m.id));
     const maxMovesPerPlayer = game.maxMovesPerPlayer || 1;
+
+    // 3. ESCRITURAS AL FINAL
+    if (shouldUpdateSkipped) {
+      tx.update(ref, { skippedPlayers });
+    }
+
     if (votes.length >= activeMembers.length * maxMovesPerPlayer) {
       return await executeRoundClose(tx, ref, game, Date.now(), votes);
     }
