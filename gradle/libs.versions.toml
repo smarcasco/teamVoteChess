@@ -18,7 +18,8 @@ ksp = "2.1.0-1.0.29"
 kotlinx-coroutines-test = "1.10.2"
 playServicesAds = "23.6.0"
 playServicesAuth = "20.7.0"
-firebaseUi = "8.0.2"
+firebaseUi = "9.1.1"
+okhttp = "5.4.0"
 jacoco = "0.8.13"
 
 [libraries]
@@ -52,6 +53,7 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
 play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playServicesAuth" }
 firebase-ui-auth = { group = "com.firebaseui", name = "firebase-ui-auth", version.ref = "firebaseUi" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

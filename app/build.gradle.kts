@@ -10,7 +10,7 @@ plugins {
 
 android {
     namespace = "org.sergiomc.chess"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "org.sergiomc.votechess"
@@ -77,6 +77,7 @@ dependencies {
     implementation(libs.play.services.ads)
     implementation(libs.play.services.auth)
     implementation(libs.firebase.ui.auth)
+    implementation(libs.okhttp)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

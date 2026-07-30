@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ad-services-config>
+    <consent>
+        <purpose name="core" />
+    </consent>
+</ad-services-config>
