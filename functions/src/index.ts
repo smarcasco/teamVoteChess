@@ -765,18 +765,17 @@ export const cleanupOldGamesLogic = async (dbInstance: any) => {
   }
 };
 
-export const createGameLogic = async (request: any) => {
-  const uid = requireAuthUid(request.auth?.uid);
-  const requestedTeam = normalizeTeam(request.data?.team ?? "white");
-  const noTimeLimit = request.data?.noTimeLimit === true;
-  const voteDurationSec = noTimeLimit ? 30 : normalizeVoteDurationSec(request.data?.voteDurationSec);
-  const botTeam = normalizeBotTeam(request.data?.botTeam);
-  const botLevel = typeof request.data?.botLevel === "number" ? request.data.botLevel : null;
-  const gameName = normalizeGameName(request.data?.gameName);
-  const moveSelectionMode = normalizeMoveSelectionMode(request.data?.moveSelectionMode);
-  const maxMovesPerPlayer = normalizeMaxMovesPerPlayer(request.data?.maxMovesPerPlayer);
-  const restrictedTeamId = typeof request.data?.restrictedTeamId === "string" ? request.data.restrictedTeamId : null;
-  const blindMode = request.data?.blindMode === true;
+export const createGameLogic = async (uid: string, data: any) => {
+  const requestedTeam = normalizeTeam(data?.team ?? "white");
+  const noTimeLimit = data?.noTimeLimit === true;
+  const voteDurationSec = noTimeLimit ? 30 : normalizeVoteDurationSec(data?.voteDurationSec);
+  const botTeam = normalizeBotTeam(data?.botTeam);
+  const botLevel = typeof data?.botLevel === "number" ? data.botLevel : null;
+  const gameName = normalizeGameName(data?.gameName);
+  const moveSelectionMode = normalizeMoveSelectionMode(data?.moveSelectionMode);
+  const maxMovesPerPlayer = normalizeMaxMovesPerPlayer(data?.maxMovesPerPlayer);
+  const restrictedTeamId = typeof data?.restrictedTeamId === "string" ? data.restrictedTeamId : null;
+  const blindMode = data?.blindMode === true;
 
   if (requestedTeam === "spectator") {
     throw new HttpsError("invalid-argument", "Creator cannot be spectator.");
@@ -856,10 +855,9 @@ export const createGameLogic = async (request: any) => {
 
   return { ok: true, gameId, gameCode };
 }
-export const joinGameByCodeLogic = async (request: any) => {
-  const uid = requireAuthUid(request.auth?.uid);
-  const gameCode = normalizeGameCode(request.data?.gameCode);
-  const team = normalizeTeam(request.data?.team ?? "spectator");
+export const joinGameByCodeLogic = async (uid: string, data: any) => {
+  const gameCode = normalizeGameCode(data?.gameCode);
+  const team = normalizeTeam(data?.team ?? "spectator");
 
   const snap = await db.collection("games")
     .where("gameCode", "==", gameCode)
@@ -934,11 +932,10 @@ export const joinGameByCodeLogic = async (request: any) => {
 
   return { ok: true, gameId, playerTeam: joinedTeam };
 };
-export const sendInboxMessageLogic = async (request: any) => {
-  const fromUid = requireAuthUid(request.auth?.uid);
-  const toUid = String(request.data?.toUid ?? "").trim();
-  const asunto = String(request.data?.asunto ?? "").trim();
-  const mensaje = String(request.data?.mensaje ?? "").trim();
+export const sendInboxMessageLogic = async (uid: string, data: any) => {
+  const toUid = String(data?.toUid ?? "").trim();
+  const asunto = String(data?.asunto ?? "").trim();
+  const mensaje = String(data?.mensaje ?? "").trim();
 
   if (!toUid) {
     throw new HttpsError("invalid-argument", "toUid is required.");
@@ -956,7 +953,7 @@ export const sendInboxMessageLogic = async (request: any) => {
     throw new HttpsError("invalid-argument", "mensaje is too long.");
   }
 
-  const senderDisplay = await getUserDisplayName(fromUid);
+  const senderDisplay = await getUserDisplayName(uid);
 
   const data: InboxMessageDoc = {
     receivedAt: FieldValue.serverTimestamp(),
@@ -971,9 +968,8 @@ export const sendInboxMessageLogic = async (request: any) => {
   return { ok: true, messageId: ref.id };
 };
 
-export const closeVoteRoundLogic = async (request: any) => {
-  const uid = requireAuthUid(request.auth?.uid);
-  const gameId = String(request.data?.gameId ?? "").trim();
+export const closeVoteRoundLogic = async (uid: string, data: any) => {
+  const gameId = String(data?.gameId ?? "").trim();
 
   if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
 
@@ -1107,8 +1103,7 @@ export const closeVoteRoundLogic = async (request: any) => {
     }
   });
 };
-export const searchOpenGamesLogic = async (request: any) => {
-  requireAuthUid(request.auth?.uid);
+export const searchOpenGamesLogic = async (uid: string) => {
 
   const oneDayAgo = Timestamp.fromMillis(Date.now() - 60 * 60 * 1000 * 24);
   console.log("Searching games with createdAt >=", oneDayAgo.toDate());
@@ -1135,9 +1130,8 @@ export const searchOpenGamesLogic = async (request: any) => {
 
   return { ok: true, games };
 };
-export const leaveGameLogic = async (request: any) => {
-  const uid = requireAuthUid(request.auth?.uid);
-  const gameId = String(request.data?.gameId ?? "").trim();
+export const leaveGameLogic = async (uid: string, data: any) => {
+  const gameId = String(data?.gameId ?? "").trim();
 
   if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
 
@@ -1182,9 +1176,8 @@ export const leaveGameLogic = async (request: any) => {
 
   return { ok: true, ...result };
 };
-export const deleteOrExitGameLogic = async (request: any) => {
-  const uid = requireAuthUid(request.auth?.uid);
-  const gameId = String(request.data?.gameId ?? "").trim();
+export const deleteOrExitGameLogic = async (uid: string, data: any) => {
+  const gameId = String(data?.gameId ?? "").trim();
   if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
 
   const ref = gameRef(gameId);
@@ -1282,31 +1275,30 @@ export const voteresign = onCall(async (request) => {
 });
 export const creategame = onCall(async (request) => {
   requireAuthUid(request.auth?.uid);
-  return await createGameLogic(request);
+  return await createGameLogic(request.auth!.uid, request.data);
 });
 export const joingamebycode = onCall(async (request) => {
   validateData(request, { gameCode: "string" });
-  return await joinGameByCodeLogic(request);
+  return await joinGameByCodeLogic(request.auth!.uid, request.data);
 });
 export const sendinboxmessage = onCall(async (request) => {
   validateData(request, { toUid: "string", asunto: "string", mensaje: "string" });
-  return await sendInboxMessageLogic(request);
+  return await sendInboxMessageLogic(request.auth!.uid, request.data);
 });
 export const closevoteround = onCall(async (request) => {
-  requireAuthUid(request.auth?.uid);
   validateData(request, { gameId: "string" });
-  return await closeVoteRoundLogic(request);
+  return await closeVoteRoundLogic(request.auth!.uid, request.data);
 });
 export const searchopengames = onCall(async (request) => {
-  return await searchOpenGamesLogic(request);
+  return await searchOpenGamesLogic(request.auth!.uid);
 });
 export const leavegame = onCall(async (request) => {
   validateData(request, { gameId: "string" });
-  return await leaveGameLogic(request);
+  return await leaveGameLogic(request.auth!.uid, request.data);
 });
 export const deleteorexitgame = onCall(async (request) => {
   validateData(request, { gameId: "string" });
-  return await deleteOrExitGameLogic(request);
+  return await deleteOrExitGameLogic(request.auth!.uid, request.data);
 });
 export const helloworld = onCall(() => ({ message: "Hello world!" }));
 
