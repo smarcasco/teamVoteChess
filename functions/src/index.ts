@@ -581,12 +581,13 @@ export const submitVoteLogic = async (dbInstance: any, uid: string, gameId: stri
       }
 
       if (!game.selectionCandidates?.includes(move)) {
+        console.log(`Selected move is not among candidates.`);
         throw new HttpsError("invalid-argument", "Selected move is not among candidates.");
       }
     } else {
       // Normal voting mode
       // In a bot game, when it is the bot's turn, allow the creator to vote for the bot.
-      if (isBotGame && botTeam === game.turn && isCreator) {
+      if (isBotGame && botTeam === game.turn) {
         team = botTeam;
         userName = "Stockfish";
       }
