@@ -484,7 +484,8 @@ fun ChessScreen(
                     val turn = if (uiState.isGuessMode) uiState.turn else snapshot?.turn ?: "white"
                         val isViewingHistory =
                         !uiState.isGuessMode && !uiState.isFreeMode && uiState.viewingMoveIndex < uiState.currentMoveIndex
-                    val isGameFinished = snapshot?.status == "finished"
+                    val isGameFinished = "finished".equals(snapshot?.status, ignoreCase = true)
+                    val isGamePending = "pending".equals(snapshot?.status, ignoreCase = true)
                     val isAtEnd = uiState.viewingMoveIndex == uiState.currentMoveIndex
 
                     // Game Status Info
@@ -586,7 +587,7 @@ fun ChessScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 if (isGameFinished && isAtEnd) {
-                                    val winner = snapshot.winner
+                                    val winner = snapshot?.winner
                                     val winnerText = when (winner) {
                                         "white" -> UiText.gameFinishedWinner(
                                             uiLanguage,
@@ -694,7 +695,12 @@ fun ChessScreen(
                                     )
                                 }
                             } else if (!uiState.isGuessMode) {
-                                if (!isGameFinished) {
+                                if (isGamePending){
+                                    Text(
+                                        text = UiText.notStarted(uiLanguage),
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }else if (!isGameFinished) {
                                     val noTimeLimit = snapshot?.noTimeLimit == true
                                     if (!noTimeLimit) {
                                         Text(

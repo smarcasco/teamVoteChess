@@ -1482,6 +1482,7 @@ object UiText {
     fun moveInaccuracy(uiLanguage: AppLanguage): String = t(uiLanguage, "move_inaccuracy")
     fun moveMistake(uiLanguage: AppLanguage): String = t(uiLanguage, "move_mistake")
     fun moveBlunder(uiLanguage: AppLanguage): String = t(uiLanguage, "move_blunder")
+    fun notStarted(uiLanguage: AppLanguage): String = t(uiLanguage, "game_status_not_started")
 
     fun moveIllegalUnreachable(uiLanguage: AppLanguage): String = t(uiLanguage, "move_illegal_unreachable")
     fun moveIllegalWouldCheck(uiLanguage: AppLanguage): String = t(uiLanguage, "move_illegal_would_check")
