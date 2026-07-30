@@ -986,7 +986,7 @@ export const closeVoteRoundLogic = async (uid: string, data: any) => {
     const game = gSnap.data() as GameDoc;
     const voteDurationSec = resolveStoredVoteDurationSec(game.voteDurationSec);
 
-    if (game.status !== "active" && game.status !== "selection") {
+    if (game.status!== "pending" && game.status !== "active" && game.status !== "selection") {
       throw new HttpsError("failed-precondition", "Game is not active.");
     }
 
