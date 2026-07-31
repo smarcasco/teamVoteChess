@@ -10,12 +10,12 @@ plugins {
 
 android {
     namespace = "org.sergiomc.chess"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "org.sergiomc.votechess"
         minSdk = 28
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 119
         versionName = "0.2.9"
         buildConfigField(
@@ -91,7 +91,7 @@ dependencies {
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.auth)
     // Firebase Cloud Messaging for push notifications
-    implementation("com.google.firebase:firebase-messaging-ktx")
+    implementation(libs.firebase.messaging)
     implementation(libs.firebase.functions)
     implementation(libs.firebase.firestore)
     implementation(libs.hilt.android)
@@ -102,9 +102,9 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.kotlinx.coroutines.test)
     // AndroidX test core provides ApplicationProvider and other helpers for Robolectric tests
-    testImplementation("androidx.test:core:1.5.0")
+    testImplementation(libs.androidx.test.core)
     // Robolectric + Compose UI test on the JVM (allows running Compose tests without device)
-    testImplementation("org.robolectric:robolectric:4.10.3")
+    testImplementation(libs.robolectric)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
