@@ -224,13 +224,18 @@ fun MainContent(
         }
     }
 
-    LaunchedEffect(uiState.isUpdateRequired) {
-        if (uiState.isUpdateRequired) {
-            Log.w(
-                tag,
-                "Forced update dialog visible: user=${uiState.currentUser?.uid ?: "unknown"}, installedVersion=${BuildConfig.VERSION_NAME}, minimumVersion=${uiState.minimumRequiredVersion ?: "unknown"}"
-            )
-        }
+    // Dialogo de actualización forzada
+    if (uiState.isUpdateRequired) {
+        AlertDialog(
+            onDismissRequest = { /* No cerrar si es forzosa */ },
+            title = { Text(if (uiState.language == AppLanguage.Spanish) "Actualización obligatoria" else "Forced update") },
+            text = { Text(if (uiState.language == AppLanguage.Spanish) "Hay una nueva versión disponible. Por favor, actualiza la app para continuar." else "A new version is available. Please update to continue.") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.openPlayStore() }) {
+                    Text(if (uiState.language == AppLanguage.Spanish) "Actualizar" else "Update")
+                }
+            }
+        )
     }
 
     // Show an AlertDialog offering retry or legacy sign-in if One Tap failed
@@ -349,7 +354,6 @@ fun MainContent(
                 publicTeams = uiState.publicTeams,
                 onCreateTeam = { name, isPublic -> viewModel.createTeam(name, isPublic) },
                 onJoinTeam = { team -> viewModel.joinTeam(team) },
-                    onR
                 onLeaveTeam = { teamId -> viewModel.leaveTeam(teamId) },
                 onDeleteTeam = { teamId -> viewModel.deleteTeam(teamId) },
                 onInviteUser = { teamId, userProfile -> viewModel.inviteUserToTeam(teamId, userProfile) },
