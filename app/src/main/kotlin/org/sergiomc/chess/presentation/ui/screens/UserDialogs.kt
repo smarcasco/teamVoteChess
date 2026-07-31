@@ -426,7 +426,7 @@ fun TeamDetailsDialog(
     onCancelInvitation: (String) -> Unit,
     onDeleteTeam: () -> Unit,
     onLeaveTeam: () -> Unit,
-    onApproveRequest: (TeamRequest) -> Unit,
+    onApproveRequest: (String, TeamRequest) -> Unit,
     onRejectRequest: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -498,7 +498,7 @@ fun TeamDetailsDialog(
                             },
                             trailingContent = {
                                 Row {
-                                    IconButton(onClick = { onApproveRequest(request) }) {
+                                    IconButton(onClick = { onApproveRequest(team.id, request) }) {
                                         Icon(Icons.Default.Check, contentDescription = "Approve", tint = MaterialTheme.colorScheme.primary)
                                     }
                                     IconButton(onClick = { onRejectRequest(request.userId) }) {
@@ -1021,7 +1021,7 @@ fun TeamsDialog(
     getTeamMembers: (String) -> Flow<List<TeamMember>>,
     getTeamRequests: (String) -> Flow<List<TeamRequest>>,
     onRejectRequest: (String, String) -> Unit,
-    onApproveRequest: Function<Unit>
+    onApproveRequest: (String, TeamRequest) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var showTeamDetails by remember { mutableStateOf<Team?>(null) }
@@ -1121,7 +1121,8 @@ fun TeamsDialog(
             onCancelInvitation = { userId -> onCancelInvitation(team.id, userId) },
             onDeleteTeam = { onDeleteTeam(team.id) },
             onLeaveTeam = { onLeaveTeam(team.id) },
-            onRejectRequest = { onRejectRequest(team.id, it) },
+            onApproveRequest = { teamId, request -> onApproveRequest(teamId, request) },
+            onRejectRequest = { userId -> onRejectRequest(team.id, userId) },
             onDismiss = { showTeamDetails = null }
         )
     }

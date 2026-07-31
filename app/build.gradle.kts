@@ -1,10 +1,10 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.google.gms.google.services)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
-    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.google.gms.google.services)
     id("kotlin-parcelize")
 }
 
@@ -118,12 +118,6 @@ dependencies {
 // JaCoCo coverage report for unit tests
 apply(plugin = "jacoco")
 
-// Configure Jacoco tool version via extension (centralized in version catalog)
-extensions.configure<org.gradle.testing.jacoco.plugins.JacocoPluginExtension> {
-    // Use the version from the version catalog to keep it centralized
-    toolVersion = libs.versions.jacoco.get()
-}
-
 tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {
     dependsOn("testDebugUnitTest")
 
@@ -141,4 +135,3 @@ tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport")
         html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco"))
     }
 }
-
