@@ -174,8 +174,8 @@ class MainViewModel @Inject constructor(
                     }
                     is PurchaseEvent.Error -> {
                         val translatedError = when (event.key) {
-                            "billing_error_canceled" -> org.sergiomc.chess.UiText.billingErrorCanceled(uiLanguage)
-                            "billing_error_generic" -> org.sergiomc.chess.UiText.billingErrorGeneric(uiLanguage, event.debugMessage ?: "")
+                            "billing_error_canceled" -> UiText.billingErrorCanceled(uiLanguage)
+                            "billing_error_generic" -> UiText.billingErrorGeneric(uiLanguage, event.debugMessage ?: "")
                             else -> event.key
                         }
                         _uiState.update { it.copy(error = translatedError) }
@@ -282,7 +282,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun inviteUserToTeam(teamId: String, userProfile: org.sergiomc.chess.domain.model.UserProfile) {
+    fun inviteUserToTeam(teamId: String, userProfile: UserProfile) {
         val creator = _uiState.value.currentUser ?: return
         viewModelScope.launch {
             teamRepository.inviteUserToTeam(teamId, userProfile.uid, userProfile.name, userProfile.lastName, userProfile.email, creator.uid)
@@ -558,7 +558,7 @@ class MainViewModel @Inject constructor(
                 .onFailure { error ->
                     when (error.message) {
                         "INVALID_CREDENTIALS" ->
-                            _uiState.update { it.copy(isLoading = false, passwordResetEmail = email) }
+                            _uiState.update { it.copy(isLoading = false, error = "Credenciales incorrectas") }
                         "EMAIL_NOT_VERIFIED" -> {
                             pendingVerificationPassword = password
                             _uiState.update { it.copy(isLoading = false, emailNotVerified = email) }

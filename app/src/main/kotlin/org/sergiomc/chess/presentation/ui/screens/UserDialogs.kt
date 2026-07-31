@@ -1003,6 +1003,7 @@ fun TeamsDialog(
     onDismiss: () -> Unit,
     onCreateTeam: (String, Boolean) -> Unit,
     onJoinTeam: (Team) -> Unit,
+    onRejectTeamInvitation: (Team) -> Unit,
     onLeaveTeam: (String) -> Unit,
     onDeleteTeam: (String) -> Unit,
     onInviteUser: (String, UserProfile) -> Unit,
@@ -1077,8 +1078,15 @@ fun TeamsDialog(
                                     )
                                 }) else null,
                                 trailingContent = {
-                                    Button(onClick = { onJoinTeam(team) }) {
-                                        Text(UiText.teamJoin(uiLanguage))
+                                    Row {
+                                        Button(onClick = { onJoinTeam(team) }, modifier = Modifier.padding(end = 4.dp)) {
+                                            Text(UiText.teamJoin(uiLanguage))
+                                        }
+                                        if (isInvited) {
+                                            IconButton(onClick = { onRejectTeamInvitation(team) }) {
+                                                Icon(Icons.Default.Close, contentDescription = "Reject", tint = MaterialTheme.colorScheme.error)
+                                            }
+                                        }
                                     }
                                 }
                             )

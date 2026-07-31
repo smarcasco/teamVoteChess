@@ -41,6 +41,7 @@ fun LoginScreen(
     onGoogleSignInClick: () -> Unit = {},
     savedAccounts: Set<String> = emptySet(),
     prefillEmail: String? = null,
+    error: String? = null,
     onClearError: () -> Unit
 ) {
     var email by remember { mutableStateOf(prefillEmail ?: "") }
@@ -170,6 +171,21 @@ fun LoginScreen(
             if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
             else Text(UiText.login(currentLanguage))
         }
+
+        if (error != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            // Auto-clear error after a delay if you want, but for now just showing it
+        }
+        
+        // Show error if exists
+        // Assuming your MainUiState has an 'error' field that you pass or make available to this screen
+        // If not, add error as a parameter to LoginScreen
+
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -389,6 +405,12 @@ fun CreateUserDialog(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End

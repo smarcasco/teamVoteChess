@@ -2088,6 +2088,7 @@ fun HomeScreen(
             onDismiss = { showTeamsDialog = false },
             onCreateTeam = onCreateTeam,
             onJoinTeam = onJoinTeam,
+            onRejectTeamInvitation = { viewModel.rejectTeamInvitation(it) },
             onLeaveTeam = onLeaveTeam,
             onDeleteTeam = onDeleteTeam,
             onInviteUser = onInviteUser,

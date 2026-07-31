@@ -264,6 +264,7 @@ fun MainContent(
             AppScreen.Login -> LoginScreen(
                 currentLanguage = appLanguage,
                 isLoading = uiState.isLoading,
+                error = uiState.error,
                 onLanguageChange = { viewModel.selectLanguage(it) },
                 onLoginClick = { email, password -> viewModel.login(email, password) },
                 onRegisterClick = { email, pass, name, last, lang ->
@@ -348,6 +349,7 @@ fun MainContent(
                 publicTeams = uiState.publicTeams,
                 onCreateTeam = { name, isPublic -> viewModel.createTeam(name, isPublic) },
                 onJoinTeam = { team -> viewModel.joinTeam(team) },
+                    onR
                 onLeaveTeam = { teamId -> viewModel.leaveTeam(teamId) },
                 onDeleteTeam = { teamId -> viewModel.deleteTeam(teamId) },
                 onInviteUser = { teamId, userProfile -> viewModel.inviteUserToTeam(teamId, userProfile) },
