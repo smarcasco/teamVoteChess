@@ -1,5 +1,5 @@
-#noinspection GradleDependency
 [versions]
+#noinspection GradleDependency
 agp = "8.8.1"
 billingVersion = "9.1.0"
 coreKtx = "1.19.0"
