@@ -401,15 +401,6 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun updateCoins(uid: String, coins: Int) {
-        viewModelScope.launch {
-            userRepository.updateCoins(uid, coins, "Admin Adjustment")
-                .onFailure { error ->
-                    _uiState.update { it.copy(error = error.message) }
-                }
-        }
-    }
-
     fun addCoins(amount: Int) {
         val user = _uiState.value.currentUser ?: return
         viewModelScope.launch {

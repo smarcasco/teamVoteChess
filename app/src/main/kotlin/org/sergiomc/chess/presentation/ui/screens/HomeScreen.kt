@@ -2099,6 +2099,7 @@ fun HomeScreen(
             getTeamMembers = getTeamMembers,
             getTeamRequests = getTeamRequests,
             onRejectRequest = onRejectRequest,
+            onApproveRequest = { teamId, request -> viewModel.approveTeamRequest(teamId, request) },
             onOpenChat = { team ->
                 val intent = Intent(context, org.sergiomc.chess.ChatActivity::class.java).apply {
                     putExtra(org.sergiomc.chess.ChatActivity.EXTRA_GAME_ID, team.id)

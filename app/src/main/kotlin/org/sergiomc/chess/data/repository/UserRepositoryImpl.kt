@@ -323,26 +323,6 @@ class UserRepositoryImpl @Inject constructor(
             teacherUid = doc.getString("teacherUid")
         )
     }
-
-    override suspend fun updateCoins(uid: String, coins: Int, concept: String): Result<Unit> = runCatching {
-        firestore.runTransaction { transaction ->
-            val ref = firestore.collection("users").document(uid)
-            val snap = transaction.get(ref)
-            val oldCoins = snap.getLong("coins")?.toInt() ?: 0
-            val diff = coins - oldCoins
-            val movement = mapOf(
-                "id" to java.util.UUID.randomUUID().toString(),
-                "amount" to diff,
-                "balanceBefore" to oldCoins,
-                "balanceAfter" to coins,
-                "concept" to concept,
-                "timestamp" to System.currentTimeMillis()
-            )
-            transaction.update(ref, "coins", coins)
-            transaction.update(ref, "coinMovements", FieldValue.arrayUnion(movement))
-        }.await()
-    }
-
     override suspend fun addCoins(uid: String, amount: Int, concept: String): Result<Unit> = runCatching {
         firestore.runTransaction { transaction ->
             val ref = firestore.collection("users").document(uid)
