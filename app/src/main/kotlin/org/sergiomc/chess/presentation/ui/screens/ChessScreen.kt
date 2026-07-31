@@ -1972,7 +1972,7 @@ fun ChessScreen(
                 isGameFinished = snapshot?.status == "finished",
                 onSkipPlayerTurn = { uid -> viewModel.jumpPlayer(uid) },
                 onActAsStudent = { uid -> viewModel.setActingAsStudent(uid) },
-                studentUids = uiState.allUsers
+                studentUids = viewModel.allUsers.collectAsState().value
                     .filter { it.teacherUid == viewModel.currentUserUid }
                     .map { it.uid },
                 onDismiss = { showVotesDialog = false }

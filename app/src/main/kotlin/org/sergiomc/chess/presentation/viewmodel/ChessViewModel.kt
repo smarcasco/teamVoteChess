@@ -79,6 +79,9 @@ class ChessViewModel @Inject constructor(
     val currentUserUid: String?
         get() = _currentUserUid
     private var _currentUserUid: String? = null
+    
+    private val _allUsers = MutableStateFlow<List<org.sergiomc.chess.domain.model.UserProfile>>(emptyList())
+    val allUsers: StateFlow<List<org.sergiomc.chess.domain.model.UserProfile>> = _allUsers.asStateFlow()
 
     private var botMoveJob: Job? = null
     private var lastBotTriggeredRound: Int = -1
@@ -118,6 +121,18 @@ class ChessViewModel @Inject constructor(
         private set
 
     init {
+        viewModelScope.launch {
+            userRepository.getAllUsers().collect { users ->
+                _allUsers.value = users
+            }
+        }
+
+        viewModelScope.launch {
+            userRepository.getAllUsers().collect { users ->
+                _allUsers.value = users
+            }
+        }
+
         var boardSettingsLoaded = false
         viewModelScope.launch {
             userRepository.getCurrentUser().collect { user ->
