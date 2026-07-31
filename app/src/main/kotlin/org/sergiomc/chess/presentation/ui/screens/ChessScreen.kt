@@ -1962,6 +1962,7 @@ fun ChessScreen(
                 players = snapshot?.players ?: emptyMap(),
                 playerTeams = snapshot?.playerTeams ?: emptyMap(),
                 playerEmails = snapshot?.playerEmails ?: emptyMap(),
+                playerJoinedAt = snapshot?.playerJoinedAt ?: emptyMap(),
                 currentVotes = snapshot?.currentRoundVotes ?: emptyMap(),
                 usersWhoHaventVoted = uiState.usersWhoHaventVoted,
                 skippedPlayers = uiState.skippedPlayers,
@@ -1971,7 +1972,9 @@ fun ChessScreen(
                 isGameFinished = snapshot?.status == "finished",
                 onSkipPlayerTurn = { uid -> viewModel.jumpPlayer(uid) },
                 onActAsStudent = { uid -> viewModel.setActingAsStudent(uid) },
-                isLeader = uiState.isCreator,
+                studentUids = uiState.allUsers
+                    .filter { it.teacherUid == viewModel.currentUserUid }
+                    .map { it.uid },
                 onDismiss = { showVotesDialog = false }
             )
         }

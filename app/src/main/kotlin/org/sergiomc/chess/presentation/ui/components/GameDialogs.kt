@@ -1160,10 +1160,22 @@ fun VotesDialog(
     isGameFinished: Boolean = false,
     onSkipPlayerTurn: (String) -> Unit = {},
     onActAsStudent: (String) -> Unit = {},
-    isLeader: Boolean = false,
+    studentUids: List<String> = emptyList(),
+    playerJoinedAt: Map<String, Long> = emptyMap(),
     onDismiss: () -> Unit
 ) {
     val myTeam = playerTeams[myUid]?.lowercase()
+    
+    // Cálculo centralizado del líder: el que tiene el timestamp más antiguo en el equipo
+    val leaderUid = playerJoinedAt.entries
+        .filter { entry -> 
+            val team = playerTeams[entry.key]?.lowercase()
+            team == myTeam
+        }
+        .minByOrNull { it.value }?.key
+        
+    val isUserLeader = myUid == leaderUid
+
     val myVotesCount = currentVotes.keys.count { it == myUid || it.startsWith("${myUid}_") }
     val hasVotedAll = myVotesCount >= maxMoves
     val isMyTeamTurn = myTeam == turn.lowercase()
@@ -1240,13 +1252,15 @@ fun VotesDialog(
                         players = players,
                         playerTeams = playerTeams,
                         playerEmails = playerEmails,
+                        playerJoinedAt = playerJoinedAt,
                         uiLanguage = uiLanguage,
                         isRestricted = false,
                         myVotesCount = myVotesCount,
                         maxMoves = maxMoves,
                         onSkipPlayerTurn = {},
                         onActAsStudent = {},
-                        isLeader = false
+                        studentUids = emptyList(),
+                        myUid = myUid
                     )
                 } else {
                     if (isMyTeamTurn) {
@@ -1256,15 +1270,17 @@ fun VotesDialog(
                             usersWhoHaventVoted = usersWhoHaventVoted,
                             skippedPlayers = skippedPlayers,
                             players = players,
-                            playerTeams = playerTeams,
+                            playerTeams  = playerTeams,
                             playerEmails = playerEmails,
+                            playerJoinedAt = playerJoinedAt,
                             uiLanguage = uiLanguage,
                             isRestricted = !hasVotedAll,
                             myVotesCount = myVotesCount,
                             maxMoves = maxMoves,
                             onSkipPlayerTurn = { showSkipConfirmDialog = it },
                             onActAsStudent = { studentToVoteFor = it },
-                            isLeader = isLeader
+                            studentUids = studentUids,
+                            myUid = myUid
                         )
                     } else {
                         Text(
@@ -1298,14 +1314,22 @@ private fun VoteList(
     players: Map<String, String>,
     playerTeams: Map<String, String>,
     playerEmails: Map<String, String> = emptyMap(),
+    playerJoinedAt: Map<String, Long> = emptyMap(),
     uiLanguage: AppLanguage,
     isRestricted: Boolean,
     myVotesCount: Int,
     maxMoves: Int,
     onSkipPlayerTurn: (String) -> Unit,
     onActAsStudent: (String) -> Unit,
-    isLeader: Boolean
+    studentUids: List<String> = emptyList(),
+    myUid: String
 ) {
+    val isUserLeader = playerJoinedAt.entries
+        .filter { entry -> playerTeams[entry.key]?.lowercase() == teamToDisplay }
+        .minByOrNull { it.value }?.key == myUid
+        
+    val isTeamLeader = isUserLeader // Alias para asegurar consistencia
+
     var showSkippedExpanded by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -1385,11 +1409,28 @@ private fun VoteList(
             items(usersWhoHaventVoted) { uid ->
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(players[uid]?.ifBlank { null } ?: playerEmails[uid] ?: "Unknown")
+                        val name = players[uid]?.ifBlank { null } ?: playerEmails[uid] ?: "Unknown"
+                        val isTeamLeader = playerJoinedAt.entries.filter { it.key in players.keys && playerTeams[it.key] == playerTeams[uid] }.minByOrNull { it.value }?.key == uid
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(name)
+                            if (isTeamLeader) {
+                                Text(
+                                    text = " (Líder)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
-                    if (isLeader && uid != "bot") {
+                    if (isUserLeader && uid != "bot") {
                         Button(onClick = { onSkipPlayerTurn(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary), modifier = Modifier.padding(end = 4.dp)) {
                             Text(if (uiLanguage == AppLanguage.Spanish) "Saltar" else "Skip", fontSize = 10.sp)
+                        }
+                    }
+                    if (uid in studentUids && uid != myUid) {
+                        Button(onClick = { onActAsStudent(uid) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)) {
+                            Text(if (uiLanguage == AppLanguage.Spanish) "Actuar" else "Act as", fontSize = 10.sp)
                         }
                     }
                 }
