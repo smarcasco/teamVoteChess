@@ -10,12 +10,12 @@ plugins {
 
 android {
     namespace = "org.sergiomc.chess"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "org.sergiomc.votechess"
         minSdk = 28
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 119
         versionName = "0.2.9"
         buildConfigField(
