@@ -258,6 +258,25 @@ fun MainContent(
         )
     }
 
+    // Dialog for Email not verified
+    if (uiState.emailNotVerified != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissEmailNotVerifiedDialog() },
+            title = { Text(text = if (uiState.language == AppLanguage.Spanish) "Email no verificado" else "Email not verified") },
+            text = { Text(text = if (uiState.language == AppLanguage.Spanish) "Por favor, verifica tu correo electrónico para continuar." else "Please verify your email to continue.") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.resendVerificationEmail() }) {
+                    Text(text = if (uiState.language == AppLanguage.Spanish) "Reenviar correo" else "Resend email")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissEmailNotVerifiedDialog() }) {
+                    Text(text = "Cerrar")
+                }
+            }
+        )
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
