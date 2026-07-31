@@ -432,8 +432,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             val currentVersion = versionCheckService.getCurrentVersion()
             Log.d(TAG, "checkAppVersion(trigger=$trigger): checking currentVersion=$currentVersion")
-            val result = versionCheckService.checkVersion()
-            when (result) {
+            when (val result = versionCheckService.checkVersion()) {
                 is VersionCheckService.VersionCheckResult.UpdateRequired -> {
                     Log.w(
                         TAG,
@@ -594,7 +593,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             userRepository.sendPasswordResetEmail(email)
                 .onSuccess {
-                    _uiState.update { it.copy(passwordResetEmail = null, error = org.sergiomc.chess.UiText.recoverPasswordSent(lang)) }
+                    _uiState.update { it.copy(passwordResetEmail = null, error = UiText.recoverPasswordSent(lang)) }
                 }
                 .onFailure { error ->
                     _uiState.update { it.copy(passwordResetEmail = null, error = error.message) }
@@ -765,7 +764,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    suspend fun getGameMembers(gameId: String): List<org.sergiomc.chess.domain.model.GameMemberItem> =
+    suspend fun getGameMembers(gameId: String): List<GameMemberItem> =
         chessRepository.getGameMembers(gameId).getOrElse { emptyList() }
 
     fun clearError() {
@@ -852,7 +851,7 @@ data class MainUiState(
     val myTeams: List<Team> = emptyList(),
     val publicTeams: List<Team> = emptyList(),
     val teamInvitations: List<Team> = emptyList(),
-    val sentInvitations: List<org.sergiomc.chess.domain.model.TeamInvitationSent> = emptyList(),
+    val sentInvitations: List<TeamInvitationSent> = emptyList(),
     val isLoading: Boolean = false,
     val isUpdateRequired: Boolean = false,
     val minimumRequiredVersion: String? = null,

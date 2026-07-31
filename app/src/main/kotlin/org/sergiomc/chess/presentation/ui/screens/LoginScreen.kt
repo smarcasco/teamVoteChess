@@ -39,6 +39,7 @@ fun LoginScreen(
     onLoginClick: (String, String) -> Unit,
     onRegisterClick: (String, String, String, String, AppLanguage) -> Unit,
     onGoogleSignInClick: () -> Unit = {},
+    onSendPasswordReset: (String) -> Unit,
     savedAccounts: Set<String> = emptySet(),
     prefillEmail: String? = null,
     error: String? = null,
@@ -195,6 +196,42 @@ fun LoginScreen(
             enabled = !isLoading
         ) {
             Text(UiText.createUser(currentLanguage))
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        var showPasswordResetDialog by remember { mutableStateOf(false) }
+        TextButton(onClick = { showPasswordResetDialog = true }) {
+            Text(if (currentLanguage == AppLanguage.Spanish) "¿Has olvidado tu contraseña?" else "Forgot password?")
+        }
+
+        if (showPasswordResetDialog) {
+            var resetEmail by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { showPasswordResetDialog = false },
+                title = { Text(if (currentLanguage == AppLanguage.Spanish) "Recuperar contraseña" else "Recover password") },
+                text = {
+                    OutlinedTextField(
+                        value = resetEmail,
+                        onValueChange = { resetEmail = it },
+                        label = { Text(UiText.email(currentLanguage)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        onSendPasswordReset(resetEmail)
+                        showPasswordResetDialog = false
+                    }) {
+                        Text(UiText.confirm(currentLanguage))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showPasswordResetDialog = false }) {
+                        Text(UiText.cancel(currentLanguage))
+                    }
+                }
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))

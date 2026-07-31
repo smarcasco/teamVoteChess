@@ -277,6 +277,35 @@ fun MainContent(
         )
     }
 
+    // Dialog for Password Reset
+    if (uiState.passwordResetEmail != null) {
+        // En este caso el backend ya envió el correo, solo notificamos
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissPasswordResetDialog() },
+            title = { Text(if (uiState.language == AppLanguage.Spanish) "Recuperación enviada" else "Recovery sent") },
+            text = { Text(if (uiState.language == AppLanguage.Spanish) "Se ha enviado un correo para restablecer tu contraseña." else "An email has been sent to reset your password.") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.dismissPasswordResetDialog() }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
+
+    // Dialog for Register Success
+    if (uiState.registerSuccess != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.clearRegisterSuccess() },
+            title = { Text(if (uiState.language == AppLanguage.Spanish) "Registro completado" else "Registration successful") },
+            text = { Text(text = uiState.registerSuccess!!) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.clearRegisterSuccess() }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -291,6 +320,7 @@ fun MainContent(
                 error = uiState.error,
                 onLanguageChange = { viewModel.selectLanguage(it) },
                 onLoginClick = { email, password -> viewModel.login(email, password) },
+                onSendPasswordReset = { email -> viewModel.sendPasswordResetEmail(email) },
                 onRegisterClick = { email, pass, name, last, lang ->
                     viewModel.register(email, pass, name, last, lang)
                 },
