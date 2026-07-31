@@ -5,17 +5,17 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.google.gms.google.services)
-    id("kotlin-parcelize")
+    alias(libs.plugins.kotlin.parcelize)
 }
 
 android {
     namespace = "org.sergiomc.chess"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "org.sergiomc.votechess"
         minSdk = 28
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 119
         versionName = "0.2.9"
         buildConfigField(
