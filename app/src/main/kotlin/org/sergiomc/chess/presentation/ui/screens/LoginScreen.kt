@@ -21,9 +21,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import org.sergiomc.chess.presentation.ui.components.HelpContent
-import org.sergiomc.chess.presentation.ui.components.HelpDialog
-import org.sergiomc.chess.presentation.ui.components.HelpIconButton
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpContent
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpIconButton
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import org.sergiomc.chess.AppLanguage

@@ -1,21 +1,20 @@
-package org.sergiomc.chess.presentation.ui.components
+package org.sergiomc.chess.presentation.ui.components.dialogs
 
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert
 import org.junit.Rule
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.sergiomc.chess.AppLanguage
+import org.sergiomc.chess.MainActivity
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.Team
-import org.sergiomc.chess.MainActivity
 
 @RunWith(AndroidJUnit4::class)
 class CreateGameDialogTest {
@@ -43,10 +42,21 @@ class CreateGameDialogTest {
         composeTestRule.onNodeWithText("Juego libre").performClick()
 
         // The online-only fields should not be present
-        assertTrue(composeTestRule.onAllNodesWithText(UiText.gameNameLabel(uiLanguage)).fetchSemanticsNodes().isEmpty())
-        assertTrue(composeTestRule.onAllNodesWithText("Visibilidad").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeTestRule.onAllNodesWithText(UiText.voteDuration(uiLanguage)).fetchSemanticsNodes().isEmpty())
-        assertTrue(composeTestRule.onAllNodesWithText(UiText.selectTeam(uiLanguage)).fetchSemanticsNodes().isEmpty())
+        Assert.assertTrue(
+            composeTestRule.onAllNodesWithText(UiText.gameNameLabel(uiLanguage))
+                .fetchSemanticsNodes().isEmpty()
+        )
+        Assert.assertTrue(
+            composeTestRule.onAllNodesWithText("Visibilidad").fetchSemanticsNodes().isEmpty()
+        )
+        Assert.assertTrue(
+            composeTestRule.onAllNodesWithText(UiText.voteDuration(uiLanguage))
+                .fetchSemanticsNodes().isEmpty()
+        )
+        Assert.assertTrue(
+            composeTestRule.onAllNodesWithText(UiText.selectTeam(uiLanguage)).fetchSemanticsNodes()
+                .isEmpty()
+        )
 
         // Play button should be visible (label uses Spanish/English literal in the dialog)
         composeTestRule.onNodeWithText(if (uiLanguage == AppLanguage.Spanish) "Jugar" else "Play").assertIsDisplayed()
@@ -80,4 +90,3 @@ class CreateGameDialogTest {
         composeTestRule.onNodeWithText(UiText.selectTeam(uiLanguage)).assertIsDisplayed()
     }
 }
-

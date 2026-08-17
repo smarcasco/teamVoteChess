@@ -111,14 +111,15 @@ import org.sergiomc.chess.domain.model.PieceType
 import org.sergiomc.chess.domain.repository.GuessFailedMoveEntry
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
-import org.sergiomc.chess.presentation.ui.components.GameFinishedDialog
-import org.sergiomc.chess.presentation.ui.components.GuessFinishedDialog
-import org.sergiomc.chess.presentation.ui.components.HelpContent
-import org.sergiomc.chess.presentation.ui.components.HelpDialog
-import org.sergiomc.chess.presentation.ui.components.HelpIconButton
-import org.sergiomc.chess.presentation.ui.components.MembersDialog
-import org.sergiomc.chess.presentation.ui.components.SettingsDialog
-import org.sergiomc.chess.presentation.ui.components.VotesDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.GameFinishedDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.GuessFinishedDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpContent
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpIconButton
+import org.sergiomc.chess.presentation.ui.components.dialogs.MembersDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.PlayAgainstBotDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.SettingsDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.VotesDialog
 import org.sergiomc.chess.presentation.ui.components.pieceSymbol
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 
@@ -2031,7 +2032,7 @@ fun ChessScreen(
         }
 
         if (showPlayAgainstBotDialog) {
-            org.sergiomc.chess.presentation.ui.components.PlayAgainstBotDialog(
+            PlayAgainstBotDialog(
                 uiLanguage = uiLanguage,
                 onConfirm = { level, color ->
                     viewModel.startLocalBotPlay(level, color)

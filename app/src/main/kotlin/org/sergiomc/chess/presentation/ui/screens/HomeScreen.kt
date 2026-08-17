@@ -104,11 +104,12 @@ import org.sergiomc.chess.data.PgnParser
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
-import org.sergiomc.chess.presentation.ui.components.GuessOptionsDialog
-import org.sergiomc.chess.presentation.ui.components.HelpContent
-import org.sergiomc.chess.presentation.ui.components.HelpDialog
-import org.sergiomc.chess.presentation.ui.components.HelpIconButton
-import org.sergiomc.chess.presentation.ui.components.SettingsDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.CreateGameDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.GuessOptionsDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpContent
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpIconButton
+import org.sergiomc.chess.presentation.ui.components.dialogs.SettingsDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1238,7 +1239,7 @@ fun HomeScreen(
 
 
     if (showCreateGameDialog) {
-        org.sergiomc.chess.presentation.ui.components.CreateGameDialog(
+        CreateGameDialog(
             uiLanguage = uiLanguage,
             userCoins = userCoins,
             onWatchAd = onWatchAdClick,

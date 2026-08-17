@@ -1,4 +1,4 @@
-package org.sergiomc.chess.presentation.ui.components
+package org.sergiomc.chess.presentation.ui.components.dialogs
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState

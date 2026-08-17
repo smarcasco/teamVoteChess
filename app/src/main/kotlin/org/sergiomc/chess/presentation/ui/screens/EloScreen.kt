@@ -61,9 +61,9 @@ import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
 import org.sergiomc.chess.domain.model.EloEntry
 import org.sergiomc.chess.domain.model.EloGroup
-import org.sergiomc.chess.presentation.ui.components.HelpContent
-import org.sergiomc.chess.presentation.ui.components.HelpDialog
-import org.sergiomc.chess.presentation.ui.components.HelpIconButton
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpContent
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.HelpIconButton
 import org.sergiomc.chess.presentation.viewmodel.EloUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
