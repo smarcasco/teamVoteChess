@@ -39,7 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
 import org.sergiomc.chess.data.Story
-import org.sergiomc.chess.presentation.ui.screens.StoriesViewModel
+import org.sergiomc.chess.presentation.viewmodel.StoriesViewModel
 
 @AndroidEntryPoint
 class StoriesActivity : ComponentActivity() {

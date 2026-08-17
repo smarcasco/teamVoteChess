@@ -1,4 +1,4 @@
-package org.sergiomc.chess.presentation.ui.screens
+package org.sergiomc.chess.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -6,9 +6,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.sergiomc.chess.data.StoriesRepository
 import org.sergiomc.chess.data.Story
 import org.sergiomc.chess.data.StoryMove
-import org.sergiomc.chess.data.StoriesRepository
 import org.sergiomc.chess.domain.model.UserProfile
 import org.sergiomc.chess.domain.repository.UserRepository
 import javax.inject.Inject
@@ -77,4 +77,3 @@ class StoriesViewModel @Inject constructor(
         }
     }
 }
-

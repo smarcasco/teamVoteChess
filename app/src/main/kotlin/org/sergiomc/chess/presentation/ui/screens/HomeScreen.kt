@@ -104,12 +104,17 @@ import org.sergiomc.chess.data.PgnParser
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
+import org.sergiomc.chess.presentation.ui.components.dialogs.BuyCoinsDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.ChangePasswordDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.CreateGameDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.GuessOptionsDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.HelpContent
 import org.sergiomc.chess.presentation.ui.components.dialogs.HelpDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.HelpIconButton
+import org.sergiomc.chess.presentation.ui.components.dialogs.ManageUsersDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.ModifyUserDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.SettingsDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.TeamsDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
