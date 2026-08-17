@@ -384,8 +384,6 @@ fun MainContent(
                 onFindTeacher = { email, callback -> viewModel.findTeacher(email) { success, msg, profile -> callback(success, msg, profile) } },
                 onRemoveTeacher = { viewModel.setTeacher("") },
                 onChangePasswordClick = { old, new, confirm -> viewModel.changePassword(old, new) },
-                onSetTeacher = { teacherUid, callback -> viewModel.setTeacher(teacherUid, callback) },
-
                 onLogoutClick = { viewModel.logout() },
                 onSwitchAccount = { email -> viewModel.switchAccount(email) },
                 savedAccounts = viewModel.getSavedAccounts(),
@@ -417,7 +415,6 @@ fun MainContent(
                 getSavedGuessGame = { viewModel.getSavedGuessGame() },
                 onClearSavedGuessGame = { viewModel.clearSavedGuessGame() },
                 getAllSavedGuessGames = { viewModel.getAllSavedGuessGames() },
-                getAllPlayedGameIds = { viewModel.getAllPlayedGameIds() },
                 selectedGuessResult = uiState.selectedGuessResult,
                 onGameTitleSelected = { title -> viewModel.loadGuessResult(title) },
                 allPlayedGuessGameIds = uiState.allPlayedGuessGameIds,
