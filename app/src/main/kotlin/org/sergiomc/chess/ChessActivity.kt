@@ -7,9 +7,14 @@ import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.lifecycle.lifecycleScope
+import androidx.navigationevent.NavigationEvent
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.sergiomc.chess.data.StoriesRepository
+import org.sergiomc.chess.navigation.NavigationBus
+import org.sergiomc.chess.navigation.NavigationBusEvent
 import org.sergiomc.chess.presentation.ui.screens.ChessScreen
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 import javax.inject.Inject
@@ -67,7 +72,13 @@ class ChessActivity : ComponentActivity() {
                         viewModel = viewModel,
                         uiLanguage = uiLanguage,
                         isPremium = isPremium,
-                        onExit = { finish() }
+                        onExit = { finish() },
+                        onExitPositions = {
+                            CoroutineScope(Dispatchers.Main).launch {
+                                NavigationBus.sendEvent(NavigationBusEvent.OPEN_POSITIONS)
+                            }
+                            finish()
+                        }
                     )
                 }
             }

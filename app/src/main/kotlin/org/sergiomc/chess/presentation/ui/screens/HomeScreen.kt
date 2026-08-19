@@ -94,6 +94,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.navigationevent.NavigationEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -103,6 +104,8 @@ import org.sergiomc.chess.UiText
 import org.sergiomc.chess.data.PgnParser
 import org.sergiomc.chess.domain.model.*
 import org.sergiomc.chess.domain.usecase.ChessLogic
+import org.sergiomc.chess.navigation.NavigationBus
+import org.sergiomc.chess.navigation.NavigationBusEvent
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.dialogs.BuyCoinsDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.ChangePasswordDialog
@@ -231,6 +234,15 @@ fun HomeScreen(
     // Stories (modo historia) placeholder state
     var showStoriesDialog by remember { mutableStateOf(false) }
 
+    // Escuchamos el bus
+    LaunchedEffect(Unit) {
+        NavigationBus.events.collect { event ->
+            if (event == NavigationBusEvent.OPEN_POSITIONS) {
+                showPositionsDialog = true
+            }
+        }
+    }
+
     val pgnLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
             try {
@@ -259,7 +271,9 @@ fun HomeScreen(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet {
-                Box(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp)) {
                     Column {
                         Text(
                             text = "VoteChess",
@@ -480,7 +494,9 @@ fun HomeScreen(
                 }
             }
         ) { padding ->
-            Column(modifier = modifier.padding(padding).fillMaxSize()) {
+            Column(modifier = modifier
+                .padding(padding)
+                .fillMaxSize()) {
                 // Main Content
                 TabbedContent(
                     uiLanguage = uiLanguage,
@@ -643,9 +659,13 @@ fun HomeScreen(
                                         if (uiLanguage == AppLanguage.Spanish) "Partidas en progreso" else "Games in progress",
                                         style = MaterialTheme.typography.labelMedium
                                     )
-                                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                    Box(modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp)) {
                                         OutlinedCard(
-                                            modifier = Modifier.fillMaxWidth().clickable { isInProgressExpanded = true }
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { isInProgressExpanded = true }
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(16.dp),
@@ -734,9 +754,13 @@ fun HomeScreen(
                             } else {
                             // Normal: show player dropdown
                             Text(if (uiLanguage == AppLanguage.Spanish) "Selecciona Jugador" else "Select Player", style = MaterialTheme.typography.labelMedium)
-                            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                            Box(modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp)) {
                                 OutlinedCard(
-                                    modifier = Modifier.fillMaxWidth().clickable { isPlayerExpanded = true }
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { isPlayerExpanded = true }
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(16.dp),
@@ -766,7 +790,9 @@ fun HomeScreen(
                             }
 
                             if (isLoadingOfflineGames) {
-                                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                Box(modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp), contentAlignment = Alignment.Center) {
                                     CircularProgressIndicator()
                                 }
                             } else if (selectedPlayer.isNotEmpty() && offlineGames.isNotEmpty()) {
@@ -959,7 +985,9 @@ fun HomeScreen(
                         }
                     } else {
                         // PGN File logic
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)) {
                             if (parsedGames.isNotEmpty()) {
                                 var isListExpanded by remember { mutableStateOf(false) }
                                 var selectedPgnGame by remember { mutableStateOf<PgnGame?>(null) }
@@ -975,9 +1003,13 @@ fun HomeScreen(
                                 }
 
                                 Text(UiText.selectGame(uiLanguage), style = MaterialTheme.typography.labelMedium)
-                                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                Box(modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp)) {
                                     OutlinedCard(
-                                        modifier = Modifier.fillMaxWidth().clickable { isListExpanded = true }
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { isListExpanded = true }
                                     ) {
                                         Text(
                                             text = selectedPgnGame?.title ?: UiText.selectGame(uiLanguage),
@@ -1352,7 +1384,9 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     if (isLoadingPositions) {
-                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator()
                         }
                     } else if (positions.isEmpty()) {
@@ -1389,9 +1423,13 @@ fun HomeScreen(
                             text = if (uiLanguage == AppLanguage.Spanish) "Categoría" else "Category",
                             style = MaterialTheme.typography.labelMedium
                         )
-                        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Box(modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)) {
                             OutlinedCard(
-                                modifier = Modifier.fillMaxWidth().clickable { categoryExpanded = true }
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { categoryExpanded = true }
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1446,9 +1484,13 @@ fun HomeScreen(
                                 text = if (uiLanguage == AppLanguage.Spanish) "Subcategoría" else "Subcategory",
                                 style = MaterialTheme.typography.labelMedium
                             )
-                            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Box(modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)) {
                                 OutlinedCard(
-                                    modifier = Modifier.fillMaxWidth().clickable { subcategoryExpanded = true }
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { subcategoryExpanded = true }
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1503,9 +1545,13 @@ fun HomeScreen(
                                 text = if (uiLanguage == AppLanguage.Spanish) "Posición" else "Position",
                                 style = MaterialTheme.typography.labelMedium
                             )
-                            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Box(modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)) {
                                 OutlinedCard(
-                                    modifier = Modifier.fillMaxWidth().clickable { positionExpanded = true }
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { positionExpanded = true }
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -2482,11 +2528,15 @@ fun OpenGamesTab(
         }
 
         if (isLoading) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
         } else if (myActiveGames.isEmpty() && games.isEmpty()) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(UiText.openGamesEmpty(uiLanguage))
             }
         } else {

@@ -128,6 +128,7 @@ import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 fun ChessScreen(
     viewModel: ChessViewModel,
     onExit: () -> Unit,
+    onExitPositions: () -> Unit,
     uiLanguage: AppLanguage,
     isPremium: Boolean
 ) {
@@ -670,7 +671,7 @@ fun ChessScreen(
                             if (uiState.isLocalBotPlay) {
                                 Button(
                                     onClick = {
-                                        if (uiState.isPositionMode) onExit()
+                                        if (uiState.isPositionMode) onExitPositions()
                                         else viewModel.stopLocalBotPlay()
                                     },
                                     colors = ButtonDefaults.buttonColors(
