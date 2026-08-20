@@ -368,16 +368,12 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun setTeacher(teacherUid: String, onResult: (Boolean, String?) -> Unit = { _, _ -> }) {
+    fun deleteTeacher(onResult: (Boolean, String?) -> Unit = { _, _ -> }) {
         val uid = _uiState.value.currentUser?.uid ?: return
         viewModelScope.launch {
-            if (teacherUid.isBlank()) {
-                onResult(false, "Debes buscar al profesor primero.")
-                return@launch
-            }
-            userRepository.setTeacher(uid, teacherUid)
+            userRepository.deleteTeacher(uid)
                 .onSuccess {
-                    onResult(true, "Profesor actualizado correctamente")
+                    onResult(true, "Profesor eliminado correctamente")
                 }
                 .onFailure { error ->
                     onResult(false, error.message)

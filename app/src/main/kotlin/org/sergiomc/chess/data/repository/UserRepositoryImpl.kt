@@ -508,4 +508,8 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun setTeacher(uid: String, teacherUid: String): Result<Unit> = runCatching {
         firestore.collection("users").document(uid).update("teacherUid", teacherUid).await()
     }
+
+    override suspend fun deleteTeacher(uid: String): Result<Unit> = runCatching {
+        firestore.collection("users").document(uid).update("teacherUid", "").await()
+    }
 }

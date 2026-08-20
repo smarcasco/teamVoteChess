@@ -32,4 +32,5 @@ interface UserRepository {
     suspend fun savePositionResult(uid: String, result: PositionResult): Result<Unit>
     fun getPositionResults(uid: String): Flow<List<PositionResult>>
     suspend fun setTeacher(uid: String, teacherUid: String): Result<Unit>
+    suspend fun deleteTeacher(uid: String): Result<Unit>
 }
