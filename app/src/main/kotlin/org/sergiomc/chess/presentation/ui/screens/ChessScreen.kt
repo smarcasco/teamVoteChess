@@ -18,13 +18,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -67,7 +64,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -80,7 +76,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -96,7 +91,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -108,9 +102,9 @@ import org.sergiomc.chess.domain.model.ColorOptions
 import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
-import org.sergiomc.chess.domain.repository.GuessFailedMoveEntry
 import org.sergiomc.chess.domain.usecase.ChessLogic
 import org.sergiomc.chess.presentation.ui.components.ChessBoard
+import org.sergiomc.chess.presentation.ui.components.dialogs.GuessFailedMovesDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.GameFinishedDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.GuessFinishedDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.HelpContent
@@ -118,7 +112,9 @@ import org.sergiomc.chess.presentation.ui.components.dialogs.HelpDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.HelpIconButton
 import org.sergiomc.chess.presentation.ui.components.dialogs.MembersDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.PlayAgainstBotDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.PromotionDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.SettingsDialog
+import org.sergiomc.chess.presentation.ui.components.dialogs.StoryEditPanel
 import org.sergiomc.chess.presentation.ui.components.dialogs.VotesDialog
 import org.sergiomc.chess.presentation.ui.components.pieceSymbol
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
@@ -2446,299 +2442,4 @@ fun ChessScreen(
             }
         }
     }
-}
-
-@Composable
-private fun GuessFailedMovesDialog(
-    uiLanguage: AppLanguage,
-    failedMoves: List<GuessFailedMoveEntry>,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = if (uiLanguage == AppLanguage.Spanish) "Movimientos fallados" else "Failed moves",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                items(failedMoves) { entry ->
-                    val moveNumber = entry.moveIndex / 2 + 1
-                    val isWhite = entry.moveIndex % 2 == 0
-                    val turnLabel = if (isWhite)
-                        if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White"
-                    else
-                        if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black"
-
-                    val playedLabel   = if (uiLanguage == AppLanguage.Spanish) "Jugaste" else "Played"
-                    val correctLabel  = if (uiLanguage == AppLanguage.Spanish) "Correcto" else "Correct"
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = "$moveNumber. $turnLabel",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        // Wrong move row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "$playedLabel: ${entry.actualSan}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (entry.evalText.isNotEmpty()) {
-                                Text(
-                                    text = entry.evalText,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = when {
-                                        entry.evalText.startsWith("♔") -> MaterialTheme.colorScheme.primary
-                                        entry.evalText.startsWith("♚") -> MaterialTheme.colorScheme.error
-                                        else -> MaterialTheme.colorScheme.outline
-                                    }
-                                )
-                            }
-                        }
-
-                        // Correct game move row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "$correctLabel: ${entry.expectedSan}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (entry.correctEvalText.isNotEmpty()) {
-                                Text(
-                                    text = entry.correctEvalText,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = when {
-                                        entry.correctEvalText.startsWith("♔") -> MaterialTheme.colorScheme.primary
-                                        entry.correctEvalText.startsWith("♚") -> MaterialTheme.colorScheme.error
-                                        else -> MaterialTheme.colorScheme.outline
-                                    }
-                                )
-                            }
-                        }
-                    }
-                    HorizontalDivider(modifier = Modifier.padding(top = 2.dp))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(if (uiLanguage == AppLanguage.Spanish) "Cerrar" else "Close")
-            }
-        }
-    )
-}
-
-@Composable
-private fun StoryEditPanel(
-    uiLanguage: AppLanguage,
-    correctMoveMode: Boolean,
-    pendingWrongSan: String?,
-    saving: Boolean,
-    saveMessage: String?,
-    onCorrectMoveModeChange: (Boolean) -> Unit,
-    onSaveDescription: (String, String) -> Unit,
-    onDismissMessage: () -> Unit,
-    onSaveFen: () -> Unit,
-    onAddMove: () -> Unit,
-    onDeleteMove: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-        ),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (uiLanguage == AppLanguage.Spanish) "Panel de Creador" else "Creator Panel",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.weight(1f))
-                if (saving) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            // Global story buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                TextButton(onClick = onSaveFen, enabled = !saving) {
-                    Text(if (uiLanguage == AppLanguage.Spanish) "Guardar FEN" else "Save FEN", fontSize = 11.sp)
-                }
-                TextButton(onClick = onAddMove, enabled = !saving) {
-                    Text(if (uiLanguage == AppLanguage.Spanish) "Añadir Mov" else "Add Move", fontSize = 11.sp)
-                }
-                TextButton(
-                    onClick = onDeleteMove,
-                    enabled = !saving,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text(if (uiLanguage == AppLanguage.Spanish) "Borrar Mov" else "Delete Move", fontSize = 11.sp)
-                }
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp)
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(
-                    checked = correctMoveMode,
-                    onCheckedChange = onCorrectMoveModeChange,
-                    modifier = Modifier.scale(0.8f)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (correctMoveMode) {
-                        if (uiLanguage == AppLanguage.Spanish) "Editando Movimiento Correcto" else "Editing Correct Move"
-                    } else {
-                        if (uiLanguage == AppLanguage.Spanish) "Editando Respuestas a Fallos" else "Editing Wrong Move Responses"
-                    },
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-
-            if (!correctMoveMode) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = if (pendingWrongSan != null) {
-                            (if (uiLanguage == AppLanguage.Spanish) "Editando respuesta para: " else "Editing response for: ") + pendingWrongSan
-                        } else {
-                            if (uiLanguage == AppLanguage.Spanish) "Mueve o pulsa 'Por Defecto'" else "Move or tap 'Default'"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (pendingWrongSan != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.weight(1f).padding(top = 4.dp)
-                    )
-                    TextButton(
-                        onClick = { onSaveDescription("es", "##DEFAULT##") },
-                        modifier = Modifier.height(32.dp)
-                    ) {
-                        Text(if (uiLanguage == AppLanguage.Spanish) "Por Defecto" else "Default", fontSize = 10.sp)
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            var textEs by remember(pendingWrongSan) { mutableStateOf("") }
-            var textEn by remember(pendingWrongSan) { mutableStateOf("") }
-
-            OutlinedTextField(
-                value = textEs,
-                onValueChange = { textEs = it },
-                label = { Text("Descripción (ES)") },
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = MaterialTheme.typography.bodySmall
-            )
-            Button(
-                onClick = { onSaveDescription("es", textEs) },
-                modifier = Modifier.align(Alignment.End),
-                enabled = !saving && textEs.isNotBlank()
-            ) {
-                Text("Guardar ES", fontSize = 12.sp)
-            }
-
-            Spacer(Modifier.height(4.dp))
-
-            OutlinedTextField(
-                value = textEn,
-                onValueChange = { textEn = it },
-                label = { Text("Description (EN)") },
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = MaterialTheme.typography.bodySmall
-            )
-            Button(
-                onClick = { onSaveDescription("en", textEn) },
-                modifier = Modifier.align(Alignment.End),
-                enabled = !saving && textEn.isNotBlank()
-            ) {
-                Text("Save EN", fontSize = 12.sp)
-            }
-
-            if (saveMessage != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp))
-                        .padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(saveMessage, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismissMessage, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PromotionDialog(
-    color: PieceColor,
-    displayColor: Color,
-    onPieceSelected: (PieceType) -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = "Promocionar peón") },
-        text = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                val pieces =
-                    listOf(PieceType.Queen, PieceType.Rook, PieceType.Bishop, PieceType.Knight)
-                pieces.forEach { type ->
-                    IconButton(onClick = { onPieceSelected(type) }) {
-                        Text(
-                            text = org.sergiomc.chess.presentation.ui.components.pieceSymbol(
-                                Piece(color, type)
-                            ),
-                            color = displayColor,
-                            fontSize = 40.sp
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {}
-    )
 }
