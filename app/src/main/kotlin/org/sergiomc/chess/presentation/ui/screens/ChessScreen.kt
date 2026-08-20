@@ -103,7 +103,7 @@ import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
 import org.sergiomc.chess.domain.usecase.ChessLogic
-import org.sergiomc.chess.presentation.ui.components.ChessBoard
+import org.sergiomc.chess.presentation.ui.components.contents.ChessBoard
 import org.sergiomc.chess.presentation.ui.components.dialogs.GuessFailedMovesDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.GameFinishedDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.GuessFinishedDialog
@@ -116,7 +116,7 @@ import org.sergiomc.chess.presentation.ui.components.dialogs.PromotionDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.SettingsDialog
 import org.sergiomc.chess.presentation.ui.components.dialogs.StoryEditPanel
 import org.sergiomc.chess.presentation.ui.components.dialogs.VotesDialog
-import org.sergiomc.chess.presentation.ui.components.pieceSymbol
+import org.sergiomc.chess.presentation.ui.components.contents.pieceSymbol
 import org.sergiomc.chess.presentation.viewmodel.ChessViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)

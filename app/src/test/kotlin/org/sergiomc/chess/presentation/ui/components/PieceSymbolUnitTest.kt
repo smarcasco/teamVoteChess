@@ -5,6 +5,7 @@ import org.junit.Test
 import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
+import org.sergiomc.chess.presentation.ui.components.contents.pieceSymbol
 
 class PieceSymbolUnitTest {
     @Test

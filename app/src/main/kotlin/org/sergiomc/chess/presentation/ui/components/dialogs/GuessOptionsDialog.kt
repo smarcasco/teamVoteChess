@@ -10,7 +10,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.sergiomc.chess.AppLanguage
 import org.sergiomc.chess.UiText
-import org.sergiomc.chess.presentation.ui.components.BuyCoinsContent
 
 @Composable
 fun GuessOptionsDialog(

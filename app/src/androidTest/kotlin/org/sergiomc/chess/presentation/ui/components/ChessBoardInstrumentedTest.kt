@@ -16,6 +16,8 @@ import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
 import androidx.compose.ui.graphics.Color
+import org.sergiomc.chess.presentation.ui.components.contents.ChessBoard
+import org.sergiomc.chess.presentation.ui.components.contents.pieceSymbol
 
 @RunWith(AndroidJUnit4::class)
 class ChessBoardInstrumentedTest {

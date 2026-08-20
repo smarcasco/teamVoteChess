@@ -1,5 +1,7 @@
-package org.sergiomc.chess.presentation.ui.components
+package org.sergiomc.chess.presentation.ui.components.contents
 
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -27,7 +29,7 @@ import kotlin.math.min
 import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
-import org.sergiomc.chess.domain.usecase.ChessLogic
+import kotlin.math.hypot
 
 @Composable
 fun ChessBoard(
@@ -97,10 +99,10 @@ fun ChessBoard(
             }
 
             if (showCoordinates) {
-                val coordPaint = android.graphics.Paint().apply {
+                val coordPaint = Paint().apply {
                     textSize = squareSize.toPx() * 0.26f
                     isAntiAlias = true
-                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    typeface = Typeface.DEFAULT_BOLD
                 }
                 drawIntoCanvas { canvas ->
                     for (displayR in 0 until 8) {
@@ -164,7 +166,7 @@ fun ChessBoard(
                                         dragOffset.value = Offset.Zero
                                         val dx = e.x - (s?.second ?: 0) * squarePx
                                         val dy = e.y - (s?.first ?: 0) * squarePx
-                                        val moved = kotlin.math.hypot(dx, dy) > threshold
+                                        val moved = hypot(dx, dy) > threshold
                                         val endC = (e.x / squarePx).toInt().coerceIn(0, 7)
                                         val endR = (e.y / squarePx).toInt().coerceIn(0, 7)
                                         val endLogicalR = if (isFlipped) 7 - endR else endR
@@ -206,10 +208,10 @@ fun ChessBoard(
                                             val effectivePx = min(requestedPx, maxPx)
                                             // expose the piece drawing Canvas with a test tag so tests can obtain its bounds
                                             Canvas(modifier = Modifier.fillMaxSize().testTag("piece_${'\$'}{ChessLogic.boardSquare(r, c)}")) {
-                                                val paint = android.graphics.Paint().apply {
+                                                val paint = Paint().apply {
                                                     isAntiAlias = true
                                                     textSize = effectivePx
-                                                    textAlign = android.graphics.Paint.Align.CENTER
+                                                    textAlign = Paint.Align.CENTER
                                                     color = (if (isWhite) whitePieceColor else blackPieceColor).toArgb()
                                                     // Shadow similar to previous Text shadow
                                                     setShadowLayer(2f, 1f, 1f, if (isWhite) Color.Black.copy(alpha = 0.6f).toArgb() else Color.White.copy(alpha = 0.3f).toArgb())
@@ -254,10 +256,10 @@ fun ChessBoard(
                     val maxPx = with(density) { maxDp.toPx() }
                     val effectivePx = min(requestedPx, maxPx)
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val paint = android.graphics.Paint().apply {
+                        val paint = Paint().apply {
                             isAntiAlias = true
                             textSize = effectivePx
-                            textAlign = android.graphics.Paint.Align.CENTER
+                            textAlign = Paint.Align.CENTER
                             color = (if (isWhite) whitePieceColor else blackPieceColor).toArgb()
                             setShadowLayer(2f, 1f, 1f, if (isWhite) Color.Black.copy(alpha = 0.6f).toArgb() else Color.White.copy(alpha = 0.3f).toArgb())
                         }

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.sp
 import org.sergiomc.chess.domain.model.Piece
 import org.sergiomc.chess.domain.model.PieceColor
 import org.sergiomc.chess.domain.model.PieceType
-import org.sergiomc.chess.presentation.ui.components.pieceSymbol
+import org.sergiomc.chess.presentation.ui.components.contents.pieceSymbol
 
 @Composable
 fun PromotionDialog(
