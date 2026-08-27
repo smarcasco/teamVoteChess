@@ -3,7 +3,7 @@
 - [ ] **16 Kb**: Convertir el nativo de stockfish a 16K y que siga funcionando.
 - [ ] **Número de votos**: En el historico que ponga el número de votos y un botón que puedas ver los que votaron eso en orden alfabético.
 - [ ] **Saltar jugador**: Saltar jugador no salta jugador para nada.
-- [ ] **Alumno**: En un juego que estan el alumno y el profesor, el profesor no obtiene el botón para mover el jugador. 
+- [ ] **Alumno**: En un juego que eºstan el alumno y el profesor, el profesor no obtiene el botón para mover el jugador. 
 
 ## Hecho
 - [x] **Visibilidad de contraseña**: Añadido icono de "ojo" en los campos de contraseña para alternar la visibilidad en el inicio de sesión y registro.

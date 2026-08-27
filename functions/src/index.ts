@@ -492,6 +492,10 @@ export const jumpPlayerLogic = async (dbInstance: any, uid: string, gameId: stri
 
     // 2. LÓGICA DE ACTUALIZACIÓN
     const skippedPlayers = game.skippedPlayers || [];
+    console.log("DEBUG: jumpPlayer - Skipped Players before:", skippedPlayers);
+    console.log("DEBUG: jumpPlayer - Team members IDs:", teamMembersSnap.docs.map((m: any) => m.id));
+    console.log("DEBUG: jumpPlayer - User to skip:", userIdToSkip);
+
     let shouldUpdateSkipped = false;
     if (!skippedPlayers.includes(userIdToSkip)) {
       skippedPlayers.push(userIdToSkip);
@@ -499,6 +503,7 @@ export const jumpPlayerLogic = async (dbInstance: any, uid: string, gameId: stri
     }
 
     const activeMembers = teamMembersSnap.docs.filter((m: any) => !skippedPlayers.includes(m.id));
+    console.log("DEBUG: jumpPlayer - Active members count:", activeMembers.length);
     const maxMovesPerPlayer = game.maxMovesPerPlayer || 1;
 
     // 3. ESCRITURAS AL FINAL
@@ -934,6 +939,13 @@ export const joinGameByCodeLogic = async (uid: string, data: any) => {
     }
 
     const mRef = ref.collection("members").doc(uid);
+    const mSnap = await tx.get(mRef);
+
+    // Si ya existe, simplemente devolvemos el equipo actual sin actualizar nada
+    if (mSnap.exists) {
+      return mSnap.data()!.team as Team;
+    }
+
     tx.set(mRef, {
       team,
       joinedAt: FieldValue.serverTimestamp(),
