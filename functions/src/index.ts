@@ -1225,6 +1225,12 @@ export const leaveGameLogic = async (uid: string, data: any) => {
 
   return { ok: true, ...result };
 };
+
+async function isCreator(uid: string): Promise<boolean> {
+  const userSnap = await db.collection("users").doc(uid).get();
+  return userSnap.get("isCreator") === true;
+}
+
 export const deleteOrExitGameLogic = async (uid: string, data: any) => {
   const gameId = String(data?.gameId ?? "").trim();
   if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
@@ -1235,9 +1241,10 @@ export const deleteOrExitGameLogic = async (uid: string, data: any) => {
   if (!gSnap.exists) throw new HttpsError("not-found", "Game not found.");
   const game = gSnap.data() as any;
 
-  // If caller is creator -> require the game code to confirm deletion, then
+  // If caller is creator OR isCreator == true -> require the game code to confirm deletion, then
   // delete whole game
-  if (game.createdBy === uid) {
+  const userIsCreator = await isCreator(uid);
+  if (game.createdBy === uid || userIsCreator) {
     const providedCode = String(data?.confirmCode ?? "").trim();
     if (!providedCode) {
       throw new HttpsError("invalid-argument", "confirmCode is required to delete the game.");
@@ -1263,6 +1270,20 @@ export const deleteOrExitGameLogic = async (uid: string, data: any) => {
     // Delete moves
     const movesSnap = await ref.collection("moves").get().catch(() => ({ docs: [] } as any));
     for (const d of (movesSnap.docs || [])) batch.delete(d.ref);
+
+    // Delete chats
+    const chatWhiteSnap = await ref.collection("chat_white").get().catch(() => ({ docs: [] } as any));
+    for (const d of (chatWhiteSnap.docs || [])) batch.delete(d.ref);
+
+    const chatBlackSnap = await ref.collection("chat_black").get().catch(() => ({ docs: [] } as any));
+    for (const d of (chatBlackSnap.docs || [])) batch.delete(d.ref);
+
+    // Delete chats
+    const chatWhiteSnap = await ref.collection("chat_white").get().catch(() => ({ docs: [] } as any));
+    for (const d of (chatWhiteSnap.docs || [])) batch.delete(d.ref);
+
+    const chatBlackSnap = await ref.collection("chat_black").get().catch(() => ({ docs: [] } as any));
+    for (const d of (chatBlackSnap.docs || [])) batch.delete(d.ref);
 
     // Finally delete the game doc
     batch.delete(ref);
