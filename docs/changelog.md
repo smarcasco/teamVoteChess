@@ -1,6 +1,17 @@
 # Changelog
 
-## v0.2.9 — 2026-07-30 (In Development)
+## v0.3.0 — 2026-08-28 (Release)
+
+### Backend y Gestión de Partidas
+- **Borrado Administrativo de Partidas**: Implementada lógica en Cloud Function `deleteOrExitGameLogic` para permitir que usuarios con el rol `isCreator` borren partidas completamente, incluyendo todas las subcolecciones de movimientos y chats.
+- **Seguridad en Firestore**: Se ha verificado que las reglas de seguridad permiten el borrado administrativo.
+
+### Frontend Web
+- **Gestión de Partidas**: Añadida una columna de administración en `GameList` para usuarios creadores, permitiendo borrar partidas existentes previa confirmación.
+
+### Android App
+- **Resolución de conflictos**: Arreglado `Platform declaration clash` en `ChessViewModel` causado por la duplicidad de firmas JVM entre la propiedad `showVoteDialog` y el método `setShowVoteDialog`.
+- **Navegación**: Verificado el comportamiento del botón atrás para asegurar que no ejecuta lógica de salida de partida innecesaria.
 
 ### Android App
 - **Correcciones de Build**: Resuelto error en el proceso de recursos de Android causado por la falta de `ga_ad_services_config`.
