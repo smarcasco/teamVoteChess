@@ -1278,13 +1278,6 @@ export const deleteOrExitGameLogic = async (uid: string, data: any) => {
     const chatBlackSnap = await ref.collection("chat_black").get().catch(() => ({ docs: [] } as any));
     for (const d of (chatBlackSnap.docs || [])) batch.delete(d.ref);
 
-    // Delete chats
-    const chatWhiteSnap = await ref.collection("chat_white").get().catch(() => ({ docs: [] } as any));
-    for (const d of (chatWhiteSnap.docs || [])) batch.delete(d.ref);
-
-    const chatBlackSnap = await ref.collection("chat_black").get().catch(() => ({ docs: [] } as any));
-    for (const d of (chatBlackSnap.docs || [])) batch.delete(d.ref);
-
     // Finally delete the game doc
     batch.delete(ref);
 
