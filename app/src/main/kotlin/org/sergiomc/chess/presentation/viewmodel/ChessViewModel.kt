@@ -119,6 +119,7 @@ class ChessViewModel @Inject constructor(
         private set
     var validMoves by mutableStateOf(emptySet<Pair<Int, Int>>())
         private set
+    var showVoteDialog by mutableStateOf(false)
 
     init {
         viewModelScope.launch {
@@ -2372,6 +2373,9 @@ class ChessViewModel @Inject constructor(
 
     fun jumpPlayer(uid: String) {
         val id = gameId ?: return
+        
+        // Cierra el diálogo de votos al saltar jugador
+        showVoteDialog = false
         
         // Optimistic update
         _uiState.update { state ->
