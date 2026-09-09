@@ -1,3 +1,4 @@
+@file:Suppress("DEPRECATION")
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -115,7 +116,7 @@ dependencies {
 // JaCoCo coverage report for unit tests
 apply(plugin = "jacoco")
 
-tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {
+tasks.register<JacocoReport>("jacocoTestReport") {
     dependsOn("testDebugUnitTest")
 
     val debugTree = fileTree("${buildDir}/intermediates/javac/debug/classes")
