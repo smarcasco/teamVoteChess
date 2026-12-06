@@ -738,86 +738,156 @@ fun ChessScreen(
 
                                 // Stockfish evaluation (guess mode, local bot play & free play; hidden in story mode)
                                 if ((uiState.isGuessMode || uiState.isLocalBotPlay || uiState.isFreeMode) && !uiState.isStoryMode) {
-                                    // If an evaluation request is in-flight, show immediate spinner + text
-                                    if (uiState.isWaitingEval) {
-                                        Row(modifier = Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = if (uiLanguage == AppLanguage.Spanish) "Analizando…" else "Analyzing…",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.outline
-                                            )
-                                        }
-                                    } else {
-                                        val eval = uiState.stockfishEval
-                                        // eval siempre en perspectiva de blancas:
-                                        // centipawns > 0 → blancas mejor; < 0 → negras mejor
-                                        val evalText = when {
-                                            eval == null -> if (uiState.isWaitingBot) "" else "…"
-                                            eval.mateIn != null -> {
-                                                val m = eval.mateIn
-                                                if (m >= 0) "♔ M$m" else "♚ M${-m}"
-                                            }
-                                            eval.centipawns != null -> {
-                                                val cp = eval.centipawns
-                                                val abs = "%.2f".format(kotlin.math.abs(cp / 100.0))
-                                                when {
-                                                    cp > 30  -> "♔ $abs"
-                                                    cp < -30 -> "♚ $abs"
-                                                    else     -> "= $abs"
+                                    if (uiState.guessModeOption == "winning" || uiState.isWinningGuessMode) {
+                                        val isCurrentMove = uiState.viewingMoveIndex == uiState.currentMoveIndex
+                                        val canGuess = isCurrentMove && !uiState.isWaitingEval
+                                        Column(modifier = Modifier.padding(top = 4.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Button(
+                                                    onClick = { viewModel.checkWinningGuess(org.sergiomc.chess.presentation.viewmodel.WinningOption.WHITE) },
+                                                    modifier = Modifier.weight(1f),
+                                                    enabled = canGuess,
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = Color.White,
+                                                        contentColor = Color.Black
+                                                    ),
+                                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.LightGray)
+                                                ) {
+                                                    Text(
+                                                        text = if (uiLanguage == AppLanguage.Spanish) "Blancas" else "White",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                                Button(
+                                                    onClick = { viewModel.checkWinningGuess(org.sergiomc.chess.presentation.viewmodel.WinningOption.EQUAL) },
+                                                    modifier = Modifier.weight(1f),
+                                                    enabled = canGuess,
+                                                    colors = ButtonDefaults.filledTonalButtonColors()
+                                                ) {
+                                                    Text(
+                                                        text = if (uiLanguage == AppLanguage.Spanish) "Tablas" else "Draw",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                                Button(
+                                                    onClick = { viewModel.checkWinningGuess(org.sergiomc.chess.presentation.viewmodel.WinningOption.BLACK) },
+                                                    modifier = Modifier.weight(1f),
+                                                    enabled = canGuess,
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = Color(0xFF2C2C2C),
+                                                        contentColor = Color.White
+                                                    )
+                                                ) {
+                                                    Text(
+                                                        text = if (uiLanguage == AppLanguage.Spanish) "Negras" else "Black",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        maxLines = 1
+                                                    )
                                                 }
                                             }
-                                            else -> ""
-                                        }
-                                        if (evalText.isNotEmpty()) {
-                                            val evalColor = when {
-                                                eval?.mateIn != null -> if ((eval.mateIn ?: 0) >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                                                (eval?.centipawns ?: 0) > 30  -> MaterialTheme.colorScheme.primary
-                                                (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
-                                                else -> MaterialTheme.colorScheme.outline
+                                            if (uiState.isWaitingEval && isCurrentMove) {
+                                                Row(
+                                                    modifier = Modifier.padding(top = 4.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 2.dp)
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = if (uiLanguage == AppLanguage.Spanish) "Calculando posición…" else "Evaluating position…",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.outline
+                                                    )
+                                                }
                                             }
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.padding(top = 4.dp)
-                                            ) {
+                                        }
+                                    } else {
+                                        // If an evaluation request is in-flight, show immediate spinner + text
+                                        if (uiState.isWaitingEval) {
+                                            Row(modifier = Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                                Spacer(modifier = Modifier.width(8.dp))
                                                 Text(
-                                                    text = evalText,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = evalColor
+                                                    text = if (uiLanguage == AppLanguage.Spanish) "Analizando…" else "Analyzing…",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.outline
                                                 )
-
-                                                // Move classification adjective
-                                                val classification = uiState.moveClassifications[uiState.viewingMoveIndex - 1]
-                                                if (classification != null) {
-                                                    val (label, color, icon) = when (classification) {
-                                                        "brilliant" -> Triple(UiText.moveBrilliant(uiLanguage), Color(0xFF15abcd), Icons.Default.AutoAwesome)
-                                                        "great" -> Triple(UiText.moveGreat(uiLanguage), Color(0xFF5b8bb1), Icons.Default.Star)
-                                                        "best" -> Triple(UiText.moveBest(uiLanguage), Color(0xFF96bc4b), Icons.Default.CheckCircle)
-                                                        "excellent" -> Triple(UiText.moveExcellent(uiLanguage), Color(0xFF96bc4b), Icons.Default.CheckCircle)
-                                                        "good" -> Triple(UiText.moveGood(uiLanguage), Color(0xFF96bc4b), Icons.Default.CheckCircle)
-                                                        "inaccuracy" -> Triple(UiText.moveInaccuracy(uiLanguage), Color(0xFFf0d141), Icons.Default.Info)
-                                                        "mistake" -> Triple(UiText.moveMistake(uiLanguage), Color(0xFFe6912c), Icons.Default.Warning)
-                                                        "blunder" -> Triple(UiText.moveBlunder(uiLanguage), Color(0xFFb33430), Icons.Default.Error)
-                                                        "book" -> Triple("Book", Color(0xFF8e44ad), Icons.AutoMirrored.Filled.LibraryBooks)
-                                                        else -> Triple("", MaterialTheme.colorScheme.outline, Icons.Default.RadioButtonChecked)
+                                            }
+                                        } else {
+                                            val eval = uiState.stockfishEval
+                                            // eval siempre en perspectiva de blancas:
+                                            // centipawns > 0 → blancas mejor; < 0 → negras mejor
+                                            val evalText = when {
+                                                eval == null -> if (uiState.isWaitingBot) "" else "…"
+                                                eval.mateIn != null -> {
+                                                    val m = eval.mateIn
+                                                    if (m >= 0) "♔ M$m" else "♚ M${-m}"
+                                                }
+                                                eval.centipawns != null -> {
+                                                    val cp = eval.centipawns
+                                                    val abs = "%.2f".format(kotlin.math.abs(cp / 100.0))
+                                                    when {
+                                                        cp > 30  -> "♔ $abs"
+                                                        cp < -30 -> "♚ $abs"
+                                                        else     -> "= $abs"
                                                     }
-                                                    if (label.isNotEmpty()) {
-                                                        Spacer(modifier = Modifier.width(12.dp))
-                                                        Icon(
-                                                            imageVector = icon,
-                                                            contentDescription = null,
-                                                            tint = color,
-                                                            modifier = Modifier.size(18.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(4.dp))
-                                                        Text(
-                                                            text = label,
-                                                            style = MaterialTheme.typography.bodyMedium,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = color
-                                                        )
+                                                }
+                                                else -> ""
+                                            }
+                                            if (evalText.isNotEmpty()) {
+                                                val evalColor = when {
+                                                    eval?.mateIn != null -> if ((eval.mateIn ?: 0) >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                                                    (eval?.centipawns ?: 0) > 30  -> MaterialTheme.colorScheme.primary
+                                                    (eval?.centipawns ?: 0) < -30 -> MaterialTheme.colorScheme.error
+                                                    else -> MaterialTheme.colorScheme.outline
+                                                }
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier.padding(top = 4.dp)
+                                                ) {
+                                                    Text(
+                                                        text = evalText,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = evalColor
+                                                    )
+
+                                                    // Move classification adjective
+                                                    val classification = uiState.moveClassifications[uiState.viewingMoveIndex - 1]
+                                                    if (classification != null) {
+                                                        val (label, color, icon) = when (classification) {
+                                                            "brilliant" -> Triple(UiText.moveBrilliant(uiLanguage), Color(0xFF15abcd), Icons.Default.AutoAwesome)
+                                                            "great" -> Triple(UiText.moveGreat(uiLanguage), Color(0xFF5b8bb1), Icons.Default.Star)
+                                                            "best" -> Triple(UiText.moveBest(uiLanguage), Color(0xFF96bc4b), Icons.Default.CheckCircle)
+                                                            "excellent" -> Triple(UiText.moveExcellent(uiLanguage), Color(0xFF96bc4b), Icons.Default.CheckCircle)
+                                                            "good" -> Triple(UiText.moveGood(uiLanguage), Color(0xFF96bc4b), Icons.Default.CheckCircle)
+                                                            "inaccuracy" -> Triple(UiText.moveInaccuracy(uiLanguage), Color(0xFFf0d141), Icons.Default.Info)
+                                                            "mistake" -> Triple(UiText.moveMistake(uiLanguage), Color(0xFFe6912c), Icons.Default.Warning)
+                                                            "blunder" -> Triple(UiText.moveBlunder(uiLanguage), Color(0xFFb33430), Icons.Default.Error)
+                                                            "book" -> Triple("Book", Color(0xFF8e44ad), Icons.AutoMirrored.Filled.LibraryBooks)
+                                                            else -> Triple("", MaterialTheme.colorScheme.outline, Icons.Default.RadioButtonChecked)
+                                                        }
+                                                        if (label.isNotEmpty()) {
+                                                            Spacer(modifier = Modifier.width(12.dp))
+                                                            Icon(
+                                                                imageVector = icon,
+                                                                contentDescription = null,
+                                                                tint = color,
+                                                                modifier = Modifier.size(18.dp)
+                                                            )
+                                                            Spacer(modifier = Modifier.width(4.dp))
+                                                            Text(
+                                                                text = label,
+                                                                style = MaterialTheme.typography.bodyMedium,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = color
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1362,7 +1432,7 @@ fun ChessScreen(
                                 darkSquareColor = darkSquareColor,
                                 isFlipped = isFlipped,
                                 showCoordinates = showCoordinates,
-                                disableDrag = uiState.boardSettings.disableDrag,
+                                disableDrag = uiState.boardSettings.disableDrag || uiState.guessModeOption == "winning" || uiState.isWinningGuessMode,
                                 // If the game snapshot has blindMode=true, hide piece glyphs and show dots instead.
                                 // If the game is finished, we show the pieces anyway.
                                 showPieces = if (isGameFinished) true else !(uiState.gameSnapshot?.blindMode ?: false),
@@ -1377,7 +1447,7 @@ fun ChessScreen(
                                             editIsEraser -> viewModel.placeEditPiece(r, c, null)
                                             editSelectedPalettePiece != null -> viewModel.placeEditPiece(r, c, editSelectedPalettePiece)
                                         }
-                                    } else {
+                                    } else if (uiState.guessModeOption != "winning" && !uiState.isWinningGuessMode) {
                                         viewModel.onSquareClick(r, c)
                                     }
                                 }
@@ -1568,12 +1638,14 @@ fun ChessScreen(
                                     )
                                 }
                             }
-                            // Heuristic analysis button (Guess mode)
-                            Button(
-                                onClick = { viewModel.requestHeuristicAnalysis() },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                            ) {
-                                Text(if (uiLanguage == AppLanguage.Spanish) "Analizar" else "Analyze")
+                            // Heuristic analysis button (Guess mode - hidden in winning guess mode)
+                            if (uiState.guessModeOption != "winning" && !uiState.isWinningGuessMode) {
+                                Button(
+                                    onClick = { viewModel.requestHeuristicAnalysis() },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                                ) {
+                                    Text(if (uiLanguage == AppLanguage.Spanish) "Analizar" else "Analyze")
+                                }
                             }
                         } else if (!uiState.isGuessMode && !uiState.isFreeMode && uiState.currentMoveIndex > 0 && !uiState.isLocalBotPlay) {
                             // Online game history navigation

@@ -254,6 +254,7 @@ class ChessViewModel @Inject constructor(
                 guessWrongCount = saved.wrongCount,
                 hasAttemptedCurrentMove = false,
                 guessModeOption = guessModeOption,
+                isWinningGuessMode = guessModeOption == "winning",
                 guessFailedMoves = failedMoves
             ) }
         } else {
@@ -280,6 +281,7 @@ class ChessViewModel @Inject constructor(
                 guessWrongCount = 0,
                 hasAttemptedCurrentMove = false,
                 guessModeOption = guessModeOption,
+                isWinningGuessMode = guessModeOption == "winning",
                 guessFailedMoves = emptyList()
             ) }
         }
@@ -606,6 +608,11 @@ class ChessViewModel @Inject constructor(
         val moves = activePgnMoves() ?: return
         val expectedMove = moves.getOrNull(index) ?: return
         val expectedMoveSan = expectedMove.san
+
+        if (guessModeOption == "winning" || _uiState.value.isWinningGuessMode) {
+            _uiState.update { it.copy(hint = null, expectedSource = null, expectedSourceHint = null) }
+            return
+        }
         
         // Only show hint if it's the player's turn to guess
         val turn = if (index % 2 == 0) "white" else "black"
@@ -791,6 +798,10 @@ class ChessViewModel @Inject constructor(
     }
 
     fun onSquareClick(row: Int, col: Int) {
+        if (isGuessMode && (_uiState.value.guessModeOption == "winning" || _uiState.value.isWinningGuessMode)) {
+            return
+        }
+
         val currentBoard = _uiState.value.board
         val turn = when {
             isGuessMode || isPositionMode || _uiState.value.isFreeMode -> _uiState.value.turn
@@ -2517,8 +2528,107 @@ class ChessViewModel @Inject constructor(
     }
 
     fun checkWinningGuess(option: WinningOption) {
-        val result = if (option == WinningOption.WHITE) "Blancas ganan" else "Negras ganan" // Placeholder
-        _uiState.update { it.copy(winningGuessResult = result) }
+        val eval = _uiState.value.stockfishEval ?: moveEvaluations[_uiState.value.currentMoveIndex]
+        val actualWinner = when {
+            eval == null -> WinningOption.EQUAL
+            eval.mateIn != null -> if (eval.mateIn > 0) WinningOption.WHITE else WinningOption.BLACK
+            eval.centipawns != null -> {
+                val cp = eval.centipawns
+                when {
+                    cp > 100 -> WinningOption.WHITE
+                    cp < -100 -> WinningOption.BLACK
+                    else -> WinningOption.EQUAL
+                }
+            }
+            else -> WinningOption.EQUAL
+        }
+
+        val moves = activePgnMoves() ?: return
+        val currentIdx = _uiState.value.currentMoveIndex
+        val isFirstAttempt = !_uiState.value.hasAttemptedCurrentMove
+
+        if (option == actualWinner) {
+            val nextIndex = currentIdx + 1
+            viewingMoveIndex = nextIndex
+            val nextBoard = ChessLogic.replayBoardAtMove(moves.map { it.san }, nextIndex)
+            val nextTurn = if (nextIndex % 2 == 0) "white" else "black"
+            val isFinished = nextIndex >= moves.size
+            val newCorrectCount = if (isFirstAttempt) _uiState.value.guessCorrectCount + 1 else _uiState.value.guessCorrectCount
+
+            val expectedMove = moves.getOrNull(currentIdx)
+            val expectedMoveSan = expectedMove?.san
+            val lastMoveCoords = if (currentIdx < moves.size) {
+                val prevBoard = _uiState.value.board
+                val turnColor = if (currentIdx % 2 == 0) PieceColor.White else PieceColor.Black
+                val history = ChessLogic.replayBoardWithHistory(moves.take(currentIdx).map { it.san })
+                expectedMoveSan?.let { ChessLogic.findMoveFromSan(prevBoard, it, turnColor, history) }
+            } else null
+
+            val evalStr = formatEvalWhitePerspective(eval)
+            val feedback = when (actualWinner) {
+                WinningOption.WHITE -> if (language == AppLanguage.Spanish) "¡Correcto! Blancas ganando" else "Correct! White winning"
+                WinningOption.BLACK -> if (language == AppLanguage.Spanish) "¡Correcto! Negras ganando" else "Correct! Black winning"
+                WinningOption.EQUAL -> if (language == AppLanguage.Spanish) "¡Correcto! Posición igualada" else "Correct! Equal position"
+            }
+            val successMessage = if (evalStr.isNotEmpty()) "$feedback ($evalStr)" else feedback
+
+            _uiState.update { state ->
+                state.copy(
+                    board = nextBoard,
+                    currentMoveIndex = nextIndex,
+                    viewingMoveIndex = nextIndex,
+                    turn = nextTurn,
+                    lastMove = lastMoveCoords,
+                    voteSuccessMessage = successMessage,
+                    voteErrorMessage = null,
+                    canGoBack = nextIndex > 0,
+                    canGoForward = false,
+                    previousMoveSan = expectedMoveSan,
+                    guessCorrectCount = newCorrectCount,
+                    hasAttemptedCurrentMove = false,
+                    showGuessFinishedDialog = isFinished,
+                    guessGameResult = if (isFinished) {
+                        if (nextIndex % 2 != 0) "1-0" else "0-1"
+                    } else null
+                )
+            }
+
+            if (isFinished) {
+                gameId?.let { settingsRepository.addPlayedGame(it) }
+                clearSavedGuessGame()
+                saveGuessResultToFirestore(newCorrectCount, moves.size)
+            } else {
+                settingsRepository.saveSavedGuessGame(
+                    gameId = gameId ?: "",
+                    moveIndex = nextIndex,
+                    correctCount = newCorrectCount,
+                    wrongCount = _uiState.value.guessWrongCount,
+                    guessModeOption = guessModeOption ?: "winning"
+                )
+
+                // Request evaluation for the next position
+                val nextTurnColor = if (nextIndex % 2 == 0) PieceColor.White else PieceColor.Black
+                val evalMoveHistory = ChessLogic.replayBoardWithHistory(moves.take(nextIndex).map { it.san })
+                val evalFen = ChessLogic.boardToRepetitionState(nextBoard, nextTurnColor, evalMoveHistory)
+                val existingEval = moveEvaluations[nextIndex]
+                if (existingEval != null) {
+                    _uiState.update { it.copy(stockfishEval = existingEval) }
+                } else {
+                    requestEvaluation(evalFen, index = nextIndex)
+                }
+            }
+        } else {
+            val newWrongCount = if (isFirstAttempt) _uiState.value.guessWrongCount + 1 else _uiState.value.guessWrongCount
+            val errorMsg = if (language == AppLanguage.Spanish) "Incorrecto, inténtalo de nuevo" else "Incorrect, try again"
+            _uiState.update { state ->
+                state.copy(
+                    voteErrorMessage = errorMsg,
+                    voteSuccessMessage = null,
+                    guessWrongCount = newWrongCount,
+                    hasAttemptedCurrentMove = true
+                )
+            }
+        }
     }
 
     fun updateGameDescription(newDescription: String) {
