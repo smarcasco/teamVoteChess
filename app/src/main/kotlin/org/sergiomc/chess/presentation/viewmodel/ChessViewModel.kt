@@ -32,6 +32,8 @@ import org.sergiomc.chess.domain.repository.SettingsRepository
 import org.sergiomc.chess.domain.repository.PositionRepository
 import org.sergiomc.chess.data.StoriesRepository
 
+enum class WinningOption { WHITE, EQUAL, BLACK }
+
 @HiltViewModel
 class ChessViewModel @Inject constructor(
     private val chessRepository: ChessRepository,
@@ -1895,12 +1897,12 @@ class ChessViewModel @Inject constructor(
             return   // stop bot/eval on game over
         }
 
-        val isBotTurnNext = (isPositionMode || isOnlineHistoryPlay) && nextTurn != _uiState.value.localPlayerColor
+        val isBotTurnNext = (isPositionMode || _uiState.value.isOnlineHistoryBotPlay) && nextTurn != _uiState.value.localPlayerColor
         if (!isBotTurnNext) {
             val evalHistory = when {
                 isPositionMode || _uiState.value.isFreeMode -> _uiState.value.localPositionMoveHistory.map { it.from to it.to }
                     isGuessMode -> ChessLogic.replayBoardWithHistory(activePgnMoves()?.take(nextIndex)?.map { it.san } ?: emptyList())
-                isOnlineHistoryPlay -> _uiState.value.localPositionMoveHistory.map { it.from to it.to }
+                _uiState.value.isOnlineHistoryBotPlay -> _uiState.value.localPositionMoveHistory.map { it.from to it.to }
                 else -> ChessLogic.replayBoardWithHistory(_uiState.value.gameSnapshot?.pgnMoves ?: emptyList())
             }
             val evalFen = ChessLogic.boardToRepetitionState(
@@ -2510,6 +2512,15 @@ class ChessViewModel @Inject constructor(
         _uiState.update { it.copy(positionSaveSuccess = false, positionSaveError = null) }
     }
 
+    fun setWinningGuessMode(enabled: Boolean) {
+        _uiState.update { it.copy(isWinningGuessMode = enabled) }
+    }
+
+    fun checkWinningGuess(option: WinningOption) {
+        val result = if (option == WinningOption.WHITE) "Blancas ganan" else "Negras ganan" // Placeholder
+        _uiState.update { it.copy(winningGuessResult = result) }
+    }
+
     fun updateGameDescription(newDescription: String) {
         val currentState = _uiState.value
         if (!currentState.isCreator) return
@@ -2616,9 +2627,11 @@ data class ChessUiState(
     val isSavingPosition: Boolean = false,
     val positionSaveSuccess: Boolean = false,
     val positionSaveError: String? = null,
-    val gameDescriptions: Map<Int, String> = emptyMap()
+    val isWinningGuessMode: Boolean = false,
+    val winningGuessResult: String? = null,
+    val gameDescriptions: Map<Int, String> = emptyMap(),
     // Story playback UI
-    , val isStoryMode: Boolean = false,
+    val isStoryMode: Boolean = false,
     val storyDescription: String? = null,
     val lastStoryDescription: String? = null,
     // Story creator edit mode
