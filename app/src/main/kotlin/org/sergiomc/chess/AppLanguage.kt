@@ -1286,6 +1286,7 @@ object UiText {
     fun guessModeGuessWhite(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_white")
     fun guessModeGuessBlack(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_black")
     fun guessModeGuessBoth(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_both")
+    fun guessModeGuessWinning(uiLanguage: AppLanguage): String = t(uiLanguage, "guess_mode_guess_winning")
 
     fun selectPgn(uiLanguage: AppLanguage): String =
         t(uiLanguage, "select_pgn")

@@ -1221,6 +1221,19 @@ fun HomeScreen(
                 }
                 context.startActivity(intent)
             },
+            onGuessWinning = {
+                guessModeOption = "winning"
+                showGuessOptionsDialog = false
+                val intent = Intent(context, ChessActivity::class.java).apply {
+                    putExtra(ChessActivity.EXTRA_IS_GUESS_MODE, true)
+                    putExtra(ChessActivity.EXTRA_PGN_MOVES, ArrayList(selectedGameMoves))
+                    putExtra(ChessActivity.EXTRA_GUESS_MODE_OPTION, guessModeOption)
+                    putExtra(ChessActivity.EXTRA_GAME_TITLE, selectedGameTitle)
+                    putExtra(ChessActivity.EXTRA_LANGUAGE_CODE, uiLanguage.code)
+                    putExtra(ChessActivity.EXTRA_IS_PREMIUM, isTempPremiumActive || isCreatorUser)
+                }
+                context.startActivity(intent)
+            },
             onDismiss = { showGuessOptionsDialog = false }
         )
     }

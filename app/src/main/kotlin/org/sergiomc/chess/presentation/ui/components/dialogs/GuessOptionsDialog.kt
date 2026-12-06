@@ -22,6 +22,7 @@ fun GuessOptionsDialog(
     onGuessWhite: () -> Unit,
     onGuessBlack: () -> Unit,
     onGuessBoth: () -> Unit,
+    onGuessWinning: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var showConfirmation by remember { mutableStateOf(false) }
@@ -118,6 +119,15 @@ fun GuessOptionsDialog(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                     ) {
                         Text(UiText.guessModeGuessBoth(uiLanguage))
+                    }
+                    Button(
+                        onClick = { 
+                            pendingAction = onGuessWinning
+                            showConfirmation = true 
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    ) {
+                        Text(UiText.guessModeGuessWinning(uiLanguage))
                     }
                 }
             }

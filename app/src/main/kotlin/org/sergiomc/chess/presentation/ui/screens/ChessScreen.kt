@@ -275,7 +275,7 @@ fun ChessScreen(
                 },
                 actions = {
                     // New Winning Guess Mode Button
-                    if (!uiState.isGuessMode && !uiState.isFreeMode && !uiState.isPositionMode) {
+                    if (!uiState.isFreeMode && !uiState.isPositionMode) {
                         IconButton(onClick = { viewModel.setWinningGuessMode(!uiState.isWinningGuessMode) }) {
                             Icon(
                                 imageVector = Icons.Default.BarChart,
@@ -409,6 +409,21 @@ fun ChessScreen(
                         if (!uiState.isGuessMode && !uiState.isFreeMode && snapshot != null) {
                             // Rest of the game info...
                         }
+                        
+                        // Board Display
+                        ChessBoard(
+                            board = uiState.board,
+                            onSquareClick = { r, c -> viewModel.onSquareClick(r, c) },
+                            selectedSquare = viewModel.selectedSquare,
+                            validMoves = viewModel.validMoves,
+                            whitePieceColor = whitePieceColor,
+                            blackPieceColor = blackPieceColor,
+                            lightSquareColor = lightSquareColor,
+                            darkSquareColor = darkSquareColor,
+                            pieceSize = pieceSize,
+                            showCoordinates = showCoordinates,
+                            disableDrag = disableDrag
+                        )
                     }
                 }
             }
