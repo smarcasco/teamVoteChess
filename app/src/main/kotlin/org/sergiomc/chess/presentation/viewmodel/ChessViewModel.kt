@@ -2529,25 +2529,41 @@ class ChessViewModel @Inject constructor(
 
     fun checkWinningGuess(option: WinningOption) {
         val eval = _uiState.value.stockfishEval ?: moveEvaluations[_uiState.value.currentMoveIndex]
-        val actualWinner = when {
-            eval == null -> WinningOption.EQUAL
-            eval.mateIn != null -> if (eval.mateIn > 0) WinningOption.WHITE else WinningOption.BLACK
-            eval.centipawns != null -> {
-                val cp = eval.centipawns
-                when {
-                    cp > 100 -> WinningOption.WHITE
-                    cp < -100 -> WinningOption.BLACK
-                    else -> WinningOption.EQUAL
-                }
+        val validOptions = mutableSetOf<WinningOption>()
+
+        if (eval == null) {
+            validOptions.add(WinningOption.EQUAL)
+        } else if (eval.mateIn != null) {
+            if (eval.mateIn > 0) validOptions.add(WinningOption.WHITE)
+            else validOptions.add(WinningOption.BLACK)
+        } else if (eval.centipawns != null) {
+            val cp = eval.centipawns
+            // Con solapamiento permisivo:
+            // Si es más de +0.5 (+50 cp), vale blancas
+            if (cp >= 50) {
+                validOptions.add(WinningOption.WHITE)
             }
-            else -> WinningOption.EQUAL
+            // Si es menor de -0.5 (-50 cp), vale negras
+            if (cp <= -50) {
+                validOptions.add(WinningOption.BLACK)
+            }
+            // En rango entre -1.0 y +1.0 (-100 cp a +100 cp), vale tablas
+            if (cp in -100..100) {
+                validOptions.add(WinningOption.EQUAL)
+            }
+            if (validOptions.isEmpty()) {
+                if (cp > 0) validOptions.add(WinningOption.WHITE)
+                else validOptions.add(WinningOption.BLACK)
+            }
+        } else {
+            validOptions.add(WinningOption.EQUAL)
         }
 
         val moves = activePgnMoves() ?: return
         val currentIdx = _uiState.value.currentMoveIndex
         val isFirstAttempt = !_uiState.value.hasAttemptedCurrentMove
 
-        if (option == actualWinner) {
+        if (option in validOptions) {
             val nextIndex = currentIdx + 1
             viewingMoveIndex = nextIndex
             val nextBoard = ChessLogic.replayBoardAtMove(moves.map { it.san }, nextIndex)
@@ -2565,9 +2581,9 @@ class ChessViewModel @Inject constructor(
             } else null
 
             val evalStr = formatEvalWhitePerspective(eval)
-            val feedback = when (actualWinner) {
-                WinningOption.WHITE -> if (language == AppLanguage.Spanish) "¡Correcto! Blancas ganando" else "Correct! White winning"
-                WinningOption.BLACK -> if (language == AppLanguage.Spanish) "¡Correcto! Negras ganando" else "Correct! Black winning"
+            val feedback = when (option) {
+                WinningOption.WHITE -> if (language == AppLanguage.Spanish) "¡Correcto! Blancas con ventaja" else "Correct! White advantage"
+                WinningOption.BLACK -> if (language == AppLanguage.Spanish) "¡Correcto! Negras con ventaja" else "Correct! Black advantage"
                 WinningOption.EQUAL -> if (language == AppLanguage.Spanish) "¡Correcto! Posición igualada" else "Correct! Equal position"
             }
             val successMessage = if (evalStr.isNotEmpty()) "$feedback ($evalStr)" else feedback
